@@ -14,11 +14,12 @@ public final class WanderingTraderPolicy {
     public static final String ARCHETYPE_ID = LANE_ID;
 
     public static final long TICK_INTERVAL = 200L;
-    public static final long VILLAGE_COOLDOWN_TICKS = 24_000L;
+    public static final long VILLAGE_COOLDOWN_TICKS = 168_000L;
     public static final long OFFER_DURATION_TICKS = 48_000L;
-    public static final long RETENTION_TICKS = 168_000L;
+    public static final long RETENTION_TICKS = 336_000L;
     public static final int MAX_OBSERVATIONS_PER_PASS = 8;
     public static final int MAX_LEDGER_ENTRIES = 256;
+    public static final int MAX_WORLD_OFFERS = 2;
     public static final double PLAYER_SCAN_RADIUS = 48.0;
     public static final double SETTLEMENT_PROXIMITY_SQ = 32.0 * 32.0;
 
@@ -69,6 +70,8 @@ public final class WanderingTraderPolicy {
         if (!nearSettlementOrPlayer) {
             return Decision.deny("not_near_settlement_or_player");
         }
+        if (sourceKind == SourceKind.OPTIONAL_COMPAT_TRADER) return Decision.deny("unverified_optional_source");
+        if (nowTick < 0 || lastVillageTriggerTick > nowTick) return Decision.deny("invalid_clock");
         if (sourceKind == null) {
             return Decision.deny("missing_source_kind");
         }
@@ -88,18 +91,11 @@ public final class WanderingTraderPolicy {
     }
 
     public static boolean isExpired(long recordedTick, long nowTick) {
-        return nowTick < recordedTick || (nowTick - recordedTick) >= RETENTION_TICKS;
+        return nowTick >= recordedTick && (nowTick - recordedTick) >= RETENTION_TICKS;
     }
 
     public static boolean isOfferActive(long offerExpiresTick, long nowTick) {
         return offerExpiresTick > nowTick;
-    }
-
-    public static String villageKey(String dimensionId, int chunkX, int chunkZ) {
-        String dim = (dimensionId == null || dimensionId.isBlank()) ? "minecraft:overworld" : dimensionId;
-        int cellX = Math.floorDiv(chunkX, 4);
-        int cellZ = Math.floorDiv(chunkZ, 4);
-        return dim + "@" + cellX + "," + cellZ;
     }
 
     public static boolean sameEntity(UUID a, UUID b) {

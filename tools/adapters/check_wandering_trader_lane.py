@@ -64,6 +64,7 @@ java_files = {
     "data": ROOT / "src/main/java/dev/yucktheslime/tensurahearthwright/modules/roleplay/trader/WanderingTraderData.java",
     "compat": ROOT / "src/main/java/dev/yucktheslime/tensurahearthwright/modules/roleplay/trader/WanderingTraderCompatProbe.java",
     "bridge": ROOT / "src/main/java/dev/yucktheslime/tensurahearthwright/modules/roleplay/trader/WanderingTraderQuestBridge.java",
+    "typed_road_evidence": ROOT / "src/main/java/dev/yucktheslime/tensurahearthwright/modules/roleplay/road/RoadMerchantEvidence.java",
     "trigger": ROOT / "src/main/java/dev/yucktheslime/tensurahearthwright/modules/roleplay/trader/WanderingTraderTrigger.java",
     "probe": ROOT / "verification/roleplay-runtime-probe/src/main/java/local/hearthwright/probe/WanderingTraderProbe.java",
     "test": ROOT / "verification/wandering-trader/WanderingTraderPolicyTest.java",
@@ -75,17 +76,18 @@ for name, p in java_files.items():
         continue
     src = p.read_text(encoding="utf-8")
     expect("net.minecraft.client." not in src, f"Client leak in {name}")
-    expect("NarrativeApi" not in src, f"Forbidden guessed NarrativeApi in {name}")
+    expect("NarrativeApi" not in src or (name == "probe" and "dev.otectus.mcaquests.api.narrative.NarrativeApi" in src), f"Forbidden guessed NarrativeApi in {name}")
     expect("becomeDefector" not in src, f"Forbidden faction mutation in {name}")
     expect("addFreshEntity" not in src or name == "probe", f"Unexpected spawn in {name}")
-    expect("setChunkForced" not in src, f"Forbidden forced chunk load in {name}")
+    expect("setChunkForced" not in src or name == "probe", f"Forbidden production forced chunk load in {name}")
     expect("RuntimeDistCleaner" not in src, f"RuntimeDistCleaner leak in {name}")
 
 if java_files["bridge"].exists():
     bsrc = java_files["bridge"].read_text(encoding="utf-8")
     expect("QuestsLink.ready()" in bsrc, "Bridge must call QuestsLink.ready()")
     expect("QuestsLink.open(" in bsrc, "Bridge must call QuestsLink.open(...)")
-    expect("QuestDefinitions.resolve(" in bsrc, "Bridge must call QuestDefinitions.resolve(...)")
+    expect('dev.otectus.mcaquests.quest.situation.QuestDefinitions' in bsrc and 'getMethod("resolve",ResourceLocation.class)' in bsrc, "Bridge must resolve exact native QuestDefinitions")
+    expect("modules.roleplay.story.QuestsLink" in bsrc, "Bridge uses existing verified public QuestsLink package")
     expect('ModList.get().isLoaded(MCA_QUESTS_MOD_ID)' in bsrc, "Bridge must guard mcaquests with ModList")
 
 if java_files["data"].exists():
@@ -93,6 +95,8 @@ if java_files["data"].exists():
     expect("extends SavedData" in dsrc, "Data must extend SavedData")
     expect("setDirty()" in dsrc, "Data must call setDirty()")
     expect("prune(" in dsrc, "Data must support expiry pruning")
+    expect("record Claim(int villageId" in dsrc and "reserve(UUID merchant,int village" in dsrc, "Real MCA village ID and merchant UUID reservation")
+    expect("published(UUID merchant" in dsrc and "rejected(UUID merchant" in dsrc, "Fail-closed reserved native publication")
 
 if java_files["trigger"].exists():
     tsrc = java_files["trigger"].read_text(encoding="utf-8")
@@ -100,6 +104,8 @@ if java_files["trigger"].exists():
     expect("level.isClientSide()" in tsrc, "Trigger must guard server-side only")
     expect("RoadAdventurers.isAdventurer" in tsrc, "Trigger must support native RoadAdventurers")
     expect("instanceof WanderingTrader" in tsrc, "Trigger must support vanilla WanderingTrader")
+    expect("RoadMerchantEvidence.confirmedActiveTrip" in tsrc and "getHomeVillage" in tsrc and "safeWitness" in tsrc, "Actual road proof, settlement and witness")
+    expect("data.reserve(" in tsrc and "data.published(" in tsrc, "Claim must precede unique native publication")
 
 if java_files["compat"].exists():
     csrc = java_files["compat"].read_text(encoding="utf-8")
@@ -112,4 +118,4 @@ if ERRORS:
         print("  -", e)
     sys.exit(1)
 
-print(f"OK: {CHECKS}/{CHECKS} checks passed, 3/3 JSON valid, 7/7 Java files checked.")
+print(f"OK: {CHECKS}/{CHECKS} checks passed, 3/3 JSON valid, 8/8 Java files checked.")

@@ -40,6 +40,10 @@ public final class WanderingTraderPolicyTest {
         );
         check(!cap.allow() && "ledger_capacity_reached".equals(cap.reason()), "must enforce ledger cap");
 
+        check(!WanderingTraderPolicy.evaluate(true,false,100_000L,-1L,false,true,true,0,SourceKind.OPTIONAL_COMPAT_TRADER).allow(), "unverified optional source rejected");
+        check(!WanderingTraderPolicy.evaluate(true,false,50L,100L,false,true,true,0,SourceKind.NATIVE_ROAD_ADVENTURER).allow(), "backward world clock fails closed");
+        check(!WanderingTraderPolicy.isExpired(100L,50L), "clock rollback never expires a live claim");
+        check(!WanderingTraderPolicy.evaluate(true,false,100L,-1L,false,true,false,0,SourceKind.VANILLA_WANDERING_TRADER).allow(), "nearby witness/settlement gate required");
         check(WanderingTraderPolicy.isValidTick(200L), "200 tick must be valid");
         check(!WanderingTraderPolicy.isValidTick(201L), "201 tick must be skipped");
         check(WanderingTraderPolicy.isExpired(0L, WanderingTraderPolicy.RETENTION_TICKS), "retention expiry");
