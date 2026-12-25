@@ -1,0 +1,9 @@
+# Graphical development client smoke (not a production mod)
+
+Manual workflow template only; **not activated or executed by this patch**. With explicit team approval, copy `workflow.yml` into `.github/workflows/client-title-smoke.yml` on the intended isolated workflow branch and dispatch exactly once. Use default build run 51841348407 and candidate SHA256 `69f04cbf17737cc724218183380794a41feb904c6e4cb9cfb66f462472ea4bb8` (30,934,048 bytes), or independently verify a new artifact and supply its run ID and hash.
+
+Uses official NeoForge ModDevGradle 2.0.78 and runtime 21.1.268, Minecraft 1.21.1/Java 21. Only the exact existing server-verified minimal dependency closure is fetched through the existing fingerprint-checking tool: MCA Reborn, GeckoLib, Born in Chaos, MCA Quests, MCA Conversations. No Minecraft account, external API keys, paid runners, unofficial Minecraft runtime mirrors, or real player login.
+
+The dev-only observer logs when thirty actual post-render title frames occur with no loading overlay and the built Hearthwright mod container is present. Xvfb/Mesa screenshots the real rendered desktop and validates a nonblank PNG. Process lifetime is bounded to 600 seconds; logs, status, GL info, window tree, and screenshot (or diagnostic screenshot) are uploaded even on failure. The observer is never added to the production jar. The artifact is not rebuilt.
+
+**Neither compilation nor a screenshot proves a playable campaign.** This verifies only graphical startup to the title screen with the stated minimal stack. It does not establish full 246-mod client startup, rendering of dragons/NPCs, in-world combat, world entry, multiplayer, animation, quest gameplay, or Windows GPU performance. Do not label a failure screenshot as successful. On success, share the captured PNG and exact tested artifact hash, distinct from server tests.
