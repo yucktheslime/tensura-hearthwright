@@ -10,11 +10,13 @@ REPORT="$ROOT/client-smoke-report"
 PROJECT="$ROOT/verification/client-smoke"
 RUN_DIR="$PROJECT/client-run"
 mkdir -p "$REPORT" "$RUN_DIR"
-rm -f "$REPORT"/{client.log,title.png,diagnostic.png,windows.txt,status.txt}
+rm -f "$REPORT"/{client.log,title.png,diagnostic.png,windows.txt,status.txt,live-window.png,live-timestamp.txt,rendered-screen.png,screen-evidence.txt,screen-marker.txt,live-temp.png}
 export LIBGL_ALWAYS_SOFTWARE=1
+# LWJGL 3.3.3 ships OpenAL Soft with a null driver: real in-memory device,
+# no nonexistent ALSA card, no audio output or microphone access.
+export ALSOFT_DRIVERS=null
 glxinfo -B > "$REPORT/glxinfo.txt" 2>&1 || true
 sha256sum "$CANDIDATE" > "$REPORT/candidate-sha256.txt"
-# Keep stdout and stderr, including Gradle/asset-download failures. Separate group for cleanup.
 setsid timeout --foreground --signal=TERM --kill-after=20s 600s \
   bash "$ROOT/gradlew" -p "$PROJECT" runClient \
   "-PhearthwrightProbeJar=$CANDIDATE" "-PprobeDependencies=$PROBE_DEPENDENCIES" \
@@ -34,35 +36,80 @@ cleanup(){
   fi
 }
 trap cleanup EXIT
-marker='[HEARTHWRIGHT_CLIENT_SMOKE] TITLE_SCREEN_RENDERED'
-# Deadline includes official Gradle runtime/artifact preparation as well as launch.
-for ((i=0;i<120;i++)); do
-  if grep -Fq "$marker" "$REPORT/client.log"; then
-    sleep 3
-    xwininfo -root -tree > "$REPORT/windows.txt" 2>&1 || true
-    if kill -0 "$launch" 2>/dev/null && import -window root "$REPORT/title.png" && \
-         identify "$REPORT/title.png" >"$REPORT/image-info.txt" 2>&1; then
-      # Guard accidental blank screenshot (solid backgrounds), while the render-event
-      # marker independently establishes actual title-screen drawing.
-      colors="$(identify -format '%k' "$REPORT/title.png")"
-      if [[ "$colors" =~ ^[0-9]+$ ]] && ((colors>=50)); then
-        printf 'Title screen rendered; actual Xvfb window screenshot captured.\n' >"$REPORT/status.txt"
-        exit 0
-      fi
-    fi
-    printf 'Title-screen render marker found, but screenshot capture or nonblank validation failed.\n' >"$REPORT/status.txt"
-    exit 1
+# Capture while the game process and named X window are both alive. A diagnostic
+# is not proof of TitleScreen: the only title label is the strict native marker.
+window_capture(){
+  local output="$1" id colors
+  kill -0 "$launch" 2>/dev/null || return 1
+  timeout 5s xwininfo -root -tree > "$REPORT/windows.txt" 2>&1 || return 1
+  id="$(awk '/Minecraft/ && $1 ~ /^0x[0-9a-fA-F]+$/ {print $1; exit}' "$REPORT/windows.txt")"
+  [[ -n "$id" ]] || return 1
+  rm -f "$REPORT/live-temp.png"
+  timeout 8s import -window "$id" "$REPORT/live-temp.png" 2>/dev/null || return 1
+  colors="$(timeout 5s identify -format '%k' "$REPORT/live-temp.png" 2>/dev/null)" || return 1
+  if ! [[ "$colors" =~ ^[0-9]+$ ]] || (( colors<50 )); then
+    # Some Mesa/Xvfb combinations do not expose the GL child drawable, but the
+    # live desktop can still display the named visible window.
+    timeout 8s import -window root "$REPORT/live-temp.png" 2>/dev/null || return 1
+    colors="$(timeout 5s identify -format '%k' "$REPORT/live-temp.png" 2>/dev/null)" || return 1
   fi
+  [[ "$colors" =~ ^[0-9]+$ ]] && ((colors>=50)) || return 1
+  kill -0 "$launch" 2>/dev/null || return 1
+  mv "$REPORT/live-temp.png" "$output"
+  date -u +'%FT%TZ' > "$REPORT/live-timestamp.txt"
+}
+marker='[HEARTHWRIGHT_CLIENT_SMOKE] TITLE_SCREEN_RENDERED'
+screen_marker='[HEARTHWRIGHT_CLIENT_SMOKE] SCREEN_RENDERED class='
+start=$SECONDS
+last_live=-20
+last_screen=''
+# Leave at least 30 seconds for live diagnostic capture BEFORE timeout.
+while (( SECONDS-start < 560 )); do
   if ! kill -0 "$launch" 2>/dev/null; then
     printf 'Gradle/client exited before title-screen rendering. See client.log.\n' >"$REPORT/status.txt"
     break
   fi
-  sleep 5
+  if grep -Fq "$marker" "$REPORT/client.log"; then
+    if window_capture "$REPORT/title.png"; then
+      identify "$REPORT/title.png" >"$REPORT/image-info.txt"
+      printf 'Title screen rendered; actual live Xvfb Minecraft window captured.\n' >"$REPORT/status.txt"
+      exit 0
+    fi
+    # Don't label a blank image as title; keep trying while the actual window lives.
+  fi
+  # Independent real screen class marker, e.g. AccessibilityOnboardingScreen.
+  # This is never called “title.png” and never by itself returns success.
+  screen="$(grep -F "$screen_marker" "$REPORT/client.log" | tail -1 || true)"
+  if [[ -n "$screen" && "$screen" != "$last_screen" ]]; then
+    if window_capture "$REPORT/rendered-screen.png"; then
+      printf '%s\n' "$screen" > "$REPORT/screen-marker.txt"
+      printf 'Real rendered screen capture; exact last marker above. Not verified as Minecraft title.\n' > "$REPORT/screen-evidence.txt"
+      last_screen="$screen"
+    fi
+  fi
+  elapsed=$((SECONDS-start))
+  if (( elapsed-last_live >= 15 )); then
+    last_live=$elapsed
+    # Keep the newest nonblank screenshot of a living Minecraft window.
+    window_capture "$REPORT/live-window.png" || true
+  fi
+  sleep 3
 done
 if [[ ! -f "$REPORT/status.txt" ]]; then
-  printf 'Official runtime or graphical launch exceeded the 600-second deadline.\n' >"$REPORT/status.txt"
+  if grep -Fq "$marker" "$REPORT/client.log"; then
+    printf 'Title render marker found but no nonblank title screenshot captured before deadline.\n' >"$REPORT/status.txt"
+  elif [[ -s "$REPORT/rendered-screen.png" ]]; then
+    printf 'A real alternate game screen was rendered; title screen not confirmed.\n' >"$REPORT/status.txt"
+  elif [[ -s "$REPORT/live-window.png" ]]; then
+    printf 'A live Minecraft window was captured; title-screen render not confirmed.\n' >"$REPORT/status.txt"
+  else
+    printf 'No title marker or nonblank live window before graphical launch deadline.\n' >"$REPORT/status.txt"
+  fi
 fi
-xwininfo -root -tree > "$REPORT/windows.txt" 2>&1 || true
-import -window root "$REPORT/diagnostic.png" 2>/dev/null || true
+# Final live snapshot before termination, but preserve earlier nonblank evidence.
+if kill -0 "$launch" 2>/dev/null; then
+  window_capture "$REPORT/diagnostic.png" || true
+fi
+rm -f "$REPORT/live-temp.png"
 tail -n 80 "$REPORT/client.log"
 exit 1
