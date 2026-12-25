@@ -52,6 +52,9 @@ public final class RoadAdventurers {
     private static final Map<ServerLevel,Long> LAST_DEPARTURE=new WeakHashMap<>();
     private RoadAdventurers(){}
 
+    /** Optional exact Roads API is available; an individual trip also requires real cached road evidence. */
+    public static boolean roadIntegrationAvailable(){return AtariRoads.available();}
+
     /** Persistent role, deliberately independent of temporary navigation and expedition ownership. */
     public static boolean isAdventurer(Entity entity){
         return entity!=null&&McaBridge.isMcaVillager(entity)&&entity.getPersistentData().getBoolean(ROLE);
@@ -265,6 +268,10 @@ public final class RoadAdventurers {
         return true;
     }
     private static BlockPos standing(ServerLevel level,RoadRoutePlanner.Sample point){
+        // Collision shapes may consult neighboring cells, so check their chunks too.
+        int cx=Math.floorDiv(point.x(),16),cz=Math.floorDiv(point.z(),16);
+        for(int x=cx-1;x<=cx+1;x++)for(int z=cz-1;z<=cz+1;z++)
+            if(!level.isLoaded(new BlockPos(x*16+8,point.y(),z*16+8)))return null;
         for(int dy:new int[]{1,0,2,-1,-2}){
             BlockPos at=new BlockPos(point.x(),point.y()+dy,point.z());
             if(!level.isLoaded(at)||!level.isLoaded(at.above())||!level.isLoaded(at.below()))continue;
