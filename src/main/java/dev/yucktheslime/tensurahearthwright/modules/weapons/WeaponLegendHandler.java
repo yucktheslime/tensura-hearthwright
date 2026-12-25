@@ -67,15 +67,42 @@ public final class WeaponLegendHandler {
 
     private WeaponLegendHandler() {}
 
+    /**
+     * Give eligible named ranged weapons a stable zero-kill identity BEFORE the game copies
+     * them into an actual projectile. Failed use is harmless; no history, advancement or registry
+     * record is fabricated. Native projectile provenance is still required at impact.
+     */
+    private static void prepareRangedOrigin(ServerPlayer player,ItemStack stack,boolean release){
+        if(!SuperPatchConfig.WEAPON_LEGENDS_ENABLED.get()||stack!=player.getMainHandItem()||stack.getCount()!=1
+                ||!WeaponLegendComponent.isEligibleNamedWeapon(stack)
+                ||!(LegendWeapons.shoots(stack)||stack.getItem() instanceof net.minecraft.world.item.TridentItem))return;
+        var old=stack.get(ModDataComponents.WEAPON_LEGEND.get());
+        if(old==null)stack.set(ModDataComponents.WEAPON_LEGEND.get(),WeaponLegendComponent.fresh(
+            ReawakeningHandler.stripTitlePrefix(player.getDisplayName().getString())));
+        else if(!old.awakened()&&old.legendId().equals(WeaponLegendComponent.ZERO_UUID))
+            stack.set(ModDataComponents.WEAPON_LEGEND.get(),new WeaponLegendComponent(UUID.randomUUID(),old.kills(),old.bossKills(),
+                false,old.legendTitle(),old.alignment(),old.originalOwnerName(),old.lastHolderName()));
+        WeaponTraitHandler.noteRangedUse(player,stack,release);
+    }
+    @SubscribeEvent(priority=EventPriority.LOWEST)
+    public static void onPrepareRanged(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickItem event){
+        if(!event.isCanceled()&&event.getHand()==net.minecraft.world.InteractionHand.MAIN_HAND
+                &&event.getEntity() instanceof ServerPlayer player)prepareRangedOrigin(player,event.getItemStack(),false);
+    }
+    @SubscribeEvent(priority=EventPriority.LOWEST)
+    public static void onPrepareBowRelease(net.neoforged.neoforge.event.entity.player.ArrowLooseEvent event){
+        if(!event.isCanceled()&&event.getEntity() instanceof ServerPlayer player)prepareRangedOrigin(player,event.getBow(),true);
+    }
+
     @SubscribeEvent(priority=EventPriority.LOWEST)
     public static void onLivingDeath(LivingDeathEvent event) {
         if (!(event.getEntity().level() instanceof ServerLevel level)) return;
         if (event.isCanceled() || WeaponTraitHandler.chaining() || !SuperPatchConfig.WEAPON_LEGENDS_ENABLED.get()) return;
         if (!(event.getSource().getEntity() instanceof LivingEntity attacker)) return;
 
-        // The stack that dealt the blow: a swing, a shot, or a thrown trident. Other kills still count for the weapon in hand, as before.
-        ItemStack used = WeaponTraitHandler.weaponOf(event.getSource(),attacker);
-        ItemStack weapon = used.isEmpty() ? attacker.getMainHandItem() : used;
+        // Only the actual proven weapon gets the kill. Unknown damage (including spells and snowballs) never falls back to held equipment.
+        ItemStack weapon = WeaponTraitHandler.weaponOf(event.getSource(),attacker);
+        if(weapon.isEmpty())return;
         if (weapon.getCount()!=1 || !WeaponLegendComponent.isEligibleNamedWeapon(weapon)) return;
 
         LivingEntity victim = event.getEntity();
@@ -83,7 +110,7 @@ public final class WeaponLegendHandler {
         boolean killedInnocent = McaBridge.isMcaVillager(victim);
         boolean crit=WeaponTraitHandler.consumeCriticalKill(attacker, victim, weapon, event.getSource());
         LegendarySignaturePowers.queueKill(level,attacker,weapon,event);
-        recordWeaponKill(level, attacker, weapon, isBoss, killedInnocent, victim, !used.isEmpty());
+        recordWeaponKill(level, attacker, weapon, isBoss, killedInnocent, victim, true);
         if (crit) WeaponTraitHandler.queueGenocide(level,attacker,event);
     }
 
