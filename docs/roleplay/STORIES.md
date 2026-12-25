@@ -56,6 +56,8 @@ Never edit the made files (`mcaquests/...`, `hearthwright_stories/...`, texts st
     python3 -I tools/stories/check_calls.py <mcaquests 2.0.6 jar> <MCA jar>   # every call by name, against the real jars
     python3 verification/roleplay/validate_native_schemas.py <mcaquests 2.0.6 jar>
 
+To click through the stories in a browser, with little pixel scenes: `python3 -I tools/stories/page/make.py stories.html`.
+
 `tools/stories/sim` is a pretend world: stand-ins with the real names, in which the real story code plays the real quest files. The rules of MCA: Quests in it are written after its 2.0.6 source.
 
 ## First look in the game (Astra)
