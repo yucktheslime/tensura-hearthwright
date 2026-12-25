@@ -84,11 +84,21 @@ public final class WeaponTraitHandler {
     private static boolean directMelee(DamageSource source,LivingEntity attacker){
         return source.getDirectEntity()==attacker&&(source.is(DamageTypes.PLAYER_ATTACK)||source.is(DamageTypes.MOB_ATTACK)||source.is(DamageTypes.MOB_ATTACK_NO_AGGRO));
     }
-    private static WeaponTraitsComponent active(ItemStack stack){
+    static WeaponTraitsComponent active(ItemStack stack){
         WeaponLegendComponent l=stack.get(ModDataComponents.WEAPON_LEGEND.get());
         return l!=null&&l.awakened()&&stack.getCount()==1?stack.get(ModDataComponents.WEAPON_TRAITS.get()):null;
     }
     static boolean chaining() { return CHAINING.get(); }
+    static void withChain(Runnable task) {
+        boolean prior=CHAINING.get(); CHAINING.set(true);
+        try { task.run(); } finally { if(prior) CHAINING.set(true); else CHAINING.remove(); }
+    }
+    @SubscribeEvent(priority=EventPriority.HIGHEST)
+    public static void onDeathWard(LivingDeathEvent event){ LegendarySignaturePowers.deathWard(event); }
+    @SubscribeEvent(priority=EventPriority.LOWEST)
+    public static void onSignatureHit(LivingDamageEvent.Post event){ LegendarySignaturePowers.confirmedHit(event); }
+    @SubscribeEvent(priority=EventPriority.HIGH)
+    public static void onSignatureMitigation(LivingDamageEvent.Pre event){ LegendarySignaturePowers.capture(event); LegendarySignaturePowers.mitigate(event); }
 
     static String exactType(LivingEntity victim) {
         return BuiltInRegistries.ENTITY_TYPE.getKey(victim.getType()).toString();
@@ -186,6 +196,7 @@ public final class WeaponTraitHandler {
     @SubscribeEvent
     public static void onConfirmedKills(ServerTickEvent.Post event) {
         abortUnconfirmedEdgeTransactions();
+        LegendarySignaturePowers.flush(event.getServer());
         while (!PENDING_GENOCIDE.isEmpty()) {
             PendingGenocide pending=PENDING_GENOCIDE.removeFirst();
             LivingEntity victim=pending.death().getEntity();
@@ -246,6 +257,7 @@ public final class WeaponTraitHandler {
             pulseEffect(holder,MobEffects.DAMAGE_BOOST,9);
             pulseEffect(holder,MobEffects.REGENERATION,5);
         }
+        if (traits.level("sovereign_rally")>0) LegendarySignaturePowers.rally(holder);
         if (traits.level("skyfall")>0) {
             pulseEffect(holder,MobEffects.MOVEMENT_SPEED,3);
             pulseEffect(holder,MobEffects.DIG_SPEED,3);

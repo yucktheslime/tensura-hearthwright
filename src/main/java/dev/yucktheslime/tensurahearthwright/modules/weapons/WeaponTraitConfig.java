@@ -3,14 +3,21 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class WeaponTraitConfig {
     private WeaponTraitConfig(){}
     public static final ModConfigSpec SPEC;
-    public static final ModConfigSpec.BooleanValue ENABLED,PROGRESSION,INFUSION,APOTHEOSIS,L2,MAJOR_POWERS;
-    public static final ModConfigSpec.DoubleValue DAMAGE_CAP, AFFIX_CAP, TRANSFER, GENOCIDE_RADIUS;
+    public static final ModConfigSpec.BooleanValue ENABLED,PROGRESSION,INFUSION,APOTHEOSIS,L2,MAJOR_POWERS,EXPANDED_POWERS,FORGE_ENABLED,LOST_ENEMY_ENABLED;
+    public static final ModConfigSpec.DoubleValue DAMAGE_CAP, AFFIX_CAP, TRANSFER, GENOCIDE_RADIUS,BOSS_AWAKEN_CHANCE,FORGE_COST,FORGE_CHANCE,LOST_ENEMY_CHANCE;
     static {
         var b=new ModConfigSpec.Builder();
         ENABLED=b.comment("Enable independent Hearthwright legendary weapon traits. Never removes enchantments or affixes.").define("enabled",true);
         PROGRESSION=b.define("automaticTraitProgression",true);
         MAJOR_POWERS=b.comment("Grant a distinctive major power at awakening in addition to progressive ordinary traits. Existing major powers remain saved when disabled.")
             .define("majorLegendaryPowers",true);
+        EXPANDED_POWERS=b.comment("Include original expanded signature powers in new weighted rolls. Does not remove saved powers.").define("expandedLegendaryPowers",true);
+        BOSS_AWAKEN_CHANCE=b.comment("Rare immediate awakening after a direct killing blow against a qualifying hostile boss; normal kill progress still counts once.").defineInRange("bossAwakeningChance",0.05d,0d,1d);
+        FORGE_ENABLED=b.comment("Enable explicit /hearthwright legend forge confirm native magicule sacrifice.").define("magiculeForgeEnabled",true);
+        FORGE_COST=b.defineInRange("magiculeForgeCost",100000d,1d,1000000000d);
+        FORGE_CHANCE=b.defineInRange("magiculeForgeChance",0.10d,0d,1d);
+        LOST_ENEMY_ENABLED=b.comment("Rare natural hostile enemy can carry an existing strictly LOST registered legend.").define("lostLegendEnemyEnabled",true);
+        LOST_ENEMY_CHANCE=b.defineInRange("lostLegendEnemyChance",0.001d,0d,1d);
         GENOCIDE_RADIUS=b.comment("Critical killing blow effect: instant death of nearby loaded enemies of the exact type/variant; no cooldown or damage cap.")
             .defineInRange("genocideRadius",32d,1d,96d);
         INFUSION=b.comment("Sneak + right-click air with awakened elemental-edge weapon and empty offhand to transfer your existing native magicules.").define("nativeMagiculeInfusion",true);
