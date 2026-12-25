@@ -121,7 +121,10 @@ public final class RoadProbe {
                 for(int i=0;i<7;i++){xs[i]=x+i-3;ys[i]=y;zs[i]=z;
                     BlockPos surface=new BlockPos(xs[i],ys[i],zs[i]);
                     h.assertTrue(level.isLoaded(surface),"fixture surface not already loaded");
+                    // Isolated test terrain: the native floor template or worldgen may occupy headroom.
                     level.setBlockAndUpdate(surface,Blocks.COBBLESTONE.defaultBlockState());
+                    level.setBlockAndUpdate(surface.above(),Blocks.AIR.defaultBlockState());
+                    level.setBlockAndUpdate(surface.above(2),Blocks.AIR.defaultBlockState());
                 }
                 // Populate the ACTUAL Roads 1.0.1 cached Road record, not a replacement fake road API.
                 Object from=makeNode.newInstance(xs[0],z,false,"Road Fixture A");
@@ -138,6 +141,24 @@ public final class RoadProbe {
                     "Actual API sample/endpoint metadata lost");
                 var waypoint=RoadRoutePlanner.next(route,index,route.to(),x+0.5,z+0.5).orElseThrow();
                 h.assertTrue(!waypoint.arrived()&&waypoint.target().x()>x,"Forward waypoint not present");
+                // The GameTest harness tickets only its own structure chunks. Production
+                // deliberately rejects a point unless its whole 3x3 collision neighborhood is loaded.
+                // Explicitly prepare this isolated test fixture (never used by the road integration).
+                var sample=waypoint.target();
+                int cx=Math.floorDiv(sample.x(),16),cz=Math.floorDiv(sample.z(),16),missing=0;
+                for(int ix=cx-1;ix<=cx+1;ix++)for(int iz=cz-1;iz<=cz+1;iz++){
+                    BlockPos chunkCenter=new BlockPos(ix*16+8,sample.y(),iz*16+8);
+                    if(!level.isLoaded(chunkCenter)){
+                        missing++;
+                        level.getChunk(ix,iz);
+                    }
+                    h.assertTrue(level.isLoaded(chunkCenter),"GameTest fixture collision neighborhood still unloaded: "+chunkCenter);
+                }
+                BlockPos surface=new BlockPos(sample.x(),sample.y(),sample.z());
+                h.assertTrue(level.getBlockState(surface).is(Blocks.COBBLESTONE),"Road fixture surface missing at "+surface);
+                h.assertTrue(level.getBlockState(surface.above()).isAir()&&level.getBlockState(surface.above(2)).isAir(),
+                    "Road fixture headroom obstructed at "+surface);
+                System.out.println("[ROAD_PROBE] explicitly prepared "+missing+" previously unloaded GameTest collision-neighborhood chunks");
                 // Physical production standing gate reads actual loaded placed blocks.
                 BlockPos destination=(BlockPos)physical.invoke(null,level,waypoint.target());
                 h.assertTrue(destination!=null&&level.isLoaded(destination)&&destination.getY()==y+1,
