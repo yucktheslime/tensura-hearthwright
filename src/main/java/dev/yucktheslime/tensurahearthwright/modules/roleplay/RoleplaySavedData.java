@@ -19,10 +19,12 @@ public final class RoleplaySavedData extends SavedData {
             new Factory<>(RoleplaySavedData::new, RoleplaySavedData::load, null), "tensura_hearthwright_roleplay");
     }
     public String binding(UUID npc) { return bindings.get(npc); }
+    public boolean canBind(UUID npc,String tree) {
+        return bindings.containsKey(npc) ? bindings.get(npc).equals(tree) : bindings.size()<MAX_BINDINGS;
+    }
     public boolean bind(UUID npc,String tree) {
-        if (!bindings.containsKey(npc) && bindings.size()>=MAX_BINDINGS) return false;
         // Do not silently switch an NPC's live event; a new event generation needs explicit migration.
-        if (bindings.containsKey(npc) && !bindings.get(npc).equals(tree)) return false;
+        if(!canBind(npc,tree)) return false;
         bindings.put(npc,DialogueTree.identifier(tree)); setDirty(); return true;
     }
     public QuestProgress get(Key k) { return progress.getOrDefault(k,QuestProgress.offered()); }

@@ -54,10 +54,12 @@ public final class McaAddonRoleplayBridge {
     }
     /** A quest giver is explicitly bound by an operator, or later by an actual Hearthwright world event.
      * Do not fabricate witnessed danger, relationships or settlement IDs. */
-    public static boolean publishPatrolRequest(ServerLevel level, Entity npc, UUID requestingPlayer){
-        if(!questsInstalled())return false;
+    public static NativePatrolPublication publishPatrolRequest(ServerLevel level, Entity npc, UUID requestingPlayer){
+        if(!questsInstalled())return NativePatrolPublication.UNAVAILABLE;
+        OptionalInt village=mcaVillageId(npc);
+        if(village.isEmpty())return NativePatrolPublication.NO_VILLAGE;
         prepareNativeEvents();
-        if(!eventRegistered)return false;
+        if(!eventRegistered)return NativePatrolPublication.UNAVAILABLE;
         try{
             Map<String,String> payload=new HashMap<>(kingdomContext(level,npc));
             payload.put("event_family","watch_patrol");
@@ -66,11 +68,11 @@ public final class McaAddonRoleplayBridge {
                     boolean.class,ResourceLocation.class,OptionalInt.class,BlockPos.class,List.class,List.class,Map.class,
                     UUID.class,UUID.class,String.class);
             String result=(String)publish.invoke(null,level.getServer(),PATROL_EVENT,MOD,true,level.dimension().location(),
-                    mcaVillageId(npc),npc.blockPosition(),List.of(npc.getUUID()),
+                    village,npc.blockPosition(),List.of(npc.getUUID()),
                     requestingPlayer==null?List.of():List.of(requestingPlayer),Map.copyOf(payload),npc.getUUID(),null,
                     "hearthwright:watch_patrol:"+npc.getUUID());
-            return "QUEUED".equals(result)||"DEDUPLICATED".equals(result);
-        }catch(ReflectiveOperationException|LinkageError|RuntimeException ex){warn("quests narrative publication",ex);return false;}
+            return NativePatrolPublication.fromNative(result);
+        }catch(ReflectiveOperationException|LinkageError|RuntimeException ex){warn("quests narrative publication",ex);return NativePatrolPublication.UNAVAILABLE;}
     }
     private static OptionalInt mcaVillageId(Entity npc){
         try{

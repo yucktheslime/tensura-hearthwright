@@ -37,11 +37,29 @@ public final class RoleplayEvents {
                     String tree=StringArgumentType.getString(ctx,"tree");
                     if(!(npc instanceof Mob mob)||mob.isBaby()||!npc.isAlive()||!McaBridge.isMcaVillagerAdult(npc)||RoleplayCatalog.get(tree)==null
                             || !(npc.level() instanceof net.minecraft.server.level.ServerLevel level)
-                            || !RoleplaySavedData.get(level).bind(npc.getUUID(),tree)){
+                            || !RoleplaySavedData.get(level).canBind(npc.getUUID(),tree)){
                         ctx.getSource().sendFailure(Component.literal("Invalid NPC/tree or binding unavailable."));return 0;
                     }
-                    boolean nativeQueued="watch_patrol".equals(tree) && McaAddonRoleplayBridge.publishPatrolRequest(level,npc,ctx.getSource().getEntity() instanceof ServerPlayer p ? p.getUUID():null);
-                    ctx.getSource().sendSuccess(()->Component.literal("Bound roleplay event: "+tree+(nativeQueued?" (native quest event queued)":"")),false);return 1;
+                    if(McaAddonRoleplayBridge.questsInstalled()){
+                        if(!"watch_patrol".equals(tree)){
+                            ctx.getSource().sendFailure(Component.literal("This tree has no native quest adapter yet."));return 0;
+                        }
+                        NativePatrolPublication status=McaAddonRoleplayBridge.publishPatrolRequest(level,npc,ctx.getSource().getEntity() instanceof ServerPlayer p ? p.getUUID():null);
+                        if(!status.accepted()){
+                            ctx.getSource().sendFailure(Component.literal(status.message()));return 0;
+                        }
+                        if(!RoleplaySavedData.get(level).bind(npc.getUUID(),tree)){
+                            ctx.getSource().sendFailure(Component.literal("Native request submitted, but local binding failed; inspect native quests before retrying."));return 0;
+                        }
+                        ctx.getSource().sendSuccess(()->Component.literal(status.message()),false);return 1;
+                    }
+                    if(!McaAddonRoleplayBridge.useStandaloneQuestEngine()){
+                        ctx.getSource().sendFailure(Component.literal("Conversations is installed without native Quests. This pilot has no active quest route."));return 0;
+                    }
+                    if(!RoleplaySavedData.get(level).bind(npc.getUUID(),tree)){
+                        ctx.getSource().sendFailure(Component.literal("Binding unavailable."));return 0;
+                    }
+                    ctx.getSource().sendSuccess(()->Component.literal("Bound standalone roleplay event: "+tree),false);return 1;
                 })))));
     }
 }
