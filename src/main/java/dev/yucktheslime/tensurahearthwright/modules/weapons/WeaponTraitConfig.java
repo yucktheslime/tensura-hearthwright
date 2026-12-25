@@ -3,7 +3,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class WeaponTraitConfig {
     private WeaponTraitConfig(){}
     public static final ModConfigSpec SPEC;
-    public static final ModConfigSpec.BooleanValue ENABLED,PROGRESSION,INFUSION,APOTHEOSIS,L2,MAJOR_POWERS,EXPANDED_POWERS,FORGE_ENABLED,LOST_ENEMY_ENABLED,TIERED_POWERS,VFX,HELD_VFX;
+    public static final ModConfigSpec.BooleanValue ENABLED,PROGRESSION,INFUSION,APOTHEOSIS,L2,MAJOR_POWERS,EXPANDED_POWERS,FORGE_ENABLED,LOST_ENEMY_ENABLED,TIERED_POWERS,VFX,HELD_VFX,VFX_SOUNDS;
     public static final ModConfigSpec.IntValue MYTHIC_KILLS,MYTHIC_BOSSES,GOD_KILLS,GOD_BOSSES;
     public static final ModConfigSpec.DoubleValue DAMAGE_CAP, AFFIX_CAP, TRANSFER, GENOCIDE_RADIUS,BOSS_AWAKEN_CHANCE,FORGE_COST,FORGE_CHANCE,LOST_ENEMY_CHANCE;
     static {
@@ -34,6 +34,7 @@ public final class WeaponTraitConfig {
         TRANSFER=b.defineInRange("magiculesPerInfusion",500d,1d,100000d);
         VFX=b.comment("Show the custom effect of each legendary power to nearby players. Never changes what a power does.").define("legendaryPowerEffects",true);
         HELD_VFX=b.comment("Also show the quiet ground effect while a weapon with a constant power is held.").define("legendaryHeldEffects",true);
+        VFX_SOUNDS=b.comment("Play Tensura's own ability sounds with the effects, when Tensura is installed.").define("legendaryPowerSounds",true);
         SPEC=b.build();
     }
     static boolean get(ModConfigSpec.BooleanValue v){try{return v.get();}catch(RuntimeException ignored){return false;}}

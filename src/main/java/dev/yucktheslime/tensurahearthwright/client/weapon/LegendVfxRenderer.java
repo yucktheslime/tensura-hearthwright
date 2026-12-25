@@ -17,13 +17,14 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import software.bernie.geckolib.cache.texture.AnimatableTexture;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Draws the legendary power effects in the world. All pictures come from two sheets (with a clean-edged copy for the dark layer), so everything on screen costs at most
- * eight draw calls. Follows Minecraft's own Particles setting and its "Hide Lightning Flashes" setting.
+ * Draws the legendary power effects in the world. Our own pictures come from two sheets (with a clean-edged copy for the dark layer); Tensura's
+ * are drawn from the installed mod and only when an effect on screen uses them. Follows Minecraft's own Particles setting and its "Hide Lightning Flashes" setting.
  */
 public final class LegendVfxRenderer {
     private LegendVfxRenderer() {}
@@ -35,18 +36,30 @@ public final class LegendVfxRenderer {
     private static final LegendVfxScenes SCENES = new LegendVfxScenes(MESH);
     private static final RenderType[] TYPES = new RenderType[LegendVfxMesh.LISTS];
 
+    private static final ResourceLocation[] ART = new ResourceLocation[LegendVfxMesh.LISTS - LegendVfxMesh.OWN];
+    private static long nextLook;
+
     static {
+        for (int i = 0; i < ART.length; i++) ART[i] = ResourceLocation.fromNamespaceAndPath("tensura", "textures/entity/" + LegendVfxMesh.artFile(i) + ".png");
         for (int i = 0; i < TYPES.length; i++) TYPES[i] = type(i);
     }
 
+    /** Asks the game which of Tensura's pictures exist right now. Repeated now and then, so a changed resource pack is noticed. */
+    private static void lookForArt(Minecraft mc) {
+        long now = System.currentTimeMillis();
+        if (now < nextLook) return;
+        nextLook = now + 15000;
+        for (int i = 0; i < ART.length; i++) MESH.have[i] = mc.getResourceManager().getResource(ART[i]).isPresent();
+    }
+
     private static RenderType type(int list) {
-        boolean glow = (list >> 1 & 1) == LegendVfxMesh.GLOW;
-        ResourceLocation sheet = ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID,
+        boolean own = list < LegendVfxMesh.OWN, glow = own && (list >> 1 & 1) == LegendVfxMesh.GLOW;
+        ResourceLocation sheet = !own ? ART[list - LegendVfxMesh.OWN] : ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID,
             "textures/vfx/" + ((list & 1) == LegendVfxMesh.SHAPES ? "legend_shapes" : "legend_emblems") + (glow ? ".png" : "_ink.png"));
         return RenderType.create("hw_legend_vfx_" + list, DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP, VertexFormat.Mode.QUADS, 1536, false, false,
             RenderType.CompositeState.builder()
                 .setShaderState(RenderStateShard.POSITION_COLOR_TEX_LIGHTMAP_SHADER)
-                .setTextureState(new RenderStateShard.TextureStateShard(sheet, true, false))
+                .setTextureState(new RenderStateShard.TextureStateShard(sheet, own, false))
                 .setTransparencyState(glow ? RenderStateShard.ADDITIVE_TRANSPARENCY : RenderStateShard.TRANSLUCENT_TRANSPARENCY)
                 .setWriteMaskState(RenderStateShard.COLOR_WRITE)
                 .setDepthTestState(RenderStateShard.LEQUAL_DEPTH_TEST)
@@ -62,6 +75,7 @@ public final class LegendVfxRenderer {
         Active a = new Active();
         a.cue = cue; a.level = level; a.start = level.getGameTime();
         ACTIVE.add(a);
+        LegendVfxNative.spawn(level, cue);
     }
 
     public static void onRenderLevelStage(RenderLevelStageEvent event) {
@@ -76,6 +90,7 @@ public final class LegendVfxRenderer {
         float detail = particles == 0 ? 1f : particles == 1 ? .6f : .3f;
         boolean calm = mc.options.hideLightningFlash().get();
 
+        lookForArt(mc);
         MESH.clear();
         MESH.rx = -left.x(); MESH.ry = -left.y(); MESH.rz = -left.z();
         MESH.ux = up.x(); MESH.uy = up.y(); MESH.uz = up.z();
@@ -102,9 +117,10 @@ public final class LegendVfxRenderer {
 
         Matrix4f pose = event.getPoseStack().last().pose();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        for (int list = 0; list < LegendVfxMesh.LISTS; list++) {
+        for (int list : LegendVfxMesh.ORDER) {
             int n = MESH.quads[list] * 4;
             if (n == 0) continue;
+            if (list >= LegendVfxMesh.OWN) AnimatableTexture.setAndUpdate(ART[list - LegendVfxMesh.OWN]); // Tensura's circles are animated pictures
             VertexConsumer vc = buffers.getBuffer(TYPES[list]);
             float[] p = MESH.xyzuv[list];
             int[] c = MESH.argb[list];

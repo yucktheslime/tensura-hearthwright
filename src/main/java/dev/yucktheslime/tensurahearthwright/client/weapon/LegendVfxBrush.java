@@ -98,6 +98,42 @@ class LegendVfxBrush {
     void iconPlate(int emblem, double x, double y, double z, double ax, double ay, double az, double bx, double by, double bz) { sheet = 1; raw(emblem, x, y, z, ax, ay, az, bx, by, bz); sheet = 0; }
 
     // ---- strips
+    /** Tensura's own picture, any direction. White keeps its colours. Returns false when the game does not have it. */
+    boolean art(LegendVfxArt.Part p, double x, double y, double z, double ax, double ay, double az, double bx, double by, double bz, double alpha) {
+        if (!m.have[p.file()]) return false;
+        float px = (float) (x - camX), py = (float) (y - camY), pz = (float) (z - camZ), al = clamp((float) alpha) * fade;
+        float ex = (float) ax, ey = (float) ay, ez = (float) az, fx = (float) bx, fy = (float) by, fz = (float) bz;
+        m.art(p, px - ex + fx, py - ey + fy, pz - ez + fz, px - ex - fx, py - ey - fy, pz - ez - fz, px + ex - fx, py + ey - fy, pz + ez - fz,
+            px + ex + fx, py + ey + fy, pz + ez + fz, 0, 0, 0, 1, 1, 1, 1, 0, 0xFFFFFF, al, al);
+        return true;
+    }
+    boolean artFlat(LegendVfxArt.Part p, double x, double y, double z, double r, double turn, double alpha) {
+        return art(p, x, y, z, cos(turn) * r, 0, sin(turn) * r, sin(turn) * r, 0, -cos(turn) * r, alpha);
+    }
+    boolean artBoard(LegendVfxArt.Part p, double x, double y, double z, double r, double roll, double by, double alpha) {
+        double[] q = nearer(x, y, z, by);
+        double c = cos(roll) * r, s = sin(roll) * r;
+        return art(p, q[0], q[1], q[2], m.rx * c + m.ux * s, m.ry * c + m.uy * s, m.rz * c + m.uz * s, m.ux * c - m.rx * s, m.uy * c - m.ry * s, m.uz * c - m.rz * s, alpha);
+    }
+    /** Tensura's picture along a path, like {@link #path}. It is laid once over the whole length. */
+    boolean artPath(LegendVfxArt.Part part, double[] p, double w0, double w1, double w2, double alpha) {
+        int n = p.length / 3;
+        if (!m.have[part.file()] || n < 2) return false;
+        float al = clamp((float) alpha) * fade;
+        float[] pl = null, pr = null;
+        for (int i = 0; i < n; i++) {
+            int b = Math.max(0, i - 1) * 3, e = Math.min(n - 1, i + 1) * 3;
+            double dx = p[e] - p[b], dy = p[e + 1] - p[b + 1], dz = p[e + 2] - p[b + 2], vx = p[i * 3] - camX, vy = p[i * 3 + 1] - camY, vz = p[i * 3 + 2] - camZ;
+            double sx = dy * vz - dz * vy, sy = dz * vx - dx * vz, sz = dx * vy - dy * vx, l = Math.sqrt(sx * sx + sy * sy + sz * sz), t = (double) i / (n - 1), w = t < .5 ? w0 + (w1 - w0) * t * 2 : w1 + (w2 - w1) * (t * 2 - 1);
+            if (l < 1e-7) { sx = m.rx; sy = m.ry; sz = m.rz; l = 1; }
+            w /= l;
+            float[] left = {(float) (vx + sx * w), (float) (vy + sy * w), (float) (vz + sz * w)}, right = {(float) (vx - sx * w), (float) (vy - sy * w), (float) (vz - sz * w)};
+            if (pl != null) { float u0 = (float) (i - 1) / (n - 1), u1 = (float) i / (n - 1); m.art(part, pl[0], pl[1], pl[2], pr[0], pr[1], pr[2], right[0], right[1], right[2], left[0], left[1], left[2], u0, 0, u0, 1, u1, 1, u1, 0, 0xFFFFFF, al, al); }
+            pl = left; pr = right;
+        }
+        return true;
+    }
+
     /** One piece of a strip. u may run past 1 and wraps; the piece is cut where the picture repeats. */
     private void piece(int cell, float[] p0, float[] q0, float[] p1, float[] q1, float u0, float u1, float al0, float al1) {
         float base = (float) Math.floor(u0 + 1e-4f), end = u1 - base;

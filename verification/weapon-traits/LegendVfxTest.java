@@ -13,7 +13,7 @@ public final class LegendVfxTest {
         for (String power : LegacyWeaponRules.MAJOR_IDS) for (int phase = 0; phase < 3; phase++) {
             int life = LegendVfxCue.life(power, phase); check(life >= 12 && life <= 80, power + " life " + life);
             long seen = 0, colour = 0;
-            for (int round = 0; round < 12; round++) {
+            for (int round = 0; round < 24; round++) { Arrays.fill(m.have, round >= 12); // second half: as if Tensura is installed
                 double[] o = places[round % 3]; int n = new int[] {0, 1, 4, 24}[round % 4]; double[] p = new double[n * 3];
                 for (int i = 0; i < p.length; i++) p[i] = o[i % 3] + r.nextGaussian() * 6;
                 if (n > 1) { p[3] = p[0]; p[4] = p[1]; p[5] = p[2]; } // two things in the same place

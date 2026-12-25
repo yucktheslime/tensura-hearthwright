@@ -3,10 +3,13 @@ package dev.yucktheslime.tensurahearthwright.modules.weapons;
 import dev.yucktheslime.tensurahearthwright.network.LegendVfxPayload;
 import dev.yucktheslime.tensurahearthwright.registry.ModDataComponents;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
@@ -129,8 +132,56 @@ final class LegendVfx {
             case "adaptive_aegis", "death_ward", "second_dawn", "blood_tempo", "bulwark" -> holder.getId();
             default -> -1;
         };
-        LegendVfxPayload.sendNear(level, new LegendVfxCue(power, phase, follow, from.x, from.y, from.z, holder.getBbHeight(), to.x, to.y, to.z,
-            target.getBbHeight(), target.getBbWidth(), radius(power), (float) Math.toDegrees(Math.atan2(dz, dx)), level.random.nextInt(), p));
+        LegendVfxCue cue = new LegendVfxCue(power, phase, follow, from.x, from.y, from.z, holder.getBbHeight(), to.x, to.y, to.z,
+            target.getBbHeight(), target.getBbWidth(), radius(power), (float) Math.toDegrees(Math.atan2(dz, dx)), level.random.nextInt(), p);
+        LegendVfxPayload.sendNear(level, cue);
+        hear(level, holder.getUUID(), cue);
+    }
+
+    /** Tensura's ability sounds, by name. Nothing plays when Tensura is not there or the name is gone. */
+    static String sound(String power, int phase) {
+        String id = switch (power) {
+            case "predators_gluttony" -> "ability.mist.release";
+            case "abyssal_feast" -> "ability.eater.start";
+            case "absolute_severance" -> "ability.swipe.start";
+            case "void_rift", "starfall", "gravity_well" -> "ability.cast.space_cast";
+            case "shadow_step" -> "ability.instant_move.start";
+            case "mirage" -> "ability.cast.presence_concealment";
+            case "mirror_reflection" -> "ability.reflection.reverse";
+            case "adaptive_aegis" -> "ability.defence.activate";
+            case "aegis_shatter", "law_of_collapse" -> "ability.barrier.break";
+            case "final_judgment" -> "ability.disintegration.start";
+            case "genocide" -> "ability.haki.start";
+            case "rulers_command" -> "ability.coercion.start";
+            case "death_sentence" -> phase == LegendVfxCue.SECOND ? "ability.cast.dark_cast" : "ability.debuff.activate";
+            case "inferno_eruption", "ashen_wake", "world_eaters_echo" -> "ability.cast.fire_cast";
+            case "glacial_prison", "winters_grasp" -> "ability.cast.ice_cast";
+            case "thunder_chain", "stormcaller" -> "ability.cast.lightning_cast";
+            case "storm_vortex" -> "ability.cast.wind_cast";
+            case "tidal_cage" -> "ability.cast.water_cast";
+            case "seismic_pulse" -> "ability.earthshatter_kick.start";
+            case "second_dawn" -> "ability.cast.light_cast";
+            case "death_ward", "eternal_oath", "life_reaver" -> "ability.cast.generic_heal";
+            case "magicule_feedback", "crimson_pact" -> "ability.cast.energy_drain";
+            case "bulwark", "blood_tempo" -> "ability.buff.activate";
+            case "plague_bearer" -> phase == LegendVfxCue.SECOND ? "ability.breath.poison" : "effect.acid.sizzle";
+            default -> "";
+        };
+        return id.isEmpty() ? "" : "tensura:" + id;
+    }
+    private static final LinkedHashMap<Recent, Long> HEARD = new LinkedHashMap<>(64, .75f, true);
+    private static void hear(ServerLevel level, UUID holder, LegendVfxCue c) {
+        if (c.phase() == LegendVfxCue.HELD || !WeaponTraitConfig.get(WeaponTraitConfig.VFX_SOUNDS)) return;
+        String name = sound(c.power(), c.phase());
+        if (name.isEmpty()) return;
+        long now = level.getServer().getTickCount();
+        Long last = HEARD.get(new Recent(holder, name));
+        if (last != null && now >= last && now - last < 12) return; // fast weapons should not turn it into noise
+        var event = BuiltInRegistries.SOUND_EVENT.getOptional(ResourceLocation.parse(name));
+        if (event.isEmpty()) return;
+        HEARD.put(new Recent(holder, name), now);
+        while (HEARD.size() > 512) { var it = HEARD.entrySet().iterator(); it.next(); it.remove(); }
+        level.playSound(null, c.tx(), c.ty() + 1, c.tz(), event.get(), SoundSource.PLAYERS, .55f, .95f + level.random.nextFloat() * .1f);
     }
 
     // ---- /hearthwright legend vfx: look at the effects without needing the weapon or a victim
@@ -172,8 +223,10 @@ final class LegendVfx {
         if (power.equals("shadow_step")) p = new double[] {from.x, from.y + .9, from.z, to.x, to.y + .9, to.z};
         int phase = held ? LegendVfxCue.HELD : second ? LegendVfxCue.SECOND : LegendVfxCue.HIT;
         double dx = from == to ? look.x : to.x - from.x, dz = from == to ? look.z : to.z - from.z;
-        LegendVfxPayload.sendNear(player.serverLevel(), new LegendVfxCue(power, phase, -1, from.x, from.y, from.z, 1.8f, to.x, to.y, to.z, 1.95f, .6f, Math.min(radius(power), 10),
-            (float) Math.toDegrees(Math.atan2(dz, dx)), player.getRandom().nextInt(), p));
+        LegendVfxCue cue = new LegendVfxCue(power, phase, -1, from.x, from.y, from.z, 1.8f, to.x, to.y, to.z, 1.95f, .6f, Math.min(radius(power), 10),
+            (float) Math.toDegrees(Math.atan2(dz, dx)), player.getRandom().nextInt(), p);
+        LegendVfxPayload.sendNear(player.serverLevel(), cue);
+        hear(player.serverLevel(), player.getUUID(), cue);
         return LegendVfxCue.life(power, phase);
     }
 }
