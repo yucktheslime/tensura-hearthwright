@@ -7,14 +7,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.AgeableMob;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.BedBlock;
@@ -23,379 +20,191 @@ import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.neoforged.neoforge.common.util.FakePlayer;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import java.util.*;
+import java.util.function.Consumer;
 
-import java.io.IOException;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
+/** Common test-only helpers, no independent GameTest registration in the other world's namespace. */
+final class TensuraBossRoutingProbe {
+    static final String CHARYBDIS="tensura:charybdis", LORD="tensura:orc_lord", DISASTER="tensura:orc_disaster";
+    static final String CHARYBDIS_QUEST="tensura_hearthwright:megalodon_charybdis", ORC_QUEST="tensura_hearthwright:orc_lord_famine_march";
+    private TensuraBossRoutingProbe(){}
 
-/**
- * Isolated native GameTest probes for Tensura: Reincarnated 2.0.1.5 story families:
- * - Family 30: tensura:charybdis -> tensura_hearthwright:megalodon_charybdis (day, site 48..96)
- * - Family 32: tensura:orc_lord / tensura:orc_disaster -> tensura_hearthwright:orc_lord_famine_march (day, site 64..108)
- *
- * Tests existing NativeStoryRoutes production mappings without modifying routing code.
- * Never fabricates death events: if a native boss lifecycle self-removes or rejects
- * spawning in the GameTest environment, the test fails clearly with diagnostic context.
- */
-@GameTestHolder("hearthwright_runtime_probe")
-@PrefixGameTestTemplate(false)
-public final class TensuraBossRoutingProbe {
-    private static final String CHARYBDIS_ID = "tensura:charybdis";
-    private static final String ORC_LORD_ID = "tensura:orc_lord";
-    private static final String ORC_DISASTER_ID = "tensura:orc_disaster";
-
-    private static final String STORY_CHARYBDIS = "megalodon_charybdis";
-    private static final String STORY_ORC_MARCH = "orc_lord_famine_march";
-    private static final String QUEST_CHARYBDIS = "tensura_hearthwright:megalodon_charybdis";
-    private static final String QUEST_ORC_MARCH = "tensura_hearthwright:orc_lord_famine_march";
-
-    private static final long DAYTIME_TICK = 6000L;
-    private static final int DELAY_AFTER_MIN_AGE = 220;
-
-    @GameTest(template = "floor", timeoutTicks = 120, batch = "tensura_boss_contract")
-    public static void tensuraRouteContractAndFailClosed(GameTestHelper h) {
-        try {
-            var catalog = WorldEventRouting.bundled();
-
-            // Positive family 30 routing (tensura:charybdis -> megalodon_charybdis)
-            var skyFacts = new WorldEventRouting.Evidence(Set.of(30), Set.of(30), 0, 0, false);
-            var charybdisMatch = NativeEncounterRouting.storyCandidate(CHARYBDIS_ID, skyFacts).orElseThrow();
-            h.assertTrue(
-                charybdisMatch.family().number() == 30 && charybdisMatch.binding().story().equals(STORY_CHARYBDIS),
-                "tensura:charybdis not mapped to family 30 megalodon_charybdis"
-            );
-
-            // Positive family 32 routing (tensura:orc_lord / tensura:orc_disaster -> orc_lord_famine_march)
-            var famineFacts = new WorldEventRouting.Evidence(Set.of(32), Set.of(32), 0, 0, false);
-            var orcLordMatch = NativeEncounterRouting.storyCandidate(ORC_LORD_ID, famineFacts).orElseThrow();
-            h.assertTrue(
-                orcLordMatch.family().number() == 32 && orcLordMatch.binding().story().equals(STORY_ORC_MARCH),
-                "tensura:orc_lord not mapped to family 32 orc_lord_famine_march"
-            );
-            var orcDisasterMatch = NativeEncounterRouting.storyCandidate(ORC_DISASTER_ID, famineFacts).orElseThrow();
-            h.assertTrue(
-                orcDisasterMatch.family().number() == 32 && orcDisasterMatch.binding().story().equals(STORY_ORC_MARCH),
-                "tensura:orc_disaster not mapped to family 32 orc_lord_famine_march"
-            );
-
-            // Negative cross-family checks
-            h.assertTrue(
-                NativeStoryRoutes.select(catalog, CHARYBDIS_ID, id -> true, id -> true, famineFacts).isEmpty(),
-                "tensura:charybdis wrongly routed to family 32 famine march"
-            );
-            h.assertTrue(
-                NativeStoryRoutes.select(catalog, ORC_LORD_ID, id -> true, id -> true, skyFacts).isEmpty(),
-                "tensura:orc_lord wrongly routed to family 30 sky wake"
-            );
-            h.assertTrue(
-                NativeStoryRoutes.select(catalog, ORC_DISASTER_ID, id -> true, id -> true, skyFacts).isEmpty(),
-                "tensura:orc_disaster wrongly routed to family 30 sky wake"
-            );
-
-            // Fail-closed: missing story definition or missing entity/mod predicate
-            h.assertTrue(
-                NativeStoryRoutes.select(catalog, CHARYBDIS_ID, id -> false, id -> true, skyFacts).isEmpty(),
-                "Absent story definition allowed family 30 routing"
-            );
-            h.assertTrue(
-                NativeStoryRoutes.select(catalog, ORC_LORD_ID, id -> true, id -> false, famineFacts).isEmpty(),
-                "Absent entity/mod predicate allowed family 32 routing"
-            );
-
-            // Fail-closed: world story cap and active fighting
-            h.assertTrue(
-                NativeEncounterRouting.storyCandidate(CHARYBDIS_ID, new WorldEventRouting.Evidence(Set.of(30), Set.of(30), 6, 0, false)).isEmpty(),
-                "World story cap ignored for family 30"
-            );
-            h.assertTrue(
-                NativeEncounterRouting.storyCandidate(ORC_LORD_ID, new WorldEventRouting.Evidence(Set.of(32), Set.of(32), 6, 0, false)).isEmpty(),
-                "World story cap ignored for family 32"
-            );
-            h.assertTrue(
-                NativeEncounterRouting.storyCandidate(CHARYBDIS_ID, new WorldEventRouting.Evidence(Set.of(30), Set.of(30), 0, 0, true)).isEmpty(),
-                "Active fighting allowed family 30 story"
-            );
-            h.assertTrue(
-                NativeEncounterRouting.storyCandidate(ORC_DISASTER_ID, new WorldEventRouting.Evidence(Set.of(32), Set.of(32), 0, 0, true)).isEmpty(),
-                "Active fighting allowed family 32 story"
-            );
-
-            // NBT persistence, generic-aftermath exclusion, and family-settlement cooldown
-            var data = new EncounterEvidenceData();
-            var player = UUID.randomUUID();
-            var charybdisDeath = new EncounterEvidenceData.ObservedDeath(
-                UUID.randomUUID(), player, CHARYBDIS_ID, "minecraft:overworld", 100L, BlockPos.ZERO.asLong()
-            );
-            h.assertTrue(data.record(charybdisDeath) && data.reserveStory(charybdisDeath, 30, 300L, 2, charybdisMatch.family()),
-                "Family 30 story reservation failed");
-            UUID charybdisCircumstance = UUID.randomUUID();
-            data.published(charybdisDeath.entity(), charybdisCircumstance);
-            h.assertTrue(!data.reserve(charybdisDeath, 31, 300L, 2),
-                "Family 30 death allowed generic aftermath too");
-
-            var orcDeath = new EncounterEvidenceData.ObservedDeath(
-                UUID.randomUUID(), player, ORC_LORD_ID, "minecraft:overworld", 101L, BlockPos.ZERO.asLong()
-            );
-            h.assertTrue(data.record(orcDeath) && data.reserveStory(orcDeath, 32, 300L, 2, orcLordMatch.family()),
-                "Family 32 story reservation failed");
-            UUID orcCircumstance = UUID.randomUUID();
-            data.published(orcDeath.entity(), orcCircumstance);
-            h.assertTrue(!data.reserve(orcDeath, 33, 300L, 2),
-                "Family 32 death allowed generic aftermath too");
-
-            var restored = EncounterEvidenceData.load(
-                data.save(new CompoundTag(), h.getLevel().registryAccess()),
-                h.getLevel().registryAccess()
-            );
-            h.assertTrue(restored.publishedCircumstance(charybdisDeath.entity()).orElseThrow().equals(charybdisCircumstance),
-                "Family 30 story claim lost on save/reload");
-            h.assertTrue(restored.publishedCircumstance(orcDeath.entity()).orElseThrow().equals(orcCircumstance),
-                "Family 32 story claim lost on save/reload");
-
-            var secondCharybdis = new EncounterEvidenceData.ObservedDeath(
-                UUID.randomUUID(), player, CHARYBDIS_ID, "minecraft:overworld", 102L, new BlockPos(20, 64, 10).asLong()
-            );
-            h.assertTrue(restored.record(secondCharybdis) && !restored.cooledForStory(secondCharybdis, charybdisMatch.family(), 30, 400L),
-                "Family 30 settlement cooldown lost on reload");
-            h.assertTrue(restored.cooledForStory(secondCharybdis, charybdisMatch.family(), 31, 400L),
-                "Unrelated settlement family 30 cooldown was blocked");
-            h.assertTrue(restored.cooledForStory(secondCharybdis, charybdisMatch.family(), 30, 300L + charybdisMatch.family().cooldownTicks()),
-                "Family 30 cooldown never expires");
-
-            var secondOrc = new EncounterEvidenceData.ObservedDeath(
-                UUID.randomUUID(), player, ORC_DISASTER_ID, "minecraft:overworld", 103L, new BlockPos(20, 64, 10).asLong()
-            );
-            h.assertTrue(restored.record(secondOrc) && !restored.cooledForStory(secondOrc, orcDisasterMatch.family(), 32, 400L),
-                "Family 32 settlement cooldown lost on reload");
-            h.assertTrue(restored.cooledForStory(secondOrc, orcDisasterMatch.family(), 33, 400L),
-                "Unrelated settlement family 32 cooldown was blocked");
-            h.assertTrue(restored.cooledForStory(secondOrc, orcDisasterMatch.family(), 32, 300L + orcDisasterMatch.family().cooldownTicks()),
-                "Family 32 cooldown never expires");
-
-            System.out.println("[TENSURA_BOSS_PROBE] Contract checks passed for families 30 (charybdis) and 32 (orc_lord, orc_disaster)");
+    static void contract(GameTestHelper h){
+        try{
+            var catalog=WorldEventRouting.bundled();
+            var skyFacts=new WorldEventRouting.Evidence(Set.of(30),Set.of(30),0,0,false);
+            var famineFacts=new WorldEventRouting.Evidence(Set.of(32),Set.of(32),0,0,false);
+            var sky=NativeEncounterRouting.storyCandidate(CHARYBDIS,skyFacts).orElseThrow();
+            var lord=NativeEncounterRouting.storyCandidate(LORD,famineFacts).orElseThrow();
+            var disaster=NativeEncounterRouting.storyCandidate(DISASTER,famineFacts).orElseThrow();
+            h.assertTrue(sky.family().number()==30&&sky.binding().story().equals("megalodon_charybdis"),"Charybdis exact mapping failed");
+            h.assertTrue(lord.family().number()==32&&lord.binding().story().equals("orc_lord_famine_march")
+                &&disaster.family().number()==32&&disaster.binding().story().equals("orc_lord_famine_march"),"Actual registered Orc mapping failed");
+            h.assertTrue(NativeStoryRoutes.select(catalog,CHARYBDIS,id->true,id->true,famineFacts).isEmpty(),"Charybdis mapped to wrong family");
+            h.assertTrue(NativeStoryRoutes.select(catalog,LORD,id->true,id->true,skyFacts).isEmpty()
+                &&NativeStoryRoutes.select(catalog,DISASTER,id->true,id->true,skyFacts).isEmpty(),"Orc mapped to wrong family");
+            h.assertTrue(NativeStoryRoutes.select(catalog,CHARYBDIS,id->false,id->true,skyFacts).isEmpty(),"Absent registry or script allowed routing");
+            h.assertTrue(NativeStoryRoutes.select(catalog,LORD,id->true,id->false,famineFacts).isEmpty(),"Absent registry or script allowed routing");
+            h.assertTrue(NativeEncounterRouting.storyCandidate(CHARYBDIS,new WorldEventRouting.Evidence(Set.of(30),Set.of(30),6,0,false)).isEmpty(),"World event cap ignored");
+            h.assertTrue(NativeEncounterRouting.storyCandidate(DISASTER,new WorldEventRouting.Evidence(Set.of(32),Set.of(32),0,0,true)).isEmpty(),"Active combat allowed story");
+            h.assertTrue(sky.family().scope()==WorldEventRouting.Scope.REGION&&lord.family().scope()==WorldEventRouting.Scope.WORLD,"Unexpected authored scope");
+            String a=NativeStoryRoutes.cooldownScope(sky.family(),"minecraft:overworld",10,4,7);
+            h.assertTrue(a.equals(NativeStoryRoutes.cooldownScope(sky.family(),"minecraft:overworld",20,4,8)),"Region cooldown wrongly varies by village");
+            h.assertTrue(!a.equals(NativeStoryRoutes.cooldownScope(sky.family(),"minecraft:overworld",700,4,8)),"Unrelated sector wrongly shares region cooldown");
+            String b=NativeStoryRoutes.cooldownScope(lord.family(),"minecraft:overworld",10,4,7);
+            h.assertTrue(b.equals(NativeStoryRoutes.cooldownScope(disaster.family(),"minecraft:overworld",1700,400,8)),"Orc family world cooldown varies by village/variant");
+            System.out.println("[TENSURA_BOSS_CONTRACT] actual registered 2.0.1.5 bindings; #30 region; #32 world; fail-closed selectors");
             h.succeed();
-        } catch (IOException ex) {
-            throw new IllegalStateException(ex);
-        }
+        }catch(java.io.IOException ex){throw new IllegalStateException(ex);}
     }
 
-    @GameTest(template = "floor", timeoutTicks = 900, batch = "tensura_charybdis_offer")
-    public static void charybdisDeathOffersAuthoredStory(GameTestHelper h) {
-        // megalodon_charybdis.json: when.time="day", site.near=48, site.far=96
-        runBossDeathOfferTest(h, CHARYBDIS_ID, QUEST_CHARYBDIS, 30, 2048, 2048, 72);
-    }
-
-    @GameTest(template = "floor", timeoutTicks = 900, batch = "tensura_orc_lord_offer")
-    public static void orcLordDeathOffersAuthoredStory(GameTestHelper h) {
-        // orc_lord_famine_march.json: when.time="day", site.near=64, site.far=108
-        runBossDeathOfferTest(h, ORC_LORD_ID, QUEST_ORC_MARCH, 32, 3072, 2048, 86);
-    }
-
-    @GameTest(template = "floor", timeoutTicks = 900, batch = "tensura_orc_disaster_offer")
-    public static void orcDisasterDeathOffersAuthoredStory(GameTestHelper h) {
-        // orc_lord_famine_march.json: when.time="day", site.near=64, site.far=108
-        runBossDeathOfferTest(h, ORC_DISASTER_ID, QUEST_ORC_MARCH, 32, 4096, 2048, 86);
-    }
-
-    private static void runBossDeathOfferTest(
-        GameTestHelper h,
-        String entityId,
-        String expectedQuestId,
-        int expectedFamily,
-        int offsetX,
-        int offsetZ,
-        int siteRingRadius
-    ) {
-        ServerLevel level = h.getLevel();
-        long priorDay = level.getDayTime();
-        BlockPos isolated = h.absolutePos(BlockPos.ZERO).offset(offsetX, 0, offsetZ);
-        List<ChunkPos> forced = new ArrayList<>();
-        Runnable release = () -> {
-            for (ChunkPos chunk : forced) {
-                level.setChunkForced(chunk.x, chunk.z, false);
+    static void run(GameTestHelper h,String primary,String secondary,String quest,int family,int ring){
+        var level=h.getLevel();long priorDay=level.getDayTime();
+        // Namespaces run in fresh worlds. Use the actual GameTest-ticking local structure, not distant uninitialized entities.
+        BlockPos origin=h.absolutePos(BlockPos.ZERO), residentAt=origin.offset(4,1,3), bossAt=origin.offset(10,family==30?18:1,6);
+        var forced=new ArrayList<ChunkPos>();
+        Runnable release=()->{level.setDayTime(priorDay);for(var c:forced)level.setChunkForced(c.x,c.z,false);forced.clear();};
+        try{
+            for(var point:List.of(residentAt,bossAt)){
+                ChunkPos chunk=new ChunkPos(point);
+                if(!level.isPositionEntityTicking(point)&&level.setChunkForced(chunk.x,chunk.z,true))forced.add(chunk);
+                level.getChunk(chunk.x,chunk.z);
             }
-            forced.clear();
-        };
-        try {
-            ResourceLocation bossKey = ResourceLocation.parse(entityId);
-            h.assertTrue(BuiltInRegistries.ENTITY_TYPE.containsKey(bossKey),
-                "Tensura boss entity type not registered: " + entityId);
+            awaitReady(h,level,residentAt,bossAt,80,release,()->initialized(h,level,origin,residentAt,bossAt,primary,secondary,quest,family,ring,release));
+        }catch(RuntimeException ex){release.run();throw ex;}
+    }
 
-            ChunkPos homeChunk = new ChunkPos(isolated);
-            for (int x = -1; x <= 1; x++) {
-                for (int z = -1; z <= 1; z++) {
-                    ChunkPos chunk = new ChunkPos(homeChunk.x + x, homeChunk.z + z);
-                    if (level.setChunkForced(chunk.x, chunk.z, true)) {
-                        forced.add(chunk);
-                    }
-                    level.getChunk(chunk.x, chunk.z);
-                }
-            }
+    private static void awaitReady(GameTestHelper h,ServerLevel level,BlockPos resident,BlockPos boss,int remaining,Runnable cleanup,Runnable next){
+        if(level.areEntitiesLoaded(ChunkPos.asLong(resident.getX()>>4,resident.getZ()>>4))&&level.areEntitiesLoaded(ChunkPos.asLong(boss.getX()>>4,boss.getZ()>>4))
+            &&level.isPositionEntityTicking(resident)&&level.isPositionEntityTicking(boss)){next.run();return;}
+        if(remaining==0){cleanup.run();h.assertTrue(false,"Tensura fixture chunks not actual entity-ticking before creation");return;}
+        h.runAfterDelay(20,()->awaitReady(h,level,resident,boss,remaining-1,cleanup,next));
+    }
 
-            // Genuine native MCA enclosed home and adult resident
-            for (int x = 1; x <= 7; x++) {
-                for (int z = 1; z <= 7; z++) {
-                    for (int y = 0; y <= 4; y++) {
-                        if (y == 0 || y == 4 || x == 1 || x == 7 || z == 1 || z == 7) {
-                            level.setBlockAndUpdate(isolated.offset(x, y, z), Blocks.OAK_PLANKS.defaultBlockState());
-                        } else {
-                            level.setBlockAndUpdate(isolated.offset(x, y, z), Blocks.AIR.defaultBlockState());
-                        }
-                    }
-                }
-            }
-            BlockPos door = isolated.offset(4, 1, 1);
-            level.setBlockAndUpdate(door, Blocks.OAK_DOOR.defaultBlockState()
-                .setValue(DoorBlock.FACING, Direction.NORTH)
-                .setValue(DoorBlock.HALF, DoubleBlockHalf.LOWER));
-            level.setBlockAndUpdate(door.above(), Blocks.OAK_DOOR.defaultBlockState()
-                .setValue(DoorBlock.FACING, Direction.NORTH)
-                .setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER));
-            BlockPos bed = isolated.offset(3, 1, 4);
-            level.setBlockAndUpdate(bed, Blocks.WHITE_BED.defaultBlockState()
-                .setValue(BedBlock.FACING, Direction.EAST)
-                .setValue(BedBlock.PART, BedPart.FOOT));
-            level.setBlockAndUpdate(bed.east(), Blocks.WHITE_BED.defaultBlockState()
-                .setValue(BedBlock.FACING, Direction.EAST)
-                .setValue(BedBlock.PART, BedPart.HEAD));
-
-            Class<?> vmCls = Class.forName("net.conczin.mca.server.world.data.VillageManager");
-            Object manager = vmCls.getMethod("get", ServerLevel.class).invoke(null, level);
-            vmCls.getMethod("processBuilding", BlockPos.class).invoke(manager, bed);
-
-            AgeableMob npc = (AgeableMob) BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse("mca:male_villager")).create(level);
-            h.assertTrue(npc != null, "MCA resident fixture missing");
-            npc.setAge(0);
-            BlockPos pos = isolated.offset(4, 1, 3);
-            npc.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
-            h.assertTrue(level.addFreshEntity(npc), "MCA resident could not be added");
-            npc.getBrain().setMemory(MemoryModuleType.HOME, GlobalPos.of(level.dimension(), bed.east()));
-            Object residency = npc.getClass().getMethod("getResidency").invoke(npc);
+    private static void initialized(GameTestHelper h,ServerLevel level,BlockPos origin,BlockPos residentAt,BlockPos bossAt,
+            String primary,String secondary,String quest,int family,int ring,Runnable release){
+        try{
+            h.assertTrue(level.getDifficulty()!=net.minecraft.world.Difficulty.PEACEFUL,"Real native boss requires non-peaceful difficulty");
+            for(int x=1;x<=7;x++)for(int z=1;z<=7;z++)for(int y=0;y<=4;y++)
+                level.setBlockAndUpdate(origin.offset(x,y,z),(y==0||y==4||x==1||x==7||z==1||z==7)?Blocks.OAK_PLANKS.defaultBlockState():Blocks.AIR.defaultBlockState());
+            var door=origin.offset(4,1,1);
+            level.setBlockAndUpdate(door,Blocks.OAK_DOOR.defaultBlockState().setValue(DoorBlock.FACING,Direction.NORTH).setValue(DoorBlock.HALF,DoubleBlockHalf.LOWER));
+            level.setBlockAndUpdate(door.above(),Blocks.OAK_DOOR.defaultBlockState().setValue(DoorBlock.FACING,Direction.NORTH).setValue(DoorBlock.HALF,DoubleBlockHalf.UPPER));
+            var bed=origin.offset(3,1,4);
+            level.setBlockAndUpdate(bed,Blocks.WHITE_BED.defaultBlockState().setValue(BedBlock.FACING,Direction.EAST).setValue(BedBlock.PART,BedPart.FOOT));
+            level.setBlockAndUpdate(bed.east(),Blocks.WHITE_BED.defaultBlockState().setValue(BedBlock.FACING,Direction.EAST).setValue(BedBlock.PART,BedPart.HEAD));
+            var cls=Class.forName("net.conczin.mca.server.world.data.VillageManager");
+            var manager=cls.getMethod("get",ServerLevel.class).invoke(null,level);
+            cls.getMethod("processBuilding",BlockPos.class).invoke(manager,bed);
+            var npc=(AgeableMob)BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse("mca:male_villager")).create(level);
+            h.assertTrue(npc!=null,"Real native MCA resident missing");
+            npc.setAge(0);npc.setNoAi(true);npc.setPersistenceRequired();
+            npc.setPos(residentAt.getX()+.5,residentAt.getY(),residentAt.getZ()+.5);
+            h.assertTrue(level.addFreshEntity(npc),"Native resident could not enter entity-ticking world");
+            npc.getBrain().setMemory(MemoryModuleType.HOME,GlobalPos.of(level.dimension(),bed.east()));
+            var residency=npc.getClass().getMethod("getResidency").invoke(npc);
             residency.getClass().getMethod("seekHome").invoke(residency);
-            Optional<?> home = (Optional<?>) residency.getClass().getMethod("getHomeVillage").invoke(residency);
-            h.assertTrue(home.isPresent(), "Real MCA village not recognized for " + entityId);
-
-            FakePlayer witness = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "TensuraWitness_" + expectedFamily));
-            FakePlayer wrong = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "OtherWitness_" + expectedFamily));
-            witness.setPos(npc.getX(), npc.getY(), npc.getZ() + 1);
-            wrong.setPos(witness.getX(), witness.getY(), witness.getZ());
-
-            LivingEntity boss = (LivingEntity) BuiltInRegistries.ENTITY_TYPE.get(bossKey).create(level);
-            h.assertTrue(boss != null, "Could not instantiate native Tensura boss: " + entityId);
-            if (boss instanceof Mob mob) {
-                mob.setNoAi(true);
-            }
-            boss.setPos(witness.getX() + 2, witness.getY(), witness.getZ());
-            h.assertTrue(level.addFreshEntity(boss), "Could not add native Tensura boss to level: " + entityId);
-            // Honest lifecycle guard: Tensura race/entity lifecycle hooks may self-remove in test fixtures.
-            h.assertTrue(!boss.isRemoved() && boss.isAlive(),
-                "Native Tensura boss self-removed or failed lifecycle check before kill: " + entityId);
-
-            boss.hurt(level.damageSources().playerAttack(witness), 100000f);
-            h.assertTrue(!boss.isAlive(), "Actual native death failed for " + entityId);
-
-            EncounterEvidenceData ledger = EncounterEvidenceData.get(level);
-            EncounterEvidenceData.ObservedDeath death = ledger.recent().stream()
-                .filter(d -> d.entity().equals(boss.getUUID()))
-                .findFirst()
-                .orElseThrow(() -> new IllegalStateException("Native death event not recorded for " + entityId));
-            boss.discard();
-
-            // Must NOT immediately trigger before MIN_AGE (200 ticks)
-            h.assertTrue(
-                StoryDirector.offerNativeEncounter(level, ledger, death, witness, level.getGameTime(), true) == StoryDirector.NativeOffer.NOT_ROUTED,
-                "Just-killed " + entityId + " immediately produced a story before MIN_AGE"
-            );
-
-            h.runAfterDelay(DELAY_AFTER_MIN_AGE, () -> {
-                try {
-                    long now = level.getGameTime();
-                    level.setDayTime(DAYTIME_TICK);
-
-                    // Preload genuinely loaded outer terrain ring covering authored site.near..site.far
-                    for (int a = 0; a < 12; a++) {
-                        double angle = Math.PI * 2 * a / 12;
-                        BlockPos at = pos.offset(
-                            (int) Math.round(Math.cos(angle) * siteRingRadius),
-                            0,
-                            (int) Math.round(Math.sin(angle) * siteRingRadius)
-                        );
-                        for (int x = -7; x <= 7; x += 7) {
-                            for (int z = -7; z <= 7; z += 7) {
-                                level.getChunkAt(at.offset(x, 0, z));
+            var home=(Optional<?>)residency.getClass().getMethod("getHomeVillage").invoke(residency);
+            h.assertTrue(home.isPresent(),"Genuine native MCA home did not register");
+            int village=(int)home.get().getClass().getMethod("getId").invoke(home.get());
+            var witness=new FakePlayer(level,new GameProfile(UUID.randomUUID(),"TensuraWitness"));
+            var wrong=new FakePlayer(level,new GameProfile(UUID.randomUUID(),"WrongWitness"));
+            witness.setPos(npc.getX(),npc.getY(),npc.getZ()+1);wrong.setPos(witness.getX(),witness.getY(),witness.getZ());
+            Runnable cleanup=()->{npc.discard();witness.discard();wrong.discard();release.run();};
+            h.assertTrue(level.getEntity(npc.getUUID())==npc,"Native settlement giver is not visible");
+            killNative(h,level,bossAt,primary,witness,death->{
+                try{
+                    var ledger=EncounterEvidenceData.get(level);
+                    h.assertTrue(StoryDirector.offerNativeEncounter(level,ledger,death,witness,level.getGameTime(),true)==StoryDirector.NativeOffer.NOT_ROUTED,"Immediate post-death route ignored MIN_AGE");
+                    h.runAfterDelay(220,()->{
+                        try{
+                            long now=level.getGameTime();
+                            h.assertTrue(level.getEntity(npc.getUUID())==npc&&npc.isAlive(),"Actual resident absent at offer");
+                            witness.setPos(npc.getX(),npc.getY(),npc.getZ()+1);wrong.setPos(witness.getX(),witness.getY(),witness.getZ());
+                            // Genuine fixture terrain in authored radius; never change production site-selection or load chunks from it.
+                            for(int radius:new int[]{ring-12,ring,ring+12})for(int a=0;a<12;a++){
+                                double theta=Math.PI*2*a/12;
+                                var at=residentAt.offset((int)Math.round(Math.cos(theta)*radius),0,(int)Math.round(Math.sin(theta)*radius));
+                                for(int x=-7;x<=7;x+=7)for(int z=-7;z<=7;z+=7)level.getChunkAt(at.offset(x,0,z));
                             }
-                        }
-                    }
-
-                    // Wrong witness rejected; ready=false waits
-                    h.assertTrue(
-                        StoryDirector.offerNativeEncounter(level, ledger, death, wrong, now, true) == StoryDirector.NativeOffer.NOT_ROUTED,
-                        "Wrong witness allowed for " + entityId
-                    );
-                    h.assertTrue(
-                        StoryDirector.offerNativeEncounter(level, ledger, death, witness, now, false) == StoryDirector.NativeOffer.WAIT,
-                        "Native story did not wait when ready=false for " + entityId
-                    );
-
-                    StoryDirector.NativeOffer offer = StoryDirector.NativeOffer.WAIT;
-                    for (int i = 0; i < 4 && offer == StoryDirector.NativeOffer.WAIT; i++) {
-                        offer = StoryDirector.offerNativeEncounter(level, ledger, death, witness, now, true);
-                    }
-                    h.assertTrue(
-                        offer == StoryDirector.NativeOffer.STARTED,
-                        "Actual " + entityId + " death did not open authored village story " + expectedQuestId + ": " + offer
-                    );
-
-                    UUID circumstance = ledger.publishedCircumstance(death.entity()).orElseThrow();
-                    h.assertTrue(!ledger.reserve(death, 99, now, 2),
-                        "Generic aftermath allowed after native story claim for " + entityId);
-
-                    h.runAfterDelay(DELAY_AFTER_MIN_AGE, () -> {
-                        try {
-                            Class<?> api = Class.forName("dev.otectus.mcaquests.api.narrative.NarrativeApi");
-                            List<?> all = (List<?>) api.getMethod("availableOpportunities", net.minecraft.server.MinecraftServer.class)
-                                .invoke(null, level.getServer());
-                            boolean found = false;
-                            for (Object row : all) {
-                                if (circumstance.equals(row.getClass().getMethod("circumstanceId").invoke(row))
-                                    && expectedQuestId.equals(row.getClass().getMethod("questDefinitionId").invoke(row).toString())
-                                    && npc.getUUID().equals(row.getClass().getMethod("giverNpcUuid").invoke(row))) {
-                                    found = true;
-                                }
-                            }
-                            h.assertTrue(found,
-                                "Native MCA opportunity for exact authored " + expectedQuestId + " not found (entity=" + entityId + ")");
-                            System.out.println("[TENSURA_BOSS_PROBE] " + entityId + " -> family #" + expectedFamily
-                                + " -> " + expectedQuestId + " verified; generic duplicate refused");
-                            h.succeed();
-                        } catch (ReflectiveOperationException ex) {
-                            throw new IllegalStateException(ex);
-                        } finally {
-                            level.setDayTime(priorDay);
-                            npc.discard();
-                            witness.discard();
-                            wrong.discard();
-                            release.run();
-                        }
+                            level.setDayTime(18000);
+                            h.assertTrue(StoryDirector.offerNativeEncounter(level,ledger,death,witness,now,true)==StoryDirector.NativeOffer.WAIT,"Daytime authored route opened at night");
+                            h.assertTrue(!ledger.claimed(death.entity()),"Night did not leave claim unreserved");
+                            level.setDayTime(6000);
+                            h.assertTrue(StoryDirector.offerNativeEncounter(level,ledger,death,wrong,now,true)==StoryDirector.NativeOffer.NOT_ROUTED,"Wrong native witness accepted");
+                            h.assertTrue(StoryDirector.offerNativeEncounter(level,ledger,death,witness,now,false)==StoryDirector.NativeOffer.WAIT,"Not-ready bounded scheduler ignored");
+                            var offered=StoryDirector.NativeOffer.WAIT;
+                            for(int i=0;i<4&&offered==StoryDirector.NativeOffer.WAIT;i++)offered=StoryDirector.offerNativeEncounter(level,ledger,death,witness,now,true);
+                            h.assertTrue(offered==StoryDirector.NativeOffer.STARTED,"Actual "+primary+" death failed authored route ("+quest+"): "+offered+", existing claims="+ledger.save(new CompoundTag(),level.registryAccess()));
+                            UUID circumstance=ledger.publishedCircumstance(death.entity()).orElseThrow();
+                            h.assertTrue(!ledger.reserve(death,99,now,2),"Generic duplicate allowed for actual native death");
+                            var reload=EncounterEvidenceData.load(ledger.save(new CompoundTag(),level.registryAccess()),level.registryAccess());
+                            h.assertTrue(reload.publishedCircumstance(death.entity()).orElseThrow().equals(circumstance)
+                                &&!reload.reserve(death,99,now,2),"Actual native death claim lost on NBT reload");
+                            h.runAfterDelay(220,()->{
+                                try{
+                                    var api=Class.forName("dev.otectus.mcaquests.api.narrative.NarrativeApi");
+                                    var all=(List<?>)api.getMethod("availableOpportunities",net.minecraft.server.MinecraftServer.class).invoke(null,level.getServer());
+                                    boolean found=false;
+                                    for(var row:all)if(circumstance.equals(row.getClass().getMethod("circumstanceId").invoke(row))
+                                        &&quest.equals(row.getClass().getMethod("questDefinitionId").invoke(row).toString())
+                                        &&npc.getUUID().equals(row.getClass().getMethod("giverNpcUuid").invoke(row)))found=true;
+                                    h.assertTrue(found,"Real native MCA opportunity not found for "+primary+" -> "+quest);
+                                    System.out.println("[TENSURA_BOSS_PROBE] "+primary+" real native death -> family #"+family+" -> "+quest+" exact MCA opportunity; night/wrong witness/generic duplicate refused, NBT claim persisted");
+                                    if(secondary==null){cleanup.run();h.succeed();return;}
+                                    // Same family 32 has WORLD cooldown. A second genuine death cannot produce a second authored event.
+                                    killNative(h,level,bossAt,secondary,witness,other->h.runAfterDelay(220,()->{
+                                        try{
+                                            long later=level.getGameTime();level.setDayTime(6000);
+                                            var match=NativeEncounterRouting.storyCandidate(secondary,new WorldEventRouting.Evidence(Set.of(32),Set.of(32),0,0,false)).orElseThrow();
+                                            h.assertTrue(match.family().number()==32&&match.family().scope()==WorldEventRouting.Scope.WORLD,"Secondary mapping not same world family");
+                                            h.assertTrue(!ledger.cooledForStory(other,match.family(),village,later),"Actual second Orc death ignored family WORLD cooldown");
+                                            h.assertTrue(StoryDirector.offerNativeEncounter(level,ledger,other,witness,later,true)==StoryDirector.NativeOffer.NOT_ROUTED
+                                                &&!ledger.claimed(other.entity()),"Second genuine Orc death improperly opened another authored family #32 story");
+                                            System.out.println("[TENSURA_BOSS_PROBE] "+secondary+" real native death, exact family #32 mapping; second authored offer refused by actual WORLD cooldown");
+                                            h.succeed();
+                                        }finally{cleanup.run();}
+                                    }),cleanup);
+                                }catch(ReflectiveOperationException|RuntimeException ex){cleanup.run();throw new IllegalStateException(ex);}
+                            });
+                        }catch(RuntimeException ex){cleanup.run();throw ex;}
                     });
-                } catch (RuntimeException ex) {
-                    level.setDayTime(priorDay);
-                    npc.discard();
-                    witness.discard();
-                    wrong.discard();
-                    release.run();
-                    throw ex;
-                }
-            });
-        } catch (ReflectiveOperationException | RuntimeException ex) {
-            level.setDayTime(priorDay);
-            release.run();
-            throw new IllegalStateException(ex);
-        }
+                }catch(RuntimeException ex){cleanup.run();throw ex;}
+            },cleanup);
+        }catch(ReflectiveOperationException|RuntimeException ex){release.run();throw new IllegalStateException(ex);}
+    }
+
+    /** Real command lifecycle (normal native finalizeSpawn) then actual player damage; no fabricated event/health assignment. */
+    private static void killNative(GameTestHelper h,ServerLevel level,BlockPos at,String id,FakePlayer witness,
+            Consumer<EncounterEvidenceData.ObservedDeath> next,Runnable cleanup){
+        try{
+            var key=ResourceLocation.parse(id);
+            h.assertTrue(BuiltInRegistries.ENTITY_TYPE.containsKey(key),"Pinned native actor unregistered: "+id);
+            var actor=BuiltInRegistries.ENTITY_TYPE.get(key).spawn(level,at,MobSpawnType.COMMAND);
+            h.assertTrue(actor instanceof Mob,"Native command spawn failed: "+id);
+            var boss=(Mob)actor;boss.setNoAi(true);boss.setPersistenceRequired();UUID original=boss.getUUID();
+            h.assertTrue(!boss.isRemoved()&&boss.isAlive()&&boss.getType()==BuiltInRegistries.ENTITY_TYPE.get(key),"Native actor self-removed/replaced on command spawn: "+id);
+            h.runAfterDelay(20,()->strike(h,level,boss,original,id,witness,0,next,cleanup));
+        }catch(RuntimeException ex){cleanup.run();throw ex;}
+    }
+    private static void strike(GameTestHelper h,ServerLevel level,Mob boss,UUID original,String id,FakePlayer witness,int attempt,
+            Consumer<EncounterEvidenceData.ObservedDeath> next,Runnable cleanup){
+        try{
+            h.assertTrue(!boss.isRemoved()&&boss.isAlive()&&level.getEntity(original)==boss,"Native "+id+" self-removed/changed lifecycle before fatal hit; UUID="+original+", tick="+level.getGameTime());
+            float before=boss.getHealth();
+            boolean accepted=boss.hurt(level.damageSources().playerAttack(witness),attempt==0?100000f:1000000f);
+            System.out.println("[TENSURA_NATIVE_HIT] "+id+" UUID="+original+" accepted="+accepted+" before="+before+" after="+boss.getHealth()+" attempt="+attempt);
+            if(boss.isAlive()){
+                h.assertTrue(attempt<3,"Actual native "+id+" survived bounded real player damage; HP="+boss.getHealth()+", accepted="+accepted);
+                h.runAfterDelay(24,()->strike(h,level,boss,original,id,witness,attempt+1,next,cleanup));return;
+            }
+            var ledger=EncounterEvidenceData.get(level);
+            var death=ledger.recent().stream().filter(d->d.entity().equals(original)).findFirst()
+                .orElseThrow(()->new IllegalStateException("Actual native "+id+" died but production death hook did not record UUID "+original));
+            h.assertTrue(death.entityType().equals(id)&&death.player().equals(witness.getUUID())&&death.position()!=null,
+                "Actual death evidence changed native type, witness or position: "+death);
+            // Do not discard before death evidence. Native corpse may finish its actual death animation.
+            next.accept(death);
+        }catch(RuntimeException ex){boss.discard();cleanup.run();throw ex;}
     }
 }

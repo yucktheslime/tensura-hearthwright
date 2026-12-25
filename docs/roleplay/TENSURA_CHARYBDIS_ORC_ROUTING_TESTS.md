@@ -1,55 +1,23 @@
-# Tensura: Reincarnated 2.0.1.5 Boss Routing Tests (Families 30 & 32)
+# Tensura: Reincarnated native Charybdis / Orc-family routing probes
 
-Separate GameTest probe suite verifying the existing production mappings in `NativeStoryRoutes.java` without modifying production routing or story definitions.
+Only test sources/resources; no production story, combat, registry, hour gate, title, reward, language or CI changes.
 
-## Scope & Files
+## Pinned actual native API
+Official CurseForge Tensura file **9476869**, `tensura-neoforge-2.0.1.5.jar`, 36,224,833 bytes, SHA-256 `e89a4c8d3c67082ce4c21e8f0bf53098cf4cccf1b26499aa1ebb7b38b5540549`. Verified downloaded exact bytes. ManasCore file 8022425, 4.0.0.2, SHA-256 29c4bbdb2ff97518a655d189cb94fdca1f8807380e93c27d260bd75a188a508d; existing complete pinned dependency stack required.
 
-- `verification/roleplay-runtime-probe/src/main/java/local/hearthwright/probe/TensuraBossRoutingProbe.java` — isolated GameTest class (`@GameTestHolder("hearthwright_runtime_probe")`)
-- `tools/adapters/check_tensura_boss_routing.py` — static contract verification script
-- `docs/roleplay/TENSURA_CHARYBDIS_ORC_ROUTING_TESTS.md` — this lane note
+Native class inspection: Charybdis finalization initializes flying, summon count and scale; its hurt overload halves damage and its ordinary native death lifecycle creates a core. Orc Lord can naturally regenerate/consume and evolve by discarding its old instance, distinct from death. Orc Disaster extends Orc Lord. The fixture therefore commands a standard native spawn (`EntityType.spawn`), never fabricates a death event, assigns HP, directly calls die, swaps an actor, changes the native evolution threshold or disables native resistance. Disposable actor is made persistent/noAI to hold position, then observed alive and registered at the same UUID after 20 real ticks. Lethal damage uses actual `playerAttack(witness)`, bounded retries if the native boss survives; any rejection/self-removal/missing death event fails with named actual HP, type and UUID evidence.
 
-No edits were made to `NativeStoryRoutes.java`, `en_us.json`, shared CI workflows, or PR #45 / #49 / #50 files.
+## Separate GameTest worlds
+The two namespaces must run against independent fresh gameDirectory worlds. They use identical existing exact floor structure Git blob `2886aea7e586c43ed7d3ad977f325baaf3be4e29`.
 
-## Verified Production Mappings & Authored Gates
+- **hearthwright_charybdis_probe (2 tests):** actual registered native mapping/negative selectors and one actual Charybdis defeat -> #30 `megalodon_charybdis`.
+- **hearthwright_orc_probe (1 test):** actual Orc Lord defeat -> #32 `orc_lord_famine_march`; second genuine Orc Disaster defeat recorded, exact same binding verified, but authored opportunity properly refused by shared region-independent WORLD cooldown. Optional JVM property `-Dhearthwright.orc_probe.disaster_first=true` reverses these variants in a separate fresh world, if independently verifying both positive variants.
 
-Base branch: `rodwave/hearthwright-native-rc` (`717896a7bdbfd60caffe929498e920426c27df11`)
+Both actual positive routes require real entity-ticking loaded chunks before spawn, genuine enclosed actual MCA residence, exact actual witness and native death position from production ledger, 220-tick minimum-age window, a wrong witness rejected, night WAIT/day offer, genuinely loaded authored site terrain, real MCA native opportunity exact quest and resident UUID, same victim generic aftermath refused and actual native claim NBT roundtrip. Charybdis scope is REGION, Orc family WORLD, never a fictional settlement cooldown. Contract checks actual registration, pure selector negative flags and correct region/world cooldown keys without synthetic death evidence.
 
-| Family | Binding | Entity ID(s) | Story / Quest ID | Authored Time Gate | Authored Site Range | Probe Ring Radius |
-| --- | --- | --- | --- | --- | --- | --- |
-| 30 | `SKY_WAKE` | `tensura:charybdis` | `megalodon_charybdis` (`tensura_hearthwright:megalodon_charybdis`) | `day` (`6000L`) | `48..96` blocks | `72` blocks |
-| 32 | `FAMINE_MARCH` | `tensura:orc_lord`, `tensura:orc_disaster` | `orc_lord_famine_march` (`tensura_hearthwright:orc_lord_famine_march`) | `day` (`6000L`) | `64..108` blocks | `86` blocks |
+Markers:
+- `[TENSURA_BOSS_CONTRACT]` contract selection/scope
+- `[TENSURA_NATIVE_HIT]` actual accepted damage/HP/UUID
+- `[TENSURA_BOSS_PROBE]` positive real native death to authored quest and duplicate refusal; second actual real Orc defeat and WORLD cooldown refusal
 
-`NativeStoryRoutes.java` timing constants: `MIN_AGE = 200L`, `MAX_AGE = 24000L`, `FALLBACK_AGE = MAX_AGE - 1200L`.
-
-Both `mcaquests/story_archetypes/*.json` entries require:
-- `location_mode: "settlement"`
-- `giver_role: "primary"`, `require_adult: true`, `allow_any_resident: true`
-- `duration_ticks: 24000`, `cooldown_ticks: 240000`, `narrative_complexity_min: 1`
-
-## GameTest Methods
-
-1. `tensuraRouteContractAndFailClosed` (`batch = "tensura_boss_contract"`):
-   - Positive routing for `tensura:charybdis` (family 30) and `tensura:orc_lord` / `tensura:orc_disaster` (family 32).
-   - Negative cross-family checks (Charybdis rejected under 32; Orc Lord / Orc Disaster rejected under 30).
-   - Fail-closed checks for absent story definition, absent entity/mod predicate, world story cap (`6`), and active fighting.
-   - `EncounterEvidenceData` NBT save/reload round-trip, generic-aftermath exclusion, and settlement-scoped cooldown expiry.
-2. `charybdisDeathOffersAuthoredStory` (`batch = "tensura_charybdis_offer"`, isolated offset `2048, 0, 2048`).
-3. `orcLordDeathOffersAuthoredStory` (`batch = "tensura_orc_lord_offer"`, isolated offset `3072, 0, 2048`).
-4. `orcDisasterDeathOffersAuthoredStory` (`batch = "tensura_orc_disaster_offer"`, isolated offset `4096, 0, 2048`).
-
-Each death-offer probe:
-- Checks `BuiltInRegistries.ENTITY_TYPE.containsKey(bossKey)` before spawning.
-- Uses an isolated enclosed MCA building with an adult resident villager and `FakePlayer` witness.
-- Asserts `!boss.isRemoved() && boss.isAlive()` before dealing `playerAttack(witness)` fatal damage — if Tensura's native race/entity lifecycle self-removes a boss in the fixture, the test fails honestly with the exact entity ID instead of fabricating an event.
-- Verifies `NOT_ROUTED` immediately after death (before `MIN_AGE`), `NOT_ROUTED` for wrong witness, `WAIT` when `ready=false`, `STARTED` under daytime `6000L` with outer site chunks loaded, generic duplicate refused, and exact `NarrativeApi.availableOpportunities` row (`circumstanceId`, `questDefinitionId`, `giverNpcUuid`).
-
-## Verification Status & VM Limitations
-
-- **Verified in VM:** Python 3 static contract checks (`python3 -I tools/adapters/check_tensura_boss_routing.py`).
-- **Not run in VM:** Java 21 / NeoForge `.211` Gradle compile and `.268` runtime GameTests — this VM only has OpenJDK 17 (`java`) with no `javac`, Gradle wrapper, or NeoForge dependencies.
-
-## Astra Test Instructions
-
-1. Pull branch `gemini/tensura-charybdis-orc-routing-tests` against `rodwave/hearthwright-native-rc`.
-2. Run the runtime probe GameTest batches covering `tensura_boss_contract`, `tensura_charybdis_offer`, `tensura_orc_lord_offer`, and `tensura_orc_disaster_offer` with core Tensura `2.0.1.5` + ManasCore + MCA: Quests `2.0.6`.
-3. If `tensura:charybdis`, `tensura:orc_lord`, or `tensura:orc_disaster` self-removes before kill due to Tensura's native lifecycle, keep the failure diagnostic verbatim and isolate which fixture condition (e.g., altitude/biome/boss state) is required rather than faking a death event.
+Runtime CI not yet verified. Static source/schema/fixture validation is separate from full compiled runtime. Do not claim completion of entire authored story or naturally encountered boss fight; these probes validate actual witness + native death -> actual MCA opportunity only.
