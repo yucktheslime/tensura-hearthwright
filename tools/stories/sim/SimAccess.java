@@ -32,5 +32,5 @@ public final class SimAccess {
     public static boolean tagged(Entity e) { return StoryStage.tagged(e); }
     public static boolean truce(ServerLevel l) { return StoryDirector.truceAt(l, new BlockPos(0, 64, 0)); }
     public static boolean rests(ServerLevel l, String story) { return data(l).resting(7, story, l.getGameTime()); }
-    public static int embers(ServerLevel l) { return data(l).embers().size(); }
+    public static int embers(ServerLevel l) { return data(l).emberCount(); }
 }

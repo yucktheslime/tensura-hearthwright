@@ -15,16 +15,18 @@ python3 -I tools/stories/check.py
 
 python3 -I tools/adapters/check_outlaw_adapters.py
 python3 -I tools/adapters/check_bandit_defector_lane.py
+python3 -I tools/adapters/check_wandering_trader_lane.py
 
 echo "== rules"
 mkdir "$OUT/rules"
 javac -d "$OUT/rules" -cp "$GSON" $ROLEPLAY/story/StoryScript.java $ROLEPLAY/story/StoryRules.java $ROLEPLAY/NativePatrolPublication.java \
-    $ROLEPLAY/Dialogue*.java $ROLEPLAY/QuestProgress.java $ROLEPLAY/routing/WorldEventRouting.java $ROLEPLAY/routing/NativeStoryRoutes.java $ROLEPLAY/road/RoadRoutePlanner.java $ROLEPLAY/outlaws/OutlawBanditGrimCatalog.java $ROLEPLAY/outlaws/OutlawBanditGrimPolicy.java verification/outlaw-adapters/OutlawBanditGrimPolicyTest.java $ROLEPLAY/bandits/BanditDefectorPolicy.java verification/bandits-defector/BanditDefectorPolicyTest.java verification/roleplay/*.java
+    $ROLEPLAY/Dialogue*.java $ROLEPLAY/QuestProgress.java $ROLEPLAY/routing/WorldEventRouting.java $ROLEPLAY/routing/NativeStoryRoutes.java $ROLEPLAY/road/RoadRoutePlanner.java $ROLEPLAY/outlaws/OutlawBanditGrimCatalog.java $ROLEPLAY/outlaws/OutlawBanditGrimPolicy.java verification/outlaw-adapters/OutlawBanditGrimPolicyTest.java $ROLEPLAY/bandits/BanditDefectorPolicy.java verification/bandits-defector/BanditDefectorPolicyTest.java $ROLEPLAY/trader/WanderingTraderPolicy.java verification/wandering-trader/WanderingTraderPolicyTest.java verification/roleplay/*.java
 java -cp "$OUT/rules:$GSON" StoryScriptTest src/main/resources
 java -cp "$OUT/rules:$GSON" StoryRulesTest
 java -cp "$OUT/rules:$GSON" RoadRoutePlannerTest
 java -cp "$OUT/rules:$GSON" OutlawBanditGrimPolicyTest
 java -cp "$OUT/rules:$GSON" BanditDefectorPolicyTest
+java -cp "$OUT/rules:$GSON" WanderingTraderPolicyTest
 java -cp "$OUT/rules:$GSON" NativePatrolPublicationTest
 java -cp "$OUT/rules:src/main/resources" WorldEventRoutingTest
 java -cp "$OUT/rules:src/main/resources" dev.yucktheslime.tensurahearthwright.modules.roleplay.routing.NativeStoryRoutesTest

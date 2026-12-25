@@ -23,7 +23,6 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.DoorBlock;
@@ -33,7 +32,6 @@ import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-import java.util.ArrayList;
 import java.util.UUID;
 
 @GameTestHolder("hearthwright_runtime_probe")
@@ -68,17 +66,11 @@ public final class BanditNativeProbe {
     public static void actualDefectorReport(GameTestHelper h){
         if(!BanditsNotorietyNativeBridge.isModLoaded()){h.succeed();return;}
         var level=h.getLevel();
-        // Separate actual MCA settlement; GameTest batches reuse a single overworld.
-        var isolated=h.absolutePos(BlockPos.ZERO).offset(1024,0,-1024);
-        var forced=new ArrayList<ChunkPos>();
-        Runnable release=()->{for(var chunk:forced)level.setChunkForced(chunk.x,chunk.z,false);forced.clear();};
+        // GameTest owns this local entity-ticking structure. Early remote forced chunks did not
+        // become entity-visible by tick 263, even though native actors were created successfully.
+        // This lane has an independent claim ledger; no other test consumes its village cooldown.
+        var isolated=h.absolutePos(BlockPos.ZERO);
         try{
-            var chunk=new ChunkPos(isolated);
-            for(int x=-1;x<=1;x++)for(int z=-1;z<=1;z++){
-                var at=new ChunkPos(chunk.x+x,chunk.z+z);
-                if(level.setChunkForced(at.x,at.z,true))forced.add(at);
-                level.getChunk(at.x,at.z);
-            }
             for(int x=1;x<=7;x++)for(int z=1;z<=7;z++)for(int y=0;y<=4;y++){
                 if(y==0||y==4||x==1||x==7||z==1||z==7)
                     level.setBlockAndUpdate(isolated.offset(x,y,z),Blocks.OAK_PLANKS.defaultBlockState());
@@ -159,11 +151,11 @@ public final class BanditNativeProbe {
                     System.out.println("[BANDIT_PROBE] Real beta.8 native defector -> one MCA report -> book consumed -> 3 emeralds+12 XP once; UUID preserved");
                     h.succeed();
                 }catch(ReflectiveOperationException ex){throw new IllegalStateException(ex);}
-                finally{bandit.discard();npc.discard();witness.discard();release.run();}
+                finally{bandit.discard();npc.discard();witness.discard();}
             });
-            }catch(ReflectiveOperationException|RuntimeException ex){bandit.discard();npc.discard();witness.discard();release.run();throw new IllegalStateException(ex);}
+            }catch(ReflectiveOperationException|RuntimeException ex){bandit.discard();npc.discard();witness.discard();throw new IllegalStateException(ex);}
             });
-        }catch(ReflectiveOperationException|RuntimeException ex){release.run();throw new IllegalStateException(ex);}
+        }catch(ReflectiveOperationException|RuntimeException ex){throw new IllegalStateException(ex);}
     }
     /** Assert actual production gate inputs with names; no synthetic native claims or bypass. */
     private static void assertRealReady(GameTestHelper h,ServerLevel level,Mob bandit,ServerPlayer witness,Mob npc,BanditDefectorData ledger)
