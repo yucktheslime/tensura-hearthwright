@@ -1,0 +1,1 @@
+e00d3d2b7074c53d367e47f2a99ef99b664aff5bb84d19828afea432665a6631  spell-learning-v0.6.7.patch
