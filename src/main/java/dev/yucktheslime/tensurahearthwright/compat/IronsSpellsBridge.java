@@ -41,6 +41,9 @@ public final class IronsSpellsBridge {
     private static Method getSpellMethod;
     private static Method getSpellIdMethod;
     private static Method getSpellResourceMethod;
+    private static Method spellIsEnabledMethod;
+    private static Method spellGetSchoolTypeMethod;
+    private static Method schoolGetIdMethod;
     private static Method getEnabledSpellsMethod;
     private static boolean enabledSpellsLookupFailed = false;
     private static Method spellOnCast5Method;
@@ -158,6 +161,11 @@ public final class IronsSpellsBridge {
 
             getSpellMethod = spellRegistryCls.getMethod("getSpell", ResourceLocation.class);
             getSpellIdMethod = abstractSpellCls.getMethod("getSpellId");
+            // Bind public server-safe API declarations, not concrete spell subclasses.
+            // Concrete add-on spell metadata may reference client-only types on a dedicated server.
+            spellIsEnabledMethod = abstractSpellCls.getMethod("isEnabled");
+            spellGetSchoolTypeMethod = abstractSpellCls.getMethod("getSchoolType");
+            schoolGetIdMethod = spellGetSchoolTypeMethod.getReturnType().getMethod("getId");
             try {
                 getSpellResourceMethod = abstractSpellCls.getMethod("getSpellResource");
             } catch (NoSuchMethodException ignored) {
@@ -307,7 +315,7 @@ public final class IronsSpellsBridge {
         for (String denied : readList(SuperPatchConfig.IRONS_SPELLS_DENIED_SPELLS)) {
             if (denied != null && matchesPattern(denied.trim().toLowerCase(Locale.ROOT), id)) return false;
         }
-        try { return Boolean.TRUE.equals(spell.getClass().getMethod("isEnabled").invoke(spell)); }
+        try { return Boolean.TRUE.equals(spellIsEnabledMethod.invoke(spell)); }
         catch (Throwable unavailable) { return false; }
     }
 
@@ -344,8 +352,8 @@ public final class IronsSpellsBridge {
         if (!isExactEnabled(id)) return "";
         try {
             Object spell = lookupSpell(ResourceLocation.tryParse(id));
-            Object school = spell.getClass().getMethod("getSchoolType").invoke(spell);
-            return school.getClass().getMethod("getId").invoke(school).toString();
+            Object school = spellGetSchoolTypeMethod.invoke(spell);
+            return schoolGetIdMethod.invoke(school).toString();
         } catch (Throwable missing) { return ""; }
     }
 

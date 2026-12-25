@@ -17,6 +17,9 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
+import net.minecraft.world.level.entity.EntityTypeTest;
+import dev.yucktheslime.tensurahearthwright.TensuraHearthwrightMod;
 import net.neoforged.neoforge.event.entity.player.CriticalHitEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import java.util.UUID;
@@ -59,6 +62,10 @@ public final class WeaponTraitHandler {
     // Server-thread-only, drained at the end of each tick, after every LivingDeathEvent subscriber has run.
     private record PendingGenocide(ServerLevel level, LivingEntity holder, LivingDeathEvent death) {}
     private static final ArrayDeque<PendingGenocide> PENDING_GENOCIDE = new ArrayDeque<>();
+    private record EdgeDebit(LivingEntity holder,ItemStack weapon,UUID legendId,double cost,boolean stored) {}
+    // The synchronous damage call owns these references; no static cross-tick entity/stack cache.
+    private static final ThreadLocal<ElementalEdgeSettlement.Ledger<DamageContainer,LivingEntity,DamageSource,EdgeDebit>>
+        EDGE_LEDGER = new ThreadLocal<>();
     private static final ClassValue<Boolean> BOSS_BAR=new ClassValue<>(){
         @Override protected Boolean computeValue(Class<?> cls){
             for(Class<?> c=cls;c!=null;c=c.getSuperclass()) for(var field:c.getDeclaredFields())
@@ -178,6 +185,7 @@ public final class WeaponTraitHandler {
     }
     @SubscribeEvent
     public static void onConfirmedKills(ServerTickEvent.Post event) {
+        abortUnconfirmedEdgeTransactions();
         while (!PENDING_GENOCIDE.isEmpty()) {
             PendingGenocide pending=PENDING_GENOCIDE.removeFirst();
             LivingEntity victim=pending.death().getEntity();
@@ -257,10 +265,15 @@ public final class WeaponTraitHandler {
         event.addReductionModifier(DamageContainer.Reduction.MOB_EFFECTS,(container,value)->0f);
     }
     private static boolean namedAlly(LivingEntity attacker,LivingEntity target){
-        return attacker.level().getEntitiesOfClass(Mob.class,attacker.getBoundingBox().inflate(10),
+        // No scans when the native ownership API is unavailable; never cache an ally's actual
+        // owner, target, position or alive state. Stop the spatial query after its first match.
+        if (!(attacker.level() instanceof ServerLevel level) || !TensuraBridge.canCheckNativeNameOwner()) return false;
+        UUID owner=attacker.getUUID();
+        var match=new ArrayList<Mob>(1);
+        level.getEntities(EntityTypeTest.forClass(Mob.class),attacker.getBoundingBox().inflate(10),
             m->m.isAlive()&&m!=attacker&&m!=target&&m.getTarget()==target
-                &&m.distanceToSqr(attacker)<=100&&TensuraBridge.isNamedBy(m,attacker.getUUID()))
-            .stream().findFirst().isPresent();
+                &&m.distanceToSqr(attacker)<=100&&TensuraBridge.isNamedBy(m,owner),match,1);
+        return !match.isEmpty();
     }
     /** Called before the legendary snapshot is persisted, so lost/recovered items retain exact new traits. */
     static void onLegendKill(LivingEntity holder,ItemStack weapon,WeaponLegendComponent legend,
@@ -284,30 +297,116 @@ public final class WeaponTraitHandler {
         int speed=before.level("bloodrush");
         if(speed>0)holder.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED,60+20*speed,Math.min(2,(speed-1)/2)));
     }
-    /** Amount is changed once in the existing melee hit, not via a nested extra hurt call. */
+    /**
+     * At Pre all normal armor/effect reduction is done, but later Pre subscribers can
+     * still cap damage and NeoForge applies absorption afterwards. Propose the same
+     * charged multiplier here without spending. At the final absorption reduction
+     * boundary escrow payment from the live balance, or remove the unpaid bonus.
+     * Post finalizes only positive health damage; otherwise return the same escrow.
+     */
     @SubscribeEvent(priority=EventPriority.LOWEST)
     public static void onDamage(LivingDamageEvent.Pre event){
         LivingEntity victim=event.getEntity();
-        if(!enabled()||victim.level().isClientSide||!(event.getSource().getEntity() instanceof LivingEntity holder)
+        if(!(victim.level() instanceof ServerLevel level)||!level.getServer().isSameThread())return;
+        var ledger=EDGE_LEDGER.get();
+        ElementalEdgeSettlement.Frame<DamageContainer,LivingEntity,DamageSource,EdgeDebit> frame=null;
+        if(ledger!=null){
+            // A nested uncharged hit must also be paired with its own Post, even if a
+            // foreign mod reused the exact same DamageSource object and victim.
+            if(ledger.find(event.getContainer())!=null)return;
+            frame=ledger.begin(event.getContainer(),victim,event.getSource(),event.getOriginalDamage());
+        }
+        if(!enabled()||!(event.getSource().getEntity() instanceof LivingEntity holder)
             ||!directMelee(event.getSource(),holder)||holder==victim||holder.isAlliedTo(victim)
-            ||!Float.isFinite(event.getNewDamage())||event.getNewDamage()<=0)return;
+            ||!ElementalEdgeSettlement.finitePositive(event.getNewDamage()))return;
         ItemStack weapon=holder.getMainHandItem();WeaponTraitsComponent c=active(weapon);if(c==null)return;
         boolean ally=c.level("oathbound")>0&&namedAlly(holder,victim);
         int elemental=c.level("elemental_edge");
         double cost=25d*elemental;
-        boolean paid=false;
         double cap=WeaponTraitCompat.affixed(weapon)?Math.min(WeaponTraitConfig.AFFIX_CAP.get(),WeaponTraitConfig.DAMAGE_CAP.get()):WeaponTraitConfig.DAMAGE_CAP.get();
         boolean dragon=dragon(victim), boss=boss(victim);
         double hp=holder.getHealth()/Math.max(1f,holder.getMaxHealth());
         double freeBonus=WeaponTraitRules.damageBonus(c.traits(),dragon,boss,ally,hp,false,cap);
         double chargedBonus=WeaponTraitRules.damageBonus(c.traits(),dragon,boss,ally,hp,true,cap);
-        // Pay only when the elemental edge really improves damage over free traits.
-        if(elemental>0&&chargedBonus>freeBonus){
-            if(c.magicules()>=cost){weapon.set(ModDataComponents.WEAPON_TRAITS.get(),c.store(c.magicules()-cost));paid=true;}
-            else if(TensuraBridge.spendMagicules(holder,cost))paid=true;
+        float freeDamage=(float)Math.min(Float.MAX_VALUE,event.getNewDamage()*(1+freeBonus));
+        float chargedDamage=(float)Math.min(Float.MAX_VALUE,event.getNewDamage()*(1+chargedBonus));
+        if(elemental<=0||chargedDamage<=freeDamage||(!ElementalEdgeSettlement.canAfford(c.magicules(),cost)
+                &&!ElementalEdgeSettlement.canAfford(TensuraBridge.getMagicules(holder).orElse(0),cost))){
+            event.setNewDamage(freeDamage);return;
         }
-        double bonus=paid?chargedBonus:freeBonus;
-        event.setNewDamage((float)Math.min(Float.MAX_VALUE,event.getNewDamage()*(1+bonus)));
+        if(ledger==null){
+            ledger=new ElementalEdgeSettlement.Ledger<>();
+            EDGE_LEDGER.set(ledger);
+            frame=ledger.begin(event.getContainer(),victim,event.getSource(),event.getOriginalDamage());
+        }
+        final var transaction=frame;
+        final UUID legendId=weapon.get(ModDataComponents.WEAPON_LEGEND.get()).legendId();
+        event.setNewDamage(chargedDamage);
+        // Documented Pre is too late for armor/effect callbacks, but the exact
+        // 21.1.211 actuallyHurt patch explicitly invokes ABSORPTION *after* Pre.
+        event.getContainer().addModifier(DamageContainer.Reduction.ABSORPTION,(container,reduction)->{
+            if(transaction.trySettle()){
+                if(ElementalEdgeSettlement.mayReserve(container.getNewDamage(),reduction,freeDamage)){
+                    EdgeDebit escrow=reserveEdge(holder,weapon,legendId,elemental,cost);
+                    if(escrow!=null)transaction.reserve(escrow);
+                }
+            }
+            if(transaction.hasPayment())return reduction;
+            float unpaid=ElementalEdgeSettlement.unpaidDamage(container.getNewDamage(),freeDamage);
+            container.setNewDamage(unpaid);
+            return ElementalEdgeSettlement.unpaidAbsorption(reduction,unpaid);
+        });
+    }
+
+    /** Escrow the exact currently usable pool at the last pre-health boundary, never stale Pre balance. */
+    private static EdgeDebit reserveEdge(LivingEntity holder,ItemStack weapon,UUID legendId,int level,double cost){
+        if(holder.getMainHandItem()!=weapon)return null;
+        var l=weapon.get(ModDataComponents.WEAPON_LEGEND.get());
+        var current=active(weapon);
+        if(l==null||!legendId.equals(l.legendId())||current==null||current.level("elemental_edge")!=level)return null;
+        if(ElementalEdgeSettlement.canAfford(current.magicules(),cost)){
+            weapon.set(ModDataComponents.WEAPON_TRAITS.get(),current.store(current.magicules()-cost));
+            return new EdgeDebit(holder,weapon,legendId,cost,true);
+        }
+        if(TensuraBridge.spendMagicules(holder,cost))return new EdgeDebit(holder,weapon,legendId,cost,false);
+        return null;
+    }
+    private static void refundEdge(EdgeDebit escrow){
+        if(escrow.stored()){
+            // The original item may have moved into an inventory/offhand; only its exact
+            // still-valid legendary stack may receive the escrow, never a replacement item.
+            ItemStack weapon=escrow.weapon();
+            var l=weapon.get(ModDataComponents.WEAPON_LEGEND.get());
+            var current=active(weapon);
+            if(l!=null&&escrow.legendId().equals(l.legendId())&&current!=null){
+                double amount=Math.min(escrow.cost(),Math.max(0,current.capacity()-current.magicules()));
+                weapon.set(ModDataComponents.WEAPON_TRAITS.get(),current.store(current.magicules()+amount));
+                if(amount<escrow.cost())TensuraHearthwrightMod.LOGGER.debug("[WeaponTraits] Edge refund bounded by live weapon capacity");
+            }else TensuraHearthwrightMod.LOGGER.warn("[WeaponTraits] An external change removed the reserved weapon during its damage call; no refund to a different item");
+        }else{
+            double restored=TensuraBridge.restoreMagicules(escrow.holder(),escrow.cost());
+            if(restored<escrow.cost())TensuraHearthwrightMod.LOGGER.debug("[WeaponTraits] Edge refund bounded by live native capacity");
+        }
+    }
+
+    /** Post is immutable and reports actual health damage after all mitigation, even on a zero-damage hit. */
+    @SubscribeEvent(priority=EventPriority.HIGHEST)
+    public static void onDamageSettled(LivingDamageEvent.Post event){
+        if(!(event.getEntity().level() instanceof ServerLevel level)||!level.getServer().isSameThread())return;
+        var ledger=EDGE_LEDGER.get();if(ledger==null)return;
+        var frame=ledger.finish(event.getEntity(),event.getSource(),event.getOriginalDamage());
+        if(frame==null)return; // Never settle an unrelated/reused damage event.
+        var escrow=frame.takePayment();
+        if(ledger.isEmpty())EDGE_LEDGER.remove();
+        if(escrow!=null&&!ElementalEdgeSettlement.finitePositive(event.getNewDamage()))refundEdge(escrow);
+        // Positive final damage commits the existing escrow once. A duplicate Post has no frame.
+    }
+    private static void abortUnconfirmedEdgeTransactions(){
+        var ledger=EDGE_LEDGER.get();if(ledger==null)return;
+        EDGE_LEDGER.remove();
+        // Vanilla actual hurt always posts; an interrupted/foreign incomplete sequence
+        // must not retain a reservation or an entity/stack reference across ticks.
+        for(var escrow:ledger.abort())refundEdge(escrow);
     }
     @SubscribeEvent(priority=EventPriority.LOWEST)
     public static void onShield(LivingShieldBlockEvent event){

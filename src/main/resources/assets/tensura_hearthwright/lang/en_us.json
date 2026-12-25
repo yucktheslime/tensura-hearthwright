@@ -149,6 +149,7 @@
   "spelltalk.tensura_hearthwright.already": "I already know %s that well.",
   "spelltalk.tensura_hearthwright.full": "My head is full. I can't learn another spell.",
   "spelltalk.tensura_hearthwright.too_young": "I'm too young for magic.",
+  "spelltalk.tensura_hearthwright.not_ready": "I'm not ready to learn spells in this form yet.",
   "spelltalk.tensura_hearthwright.unnamed": "I have no true name yet. Name me, and I'll learn from you.",
   "spelltalk.tensura_hearthwright.other_master": "I only learn from the one who named me.",
   "spelltalk.tensura_hearthwright.unreadable": "I can't make sense of this scroll.",
