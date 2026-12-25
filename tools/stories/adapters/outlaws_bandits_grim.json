@@ -1,100 +1,98 @@
 {
-  "schema": 1,
-  "adapter_pack": "outlaws_bandits_grim",
-  "base_branch": "rodwave/hearthwright-playable-rc",
-  "base_commit": "94dece4fcbf1fa1b2820fae973c76013049f6752",
+  "schema_version": 3,
+  "status": "verified_mcaoutlaws_bandits_and_questslink_trigger",
+  "target_base": "gemini/outlaws-bandits-grim-adapters",
   "invariants": {
-    "fail_closed_on_absent_mod": true,
-    "preserves_entity_identity": true,
-    "replaces_entities": false,
-    "forces_spawns": false,
-    "forces_chunk_loads": false,
-    "second_reward_authority": false
+    "fail_closed_on_missing_mod": true,
+    "fail_closed_on_missing_native_api": true,
+    "no_entity_replacement": true,
+    "no_redemption_redeem": true,
+    "no_become_defector": true,
+    "no_forced_spawns": true,
+    "no_chunk_forcing": true,
+    "no_second_reward_authority": true,
+    "reuses_public_quests_link": true,
+    "zero_guessed_narrative_api_packages": true,
+    "server_side_only": true,
+    "preserves_entity_uuid": true
   },
-  "lanes": [
+  "quests_link": {
+    "mod_id": "mcaquests",
+    "version": "2.0.6",
+    "wrapper_class": "dev.yucktheslime.tensurahearthwright.modules.roleplay.story.QuestsLink",
+    "native_api_class": "dev.otectus.mcaquests.api.narrative.NarrativeApi",
+    "definitions_class": "dev.otectus.mcaquests.quest.situation.QuestDefinitions",
+    "circumstance_id": "tensura_hearthwright:outlaw_parley_report",
+    "category": "safety",
+    "definitions": [
+      "src/main/resources/data/tensura_hearthwright/mcaquests/circumstances/outlaw_parley_report.json",
+      "src/main/resources/data/tensura_hearthwright/mcaquests/quests/outlaw_parley_report.json",
+      "src/main/resources/data/tensura_hearthwright/mcaquests/story_archetypes/outlaw_parley_report.json"
+    ]
+  },
+  "mods": [
     {
-      "lane_id": "mca_outlaws",
-      "display_name": "MCA Illagers to Outlaws",
-      "observed_pack_version": "0.3.1",
-      "mod_id": "mcaoutlaws",
-      "mod_id_verified": true,
-      "author": "Coding_Potato",
-      "source_url": "https://www.curseforge.com/minecraft/mc-mods/mca-illagers-to-outlaws",
-      "verified_entity_ids": [
+      "id": "mcaoutlaws",
+      "name": "MCA Illagers to Outlaws",
+      "version": "0.3.1",
+      "curseforge_file_id": 9304115,
+      "filename": "mcaoutlaws-neoforge-1.21.1-0.3.1.jar",
+      "bytes": 102216,
+      "sha256": "2908b3f91e366ece1beeaaf9e3c159886b5943ff4a9ec446552766239f7402fb",
+      "min_neoforge": "21.1.259",
+      "min_mca": "7.7",
+      "verification_status": "verified_from_jar_bytecode",
+      "entity_ids": [
         "minecraft:pillager",
         "minecraft:vindicator",
         "minecraft:evoker",
         "minecraft:illusioner"
       ],
-      "non_surrendering_entity_ids": [
+      "non_surrendering_ids": [
         "minecraft:evoker"
       ],
-      "notes": "Redraws vanilla illagers as MCA humans in matching uniforms without changing entity IDs. Unarmed spawn (default 10%), melee disarm (default 10%), anger duration (default 30s), redemption item (minecraft:emerald). Config: config/mcaoutlaws-common.toml.",
-      "verification_gaps": [
-        "Exact Java class/event API was not decompiled from mcaoutlaws-neoforge-1.21.1-0.3.1.jar."
-      ]
-    },
-    {
-      "lane_id": "grim_kingdoms",
-      "display_name": "Grim Kingdoms: Lost Structures & Ruins",
-      "observed_pack_version": "pack-installed (2 mods; exact JAR versions unverified)",
-      "structure_namespace": "grim_kingdoms",
-      "structure_namespace_verified": true,
-      "mod_id_verified": false,
-      "author": "HardWater",
-      "source_url": "https://www.curseforge.com/minecraft/mc-mods/grim-kingdoms-lost-structures-ruins",
-      "verified_entity_ids": [
-        "minecraft:pillager",
-        "minecraft:vindicator"
+      "verified_read_methods": [
+        "com.tato.mcaoutlaws.OutlawRules.isSurrendered(Entity)",
+        "com.tato.mcaoutlaws.OutlawRules.isAngry(Entity)",
+        "com.tato.mcaoutlaws.OutlawRules.canBeDisarmed(Entity)",
+        "com.tato.mcaoutlaws.OutlawRules.isUnarmed(AbstractIllager)",
+        "com.tato.mcaoutlaws.OutlawRules.looksSurrendered(AbstractIllager)",
+        "com.tato.mcaoutlaws.LastStand.isLastStand(AbstractIllager)"
       ],
-      "verified_example_structure_keys": [
-        "grim_kingdoms:blackridge_watch"
+      "forbidden_mutations": [
+        "Redemption.redeem"
+      ]
+    },
+    {
+      "id": "banditsnotoriety",
+      "name": "Bandits: Notoriety",
+      "version": "1.0.0-beta.8",
+      "curseforge_file_id": 9219835,
+      "filename": "banditsnotoriety-1.0.0-beta.8.jar",
+      "bytes": 3597508,
+      "sha256": "c2dbf857611e41292ebcabefab0aa358b6cc5a74d2c1b3c2c797374a38861810",
+      "min_neoforge": "21.1.235",
+      "verification_status": "verified_from_jar_bytecode",
+      "entity_ids": [
+        "banditsnotoriety:bandit",
+        "banditsnotoriety:bandit_leader",
+        "banditsnotoriety:bandit_destroyer",
+        "banditsnotoriety:bandit_elite"
       ],
-      "notes": "Vanilla Edition adds no new items or entities; populates castles/forts/ruins with vanilla mobs and spawners. Standard edition adds hidden unique items inside structures.",
-      "verification_gaps": [
-        "Exact JAR filenames, mod IDs in neoforge.mods.toml, and versions of the two installed Grim Kingdoms mods need local pack inspection."
+      "verified_read_methods": [
+        "com.bandit.BanditEntity.isDefector()Z",
+        "com.bandit.BanditEntity.isLeader()Z"
+      ],
+      "forbidden_mutations": [
+        "com.bandit.BanditEntity.becomeDefector()V"
       ]
     },
     {
-      "lane_id": "bandits_notoriety",
-      "display_name": "Bandits: Notoriety",
-      "observed_pack_version": "1.0.0-beta.8",
-      "mod_id_candidate": "banditsnotoriety",
-      "mod_id_verified": false,
-      "author": "dukbagee",
-      "source_url": "https://www.curseforge.com/minecraft/mc-mods/bandits-notoriety",
-      "verified_entity_ids": [],
-      "notes": "Adds Tier 1-4 hostile bandit groups, unique leaders (plus optional compat leaders for Iron's Spells, Epic Knights, musket/Iron's Artifice), bandit camps, notorious raids after killing bandits and sleeping, and low-health fleeing Defectors.",
-      "verification_gaps": [
-        "Exact neoforge.mods.toml modId for 1.0.0-beta.8 is not publicly verified (banditsnotoriety is derived from jar filename prefix only).",
-        "Exact entity type registry IDs and Defector/Notoriety Java APIs are not publicly documented; adapter intentionally ships zero hardcoded banditsnotoriety:* entity IDs and queries BuiltInRegistries.ENTITY_TYPE at runtime only."
-      ]
-    }
-  ],
-  "hooks": [
-    {
-      "hook_id": "hearthwright:outlaw_parley_report",
-      "lane_id": "mca_outlaws",
-      "native_event_key": "outlaw_parley_sighting",
-      "authoritative_owner": "hearthwright_story_or_mca_quests"
-    },
-    {
-      "hook_id": "hearthwright:outlaw_bounty_followup",
-      "lane_id": "mca_outlaws",
-      "native_event_key": "outlaw_patrol_sighting",
-      "authoritative_owner": "hearthwright_story_or_mca_quests"
-    },
-    {
-      "hook_id": "hearthwright:grim_keep_recon",
-      "lane_id": "grim_kingdoms",
-      "native_event_key": "grim_keep_recon_sighting",
-      "authoritative_owner": "hearthwright_story_or_mca_quests"
-    },
-    {
-      "hook_id": "hearthwright:bandit_rumor_investigation",
-      "lane_id": "bandits_notoriety",
-      "native_event_key": "bandit_rumor_sighting",
-      "authoritative_owner": "hearthwright_story_or_mca_quests"
+      "id": "grim_kingdoms",
+      "name": "Grim Kingdoms: Lost Structures & Ruins",
+      "verification_status": "pending_local_jar_pin",
+      "namespace": "grim_kingdoms",
+      "notes": "Structure key namespace only; no fabricated entity IDs."
     }
   ]
 }
