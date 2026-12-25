@@ -17,7 +17,7 @@ import net.neoforged.fml.ModList;
  *   <li>{@code com.tato.mcaoutlaws.OutlawRules.canBeDisarmed(Entity)}</li>
  *   <li>{@code com.tato.mcaoutlaws.OutlawRules.isUnarmed(AbstractIllager)}</li>
  *   <li>{@code com.tato.mcaoutlaws.OutlawRules.looksSurrendered(AbstractIllager)}</li>
- *   <li>{@code com.tato.mcaoutlaws.LastStand.isLastStand(AbstractIllager)} (optional probe)</li>
+ *   <li>{@code com.tato.mcaoutlaws.LastStand.isLastStand(AbstractIllager)} (required safety probe)</li>
  * </ul>
  *
  * <p><b>Hard invariant:</b> Never invokes {@code Redemption.redeem}, because native conversion
@@ -43,14 +43,15 @@ public final class McaOutlawsNativeBridge {
             Method isLastStand
     ) {
         boolean hasRequiredState() {
-            return isSurrendered != null && isAngry != null;
+            return isSurrendered != null && isAngry != null && canBeDisarmed != null
+                && isUnarmed != null && looksSurrendered != null && isLastStand != null;
         }
     }
 
     public static boolean isModLoaded() {
         try {
             return ModList.get().isLoaded(OutlawBanditGrimPolicy.MCA_OUTLAWS_MOD_ID);
-        } catch (Throwable ignored) {
+        } catch (RuntimeException | LinkageError ignored) {
             return false;
         }
     }
@@ -61,36 +62,22 @@ public final class McaOutlawsNativeBridge {
      * {@code mcaoutlaws} is absent or required method handles cannot be resolved.
      */
     public static OutlawBanditGrimPolicy.NativeOutlawSnapshot read(Entity entity) {
-        if (entity == null || !isModLoaded()) {
+        if (!(entity instanceof AbstractIllager illager) || !isModLoaded()) {
             return OutlawBanditGrimPolicy.NativeOutlawSnapshot.unavailable();
         }
         NativeHandles handles = resolveHandles();
         if (handles == null || !handles.hasRequiredState()) {
             return OutlawBanditGrimPolicy.NativeOutlawSnapshot.unavailable();
         }
-
-        boolean surrendered = invokeBoolean(handles.isSurrendered, entity);
-        boolean angry = invokeBoolean(handles.isAngry, entity);
-        boolean canBeDisarmed = invokeBoolean(handles.canBeDisarmed, entity);
-        boolean unarmed = false;
-        boolean looksSurrendered = false;
-        boolean lastStand = false;
-
-        if (entity instanceof AbstractIllager illager) {
-            unarmed = invokeBoolean(handles.isUnarmed, illager);
-            looksSurrendered = invokeBoolean(handles.looksSurrendered, illager);
-            lastStand = invokeBoolean(handles.isLastStand, illager);
+        try {
+            // All six calls are required. A failed anger/last-stand read cannot look peaceful.
+            return new OutlawBanditGrimPolicy.NativeOutlawSnapshot(true,
+                invokeBoolean(handles.isSurrendered, entity), invokeBoolean(handles.isAngry, entity),
+                invokeBoolean(handles.canBeDisarmed, entity), invokeBoolean(handles.isUnarmed, illager),
+                invokeBoolean(handles.looksSurrendered, illager), invokeBoolean(handles.isLastStand, illager));
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
+            return OutlawBanditGrimPolicy.NativeOutlawSnapshot.unavailable();
         }
-
-        return new OutlawBanditGrimPolicy.NativeOutlawSnapshot(
-                true,
-                surrendered,
-                angry,
-                canBeDisarmed,
-                unarmed,
-                looksSurrendered,
-                lastStand
-        );
     }
 
     private static NativeHandles resolveHandles() {
@@ -101,7 +88,6 @@ public final class McaOutlawsNativeBridge {
             if (resolutionAttempted) {
                 return cachedHandles;
             }
-            resolutionAttempted = true;
             try {
                 Class<?> rules = Class.forName(OUTLAW_RULES_CLASS, false, McaOutlawsNativeBridge.class.getClassLoader());
                 Method isSurrendered = findPublicStaticBoolean(rules, "isSurrendered", Entity.class);
@@ -109,7 +95,7 @@ public final class McaOutlawsNativeBridge {
                 Method canBeDisarmed = findPublicStaticBoolean(rules, "canBeDisarmed", Entity.class);
                 Method isUnarmed = findPublicStaticBoolean(rules, "isUnarmed", AbstractIllager.class);
                 Method looksSurrendered = findPublicStaticBoolean(rules, "looksSurrendered", AbstractIllager.class);
-                Method isLastStand = resolveOptionalLastStand();
+                Method isLastStand = resolveLastStand();
 
                 if (isSurrendered == null || isAngry == null) {
                     cachedHandles = null;
@@ -123,18 +109,18 @@ public final class McaOutlawsNativeBridge {
                             isLastStand
                     );
                 }
-            } catch (Throwable ignored) {
+            } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
                 cachedHandles = null;
-            }
+            } finally { resolutionAttempted = true; }
             return cachedHandles;
         }
     }
 
-    private static Method resolveOptionalLastStand() {
+    private static Method resolveLastStand() {
         try {
             Class<?> lastStand = Class.forName(LAST_STAND_CLASS, false, McaOutlawsNativeBridge.class.getClassLoader());
             return findPublicStaticBoolean(lastStand, "isLastStand", AbstractIllager.class);
-        } catch (Throwable ignored) {
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
             return null;
         }
     }
@@ -143,7 +129,7 @@ public final class McaOutlawsNativeBridge {
         try {
             Method m = owner.getMethod(name, paramType);
             Class<?> ret = m.getReturnType();
-            if (ret == boolean.class || ret == Boolean.class) {
+            if (java.lang.reflect.Modifier.isStatic(m.getModifiers()) && (ret == boolean.class || ret == Boolean.class)) {
                 return m;
             }
         } catch (NoSuchMethodException ignored) {
@@ -152,15 +138,9 @@ public final class McaOutlawsNativeBridge {
         return null;
     }
 
-    private static boolean invokeBoolean(Method method, Object arg) {
-        if (method == null || arg == null) {
-            return false;
-        }
-        try {
-            Object result = method.invoke(null, arg);
-            return Boolean.TRUE.equals(result);
-        } catch (Throwable ignored) {
-            return false;
-        }
+    private static boolean invokeBoolean(Method method, Object arg) throws ReflectiveOperationException {
+        Object result = method.invoke(null,arg);
+        if (!(result instanceof Boolean value)) throw new IllegalStateException("Invalid native boolean result");
+        return value;
     }
 }

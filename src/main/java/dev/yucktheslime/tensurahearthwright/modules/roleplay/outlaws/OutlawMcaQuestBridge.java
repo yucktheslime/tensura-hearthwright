@@ -26,26 +26,10 @@ public final class OutlawMcaQuestBridge {
     private OutlawMcaQuestBridge() {
     }
 
-    public record OpportunityResult(
-            boolean opened,
-            String reason,
-            String circumstanceId,
-            UUID entityUuid,
-            UUID circumstanceUuid
-    ) {
-        public static OpportunityResult skipped(String reason, String circumstanceId, UUID entityUuid) {
-            return new OpportunityResult(false, reason, circumstanceId, entityUuid, null);
-        }
-
-        public static OpportunityResult opened(String circumstanceId, UUID entityUuid, UUID circumstanceUuid) {
-            return new OpportunityResult(true, "opened", circumstanceId, entityUuid, circumstanceUuid);
-        }
-    }
-
     public static boolean isReady() {
         try {
             return QuestsLink.ready();
-        } catch (Throwable ignored) {
+        } catch (RuntimeException | LinkageError ignored) {
             return false;
         }
     }
@@ -66,7 +50,7 @@ public final class OutlawMcaQuestBridge {
             Object result = definitions.getMethod("resolve", ResourceLocation.class)
                     .invoke(null, ResourceLocation.parse(resolvedId));
             return result instanceof Optional<?> found && found.isPresent();
-        } catch (Throwable ignored) {
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
             return false;
         }
     }
@@ -77,7 +61,7 @@ public final class OutlawMcaQuestBridge {
      * {@link OutlawParleyData#rejected(UUID)} only on explicit {@code null} result, and keep the
      * reservation fail-closed on exception.
      */
-    public static UUID openViaQuestsLink(
+    static UUID openViaQuestsLink(
             ServerLevel level,
             String circumstanceId,
             String category,
@@ -97,45 +81,4 @@ public final class OutlawMcaQuestBridge {
         );
     }
 
-    /**
-     * Convenience fail-closed wrapper around {@link #openViaQuestsLink} returning a structured result.
-     */
-    public static OpportunityResult tryOpenOutlawParleyCircumstance(
-            ServerLevel level,
-            int villageId,
-            UUID giverUuid,
-            UUID outlawUuid,
-            long durationTicks,
-            String circumstanceId
-    ) {
-        String resolvedId = (circumstanceId == null || circumstanceId.isBlank())
-                ? OUTLAW_PARLEY_CIRCUMSTANCE_ID
-                : circumstanceId;
-        if (level == null || villageId < 0 || giverUuid == null || outlawUuid == null || durationTicks <= 0L) {
-            return OpportunityResult.skipped("invalid_input", resolvedId, outlawUuid);
-        }
-        if (!isReady()) {
-            return OpportunityResult.skipped("quests_link_not_ready", resolvedId, outlawUuid);
-        }
-        if (!isDefinitionLoaded(resolvedId)) {
-            return OpportunityResult.skipped("definition_not_loaded", resolvedId, outlawUuid);
-        }
-        try {
-            UUID opened = openViaQuestsLink(
-                    level,
-                    resolvedId,
-                    OUTLAW_PARLEY_CATEGORY,
-                    villageId,
-                    giverUuid,
-                    durationTicks,
-                    "outlaw_parley/" + outlawUuid
-            );
-            if (opened == null) {
-                return OpportunityResult.skipped("native_declined_or_duplicate", resolvedId, outlawUuid);
-            }
-            return OpportunityResult.opened(resolvedId, outlawUuid, opened);
-        } catch (RuntimeException | LinkageError ex) {
-            return OpportunityResult.skipped("quests_link_exception", resolvedId, outlawUuid);
-        }
-    }
 }

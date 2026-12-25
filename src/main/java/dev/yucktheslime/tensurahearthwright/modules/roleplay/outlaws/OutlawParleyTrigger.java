@@ -69,11 +69,15 @@ public final class OutlawParleyTrigger {
         }
         OutlawParleyData ledger = OutlawParleyData.get(level);
         int scans = 0;
-        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+        var players=server.getPlayerList().getPlayers();
+        if(players.isEmpty())return;
+        int playerOffset=(int)Math.floorMod(now/SCAN_INTERVAL_TICKS,(long)players.size());
+        for (int p=0;p<players.size();p++) {
+            ServerPlayer player=players.get((playerOffset+p)%players.size());
             if (player == null || player instanceof FakePlayer || player.serverLevel() != level) {
                 continue;
             }
-            if (!player.isAlive() || player.isSpectator() || recentlyHurt(player)) {
+            if (!safeWitness(level,player)) {
                 continue;
             }
             List<AbstractIllager> candidates = new ArrayList<>(level.getEntitiesOfClass(
@@ -82,7 +86,10 @@ public final class OutlawParleyTrigger {
                     e -> e.isAlive() && !ledger.claimed(e.getUUID())
             ));
             candidates.sort(Comparator.comparingDouble(e -> e.distanceToSqr(player)));
-            for (AbstractIllager outlaw : candidates) {
+            if(candidates.isEmpty())continue;
+            int offset=(int)Math.floorMod(now/SCAN_INTERVAL_TICKS,(long)candidates.size());
+            for(int c=0;c<candidates.size();c++) {
+                AbstractIllager outlaw=candidates.get((offset+c)%candidates.size());
                 if (++scans > MAX_OUTLAWS_PER_PASS) {
                     return;
                 }
@@ -103,6 +110,12 @@ public final class OutlawParleyTrigger {
 
     private static boolean recentlyHurt(LivingEntity entity) {
         return entity.getLastHurtByMob() != null && entity.tickCount - entity.getLastHurtByMobTimestamp() < 200;
+    }
+
+    private static boolean safeWitness(ServerLevel level,ServerPlayer player){
+        return player.isAlive()&&!player.isSpectator()&&!recentlyHurt(player)
+            &&level.getEntitiesOfClass(Mob.class,player.getBoundingBox().inflate(32),
+                mob->mob.isAlive()&&player.equals(mob.getTarget())).isEmpty();
     }
 
     private record Home(int id, BlockPos center) {
@@ -154,11 +167,14 @@ public final class OutlawParleyTrigger {
                 || !enabled()
                 || !QuestsLink.ready()
                 || !OutlawMcaQuestBridge.isDefinitionLoaded(QUEST)
+                || !(outlaw instanceof AbstractIllager illager)
                 || !outlaw.isAlive()
-                || !player.isAlive()
-                || player.isSpectator()
+                || outlaw.level()!=level
+                || !level.isLoaded(outlaw.blockPosition())
+                || level.getEntity(outlaw.getUUID())!=outlaw
                 || player.serverLevel() != level
-                || recentlyHurt(player)
+                || outlaw.distanceToSqr(player)>OUTLAW_RANGE*OUTLAW_RANGE
+                || !safeWitness(level,player)
                 || ledger.claimed(outlaw.getUUID())) {
             return null;
         }
@@ -168,7 +184,7 @@ public final class OutlawParleyTrigger {
             return null;
         }
 
-        boolean inCombat = outlaw instanceof Mob mob && mob.getTarget() != null;
+        boolean inCombat = illager.getTarget()!=null || illager.isAggressive() || recentlyHurt(illager);
         OutlawBanditGrimPolicy.NativeOutlawSnapshot nativeState = McaOutlawsNativeBridge.read(outlaw);
         OutlawBanditGrimPolicy.EncounterMatch match = OutlawBanditGrimPolicy.classifyNativeOutlawParley(
                 outlaw.getUUID(),
@@ -182,7 +198,8 @@ public final class OutlawParleyTrigger {
                 McaOutlawsNativeBridge.isModLoaded(),
                 nativeState
         );
-        if (match.lane() != OutlawBanditGrimPolicy.Lane.MCA_OUTLAWS) {
+        if (match.lane() != OutlawBanditGrimPolicy.Lane.MCA_OUTLAWS || !nativeState.canBeDisarmed()
+                || !nativeState.unarmed() || !nativeState.looksSurrendered()) {
             return null;
         }
 

@@ -3,7 +3,7 @@
   "id": "tensura_hearthwright:outlaw_parley_report",
   "enabled": true,
   "weight": 1,
-  "category": "safety",
+  "category": "delivery",
   "difficulty": "easy",
   "repeat": {
     "type": "once"
@@ -11,25 +11,52 @@
   "giver": {
     "adult_only": true
   },
-  "title": "A Surrendered Outlaw",
+  "title": {
+    "translate": "hearthwright.roleplay.outlaw_parley_report.title"
+  },
   "dialogue": {
-    "offer": "Word reached the square that an outlaw laid down arms nearby. Check in with me once you have seen to the road.",
-    "accept": "Keep your distance if their temper flares. Let me know when the report is ready.",
-    "decline": "Fair enough. The watch will keep an eye on the road.",
-    "in_progress": "Any word on that surrendered outlaw yet?",
-    "ready": "Good, you made it back in one piece. Let us close the report.",
-    "complete": "Noted. Thank you for helping keep the village calm."
+    "offer": {
+      "translate": "hearthwright.roleplay.outlaw_parley_report.offer"
+    },
+    "accept": {
+      "translate": "hearthwright.roleplay.outlaw_parley_report.accept"
+    },
+    "decline": {
+      "translate": "hearthwright.roleplay.outlaw_parley_report.decline"
+    },
+    "in_progress": {
+      "translate": "hearthwright.roleplay.outlaw_parley_report.progress"
+    },
+    "ready": {
+      "translate": "hearthwright.roleplay.outlaw_parley_report.ready"
+    },
+    "complete": {
+      "translate": "hearthwright.roleplay.outlaw_parley_report.complete"
+    }
   },
   "objectives": [
     {
-      "type": "talk",
-      "text": "Report back to the villager about the surrendered outlaw"
+      "type": "mcaquests:item_delivery",
+      "item": "minecraft:paper",
+      "count": 1,
+      "consume": true
     }
   ],
-  "rewards": {
-    "emeralds": 2,
-    "hearts": 3
-  },
+  "rewards": [
+    {
+      "type": "mcaquests:item",
+      "item": "minecraft:emerald",
+      "count": 2
+    },
+    {
+      "type": "mcaquests:xp",
+      "amount": 10
+    },
+    {
+      "type": "mcaquests:hearts",
+      "amount": 3
+    }
+  ],
   "narrative": {
     "archetype": "tensura_hearthwright:outlaw_parley_report",
     "circumstance_category": "safety",

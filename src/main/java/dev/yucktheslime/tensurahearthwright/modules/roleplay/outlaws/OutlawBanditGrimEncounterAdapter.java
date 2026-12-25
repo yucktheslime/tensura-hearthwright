@@ -4,7 +4,6 @@ import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.neoforged.fml.ModList;
@@ -61,76 +60,8 @@ public final class OutlawBanditGrimEncounterAdapter {
         return isBanditsNotorietyLoaded();
     }
 
-    /**
-     * Evaluates a loaded entity using verified native {@code mcaoutlaws} surrender/anger/last-stand
-     * state and seeds at most one native MCA: Quests opportunity via
-     * {@link OutlawMcaQuestBridge#tryOpenOutlawParleyCircumstance(ServerLevel, int, UUID, UUID, long, String)}.
-     */
-    public OutlawMcaQuestBridge.OpportunityResult tryOpenSurrenderedParleyOpportunity(
-            ServerLevel level,
-            int villageId,
-            UUID giverUuid,
-            LivingEntity entity,
-            boolean inCombat,
-            int effectiveHostility,
-            int parleyThreshold,
-            String activeStructureKey,
-            long durationTicks,
-            long gameTick
-    ) {
-        if (level == null || villageId < 0 || giverUuid == null || entity == null || !entity.isAlive()) {
-            return OutlawMcaQuestBridge.OpportunityResult.skipped(
-                    "invalid_or_dead_entity",
-                    OutlawMcaQuestBridge.OUTLAW_PARLEY_CIRCUMSTANCE_ID,
-                    entity == null ? null : entity.getUUID()
-            );
-        }
-        ResourceLocation key = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
-        if (key == null) {
-            return OutlawMcaQuestBridge.OpportunityResult.skipped(
-                    "missing_entity_key",
-                    OutlawMcaQuestBridge.OUTLAW_PARLEY_CIRCUMSTANCE_ID,
-                    entity.getUUID()
-            );
-        }
-
-        boolean registered = BuiltInRegistries.ENTITY_TYPE.containsKey(key);
-        OutlawBanditGrimPolicy.NativeOutlawSnapshot nativeState = McaOutlawsNativeBridge.read(entity);
-        OutlawBanditGrimPolicy.EncounterMatch match = OutlawBanditGrimPolicy.classifyNativeOutlawParley(
-                entity.getUUID(),
-                key.toString(),
-                registered,
-                entity.isAlive(),
-                inCombat,
-                effectiveHostility,
-                parleyThreshold,
-                activeStructureKey,
-                isMcaOutlawsLoaded(),
-                nativeState
-        );
-        if (!OutlawBanditGrimPolicy.canOfferNativeQuest(match, inCombat, effectiveHostility, parleyThreshold)) {
-            return OutlawMcaQuestBridge.OpportunityResult.skipped(
-                    match.reason().name(),
-                    OutlawMcaQuestBridge.OUTLAW_PARLEY_CIRCUMSTANCE_ID,
-                    entity.getUUID()
-            );
-        }
-        if (!ledger.tryRecordOffer(entity.getUUID(), gameTick)) {
-            return OutlawMcaQuestBridge.OpportunityResult.skipped(
-                    OutlawBanditGrimPolicy.MatchReason.IGNORED_COOLDOWN_ACTIVE.name(),
-                    OutlawMcaQuestBridge.OUTLAW_PARLEY_CIRCUMSTANCE_ID,
-                    entity.getUUID()
-            );
-        }
-        return OutlawMcaQuestBridge.tryOpenOutlawParleyCircumstance(
-                level,
-                villageId,
-                giverUuid,
-                entity.getUUID(),
-                durationTicks,
-                OutlawMcaQuestBridge.OUTLAW_PARLEY_CIRCUMSTANCE_ID
-        );
-    }
+    // This adapter is descriptor-only. Actual native publication is exclusively through
+    // OutlawParleyTrigger, with an observed live witness and the persisted world ledger.
 
     /**
      * Evaluator for loaded entities across {@code mcaoutlaws}, {@code banditsnotoriety},

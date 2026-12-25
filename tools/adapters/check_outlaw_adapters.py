@@ -14,7 +14,7 @@ MCAQUESTS_DIR = ROOT / "src/main/resources/data/tensura_hearthwright/mcaquests"
 MANIFEST = ROOT / "tools/stories/adapters/outlaws_bandits_grim.json"
 DOC = ROOT / "docs/roleplay/OUTLAWS_BANDITS_GRIM_ADAPTERS.md"
 POLICY_TEST = ROOT / "verification/outlaw-adapters/OutlawBanditGrimPolicyTest.java"
-GAME_TEST = ROOT / "verification/outlaw-adapters/OutlawParleyGameTest.java"
+GAME_TEST = ROOT / "verification/roleplay-runtime-probe/src/main/java/local/hearthwright/probe/OutlawNativeProbe.java"
 
 JAVA_FILES = [
     "BanditsNotorietyNativeBridge.java",
@@ -132,29 +132,36 @@ def main() -> int:
         data = json.loads(jpath.read_text(encoding="utf-8"))
         check(data.get("id") == "tensura_hearthwright:outlaw_parley_report", f"{jpath.parent.name}/{jpath.name} id matches")
         check(data.get("enabled") is True, f"{jpath.parent.name}/{jpath.name} enabled")
-        check(data.get("category") == "safety", f"{jpath.parent.name}/{jpath.name} category == safety")
+        check(data.get("category") == ("delivery" if jpath.parent.name == "quests" else "safety"), f"{jpath.parent.name}/{jpath.name} native category")
 
     circ = json.loads(MCAQUEST_JSONS[0].read_text(encoding="utf-8"))
     check(circ.get("format_version") == 2, "circumstance format_version == 2")
-    check(circ.get("title_key") == "circumstance.tensura_hearthwright.outlaw_parley_report.title", "circumstance title_key")
+    check(circ.get("default_scope") == "settlement", "native circumstance settlement scope")
+    check(isinstance(circ.get("default_severity"), int) and isinstance(circ.get("default_urgency"), int), "native numeric severity and urgency")
+    check(circ.get("title_key") == "hearthwright.roleplay.outlaw_parley_report.title", "circumstance title_key")
 
     quest = json.loads(MCAQUEST_JSONS[1].read_text(encoding="utf-8"))
     check(quest.get("format_version") == 1, "quest format_version == 1")
+    check(quest.get("objectives") == [{"type": "mcaquests:item_delivery", "item": "minecraft:paper", "count": 1, "consume": True}], "real paper delivery objective")
+    check(isinstance(quest.get("rewards"), list) and all(reward.get("type", "").startswith("mcaquests:") for reward in quest["rewards"]), "native typed reward list")
     check(quest.get("narrative", {}).get("allow_random_direct_offer") is False, "quest disallows random direct offer")
     check(quest.get("narrative", {}).get("allow_emergent_opportunity") is True, "quest allows emergent opportunity")
 
     arch = json.loads(MCAQUEST_JSONS[2].read_text(encoding="utf-8"))
     check(arch.get("format_version") == 2, "archetype format_version == 2")
+    check(arch.get("location_mode") == "settlement", "native archetype settlement location")
+    check(arch.get("participant_roles") == [{"role": "primary", "require_adult": True, "allow_any_resident": True}], "native structured primary role")
+    check(all(isinstance(o, dict) and o.get("quest")==quest["id"] and o.get("giver_role")=="primary" for o in arch["opportunities"]), "native structured quest opportunity")
     check("tensura_hearthwright:outlaw_parley_report" in arch.get("trigger_circumstances", []), "archetype trigger_circumstances")
 
     # 8. Verify docs & tests exist and contain no forbidden patterns
     for extra in [DOC, POLICY_TEST, GAME_TEST]:
         check(extra.is_file(), f"Required file exists: {extra.name}")
     gt_code = strip_comments(GAME_TEST.read_text(encoding="utf-8"))
-    check("@GameTestHolder" in gt_code, "OutlawParleyGameTest has @GameTestHolder")
-    check("@GameTest" in gt_code, "OutlawParleyGameTest has @GameTest")
+    check("@GameTestHolder" in gt_code, "OutlawNativeProbe has @GameTestHolder")
+    check("@GameTest" in gt_code, "OutlawNativeProbe has @GameTest")
     for pat, label in FORBIDDEN_CODE_PATTERNS:
-        check(pat.search(gt_code) is None, f"Forbidden {label} in OutlawParleyGameTest.java")
+        check(pat.search(gt_code) is None, f"Forbidden {label} in OutlawNativeProbe.java")
 
     if failures:
         print(f"FAIL ({len(failures)} failures, {checks_passed} passed):")
