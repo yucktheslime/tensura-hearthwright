@@ -1,6 +1,25 @@
 package dev.yucktheslime.tensurahearthwright.modules.weapons;
 
 import dev.yucktheslime.tensurahearthwright.compat.TensuraBridge;
+import dev.yucktheslime.tensurahearthwright.compat.McaBridge;
+import dev.yucktheslime.tensurahearthwright.modules.dragon.DragonHumanizationService;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.Holder;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.monster.Enemy;
+import net.neoforged.neoforge.common.damagesource.DamageContainer;
+import net.neoforged.neoforge.entity.PartEntity;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import java.util.ArrayDeque;
+import net.neoforged.neoforge.event.entity.player.CriticalHitEvent;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
+import java.util.UUID;
 import dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig;
 import dev.yucktheslime.tensurahearthwright.entity.dragon.TrueDragonEntity;
 import dev.yucktheslime.tensurahearthwright.entity.dragon.SecondaryDragonEntity;
@@ -33,6 +52,13 @@ public final class WeaponTraitHandler {
     private WeaponTraitHandler(){}
     private static boolean enabled(){return WeaponTraitConfig.get(WeaponTraitConfig.ENABLED)
         &&SuperPatchConfig.WEAPON_LEGENDS_ENABLED.get();}
+    static boolean majorEnabled(){return enabled()&&WeaponTraitConfig.get(WeaponTraitConfig.MAJOR_POWERS);}
+    private record CriticalProof(UUID attacker, UUID victim, UUID legendId, long tick) {}
+    private static final ThreadLocal<CriticalProof> LAST_CRIT = new ThreadLocal<>();
+    private static final ThreadLocal<Boolean> CHAINING = ThreadLocal.withInitial(() -> false);
+    // Server-thread-only, drained at the end of each tick, after every LivingDeathEvent subscriber has run.
+    private record PendingGenocide(ServerLevel level, LivingEntity holder, LivingDeathEvent death) {}
+    private static final ArrayDeque<PendingGenocide> PENDING_GENOCIDE = new ArrayDeque<>();
     private static final ClassValue<Boolean> BOSS_BAR=new ClassValue<>(){
         @Override protected Boolean computeValue(Class<?> cls){
             for(Class<?> c=cls;c!=null;c=c.getSuperclass()) for(var field:c.getDeclaredFields())
@@ -55,6 +81,181 @@ public final class WeaponTraitHandler {
         WeaponLegendComponent l=stack.get(ModDataComponents.WEAPON_LEGEND.get());
         return l!=null&&l.awakened()&&stack.getCount()==1?stack.get(ModDataComponents.WEAPON_TRAITS.get()):null;
     }
+    static boolean chaining() { return CHAINING.get(); }
+
+    static String exactType(LivingEntity victim) {
+        return BuiltInRegistries.ENTITY_TYPE.getKey(victim.getType()).toString();
+    }
+    static String exactVariant(LivingEntity victim) {
+        if (victim instanceof TrueDragonEntity trueDragon) return trueDragon.getSpecies();
+        if (victim instanceof SecondaryDragonEntity secondary) return secondary.getSpecies();
+        // A Stage Five wyvern and a permanently ascended True Dragon retain the same IAF type.
+        if (IafWyvernAscension.isIafWyvern(victim))
+            return IafWyvernAscension.permanentlyAscended(victim) ? "ascended" : "wyvern";
+        return "";
+    }
+    static String legacyVictimName(LivingEntity victim) {
+        if (victim == null) return "";
+        if (victim instanceof TrueDragonEntity || victim instanceof SecondaryDragonEntity) {
+            String[] words = exactVariant(victim).replace("elemental_", "").split("_");
+            StringBuilder name = new StringBuilder();
+            for (String word : words) if (!word.isBlank()) {
+                if (!name.isEmpty()) name.append(' ');
+                name.append(Character.toUpperCase(word.charAt(0))).append(word.substring(1));
+            }
+            if (victim instanceof TrueDragonEntity) name.append(" True Dragon");
+            return name.toString();
+        }
+        return victim.getType().getDescription().getString();
+    }
+    static boolean eligibleEnemy(LivingEntity holder, LivingEntity enemy) {
+        if (enemy == holder || enemy instanceof Player || McaBridge.isMcaVillager(enemy)
+                || holder.isAlliedTo(enemy) || enemy.isAlliedTo(holder)
+                || TensuraBridge.isNamedBy(enemy, holder.getUUID())) return false;
+        if (enemy instanceof TamableAnimal tame && tame.isTame()) return false;
+        if (dragon(enemy) && DragonHumanizationService.owner(enemy) != null) return false;
+        return enemy instanceof Enemy || dragon(enemy)
+            || enemy instanceof Mob mob && mob.getTarget() == holder;
+    }
+    static boolean grantMajor(LivingEntity holder, ItemStack weapon, WeaponLegendComponent legend, String power) {
+        if (!majorEnabled() || weapon.getCount()!=1 || !LegacyWeaponRules.isMajor(power)) return false;
+        WeaponTraitsComponent before = weapon.getOrDefault(ModDataComponents.WEAPON_TRAITS.get(), WeaponTraitsComponent.EMPTY);
+        Map<String,Integer> traits = LegacyWeaponRules.grant(before.traits(),power);
+        if (traits.equals(before.traits())) return false;
+        int levels=traits.values().stream().mapToInt(Integer::intValue).sum();
+        weapon.set(ModDataComponents.WEAPON_TRAITS.get(),
+            new WeaponTraitsComponent(traits,before.magicules(),Math.max(before.capacity(),WeaponTraitRules.capacity(levels))));
+        return true;
+    }
+
+    /** Vanilla 1.21.1 excludes non-LivingEntity hitbox proxies from crits. Native dragon parts
+     * forward the hit to a living parent. For Genocide weapons only, use the identical vanilla
+     * full-charge/falling restrictions on that parent, then let other NeoForge crit listeners decide.
+     */
+    @SubscribeEvent(priority=EventPriority.HIGH)
+    public static void onDragonPartCritical(CriticalHitEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || event.isCriticalHit()
+                || !majorEnabled() || !(event.getTarget() instanceof PartEntity<?> part)
+                || !(part.getParent() instanceof LivingEntity parent) || !dragon(parent)) return;
+        var traits=active(player.getMainHandItem());
+        if (traits==null || traits.level("genocide")==0 || !eligibleEnemy(player,parent)) return;
+        if (player.getAttackStrengthScale(.5f)>.9f && player.fallDistance>0f && !player.onGround()
+                && !player.onClimbable() && !player.isInWater() && !player.hasEffect(MobEffects.BLINDNESS)
+                && !player.isPassenger() && !player.isSprinting()) {
+            event.setCriticalHit(true);
+            if (event.getDamageMultiplier()==event.getVanillaMultiplier()) event.setDamageMultiplier(1.5f);
+        }
+    }
+
+    /** Mark only the actual NeoForge critical attack, not a fall-distance guess nor a swept secondary target. */
+    @SubscribeEvent(priority=EventPriority.LOWEST)
+    public static void onCritical(CriticalHitEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        LAST_CRIT.remove();
+        if (!majorEnabled() || chaining() || !event.isCriticalHit()) return;
+        var stack = player.getMainHandItem();
+        var legend = stack.get(ModDataComponents.WEAPON_LEGEND.get());
+        var traits = active(stack);
+        if (legend == null || traits == null || traits.level("genocide")==0) return;
+        Entity target = event.getTarget();
+        if (target instanceof PartEntity<?> part) target = part.getParent();
+        if (!(target instanceof LivingEntity living) || !eligibleEnemy(player,living)) return;
+        LAST_CRIT.set(new CriticalProof(player.getUUID(),living.getUUID(),legend.legendId(),player.level().getGameTime()));
+    }
+    static boolean consumeCriticalKill(LivingEntity holder, LivingEntity victim, ItemStack weapon, DamageSource source) {
+        if (!majorEnabled() || chaining() || !directMelee(source,holder)) return false;
+        CriticalProof proof=LAST_CRIT.get();
+        if (proof == null || !holder.getUUID().equals(proof.attacker()) || !victim.getUUID().equals(proof.victim())) return false;
+        LAST_CRIT.remove();
+        var legend=weapon.get(ModDataComponents.WEAPON_LEGEND.get());
+        var traits=active(weapon);
+        return legend!=null&&traits!=null&&traits.level("genocide")>0
+            &&legend.legendId().equals(proof.legendId())&&proof.tick()==holder.level().getGameTime()&&eligibleEnemy(holder,victim);
+    }
+
+    static void queueGenocide(ServerLevel level, LivingEntity holder, LivingDeathEvent death) {
+        PENDING_GENOCIDE.addLast(new PendingGenocide(level,holder,death));
+    }
+    @SubscribeEvent
+    public static void onConfirmedKills(ServerTickEvent.Post event) {
+        while (!PENDING_GENOCIDE.isEmpty()) {
+            PendingGenocide pending=PENDING_GENOCIDE.removeFirst();
+            LivingEntity victim=pending.death().getEntity();
+            // A subsequent death event listener can cancel or resurrect the primary target.
+            if (!majorEnabled() || pending.level().getServer()!=event.getServer() || pending.death().isCanceled()
+                    || victim.isAlive() || pending.holder().level()!=pending.level()) continue;
+            executeGenocide(pending.level(),pending.holder(),victim);
+        }
+    }
+
+    /** Generic kill follows normal entity death instead of damage scaling and carries no player attack source.
+     * Chain descendants never recurse or inflate weapon kill milestones. No cooldown or partial-damage budget. */
+    static void executeGenocide(ServerLevel level, LivingEntity holder, LivingEntity victim) {
+        double radius=WeaponTraitConfig.GENOCIDE_RADIUS.get();
+        String type=exactType(victim), variant=exactVariant(victim);
+        var targets=level.getEntitiesOfClass(LivingEntity.class,victim.getBoundingBox().inflate(radius),
+            e -> e.isAlive() && e!=victim
+                 && LegacyWeaponRules.exactMatch(type,variant,exactType(e),exactVariant(e))
+                 && LegacyWeaponRules.inRange(e.distanceToSqr(victim),radius) && eligibleEnemy(holder,e));
+        int slain=0;
+        CHAINING.set(true);
+        try {
+            for (LivingEntity target: targets) {
+                if (!target.isAlive()) continue;
+                target.kill();
+                if (!target.isAlive()) {
+                    slain++;
+                    level.sendParticles(ParticleTypes.SMOKE,target.getX(),target.getY()+target.getBbHeight()/2,target.getZ(),14,.4,.5,.4,.03);
+                }
+            }
+        } finally { CHAINING.remove(); }
+        if (slain>0 && holder instanceof ServerPlayer player)
+            player.displayClientMessage(Component.literal("Genocide: "+slain+" matching enemies slain").withStyle(ChatFormatting.DARK_RED),true);
+    }
+
+    private static void majorKillEffects(LivingEntity holder, LivingEntity victim, WeaponTraitsComponent before) {
+        if (!majorEnabled() || !eligibleEnemy(holder,victim)) return;
+        if (before.level("life_reaver")>0) holder.heal(holder.getMaxHealth()*.4f);
+        if (before.level("abyssal_feast")>0) {
+            double energy=TensuraBridge.getMagicules(victim).orElse(0);
+            if (Double.isFinite(energy)&&energy>0) TensuraBridge.restoreMagicules(holder,Math.min(2500d,energy*.25));
+        }
+    }
+    /** Refresh only short effects, never erase existing effects from potions/other mods. */
+    private static void pulseEffect(LivingEntity holder, Holder<MobEffect> effect, int amplifier) {
+        MobEffectInstance prior=holder.getEffect(effect);
+        if (prior==null || prior.getAmplifier()<amplifier
+            || prior.getAmplifier()==amplifier && prior.getDuration()<=5)
+            holder.addEffect(new MobEffectInstance(effect,9,amplifier,false,false,true));
+    }
+    @SubscribeEvent
+    public static void onHeldPower(EntityTickEvent.Post event) {
+        if (!(event.getEntity() instanceof LivingEntity holder)
+                || holder.level().isClientSide || !holder.isAlive() || holder.tickCount%4!=0 || !majorEnabled()) return;
+        var traits=active(holder.getMainHandItem());
+        if (traits==null) return;
+        if (traits.level("sovereign_vitality")>0) {
+            pulseEffect(holder,MobEffects.DAMAGE_BOOST,9);
+            pulseEffect(holder,MobEffects.REGENERATION,5);
+        }
+        if (traits.level("skyfall")>0) {
+            pulseEffect(holder,MobEffects.MOVEMENT_SPEED,3);
+            pulseEffect(holder,MobEffects.DIG_SPEED,3);
+            pulseEffect(holder,MobEffects.JUMP,1);
+        }
+    }
+    @SubscribeEvent(priority=EventPriority.LOWEST)
+    public static void onTrueEdge(LivingIncomingDamageEvent event) {
+        LivingEntity victim=event.getEntity();
+        if (!majorEnabled() || victim.level().isClientSide || !(event.getSource().getEntity() instanceof LivingEntity holder)
+                || !directMelee(event.getSource(),holder)) return;
+        var traits=active(holder.getMainHandItem());
+        if (traits==null || traits.level("true_edge")==0 || !eligibleEnemy(holder,victim)) return;
+        // One actual hit; remove the real NeoForge mitigation, not a fake second attack or flat buff.
+        event.addReductionModifier(DamageContainer.Reduction.ARMOR,(container,value)->0f);
+        event.addReductionModifier(DamageContainer.Reduction.ENCHANTMENTS,(container,value)->0f);
+        event.addReductionModifier(DamageContainer.Reduction.MOB_EFFECTS,(container,value)->0f);
+    }
     private static boolean namedAlly(LivingEntity attacker,LivingEntity target){
         return attacker.level().getEntitiesOfClass(Mob.class,attacker.getBoundingBox().inflate(10),
             m->m.isAlive()&&m!=attacker&&m!=target&&m.getTarget()==target
@@ -73,6 +274,7 @@ public final class WeaponTraitHandler {
         int levels=traits.values().stream().mapToInt(Integer::intValue).sum();
         if(!traits.isEmpty())weapon.set(ModDataComponents.WEAPON_TRAITS.get(),
             new WeaponTraitsComponent(traits,before.magicules(),Math.max(before.capacity(),WeaponTraitRules.capacity(levels))));
+        if (!awakening) majorKillEffects(holder,victim,before);
         int soul=before.level("soul_drinker");
         if(soul>0){
             double victimEnergy=TensuraBridge.getMagicules(victim).orElse(0);

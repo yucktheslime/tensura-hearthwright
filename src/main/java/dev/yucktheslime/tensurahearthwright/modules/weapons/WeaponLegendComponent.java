@@ -142,7 +142,9 @@ public record WeaponLegendComponent(
     public static boolean isEligibleNamedWeapon(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return false;
         if (!stack.has(DataComponents.CUSTOM_NAME)) return false;
-        return stack.isDamageableItem()
+        // Unbreakable legendary items can report isDamageableItem() == false even though
+        // their original weapon has durability; keep named modded weapons eligible after awakening.
+        return stack.getMaxDamage() > 0
             || stack.getItem() instanceof SwordItem
             || stack.getItem() instanceof AxeItem
             || stack.getItem() instanceof TridentItem
