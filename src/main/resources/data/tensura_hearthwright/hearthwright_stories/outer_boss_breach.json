@@ -1,0 +1,137 @@
+{
+ "schema": 1,
+ "id": "outer_boss_breach",
+ "quest": "tensura_hearthwright:outer_boss_breach",
+ "circumstance": "tensura_hearthwright:outer_boss_breach",
+ "category": "safety",
+ "title": "story.tensura_hearthwright.outer_boss_breach.title",
+ "when": {
+  "time": "any",
+  "weight": 5,
+  "rest_days": 10
+ },
+ "site": {
+  "near": 42,
+  "far": 72,
+  "fire": "minecraft:campfire"
+ },
+ "party": {
+  "leader": {
+   "kind": "outlaw",
+   "holds": "minecraft:diamond_axe",
+   "health": 85,
+   "names": [
+    "Garret Border-Watch",
+    "Hilda Ash-Horn",
+    "Marn Ditch-Guard",
+    "Caleb Mile-Post",
+    "Sera Trench-Line",
+    "Toby Flint-Spark",
+    "Oren Ridge-Call",
+    "Dora Gate-Latch"
+   ]
+  },
+  "others": [
+   {
+    "kind": "outlaw",
+    "count": 4,
+    "holds": "minecraft:crossbow"
+   }
+  ]
+ },
+ "days_to_finish": 2,
+ "lines": {
+  "hook": "story.tensura_hearthwright.outer_boss_breach.hook",
+  "offer": "story.tensura_hearthwright.outer_boss_breach.offer",
+  "accept": "story.tensura_hearthwright.outer_boss_breach.accept",
+  "decline": "story.tensura_hearthwright.outer_boss_breach.decline",
+  "failed": "story.tensura_hearthwright.outer_boss_breach.failed",
+  "hostile": "story.tensura_hearthwright.outer_boss_breach.hostile",
+  "busy": "story.tensura_hearthwright.outer_boss_breach.busy",
+  "poor": "story.tensura_hearthwright.outer_boss_breach.poor"
+ },
+ "start": "go_out",
+ "steps": {
+  "go_out": {
+   "giver": "story.tensura_hearthwright.outer_boss_breach.step.go_out.giver",
+   "goal": "found"
+  },
+  "parley": {
+   "giver": "story.tensura_hearthwright.outer_boss_breach.step.go_out.giver",
+   "line": "story.tensura_hearthwright.outer_boss_breach.step.parley.leader",
+   "choices": [
+    {
+     "id": "fund_line",
+     "label": "story.tensura_hearthwright.outer_boss_breach.step.parley.fund_line",
+     "hint": "story.tensura_hearthwright.outer_boss_breach.step.parley.fund_line.hint",
+     "price": {
+      "item": "minecraft:emerald",
+      "count": 4
+     }
+    },
+    {
+     "id": "bluff_relief",
+     "label": "story.tensura_hearthwright.outer_boss_breach.step.parley.bluff_relief",
+     "hint": "story.tensura_hearthwright.outer_boss_breach.step.parley.bluff_relief.hint",
+     "needs": "stronger_or_known"
+    },
+    {
+     "id": "sell_pass",
+     "label": "story.tensura_hearthwright.outer_boss_breach.step.parley.sell_pass",
+     "hint": "story.tensura_hearthwright.outer_boss_breach.step.parley.sell_pass.hint"
+    },
+    {
+     "id": "clear_camp",
+     "label": "story.tensura_hearthwright.outer_boss_breach.step.parley.clear_camp",
+     "hint": "story.tensura_hearthwright.outer_boss_breach.step.parley.clear_camp.hint"
+    }
+   ]
+  },
+  "fight": {
+   "giver": "story.tensura_hearthwright.outer_boss_breach.step.fight.giver",
+   "goal": "leader_down",
+   "party": "fight"
+  },
+  "line_held": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.outer_boss_breach.end.line_held.giver",
+   "close": "story.tensura_hearthwright.outer_boss_breach.end.line_held.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.outer_boss_breach.end.line_held.leader",
+   "truce_days": 14
+  },
+  "watch_steadied": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.outer_boss_breach.end.watch_steadied.giver",
+   "close": "story.tensura_hearthwright.outer_boss_breach.end.watch_steadied.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.outer_boss_breach.end.watch_steadied.leader"
+  },
+  "pass_abandoned": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.outer_boss_breach.end.pass_abandoned.giver",
+   "close": "story.tensura_hearthwright.outer_boss_breach.end.pass_abandoned.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.outer_boss_breach.end.pass_abandoned.leader",
+   "spoils": [
+    {
+     "item": "minecraft:emerald",
+     "count": 6
+    },
+    {
+     "item": "minecraft:iron_ingot",
+     "count": 6
+    }
+   ],
+   "giver_hearts": -9,
+   "village_hearts": -4
+  },
+  "pass_secured": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.outer_boss_breach.end.pass_secured.giver",
+   "close": "story.tensura_hearthwright.outer_boss_breach.end.pass_secured.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.outer_boss_breach.end.pass_secured.leader"
+  }
+ }
+}

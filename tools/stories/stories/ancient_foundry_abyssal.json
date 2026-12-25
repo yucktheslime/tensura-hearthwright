@@ -1,0 +1,270 @@
+{
+  "id": "ancient_foundry_abyssal",
+  "event": 33,
+  "prose": "Event 33: scholar and surveyor rivalry over Cataclysm monument rumors; actual registered native structures, entrances, unique relics and boss victories stay under native integration. The camp is never a duplicate arena.",
+  "title": "The Surveyor's Broken Compass",
+  "notice": "A surveyor has bought up a scholar's notes about a buried forge and an abyssal monument. Which claims are genuine?",
+  "category": "scholarship",
+  "difficulty": "hard",
+  "when": {
+    "time": "day",
+    "weight": 3,
+    "rest_days": 18
+  },
+  "site": {
+    "near": 52,
+    "far": 100,
+    "fire": "minecraft:campfire"
+  },
+  "party": {
+    "leader": {
+      "kind": "trickster",
+      "holds": "minecraft:compass",
+      "health": 75,
+      "names": [
+        "Neris Quill",
+        "Alem Chartmaker",
+        "Sable Reed",
+        "Korr Needle",
+        "Thalia Slate",
+        "Dain Rivet",
+        "Jessa Flint",
+        "Merek Copper"
+      ]
+    },
+    "others": [
+      {
+        "kind": "outlaw",
+        "count": 3,
+        "holds": "minecraft:stone_sword"
+      }
+    ]
+  },
+  "days_to_finish": 4,
+  "giver": {
+    "hook": "A surveyor is selling the same relic story to three crews.",
+    "offer": "Somewhere in the region, travelers spoke of an ancient forge and a monument under dark water. I wrote down the accounts, but {leader_name} took the notes and is charging adventurers for supposed relic coordinates. Find the surveyor's camp {direction}. I need the evidence separated from the forgery.",
+    "accept": "Do not claim you've slain a guardian if all you've found is a surveyor. Old ruins deserve better than tall tales.",
+    "decline": "Then more adventurers will buy the same scraps of ink.",
+    "failed": "The map-seller left before we could settle who had the honest account."
+  },
+  "leader": {
+    "hostile": "These charts are mine! Guard the papers!",
+    "busy": "I was discussing a commission with {player_name}.",
+    "poor": "No one buys ink with air."
+  },
+  "start": "search",
+  "steps": {
+    "search": {
+      "giver": "Look for the compass trader's watch-fire.",
+      "goal": {
+        "is": "found",
+        "text": "Find the surveyor's note-selling camp"
+      },
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        },
+        {
+          "if": "found",
+          "go": "parley"
+        }
+      ]
+    },
+    "parley": {
+      "leader": "Iron walls in a cavern. A shape below the tide. Who knows if any of it is true? I sell the hope of finding treasure, not the treasure itself. What do you want from me?",
+      "choices": [
+        {
+          "id": "archive",
+          "say": "Return the notes to the scholar.",
+          "hint": "Buy the existing testimony, not relics.",
+          "go": "archive"
+        },
+        {
+          "id": "council",
+          "say": "Let the council hold the accounts.",
+          "hint": "Establish a fair future surveying agreement.",
+          "go": "council"
+        },
+        {
+          "id": "buy",
+          "say": "Sell me supplies and honest rumors.",
+          "hint": "Pay 5 emeralds for practical survey gear.",
+          "go": "bought",
+          "price": {
+            "item": "minecraft:emerald",
+            "count": 5
+          }
+        },
+        {
+          "id": "rival",
+          "say": "I can sell misleading reports, too.",
+          "hint": "Take a cut of the surveyor's deception.",
+          "go": "fraud"
+        },
+        {
+          "id": "force",
+          "say": "Stop preying on the new adventurers.",
+          "hint": "Fight the surveyor and guards.",
+          "go": "fight"
+        }
+      ],
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        }
+      ]
+    },
+    "archive": {
+      "leader": "I will withdraw the false claims if your scholar reimburses the time. Paper and a little iron will do.",
+      "choices": [
+        {
+          "id": "paper",
+          "say": "Here. Send the notes to the scholar.",
+          "hint": "Hand over 8 paper for the records agreement.",
+          "go": "returned",
+          "price": {
+            "item": "minecraft:paper",
+            "count": 8
+          }
+        },
+        {
+          "id": "other",
+          "say": "No privilege. Let the council decide.",
+          "hint": "Settle on public discussion instead.",
+          "go": "council"
+        }
+      ],
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        }
+      ]
+    },
+    "fight": {
+      "party": "fight",
+      "giver": "The surveyor drew steel. Defeat the camp leader, not the rumored relic guardian.",
+      "goal": {
+        "is": "leader_down",
+        "text": "Defeat the fraudulent surveyor"
+      },
+      "then": [
+        {
+          "if": "leader_down",
+          "go": "force"
+        }
+      ]
+    }
+  },
+  "endings": {
+    "returned": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "The accounts are your scholar's again. I will not call them a proven chart.",
+      "giver": "The trader agreed to distinguish testimony from guesses. Now we can work on something real.",
+      "close": "Take a little gear and keep a clear record of what you actually see.",
+      "standing": 16,
+      "hearts": 10,
+      "xp": 85,
+      "title": {
+        "id": "relic_archivist",
+        "name": "Relic Archivist"
+      },
+      "one_of": [
+        {
+          "item": "minecraft:compass",
+          "weight": 5
+        },
+        {
+          "item": "minecraft:spyglass",
+          "weight": 4
+        },
+        {
+          "item": "minecraft:diamond",
+          "weight": 1
+        }
+      ]
+    },
+    "council": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "Let the council read the reports. I will leave them the name of anyone who gives a sworn account.",
+      "giver": "The surveyor stopped selling the same tale as certainty. That's all I asked.",
+      "close": "The ruins remain undiscovered until somebody finds them.",
+      "standing": 10,
+      "hearts": 7,
+      "xp": 60,
+      "truce_days": 18
+    },
+    "bought": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "A compass, rope, or a good pick is worth more than false coordinates.",
+      "giver": "The surveyor left with a fair payment. Now there are fewer desperate adventurers betting their lives.",
+      "close": "Be sensible in unexplored ruins.",
+      "standing": 5,
+      "hearts": 4,
+      "xp": 45,
+      "one_of": [
+        {
+          "item": "minecraft:iron_pickaxe",
+          "weight": 7
+        },
+        {
+          "item": "minecraft:compass",
+          "weight": 5
+        },
+        {
+          "item": "minecraft:diamond_pickaxe",
+          "weight": 1
+        }
+      ]
+    },
+    "fraud": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "So we understand one another. Take your cut, and don't sell the same lie back to me.",
+      "giver": "Two crews found your report had no verified destination. They aren't pleased.",
+      "close": "A scholar ought to know the difference between a clue and a lie.",
+      "standing": -15,
+      "giver_hearts": -15,
+      "xp": 40,
+      "spoils": [
+        {
+          "item": "minecraft:emerald",
+          "count": 7
+        },
+        {
+          "item": "minecraft:gold_ingot",
+          "count": 2
+        }
+      ]
+    },
+    "force": {
+      "outcome": "success",
+      "party": "leave",
+      "giver": "The con artist's camp broke apart. The notes are no longer sold under threat.",
+      "close": "You ended the fraud. That is not the same as clearing a foundry or an abyssal guardian.",
+      "standing": 9,
+      "hearts": 7,
+      "xp": 90,
+      "one_of": [
+        {
+          "item": "minecraft:iron_sword",
+          "weight": 6
+        },
+        {
+          "item": "minecraft:diamond",
+          "weight": 3
+        },
+        {
+          "item": "minecraft:enchanted_golden_apple",
+          "weight": 1
+        }
+      ]
+    }
+  }
+}

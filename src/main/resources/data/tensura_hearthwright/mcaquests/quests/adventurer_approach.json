@@ -1,0 +1,107 @@
+{
+  "format_version": 1,
+  "id": "tensura_hearthwright:adventurer_approach",
+  "enabled": true,
+  "weight": 1,
+  "category": "combat",
+  "difficulty": "medium",
+  "repeat": {
+    "type": "once"
+  },
+  "giver": {
+    "adult_only": true
+  },
+  "title": {
+    "translate": "hearthwright.roleplay.approach.title"
+  },
+  "dialogue": {
+    "offer": {
+      "translate": "hearthwright.roleplay.approach.offer"
+    },
+    "accept": {
+      "translate": "hearthwright.roleplay.approach.accept"
+    },
+    "decline": {
+      "translate": "hearthwright.roleplay.approach.decline"
+    },
+    "in_progress": {
+      "translate": "hearthwright.roleplay.approach.in_progress"
+    },
+    "ready": {
+      "translate": "hearthwright.roleplay.approach.ready"
+    },
+    "complete": {
+      "translate": "hearthwright.roleplay.approach.complete"
+    },
+    "failed": {
+      "translate": "hearthwright.roleplay.approach.failed"
+    }
+  },
+  "conditions": {
+    "type": "mcaquests:hearts",
+    "min": 0
+  },
+  "objectives": [
+    {
+      "type": "tensura_hearthwright:approach_arrival",
+      "text": "hearthwright.roleplay.approach.objective"
+    }
+  ],
+  "failure": {
+    "deadline_ticks": 24000,
+    "fail_on_giver_death": true
+  },
+  "rewards": [
+    {
+      "type": "mcaquests:item_pool",
+      "entries": [
+        {
+          "item": "minecraft:golden_apple",
+          "count": 2,
+          "weight": 34
+        },
+        {
+          "item": "minecraft:diamond",
+          "count": 3,
+          "weight": 34
+        },
+        {
+          "item": "minecraft:iron_sword",
+          "weight": 20,
+          "enchantments": {
+            "minecraft:sharpness": 2
+          }
+        },
+        {
+          "item": "minecraft:diamond_pickaxe",
+          "weight": 8,
+          "enchantments": {
+            "minecraft:efficiency": 3
+          }
+        },
+        {
+          "item": "minecraft:totem_of_undying",
+          "weight": 3
+        },
+        {
+          "item": "minecraft:netherite_ingot",
+          "weight": 1
+        }
+      ]
+    },
+    {
+      "type": "mcaquests:xp",
+      "amount": 30
+    },
+    {
+      "type": "mcaquests:hearts",
+      "amount": 8
+    }
+  ],
+  "narrative": {
+    "allow_random_direct_offer": true,
+    "allow_emergent_opportunity": false,
+    "ownership": "personal",
+    "discovery_channel": "conversation"
+  }
+}

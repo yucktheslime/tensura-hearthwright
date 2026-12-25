@@ -1,0 +1,321 @@
+{
+  "id": "twilight_mirror_breach",
+  "event": 36,
+  "prose": "Event 36: scholarship and illicit artifact-rumor dispute around a claimed planar mirror. No actual portal creation, Twilight progression changes, Lich/Blossom summoning or native progression reward; adapters must observe actual portal/trophy evidence.",
+  "title": "A Mirror That Holds No Stars",
+  "notice": "A scholar fears a supposed planar relic is being used to cheat adventurers. A robed band is camped beyond the last lantern.",
+  "category": "scholarship",
+  "difficulty": "hard",
+  "when": {
+    "time": "night",
+    "weight": 3,
+    "rest_days": 16
+  },
+  "site": {
+    "near": 48,
+    "far": 96,
+    "fire": "minecraft:soul_campfire"
+  },
+  "party": {
+    "leader": {
+      "kind": "mourner",
+      "holds": "minecraft:amethyst_shard",
+      "health": 80,
+      "names": [
+        "Lyss Mirrorhand",
+        "Orren Glass",
+        "Siva Starless",
+        "Nox Fern",
+        "Tarin Hush",
+        "Vela Hollow",
+        "Erynn Ashglass",
+        "Iven Silverleaf"
+      ]
+    },
+    "others": [
+      {
+        "kind": "mourner",
+        "count": 3,
+        "holds": "minecraft:amethyst_shard"
+      },
+      {
+        "kind": "outlaw",
+        "count": 2,
+        "holds": "minecraft:wooden_sword"
+      }
+    ]
+  },
+  "days_to_finish": 3,
+  "giver": {
+    "hook": "They claim a piece of glass contains the light of another realm.",
+    "offer": "Travelers speak of a strange mirror and of old guardians in twilight woods. {leader_name} wants our people to pay for entry into a realm they have not proven exists. Meet the glass seller at a lonely fire {direction}. We want a sworn account, not a frightened village buying a dream.",
+    "accept": "Never touch an unknown portal just because someone sells you a tale. Keep their claims grounded.",
+    "decline": "Then we will tell the children not to go near the lanterns until morning.",
+    "failed": "The glass seller left under the dark. The mirror may have been nothing more than a shard."
+  },
+  "leader": {
+    "hostile": "Stay back! This study belongs to us!",
+    "busy": "One question at a time, {player_name} is speaking.",
+    "poor": "You brought no proper materials for our study."
+  },
+  "start": "search",
+  "steps": {
+    "search": {
+      "giver": "Follow the lantern rumor to the ordinary camp.",
+      "goal": {
+        "is": "found",
+        "text": "Find the mirror claimant's camp"
+      },
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        },
+        {
+          "if": "found",
+          "go": "parley"
+        },
+        {
+          "if": "dawn",
+          "go": "dawn_missed"
+        }
+      ]
+    },
+    "parley": {
+      "leader": "They call me mad for studying reflections. I have crystals, notes, and reports of an old garden beyond the sky. I have no open gate tonight. Will you make a fool of me, or hear the evidence?",
+      "choices": [
+        {
+          "id": "seal",
+          "say": "End the false portal sales.",
+          "hint": "Donate materials to secure the harmless study.",
+          "go": "sealed",
+          "price": {
+            "item": "minecraft:amethyst_shard",
+            "count": 6
+          }
+        },
+        {
+          "id": "accord",
+          "say": "Share the study with our scholar.",
+          "hint": "Discuss an open, cautious research agreement.",
+          "go": "accord"
+        },
+        {
+          "id": "buy",
+          "say": "Only sell me confirmed materials.",
+          "hint": "Pay 5 emeralds for useful field equipment.",
+          "go": "bought",
+          "price": {
+            "item": "minecraft:emerald",
+            "count": 5
+          }
+        },
+        {
+          "id": "exploit",
+          "say": "Keep selling the miracle. Pay me.",
+          "hint": "Take a cut of deceptive claims.",
+          "go": "exploit"
+        },
+        {
+          "id": "fight",
+          "say": "Enough threats. Put the weapons down.",
+          "hint": "Fight the claimant's guards.",
+          "go": "fight"
+        }
+      ],
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        },
+        {
+          "if": "dawn",
+          "go": "dawn_missed"
+        }
+      ]
+    },
+    "accord": {
+      "leader": "Then we both publish what we see, not what we wish we saw. But if our account proves false, nobody punishes the apprentice who wrote it.",
+      "choices": [
+        {
+          "id": "honest",
+          "say": "Deal. No hidden evidence.",
+          "hint": "Agree to share reports without false claims.",
+          "go": "shared"
+        },
+        {
+          "id": "refuse",
+          "say": "No false gates and no special privileges.",
+          "hint": "End speculative sales through fair payment.",
+          "go": "sealed",
+          "price": {
+            "item": "minecraft:amethyst_shard",
+            "count": 6
+          }
+        }
+      ],
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        },
+        {
+          "if": "dawn",
+          "go": "dawn_missed"
+        }
+      ]
+    },
+    "fight": {
+      "party": "fight",
+      "giver": "The mirror camp is fighting. Leave the unknown realms to their native guardians.",
+      "goal": {
+        "is": "leader_down",
+        "text": "Defeat the threatening mirror claimant"
+      },
+      "then": [
+        {
+          "if": "leader_down",
+          "go": "force"
+        },
+        {
+          "if": "dawn",
+          "go": "dawn_held"
+        }
+      ]
+    }
+  },
+  "endings": {
+    "sealed": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "Six shards for my honest losses. I take down the sign. There was nothing that could safely open a gate tonight.",
+      "giver": "The seller admitted no portal had been shown. No more frightened villagers at the fire.",
+      "close": "A little caution saved us from a great deal of grief.",
+      "standing": 15,
+      "hearts": 11,
+      "xp": 75,
+      "truce_days": 16
+    },
+    "shared": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "Let your scholar take a copy of the account. We will not claim what we cannot prove.",
+      "giver": "We have a report, not a portal. That is how a proper scholar begins.",
+      "close": "You will always have a seat at my table when you bring real evidence.",
+      "standing": 13,
+      "hearts": 10,
+      "xp": 85,
+      "title": {
+        "id": "mirror_witness",
+        "name": "Mirror Witness"
+      },
+      "one_of": [
+        {
+          "item": "minecraft:amethyst_shard",
+          "weight": 5,
+          "count": 12
+        },
+        {
+          "item": "minecraft:spyglass",
+          "weight": 3
+        },
+        {
+          "item": "minecraft:diamond",
+          "weight": 1
+        }
+      ]
+    },
+    "bought": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "A fair trade. Take useful gear rather than a place in a fantasy.",
+      "giver": "The seller went on their way. You bought equipment, not a shortcut through a locked realm.",
+      "close": "That is payment I can respect.",
+      "standing": 6,
+      "hearts": 5,
+      "xp": 45,
+      "one_of": [
+        {
+          "item": "minecraft:experience_bottle",
+          "count": 8,
+          "weight": 5
+        },
+        {
+          "item": "minecraft:ender_pearl",
+          "count": 4,
+          "weight": 4
+        },
+        {
+          "item": "minecraft:diamond",
+          "weight": 1
+        }
+      ]
+    },
+    "exploit": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "Another merchant of dreams. Take your coin, and never ask me for proof.",
+      "giver": "You knew there was no gate. You took a cut anyway.",
+      "close": "Don't tell my apprentices that this is how scholarship is done.",
+      "standing": -17,
+      "giver_hearts": -15,
+      "xp": 45,
+      "spoils": [
+        {
+          "item": "minecraft:gold_ingot",
+          "count": 3
+        },
+        {
+          "item": "minecraft:emerald",
+          "count": 5
+        }
+      ]
+    },
+    "force": {
+      "outcome": "success",
+      "party": "leave",
+      "giver": "The armed claimant has dispersed. The lanterns are gone; no gate has appeared.",
+      "close": "You ended a real danger from a band of swindlers. The mysteries of another realm remain untouched.",
+      "standing": 10,
+      "hearts": 8,
+      "xp": 100,
+      "one_of": [
+        {
+          "item": "minecraft:iron_sword",
+          "weight": 6
+        },
+        {
+          "item": "minecraft:golden_apple",
+          "weight": 3
+        },
+        {
+          "item": "minecraft:diamond_sword",
+          "weight": 1
+        }
+      ]
+    },
+    "dawn_missed": {
+      "outcome": "failure",
+      "party": "leave"
+    },
+    "dawn_held": {
+      "outcome": "partial_success",
+      "party": "leave",
+      "leader": "The light is changing. Leave the mirror; we cannot hold the camp in daylight.",
+      "giver": "The mirror watchers withdrew at dawn. You held until it was safe to return; no breach was proven sealed.",
+      "close": "Take these supplies for your watch. We'll keep the paths under observation.",
+      "giver_hearts": 3,
+      "xp": 25,
+      "one_of": [
+        {
+          "item": "minecraft:bread",
+          "count": 6
+        },
+        {
+          "item": "minecraft:iron_ingot",
+          "count": 2
+        }
+      ]
+    }
+  }
+}

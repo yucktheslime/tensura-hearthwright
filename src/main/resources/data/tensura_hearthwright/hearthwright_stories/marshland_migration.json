@@ -1,0 +1,176 @@
+{
+ "schema": 1,
+ "id": "marshland_migration",
+ "quest": "tensura_hearthwright:marshland_migration",
+ "circumstance": "tensura_hearthwright:marshland_migration",
+ "category": "migration",
+ "title": "story.tensura_hearthwright.marshland_migration.title",
+ "when": {
+  "time": "day",
+  "weight": 7,
+  "rest_days": 8
+ },
+ "site": {
+  "near": 44,
+  "far": 76,
+  "fire": "minecraft:campfire"
+ },
+ "party": {
+  "leader": {
+   "kind": "herald",
+   "holds": "minecraft:iron_hoe",
+   "health": 50,
+   "names": [
+    "Sedge Rowan",
+    "Kell Reedfoot",
+    "Mara Fenwick",
+    "Tavin Mudcloak",
+    "Ysra Silt",
+    "Deren Willow",
+    "Bessa Rain",
+    "Orrin Drift"
+   ]
+  },
+  "others": [
+   {
+    "kind": "outlaw",
+    "count": 4,
+    "holds": "minecraft:wooden_hoe"
+   }
+  ]
+ },
+ "days_to_finish": 2,
+ "lines": {
+  "hook": "story.tensura_hearthwright.marshland_migration.hook",
+  "offer": "story.tensura_hearthwright.marshland_migration.offer",
+  "accept": "story.tensura_hearthwright.marshland_migration.accept",
+  "decline": "story.tensura_hearthwright.marshland_migration.decline",
+  "failed": "story.tensura_hearthwright.marshland_migration.failed",
+  "hostile": "story.tensura_hearthwright.marshland_migration.hostile",
+  "busy": "story.tensura_hearthwright.marshland_migration.busy",
+  "poor": "story.tensura_hearthwright.marshland_migration.poor"
+ },
+ "start": "search",
+ "steps": {
+  "search": {
+   "giver": "story.tensura_hearthwright.marshland_migration.step.search.giver",
+   "goal": "found"
+  },
+  "parley": {
+   "giver": "story.tensura_hearthwright.marshland_migration.step.search.giver",
+   "line": "story.tensura_hearthwright.marshland_migration.step.parley.leader",
+   "choices": [
+    {
+     "id": "share",
+     "label": "story.tensura_hearthwright.marshland_migration.step.parley.share",
+     "hint": "story.tensura_hearthwright.marshland_migration.step.parley.share.hint",
+     "price": {
+      "item": "minecraft:bread",
+      "count": 12
+     }
+    },
+    {
+     "id": "ration",
+     "label": "story.tensura_hearthwright.marshland_migration.step.parley.ration",
+     "hint": "story.tensura_hearthwright.marshland_migration.step.parley.ration.hint"
+    },
+    {
+     "id": "crossing",
+     "label": "story.tensura_hearthwright.marshland_migration.step.parley.crossing",
+     "hint": "story.tensura_hearthwright.marshland_migration.step.parley.crossing.hint",
+     "price": {
+      "item": "minecraft:wheat",
+      "count": 6
+     }
+    },
+    {
+     "id": "gouge",
+     "label": "story.tensura_hearthwright.marshland_migration.step.parley.gouge",
+     "hint": "story.tensura_hearthwright.marshland_migration.step.parley.gouge.hint"
+    },
+    {
+     "id": "force",
+     "label": "story.tensura_hearthwright.marshland_migration.step.parley.force",
+     "hint": "story.tensura_hearthwright.marshland_migration.step.parley.force.hint"
+    }
+   ]
+  },
+  "ration": {
+   "giver": "story.tensura_hearthwright.marshland_migration.step.search.giver",
+   "line": "story.tensura_hearthwright.marshland_migration.step.ration.leader",
+   "choices": [
+    {
+     "id": "seed",
+     "label": "story.tensura_hearthwright.marshland_migration.step.ration.seed",
+     "hint": "story.tensura_hearthwright.marshland_migration.step.ration.seed.hint",
+     "price": {
+      "item": "minecraft:wheat_seeds",
+      "count": 8
+     }
+    },
+    {
+     "id": "withdraw",
+     "label": "story.tensura_hearthwright.marshland_migration.step.ration.withdraw",
+     "hint": "story.tensura_hearthwright.marshland_migration.step.ration.withdraw.hint",
+     "price": {
+      "item": "minecraft:wheat",
+      "count": 6
+     }
+    }
+   ]
+  },
+  "fight": {
+   "giver": "story.tensura_hearthwright.marshland_migration.step.fight.giver",
+   "goal": "leader_down",
+   "party": "fight"
+  },
+  "fed": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.marshland_migration.end.fed.giver",
+   "close": "story.tensura_hearthwright.marshland_migration.end.fed.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.marshland_migration.end.fed.leader",
+   "truce_days": 8
+  },
+  "rationed": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.marshland_migration.end.rationed.giver",
+   "close": "story.tensura_hearthwright.marshland_migration.end.rationed.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.marshland_migration.end.rationed.leader",
+   "truce_days": 8
+  },
+  "dry_track": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.marshland_migration.end.dry_track.giver",
+   "close": "story.tensura_hearthwright.marshland_migration.end.dry_track.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.marshland_migration.end.dry_track.leader",
+   "truce_days": 6
+  },
+  "gouge": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.marshland_migration.end.gouge.giver",
+   "close": "story.tensura_hearthwright.marshland_migration.end.gouge.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.marshland_migration.end.gouge.leader",
+   "spoils": [
+    {
+     "item": "minecraft:gold_ingot",
+     "count": 3
+    },
+    {
+     "item": "minecraft:emerald",
+     "count": 2
+    }
+   ],
+   "giver_hearts": -14
+  },
+  "force": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.marshland_migration.end.force.giver",
+   "close": "story.tensura_hearthwright.marshland_migration.end.force.close",
+   "party": "leave"
+  }
+ }
+}

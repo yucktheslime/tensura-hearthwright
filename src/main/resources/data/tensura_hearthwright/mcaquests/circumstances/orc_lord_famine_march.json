@@ -1,0 +1,18 @@
+{
+ "format_version": 2,
+ "id": "tensura_hearthwright:orc_lord_famine_march",
+ "enabled": true,
+ "category": "conflict",
+ "default_scope": "settlement",
+ "default_severity": 50,
+ "default_urgency": 60,
+ "default_duration_ticks": 144000,
+ "cooldown_ticks": 0,
+ "max_stage": 1,
+ "tags": [
+  "hearthwright",
+  "story"
+ ],
+ "title_key": "story.tensura_hearthwright.orc_lord_famine_march.title",
+ "description_key": "story.tensura_hearthwright.orc_lord_famine_march.notice"
+}

@@ -1,0 +1,177 @@
+{
+ "schema": 1,
+ "id": "two_houses_one_letter",
+ "quest": "tensura_hearthwright:two_houses_one_letter",
+ "circumstance": "tensura_hearthwright:two_houses_one_letter",
+ "category": "family",
+ "title": "story.tensura_hearthwright.two_houses_one_letter.title",
+ "when": {
+  "time": "day",
+  "weight": 5,
+  "rest_days": 14
+ },
+ "site": {
+  "near": 42,
+  "far": 76,
+  "fire": "minecraft:campfire"
+ },
+ "party": {
+  "leader": {
+   "kind": "outlaw",
+   "holds": "minecraft:crossbow",
+   "health": 62,
+   "names": [
+    "Courier Bryn",
+    "Vessa Lorne",
+    "Rival Penwick",
+    "Arlen Wren",
+    "Maris Thorn",
+    "Soren Paper-Seal",
+    "Dale Wick",
+    "Calder Myles"
+   ]
+  },
+  "others": [
+   {
+    "kind": "outlaw",
+    "holds": "minecraft:crossbow",
+    "count": 2
+   }
+  ]
+ },
+ "days_to_finish": 3,
+ "lines": {
+  "hook": "story.tensura_hearthwright.two_houses_one_letter.hook",
+  "offer": "story.tensura_hearthwright.two_houses_one_letter.offer",
+  "accept": "story.tensura_hearthwright.two_houses_one_letter.accept",
+  "decline": "story.tensura_hearthwright.two_houses_one_letter.decline",
+  "failed": "story.tensura_hearthwright.two_houses_one_letter.failed",
+  "hostile": "story.tensura_hearthwright.two_houses_one_letter.hostile",
+  "busy": "story.tensura_hearthwright.two_houses_one_letter.busy",
+  "poor": "story.tensura_hearthwright.two_houses_one_letter.poor"
+ },
+ "start": "go_out",
+ "steps": {
+  "go_out": {
+   "giver": "story.tensura_hearthwright.two_houses_one_letter.step.go_out.giver",
+   "goal": "found"
+  },
+  "parley": {
+   "giver": "story.tensura_hearthwright.two_houses_one_letter.step.go_out.giver",
+   "line": "story.tensura_hearthwright.two_houses_one_letter.step.parley.leader",
+   "choices": [
+    {
+     "id": "privacy",
+     "label": "story.tensura_hearthwright.two_houses_one_letter.step.parley.privacy",
+     "hint": "story.tensura_hearthwright.two_houses_one_letter.step.parley.privacy.hint"
+    },
+    {
+     "id": "witness",
+     "label": "story.tensura_hearthwright.two_houses_one_letter.step.parley.witness",
+     "hint": "story.tensura_hearthwright.two_houses_one_letter.step.parley.witness.hint"
+    },
+    {
+     "id": "dowry",
+     "label": "story.tensura_hearthwright.two_houses_one_letter.step.parley.dowry",
+     "hint": "story.tensura_hearthwright.two_houses_one_letter.step.parley.dowry.hint"
+    },
+    {
+     "id": "scandal",
+     "label": "story.tensura_hearthwright.two_houses_one_letter.step.parley.scandal",
+     "hint": "story.tensura_hearthwright.two_houses_one_letter.step.parley.scandal.hint",
+     "price": {
+      "item": "minecraft:emerald",
+      "count": 4
+     }
+    },
+    {
+     "id": "attack",
+     "label": "story.tensura_hearthwright.two_houses_one_letter.step.parley.attack",
+     "hint": "story.tensura_hearthwright.two_houses_one_letter.step.parley.attack.hint"
+    }
+   ]
+  },
+  "terms": {
+   "giver": "story.tensura_hearthwright.two_houses_one_letter.step.go_out.giver",
+   "line": "story.tensura_hearthwright.two_houses_one_letter.step.terms.leader",
+   "choices": [
+    {
+     "id": "buy",
+     "label": "story.tensura_hearthwright.two_houses_one_letter.step.terms.buy",
+     "hint": "story.tensura_hearthwright.two_houses_one_letter.step.terms.buy.hint",
+     "price": {
+      "item": "minecraft:gold_ingot",
+      "count": 3
+     }
+    },
+    {
+     "id": "frighten",
+     "label": "story.tensura_hearthwright.two_houses_one_letter.step.terms.frighten",
+     "hint": "story.tensura_hearthwright.two_houses_one_letter.step.terms.frighten.hint",
+     "needs": "stronger_or_known"
+    },
+    {
+     "id": "attack",
+     "label": "story.tensura_hearthwright.two_houses_one_letter.step.terms.attack",
+     "hint": "story.tensura_hearthwright.two_houses_one_letter.step.terms.attack.hint"
+    }
+   ]
+  },
+  "witness_terms": {
+   "giver": "story.tensura_hearthwright.two_houses_one_letter.step.go_out.giver",
+   "line": "story.tensura_hearthwright.two_houses_one_letter.step.witness_terms.leader",
+   "choices": [
+    {
+     "id": "promise",
+     "label": "story.tensura_hearthwright.two_houses_one_letter.step.witness_terms.promise",
+     "hint": "story.tensura_hearthwright.two_houses_one_letter.step.witness_terms.promise.hint"
+    },
+    {
+     "id": "attack",
+     "label": "story.tensura_hearthwright.two_houses_one_letter.step.witness_terms.attack",
+     "hint": "story.tensura_hearthwright.two_houses_one_letter.step.witness_terms.attack.hint"
+    }
+   ]
+  },
+  "fight": {
+   "giver": "story.tensura_hearthwright.two_houses_one_letter.step.fight.giver",
+   "goal": "leader_down",
+   "party": "fight"
+  },
+  "consent": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.two_houses_one_letter.end.consent.giver",
+   "close": "story.tensura_hearthwright.two_houses_one_letter.end.consent.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.two_houses_one_letter.end.consent.leader"
+  },
+  "letter_returned": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.two_houses_one_letter.end.letter_returned.giver",
+   "close": "story.tensura_hearthwright.two_houses_one_letter.end.letter_returned.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.two_houses_one_letter.end.letter_returned.leader"
+  },
+  "scandal": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.two_houses_one_letter.end.scandal.giver",
+   "close": "story.tensura_hearthwright.two_houses_one_letter.end.scandal.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.two_houses_one_letter.end.scandal.leader",
+   "spoils": [
+    {
+     "item": "minecraft:gold_ingot",
+     "count": 5
+    }
+   ],
+   "giver_hearts": -14
+  },
+  "courier_scattered": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.two_houses_one_letter.end.courier_scattered.giver",
+   "close": "story.tensura_hearthwright.two_houses_one_letter.end.courier_scattered.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.two_houses_one_letter.end.courier_scattered.leader"
+  }
+ }
+}
