@@ -162,6 +162,10 @@
  "turn_in": {
   "mode": "original_giver"
  },
+ "conditions": {
+  "type": "tensura_hearthwright:story_open",
+  "story": "wyvern_awakening_rumor"
+ },
  "failure": {
   "deadline_ticks": 48000,
   "fail_on_giver_death": true,

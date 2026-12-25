@@ -71,7 +71,12 @@ final class StorySavedData extends SavedData {
     void add(StoryRecord r) { live.add(r); setDirty(); }
     void remove(StoryRecord r) { live.remove(r); setDirty(); }
 
-    boolean resting(int village, String story, long now) { return rest.getOrDefault(village + " " + story, 0L) > now || rest.getOrDefault(village + " *", 0L) > now; }
+    /** For a story a player has called up: not the quiet days after any story, but this one's own rest, and half a day to breathe after the last. */
+    boolean restingOnly(int village, String story, long now) { return rest.getOrDefault(village + " " + story, 0L) > now || rest.getOrDefault(village + " +", 0L) > now; }
+
+    boolean resting(int village, String story, long now) { return restingOnly(village, story, now) || rest.getOrDefault(village + " *", 0L) > now; }
+
+    void breathe(int village, long until) { rest.put(village + " +", until); setDirty(); }
 
     void rest(int village, String story, long until, long everyStoryUntil) {
         rest.put(village + " " + story, until);

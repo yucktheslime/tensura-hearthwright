@@ -83,3 +83,10 @@ side="BOTH"
     versionRange="[4.7,)"
     ordering="AFTER"
     side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="tradeofimmersion"
+    type="optional"
+    versionRange="*"
+    ordering="AFTER"
+    side="BOTH"

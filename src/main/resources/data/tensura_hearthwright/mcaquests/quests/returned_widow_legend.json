@@ -180,6 +180,10 @@
  "turn_in": {
   "mode": "original_giver"
  },
+ "conditions": {
+  "type": "tensura_hearthwright:story_open",
+  "story": "returned_widow_legend"
+ },
  "failure": {
   "deadline_ticks": 48000,
   "fail_on_giver_death": true,

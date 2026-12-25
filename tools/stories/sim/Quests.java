@@ -68,7 +68,7 @@ public final class Quests {
     public static boolean menu(ServerPlayer p, Entity v, Set<ResourceLocation> ids) {
         if (p.distanceToSqr(v) > 64) return false;
         shown = null;
-        for (ResourceLocation id : ids) if (offerOf(v, id) != null) { shown = id; shownBy = v.getUUID(); say(p, v, id, "offer"); }
+        for (ResourceLocation id : ids) if (offerOf(v, id) != null && ((QuestCondition) read(quests.get(id).json.getAsJsonObject("conditions"))).test(new QuestContext(p, v))) { shown = id; shownBy = v.getUUID(); say(p, v, id, "offer"); }
         if (shown == null) throw new IllegalStateException("an empty quest window was shown");
         return true;
     }

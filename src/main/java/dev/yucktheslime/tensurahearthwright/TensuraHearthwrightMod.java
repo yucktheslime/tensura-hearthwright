@@ -48,6 +48,7 @@ public final class TensuraHearthwrightMod {
         ModEntities.register(modEventBus);
         ModItems.register(modEventBus);
         ModCreativeTabs.register(modEventBus);
+        dev.yucktheslime.tensurahearthwright.modules.roleplay.web.StoryRelics.register(modEventBus);
         this.modVersion = modContainer.getModInfo().getVersion().toString();
         dev.yucktheslime.tensurahearthwright.modules.dragon.DragonHumanizationItems.register(modEventBus);
         dev.yucktheslime.tensurahearthwright.modules.goblin.GoblinSocietyRegistry.register(modEventBus);
@@ -63,6 +64,7 @@ public final class TensuraHearthwrightMod {
         NeoForge.EVENT_BUS.register(HeirloomBladeAuraHandler.class);
         NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.roleplay.RoleplayEvents.class);
         NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.roleplay.story.StoryEvents.class);
+        NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.roleplay.web.StoryWitness.class);
         NeoForge.EVENT_BUS.register(DescendantCombatHandler.class);
         NeoForge.EVENT_BUS.register(PvpGuardDefenseHandler.class);
         NeoForge.EVENT_BUS.register(DescendantReputationHandler.class);

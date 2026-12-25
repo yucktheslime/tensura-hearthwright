@@ -134,6 +134,7 @@ public final class TensuraSocialCallbackBridge {
             if (level.getServer().getPlayerList().getPlayer(n.player()) instanceof ServerPlayer master) {
                 NamedEvolution.named(level, n.who(), master, n.namerPower(), n.targetPower());
                 StoryDirector.named(n.who(), master, after.name());
+                dev.yucktheslime.tensurahearthwright.modules.roleplay.story.StoryWeb.deed(master, "named");
             }
         }
     }

@@ -27,6 +27,8 @@ final class StoryRecord {
     final BlockPos center, camp;
     final UUID giver;
     UUID circumstance;
+    /** Who may take it: decided by how it began. */
+    StoryWeb.Gate gate = StoryWeb.Gate.TEST;
     Phase phase = Phase.OFFERED;
     /** Game time when the offer ends, or when a story somebody took should long be over. */
     long late;
@@ -36,6 +38,8 @@ final class StoryRecord {
     boolean found, hostile, leaderDown, captiveDead, named;
     /** raised: the camp has been put up. cleared: everybody has gone again. */
     boolean raised, cleared;
+    /** The world has been told of it. */
+    boolean announced;
     /** The villager was too far away to hear of a cruel ending yet. */
     boolean grudge;
     UUID leader, captive;
@@ -83,6 +87,7 @@ final class StoryRecord {
         t.putString("missing", missing);
         put(t, "circumstance", circumstance);
         t.putString("phase", phase.name());
+        t.putString("gate", gate.name());
         t.putLong("late", late);
         put(t, "player", player);
         t.putString("player_name", playerName);
@@ -95,6 +100,7 @@ final class StoryRecord {
         t.putBoolean("named", named);
         t.putBoolean("raised", raised);
         t.putBoolean("cleared", cleared);
+        t.putBoolean("announced", announced);
         t.putBoolean("grudge", grudge);
         put(t, "leader", leader);
         put(t, "captive", captive);
@@ -114,6 +120,7 @@ final class StoryRecord {
             t.getString("missing"));
         r.circumstance = get(t, "circumstance");
         r.phase = Phase.valueOf(t.getString("phase"));
+        if (t.contains("gate")) r.gate = StoryWeb.Gate.valueOf(t.getString("gate"));
         r.late = t.getLong("late");
         r.player = get(t, "player");
         r.playerName = t.getString("player_name");
@@ -126,6 +133,7 @@ final class StoryRecord {
         r.named = t.getBoolean("named");
         r.raised = t.getBoolean("raised");
         r.cleared = t.getBoolean("cleared");
+        r.announced = t.getBoolean("announced");
         r.grudge = t.getBoolean("grudge");
         r.leader = get(t, "leader");
         r.captive = get(t, "captive");

@@ -135,6 +135,10 @@
  "turn_in": {
   "mode": "original_giver"
  },
+ "conditions": {
+  "type": "tensura_hearthwright:story_open",
+  "story": "wanderer_without_a_price"
+ },
  "failure": {
   "deadline_ticks": 24000,
   "fail_on_giver_death": true,

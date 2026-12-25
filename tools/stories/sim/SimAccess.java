@@ -13,6 +13,10 @@ public final class SimAccess {
     public static StorySavedData data(ServerLevel l) { return StorySavedData.get(l); }
     static StoryRecord r(ServerLevel l) { var live = data(l).live(); return live.isEmpty() ? null : live.get(0); }
     public static String start(ServerLevel l, String story, Mob giver) { return StoryDirector.start(l, data(l), StoryCatalog.get(story), giver); }
+    public static void web(JsonElement web) { new StoryWeb.Loader().apply(Map.of(ResourceLocation.parse("tensura_hearthwright:web"), web), null, null); }
+    public static String state(net.minecraft.server.level.ServerPlayer p, String story) { return StoryWeb.state(p, story).name(); }
+    public static void forget(net.minecraft.server.level.ServerPlayer p) { StoryWeb.forget(p); }
+    public static void begin(ServerLevel l, String story, Mob giver) { String no = start(l, story, giver); if (no != null) throw new IllegalStateException(no); r(l).gate = StoryWeb.Gate.WEB; }
     public static StoryScript script(String id) { return StoryCatalog.get(id); }
     public static StoryScript current(ServerLevel l) { return StoryCatalog.get(r(l).story); }
     public static UUID giver(ServerLevel l) { return r(l).giver; }

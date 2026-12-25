@@ -50,6 +50,8 @@ public final class StoryDirector {
     /** What the rest of the mod tells us about, for {@code likelier_after} in the story files. */
     public static final String GOBLIN_RAID = "goblin_raid", ABDUCTION = "abduction", DEATH = "death";
     private static final int CALL = 28;
+    /** So many times likelier when something the player did has opened a story. */
+    private static final int RIPE = 12;
     private static int ticks;
     /** A story was due but there was no room for it, in the village or at MCA: Quests: try again every minute instead of waiting for the dice. */
     private static boolean owed;
@@ -168,6 +170,7 @@ public final class StoryDirector {
                 r.late = level.getGameTime() + (s.daysToFinish() + 1L) * StoryRules.DAY;
                 data.setDirty();
                 enter(level, data, r, s, held.step(), p);
+                StoryWeb.taken(level, r, s);
             }
             case ENTER -> enter(level, data, r, s, held.step(), p);
             case FINISH -> end(level, data, r, s, r.step);
@@ -237,9 +240,11 @@ public final class StoryDirector {
         StoryStage.clear(level, data, r);
         if (r.phase == Phase.RUNNING || !r.told.isEmpty()) { // what nobody ever heard of may come again at once
             int days = s == null ? 1 : StoryRules.restDays(r.party, s.when().restDays());
-            data.rest(r.village, r.story, now + (long) days * StoryRules.DAY, now + (long) (setting(SuperPatchConfig.STORY_REST_DAYS, 2.0) * StoryRules.DAY));
+            data.rest(r.village, r.story, now + (long) days * StoryRules.DAY, StoryWeb.calledUp(r) ? 0 : now + (long) (setting(SuperPatchConfig.STORY_REST_DAYS, 2.0) * StoryRules.DAY));
+            data.breathe(r.village, now + StoryRules.DAY / 2);
         }
         data.remove(r);
+        if (r.phase == Phase.RUNNING) StoryWeb.ended(level, r, s, how);
         ServerPlayer p = r.player == null ? null : level.getServer().getPlayerList().getPlayer(r.player);
         if (p != null) {
             StoryTalk.end(p, r);
@@ -291,6 +296,7 @@ public final class StoryDirector {
         // Let a mapped story wait for its own time/window instead of losing every kill to the
         // faster generic-patrol ticker. In the final minute of evidence life, an unavailable
         // story can fall back to the existing local generic patrol.
+        if(!StoryWeb.mayTake(witness,StoryWeb.Gate.HISTORY,s.id()))return NativeOffer.NOT_ROUTED;
         NativeOffer pending=now-death.tick()>=NativeStoryRoutes.FALLBACK_AGE?NativeOffer.NOT_ROUTED:NativeOffer.WAIT;
         StorySavedData data=StorySavedData.get(level);
         if(!tryOpening||!StoryRules.mayStart(s.when().time(),level.getDayTime())
@@ -313,7 +319,7 @@ public final class StoryDirector {
                 Set.of(binding.family()),Set.of(binding.family()),data.live().size(),0,false)).orElse(null);
             if(match==null||!ledger.reserveStory(death,home.id(),now,2,match.family()))continue;
             try{
-                String failure=start(level,data,s,giver,death.entity());
+                String failure=start(level,data,s,giver,death.entity(),StoryWeb.Gate.HISTORY);
                 if(failure!=null){ledger.rejected(death.entity());return pending;}
                 var opened=data.live().stream().filter(r->r.village==home.id()&&r.story.equals(s.id())&&r.giver.equals(giver.getUUID())).findFirst();
                 opened.ifPresent(r->ledger.published(death.entity(),r.circumstance));
@@ -340,7 +346,9 @@ public final class StoryDirector {
     private static void maybeStart(ServerLevel level, StorySavedData data) {
         if (!setting(SuperPatchConfig.STORIES_ENABLED, true) || !QuestsLink.ready() || data.live().size() >= setting(SuperPatchConfig.STORY_MAX_AT_ONCE, 2)) return;
         for (ServerPlayer p : level.players()) {
-            if (p.isSpectator() || !safeWitness(level,p) || !owed && level.random.nextDouble() >= setting(SuperPatchConfig.STORY_CHANCE_PER_MINUTE, 0.04)) continue;
+            if (p.isSpectator() || !safeWitness(level,p)) continue;
+            boolean ripe = StoryCatalog.all().stream().anyMatch(s -> StoryWeb.ripe(p, s.id()));
+            if (!owed && level.random.nextDouble() >= setting(SuperPatchConfig.STORY_CHANCE_PER_MINUTE, 0.04) * (ripe ? RIPE : 1)) continue;
             Mob giver = giverNear(level, data, p, 40);
             McaHome home = giver == null ? null : McaHome.of(giver);
             if (home == null) continue;
@@ -348,12 +356,14 @@ public final class StoryDirector {
             List<StoryScript> all = new ArrayList<>(StoryCatalog.all());
             List<Double> weights = new ArrayList<>();
             for (StoryScript s : all) {
-                boolean fits = StoryRules.mayStart(s.when().time(), level.getDayTime()) && StoryStage.known(s) && !data.resting(home.id(), s.id(), now) && data.of(p.getUUID(), s.id()) == null;
-                weights.add(fits ? StoryRules.weight(s.when(), data.happened(), now, level.getMoonPhase()) : 0);
+                boolean fits = StoryRules.mayStart(s.when().time(), level.getDayTime()) && StoryStage.known(s) && data.of(p.getUUID(), s.id()) == null && StoryWeb.state(p, s.id()) == StoryWebRules.State.OPEN;
+                boolean soon = fits && StoryWeb.ripe(p, s.id()); // the quiet days of a village are for what nobody has called up
+                fits = fits && !(soon ? data.restingOnly(home.id(), s.id(), now) : data.resting(home.id(), s.id(), now));
+                weights.add(fits ? StoryRules.weight(s.when(), data.happened(), now, level.getMoonPhase()) * (soon ? RIPE : 1) : 0);
             }
             int picked = StoryRules.pick(weights, level.random.nextDouble());
             if (picked < 0) continue;
-            owed = start(level, data, all.get(picked), giver) != null;
+            owed = start(level, data, all.get(picked), giver, null, StoryWeb.Gate.WEB) != null;
             if (!owed) return; // one at a time
         }
     }
@@ -372,9 +382,9 @@ public final class StoryDirector {
 
     /** Null when the story has begun, otherwise why not. */
     static String start(ServerLevel level, StorySavedData data, StoryScript s, Mob giver) {
-        return start(level,data,s,giver,null);
+        return start(level,data,s,giver,null,StoryWeb.Gate.TEST);
     }
-    private static String start(ServerLevel level, StorySavedData data, StoryScript s, Mob giver, UUID nativeVictim) {
+    private static String start(ServerLevel level, StorySavedData data, StoryScript s, Mob giver, UUID nativeVictim, StoryWeb.Gate gate) {
         McaHome home = McaHome.of(giver);
         if (!QuestsLink.ready()) return "MCA: Quests 2.0.6 is not there, see the server log";
         if (home == null) return "this villager has no home village";
@@ -389,6 +399,7 @@ public final class StoryDirector {
             StoryRules.direction(camp.getX() - giver.getX(), camp.getZ() - giver.getZ()), giver.getUUID(), giver.getName().getString(), one(s.leader().names(), dice),
             missing != null ? missing.name() : s.captive() == null ? "" : one(s.captive().names(), dice), missing == null ? "" : missing.villagerUuid());
         r.step = s.start();
+        r.gate = gate;
         r.late = level.getGameTime() + StoryRules.DAY;
         r.circumstance = QuestsLink.open(level, s.circumstance(), s.category(), r.village, r.giver, (s.daysToFinish() + 3L) * StoryRules.DAY, nativeVictim==null?"story/"+r.id:"story/native/"+nativeVictim);
         if (r.circumstance == null) return "MCA: Quests did not take it; emergent stories may be off, or too much is going on already";
@@ -409,13 +420,15 @@ public final class StoryDirector {
             }
             if (!r.offered) return;
             r.calling = 0;
+            if (!r.announced) StoryWeb.began(level, r, s);
+            r.announced = true;
         }
         Mob giver = StoryStage.mob(level, r.giver);
         if (giver == null || giver.getTarget()!=null || recentlyHurt(giver)) return;
         ServerPlayer next = null;
         for (ServerPlayer p : level.players()) {
             if (p.isSpectator() || r.told.contains(p.getUUID()) || p.distanceToSqr(giver) > CALL * CALL) continue;
-            if (McaBridge.getHearts(giver, p) < -20 || data.of(p.getUUID(), r.story) != null || !safeWitness(level,p)) continue;
+            if (McaBridge.getHearts(giver, p) < -20 || data.of(p.getUUID(), r.story) != null || !StoryWeb.mayTake(p, r.gate, r.story) || !safeWitness(level,p)) continue;
             if (next == null || p.distanceToSqr(giver) < next.distanceToSqr(giver)) next = p;
         }
         if (next == null) return;
@@ -428,7 +441,7 @@ public final class StoryDirector {
         data.setDirty();
         Component listen = StoryText.ours("listen").withStyle(st -> st.withColor(ChatFormatting.GREEN).withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/hearthwright_story listen " + r.id))
             .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, StoryText.ours("listen.hint", r.giverName))));
-        next.sendSystemMessage(StoryText.said(r.giverName, StoryText.of(s.line("hook"), s, r, next.getGameProfile().getName())).append(" ").append(listen));
+        next.sendSystemMessage(StoryWeb.label(r.story).append(" ").append(StoryText.said(r.giverName, StoryText.of(s.line("hook"), s, r, next.getGameProfile().getName())).append(" ").append(listen)));
     }
 
     /** Opens the villager's quest window with only this story in it. */

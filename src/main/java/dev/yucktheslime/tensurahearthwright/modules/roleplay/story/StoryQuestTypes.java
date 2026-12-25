@@ -17,9 +17,10 @@ import java.util.Locale;
 import java.util.Optional;
 
 /**
- * Three words MCA: Quests learns from us, so that its own quest files can follow what happens in the camp:
+ * Four words MCA: Quests learns from us, so that its own quest files can follow what happens in the camp:
  * the goal {@code story_goal} (something has happened), the condition {@code story_is} (the same as a condition), and the condition
- * {@code story_talk} (this answer can be given right now, face to face). Built as stand-ins for the add-on's interfaces, without linking them.
+ * {@code story_talk} (this answer can be given right now, face to face), and
+ * {@code story_open} (the web lets this player have the story). Built as stand-ins for the add-on's interfaces, without linking them.
  */
 public final class StoryQuestTypes {
     private record Goal(String story, String goal, String text) {
@@ -29,6 +30,9 @@ public final class StoryQuestTypes {
     private record Is(String story, String is) {
         static final MapCodec<Is> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(Codec.STRING.fieldOf("story").forGetter(Is::story),
             Codec.STRING.fieldOf("is").forGetter(Is::is)).apply(i, Is::new));
+    }
+    private record Opens(String story) {
+        static final MapCodec<Opens> CODEC = Codec.STRING.fieldOf("story").xmap(Opens::new, Opens::story);
     }
     private record Talk(String story, String choice) {
         static final MapCodec<Talk> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(Codec.STRING.fieldOf("story").forGetter(Talk::story),
@@ -52,12 +56,12 @@ public final class StoryQuestTypes {
         }
     }
 
-    private static Object goalType, isType, talkType;
-    private static Method count, setCount, asked;
+    private static Object goalType, isType, talkType, opensType;
+    private static Method count, setCount, asked, askedVillager;
 
     private StoryQuestTypes() {}
 
-    static boolean registered() { return goalType != null && isType != null && talkType != null; }
+    static boolean registered() { return goalType != null && isType != null && talkType != null && opensType != null; }
 
     /** Once in common setup, on the server and on every client, before any quest file is read. */
     public static void register() {
@@ -67,9 +71,11 @@ public final class StoryQuestTypes {
             count = QuestsLink.call("quest.objective.ObjectiveProgress", "count");
             setCount = QuestsLink.call("quest.objective.ObjectiveProgress", "setCount", int.class);
             asked = QuestsLink.call("quest.condition.QuestContext", "player");
+            askedVillager = QuestsLink.call("quest.condition.QuestContext", "villager");
             goalType = QuestsLink.registerGoal(id("story_goal"), codec(objective, Goal.CODEC, StoryQuestTypes::goal));
             isType = QuestsLink.registerCondition(id("story_is"), codec(condition, Is.CODEC, StoryQuestTypes::is));
             talkType = QuestsLink.registerCondition(id("story_talk"), codec(condition, Talk.CODEC, StoryQuestTypes::talk));
+            opensType = QuestsLink.registerCondition(id("story_open"), codec(condition, Opens.CODEC, StoryQuestTypes::opens));
             StoryVoice.register();
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
             goalType = null;
@@ -113,6 +119,14 @@ public final class StoryQuestTypes {
         return switch (question) {
             case "type" -> isType;
             case "test" -> StoryDirector.is((ServerPlayer) asked.invoke(args[0]), c.story, fact(c.is));
+            default -> DEFAULT;
+        };
+    }
+
+    private static Object opens(Opens c, String question, Object[] args) throws ReflectiveOperationException {
+        return switch (question) {
+            case "type" -> opensType;
+            case "test" -> StoryWeb.offers((ServerPlayer) asked.invoke(args[0]), (net.minecraft.world.entity.Entity) askedVillager.invoke(args[0]), c.story);
             default -> DEFAULT;
         };
     }

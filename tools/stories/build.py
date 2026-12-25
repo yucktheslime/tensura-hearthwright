@@ -222,7 +222,7 @@ class Story:
             'format_version': 2, 'id': me, 'enabled': True, 'weight': 1, 'category': 'story', 'difficulty': s['difficulty'],
             'title': {'translate': title}, 'repeat': {'type': 'repeatable'}, 'giver': {'adult_only': True, 'min_hearts': -20},
             'dialogue': dialogue, 'objectives': goals, 'rewards': [{'type': 'mcaquests:xp', 'amount': 15}], 'reputation': {'complete': {'delta': 0}},
-            'turn_in': {'mode': 'original_giver'},
+            'turn_in': {'mode': 'original_giver'}, 'conditions': {'type': f'{MOD}:story_open', 'story': self.id},
             'failure': {'deadline_ticks': int(s['days_to_finish'] * DAY), 'fail_on_giver_death': True, 'failure_hearts': -3},
             'narrative': {'archetype': me, 'circumstance_category': s['category'], 'lifestyle_tags': ['story'], 'allow_random_direct_offer': False,
                           'allow_emergent_opportunity': True, 'ownership': 'personal', 'discovery_channel': 'conversation',
@@ -248,14 +248,71 @@ class Story:
         return self
 
 
+def web(stories):
+    """The web of quests, web.json: what opens and closes each story. WEB.md explains it."""
+    links, text = json.loads((HERE / 'web.json').read_text(encoding='utf-8')), {}
+    if stories.keys() != links['stories'].keys():
+        stop('web.json', f'does not match the stories: {sorted(stories.keys() ^ links["stories"].keys())}')
+    deeds = re.compile(r'evolved|named|died|(killed|advancement):[a-z0-9_]+:[a-z0-9_/.]+|relic:[a-z0-9_]+')
+
+    def walk(where, needs):
+        for need in needs:
+            if 'any' in need:
+                walk(where, need['any'])
+            elif 'story' in need:
+                if need['story'] not in stories or need['story'] == where:
+                    stop(f'web.json {where}', f"no story '{need['story']}'")
+                for end in need.get('ended', []):
+                    if end != 'failed' and stories[need['story']]['endings'].get(end, {'outcome': 'failure'})['outcome'] == 'failure':
+                        stop(f'web.json {where}', f"'{need['story']}' can't end with '{end}'; a lost story is 'failed'")
+            elif 'deed' in need:
+                for name in need['deed']:
+                    if not deeds.fullmatch(name) or name.startswith('relic:') and 'relic' not in links['stories'].get(name[6:], {}):
+                        stop(f'web.json {where}', f"nobody watches for '{name}'")
+            elif not need.keys() & {'magicules', 'race'}:
+                stop(f'web.json {where}', f'unknown condition {need}')
+    # Every story has to be reachable: one that waits for another in a circle would never come.
+    open_now, before = set(), None
+
+    def can(need):
+        return any(map(can, need['any'])) if 'any' in need else need.get('story') in open_now if 'story' in need else True
+    for name, link in links['stories'].items():
+        walk(name, link.get('opens', []))
+        walk(name, link.get('closed_by', []))
+        if bool(link.get('opens')) != ('omen' in link) or (link['scope'] == 'world') != ('news' in link):
+            stop(f'web.json {name}', 'an opened story needs an omen, a world story needs news, and no other has them')
+        for end in link.get('dark', []):
+            if end not in stories[name]['endings']:
+                stop(f'web.json {name}', f"no ending '{end}'")
+    while before != open_now:
+        before = set(open_now)
+        open_now |= {n for n, link in links['stories'].items() if all(map(can, link.get('opens', [])))}
+    if open_now != set(links['stories']):
+        stop('web.json', f'can never open: {sorted(set(links["stories"]) - open_now)}')
+    for name, link in links['stories'].items():
+        for part in ('omen', 'news'):
+            if part in link:
+                text[f'{KEY}{name}.web.{part}'] = link[part].replace('%', '%%')
+                link[part] = f'{KEY}{name}.web.{part}'
+        for part in ('name', 'lore'):
+            if 'relic' in link:
+                text[f'{KEY}{name}.web.{part}'] = link['relic'][part].replace('%', '%%')
+                link['relic'][part] = f'{KEY}{name}.web.{part}'
+    return links, text
+
+
 def outputs():
-    files, text = {}, {}
+    files, text, scripts = {}, {}, {}
     for path in sorted((HERE / 'stories').glob('*.json')):
         story = Story(path).build()
         for name in story.files.keys() & files.keys():
             stop(path.name, f'{name} is also made by another story')
         files.update(story.files)
         text.update(story.text)
+        scripts[story.id] = story.s
+    links, words = web(scripts)
+    files[f'data/{MOD}/hearthwright_web/web.json'] = links
+    text.update(words)
     out = {RES / name: json.dumps(value, indent=1, ensure_ascii=False) + '\n' for name, value in files.items()}
     lang = RES / f'assets/{MOD}/lang/en_us.json'
     words = {k: v for k, v in json.loads(lang.read_text(encoding='utf-8')).items() if not k.startswith(KEY)}

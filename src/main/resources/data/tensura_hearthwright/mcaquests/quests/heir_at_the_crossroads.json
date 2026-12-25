@@ -135,6 +135,10 @@
  "turn_in": {
   "mode": "original_giver"
  },
+ "conditions": {
+  "type": "tensura_hearthwright:story_open",
+  "story": "heir_at_the_crossroads"
+ },
  "failure": {
   "deadline_ticks": 72000,
   "fail_on_giver_death": true,

@@ -49,7 +49,7 @@ public final class Sim {
         if (s.contains("%") || s.contains("{") || s.contains("tensura_hearthwright.") || s.contains("STOCK PHRASE")) throw new IllegalStateException("raw text: " + s);
         log.add(s);
     }
-    public static void heard(ServerPlayer p, Component c) { for (Component part : c.getSiblings()) if (part instanceof MutableComponent m && m.click != null) hooks.add(p.nick + " " + m.click.value); }
+    public static void heard(ServerPlayer p, Component c) { for (Component part : c.getSiblings()) { if (part instanceof MutableComponent m && m.click != null) hooks.add(p.nick + " " + m.click.value); heard(p, part); } }
     public static void window(ServerPlayer p, StoryTalkPayload t) {
         check(p == hero, "a window for somebody else");
         if (t.story().isEmpty()) { win = null; log("   (window closed)"); return; }
@@ -348,7 +348,7 @@ public final class Sim {
         long lastOver = -999999, end = level.time + days * 24000L;
         try {
             while (level.time < end) {
-                hero.moveTo(12, 64, 10, 0, 0); win = null;
+                hero.moveTo(12, 64, 10, 0, 0); win = null; SimAccess.forget(hero);
                 Quests.closed.clear(); McaBridge.hearts.clear(); McaBridge.village = 0; hero.getInventory().has.clear(); hooks.clear(); log.clear();
                 if (dice.nextInt(12) == 0) Quests.full = true;
                 for (int i = 0; !SimAccess.live(level); i++) { check(i < 60 * 1200, "nothing ever happens"); seconds(1); if (Quests.full && dice.nextInt(200) == 0) Quests.full = false; }
@@ -373,6 +373,57 @@ public final class Sim {
             System.exit(1);
         }
         System.out.println(days + " days: " + times.values().stream().mapToInt(i -> i).sum() + " stories, " + times);
+    }
+
+    /** The web: a player who grows, kills and finds things. Every story comes at most once, only when it is open, and never after it was lost or ruled out. */
+    static final Map<String, Integer> webbed = new TreeMap<>();
+    static void web(long seed) {
+        world(false, seed); plan = null; restarts = seed % 2 == 0; hero.nick = "Hero";
+        dev.yucktheslime.tensurahearthwright.compat.TensuraBridge.magicules = 1000; dev.yucktheslime.tensurahearthwright.compat.TensuraBridge.race = "tensura:human";
+        SuperPatchConfig.STORY_CHANCE_PER_MINUTE.v = 0.3;
+        Map<String, String> over = new TreeMap<>(); Set<String> worlds = new TreeSet<>();
+        try {
+            for (int quiet = 0; quiet < 6 * 60 * 60; ) {
+                buddy.moveTo(900, 64, 900, 0, 0); hero.moveTo(12, 64, 10, 0, 0); win = null; Quests.closed.clear(); McaBridge.hearts.clear(); McaBridge.village = 0; hero.getInventory().has.clear(); hooks.clear();
+                if (dice.nextInt(1500) == 0) { // something happens in the hero's life
+                    quiet = 0;
+                    dev.yucktheslime.tensurahearthwright.compat.TensuraBridge.magicules += 1500;
+                    if (dice.nextInt(4) == 0) dev.yucktheslime.tensurahearthwright.compat.TensuraBridge.race = "tensura:form_" + dice.nextInt(1000);
+                    List<String> deeds = new ArrayList<>(List.of("named", "died"));
+                    StoryWeb.rules().watched("killed:").stream().sorted().forEach(k -> deeds.add("killed:" + k));
+                    StoryWeb.rules().links().forEach((k, l) -> { if (l.relic() != null) deeds.add("relic:" + k); });
+                    StoryWeb.deed(hero, deeds.get(dice.nextInt(deeds.size())));
+                }
+                if (dev.yucktheslime.tensurahearthwright.compat.TensuraBridge.magicules > 120000) break;
+                StoryWeb.watch(hero);
+                seconds(1); quiet++;
+                if (!SimAccess.live(level)) continue;
+                StoryScript s = SimAccess.current(level);
+                check(!over.containsKey(s.id()), s.id() + " came back after " + over.get(s.id()));
+                check(SimAccess.state(hero, s.id()).equals("OPEN"), s.id() + " began although it is " + SimAccess.state(hero, s.id()));
+                for (Entity e : level.entities.values()) if (e instanceof Villager v && v.getUUID().equals(SimAccess.giver(level))) giver = v;
+                boolean world = StoryWeb.rules().of(s.id()).scope() == StoryWebRules.Scope.WORLD;
+                int said = log.size();
+                String how = tell(s, false, "", s.when().time() == Time.NIGHT, false);
+                quiet = 0;
+                if (!how.equals("ignored")) {
+                    boolean lost = how.startsWith("failed:");
+                    over.put(s.id(), how); webbed.merge(s.id(), 1, Integer::sum); if (world) worlds.add(s.id());
+                    check(SimAccess.state(hero, s.id()).equals(lost ? "FAILED" : "DONE"), s.id() + " ended with " + how + " and is " + SimAccess.state(hero, s.id()));
+                    check(!world || SimAccess.state(buddy, s.id()).equals(lost ? "FAILED" : "DONE"), s.id() + " is a world story, but not over for a friend");
+                    check(world || Set.of("OPEN", "LOCKED", "CLOSED").contains(SimAccess.state(buddy, s.id())), s.id() + " is over for a friend who never played it");
+                    check(!world || log.subList(said, log.size()).stream().filter(l -> l.contains("[World quest]") && l.startsWith("   [Buddy]")).count() >= 3, "the friend heard nothing of " + s.id());
+                }
+                for (Entity e : List.copyOf(level.entities.values())) if (e instanceof Goblin || e instanceof Villager v && s.captive() != null && s.captive().names().contains(v.getName().getString())) e.discard();
+                level.blocks.clear();
+            }
+        } catch (RuntimeException e) {
+            System.out.println("FAILED in the web, seed " + seed + ": " + e);
+            for (String l : log.subList(Math.max(0, log.size() - 14), log.size())) System.out.println("    " + l);
+            for (var t : e.getStackTrace()) System.out.println("      at " + t);
+            System.exit(1);
+        }
+        System.out.println("web, life " + seed + ": " + over.size() + " stories, " + worlds.size() + " of the world");
     }
 
     static int runs; static final Map<String, Integer> reached = new TreeMap<>();
@@ -424,6 +475,11 @@ public final class Sim {
             for (StoryScript s : StoryCatalog.all()) for (boolean missing : s.captive() == null ? new boolean[] {false} : new boolean[] {false, true}) explore(s.id(), List.of(), missing, 1000L * round + 7);
         }
         for (int i = 1; i <= 6; i++) life(400, i);
+        SimAccess.web(JsonParser.parseString(Files.readString(data.resolve("hearthwright_web/web.json"))));
+        check(StoryWeb.rules().links().size() == stories.size(), "the web does not know every story");
+        for (int i = 1; i <= 12; i++) web(i);
+        Set<String> never = new TreeSet<>(StoryWeb.rules().links().keySet()); never.removeAll(webbed.keySet());
+        check(never.isEmpty(), "the web never led to " + never);
         Set<String> all = new TreeSet<>();
         for (StoryScript s : StoryCatalog.all()) for (Step t : s.steps().values()) if (t.ending() && t.close() != null) all.add(s.id() + " " + t.id());
         all.removeAll(reached.keySet());

@@ -32,7 +32,7 @@ public final class StoryEvents {
     private StoryEvents() {}
 
     @SubscribeEvent
-    public static void onReload(AddReloadListenerEvent event) { event.addListener(new StoryCatalog()); }
+    public static void onReload(AddReloadListenerEvent event) { event.addListener(new StoryCatalog()); event.addListener(new StoryWeb.Loader()); }
 
     @SubscribeEvent
     public static void onTick(ServerTickEvent.Post event) { StoryDirector.tick(event.getServer()); }
@@ -119,6 +119,12 @@ public final class StoryEvents {
                     StoryCatalog.all().forEach(s -> b.suggest(s.id()));
                     return b.buildFuture();
                 }).executes(StoryEvents::start)))
+            .then(Commands.literal("web").executes(StoryEvents::web))
+            .then(Commands.literal("forget").requires(s -> s.hasPermission(2)).executes(c -> {
+                StoryWeb.forget(c.getSource().getPlayerOrException());
+                say(c, "Your own quest history and the world's are empty again.");
+                return 1;
+            }))
             .then(Commands.literal("status").requires(s -> s.hasPermission(2)).executes(StoryEvents::status))
             .then(Commands.literal("stop").requires(s -> s.hasPermission(2)).executes(StoryEvents::stop)));
     }
@@ -136,6 +142,19 @@ public final class StoryEvents {
         if (no != null) return fail(c, "Not started: " + no + ".");
         say(c, giver.getName().getString() + " will come to you within ten seconds. " + where(data.offeredBy(giver)));
         if (StoryRules.dawn(s.when().time(), level.getDayTime())) say(c, "This one only lives at night: it ends at once by day. Use /time set night first.");
+        return 1;
+    }
+
+    /** For every player: what is open to them, and what they and the world have behind them. What is still locked stays a secret, only counted. */
+    private static int web(CommandContext<CommandSourceStack> c) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        for (StoryWebRules.State state : StoryWebRules.State.values()) {
+            List<StoryScript> in = StoryCatalog.all().stream().filter(s -> StoryWeb.state(p, s.id()) == state).toList();
+            if (in.isEmpty()) continue;
+            net.minecraft.network.chat.MutableComponent line = StoryText.ours("web." + state.name().toLowerCase(java.util.Locale.ROOT), in.size());
+            if (state != StoryWebRules.State.LOCKED) for (int i = 0; i < in.size(); i++) line.append(i == 0 ? " " : ", ").append(Component.translatable(in.get(i).title()));
+            p.sendSystemMessage(line);
+        }
         return 1;
     }
 

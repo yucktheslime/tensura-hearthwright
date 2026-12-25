@@ -387,7 +387,7 @@ public final class NativeTensuraGoblinSociety {
             boolean peace = StoryDirector.truceAt(sl, anchor.blockPosition()); // somebody talked them out of it
             if (!peace && GoblinSocietyRules063.shouldScheduleRaid(raidsEnabled,
                     GoblinSocietyRules063.raidCooldownElapsed(now, lastScheduledRaidTick, cooldown),
-                    sl.random.nextDouble(), disturbed,
+                    sl.random.nextDouble() / dev.yucktheslime.tensurahearthwright.modules.roleplay.story.StoryWeb.raids(sl), disturbed, // a world quest that ended badly
                     cfgDouble(SuperPatchConfig.GOBLIN_RAID_BASE_CHANCE, GoblinSocietyRules063.DEFAULT_RAID_BASE_CHANCE),
                     cfgDouble(SuperPatchConfig.GOBLIN_RAID_DISTURBANCE_CHANCE, GoblinSocietyRules063.DEFAULT_RAID_DISTURBANCE_CHANCE))) {
                 BlockPos origin = findNearbyTensuraGoblinVillage(sl, anchor.blockPosition(), 160);

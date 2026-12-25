@@ -117,6 +117,10 @@
  "turn_in": {
   "mode": "original_giver"
  },
+ "conditions": {
+  "type": "tensura_hearthwright:story_open",
+  "story": "megalodon_charybdis"
+ },
  "failure": {
   "deadline_ticks": 96000,
   "fail_on_giver_death": true,
