@@ -76,7 +76,7 @@
     "chief_named": {
       "outcome": "success", "party": "ally", "captive": "free",
       "leader": "A Name. A true one... Cut the ropes. Now, all of you! {player_name} is our chief from tonight, and our chief wants the prisoner home.",
-      "giver": "{captive_name} is home—and swears the raiders carried the lantern the whole way, polite as priests. What did you do to them?",
+      "giver": "{captive_name} is home—and swears the raiders walked two steps behind with their spears lowered the whole way. What did you do to them?",
       "close": "You gave their chief a Name? ...Then {leader_name} owes me an apology, and I mean to get it in person. Thank you. For {captive_name}, and for the rest of it.",
       "standing": 16, "hearts": 15, "xp": 70, "truce_days": 14
     },
@@ -89,7 +89,7 @@
     },
     "sworn_free": {
       "outcome": "negotiated", "party": "leave", "captive": "free",
-      "leader": "Sworn, then. An open border and one loud prisoner fewer. Cut the ropes.",
+      "leader": "Sworn, then. An open border and one loud mouth off my hands. Cut the ropes.",
       "giver": "{captive_name} is home—bruised, shaken, but alive! {settlement_name} owes you more than coin can ever measure.",
       "close": "Safe passage for raiders. The guards will hate it. I don't care. {captive_name} is home.",
       "standing": 12, "hearts": 15, "xp": 55, "audiences": {"criminal_underworld": 3}, "truce_days": 7

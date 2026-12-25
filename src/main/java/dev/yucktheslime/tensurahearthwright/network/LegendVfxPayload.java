@@ -25,14 +25,14 @@ public record LegendVfxPayload(LegendVfxCue cue) implements CustomPacketPayload 
         public LegendVfxPayload decode(FriendlyByteBuf b) {
             int id = b.readVarInt();
             String power = id >= 0 && id < LegacyWeaponRules.MAJOR_IDS.size() ? LegacyWeaponRules.MAJOR_IDS.get(id) : "";
-            int phase = b.readVarInt(), follow = b.readVarInt() - 1;
+            int phase = b.readVarInt(), holder = b.readVarInt() - 1, follow = b.readVarInt() - 1;
             double x = b.readDouble(), y = b.readDouble(), z = b.readDouble();
             float hh = b.readFloat(), tx = b.readFloat(), ty = b.readFloat(), tz = b.readFloat(), h = b.readFloat(), w = b.readFloat(), r = b.readFloat(), yaw = b.readFloat();
             int seed = b.readInt(), n = b.readVarInt();
             if (n < 0 || n > LegendVfxCue.MAX_POINTS) throw new IllegalArgumentException("legend_vfx points: " + n);
             double[] p = new double[n * 3];
             for (int i = 0; i < n; i++) { p[i * 3] = x + b.readFloat(); p[i * 3 + 1] = y + b.readFloat(); p[i * 3 + 2] = z + b.readFloat(); }
-            return new LegendVfxPayload(new LegendVfxCue(power, phase, follow, x, y, z, hh, x + tx, y + ty, z + tz, h, w, r, yaw, seed, p));
+            return new LegendVfxPayload(new LegendVfxCue(power, phase, holder, follow, x, y, z, hh, x + tx, y + ty, z + tz, h, w, r, yaw, seed, p));
         }
 
         @Override
@@ -40,6 +40,7 @@ public record LegendVfxPayload(LegendVfxCue cue) implements CustomPacketPayload 
             LegendVfxCue c = payload.cue();
             b.writeVarInt(Math.max(0, LegacyWeaponRules.MAJOR_IDS.indexOf(c.power())));
             b.writeVarInt(c.phase());
+            b.writeVarInt(c.holder() + 1);
             b.writeVarInt(c.follow() + 1);
             b.writeDouble(c.fx()); b.writeDouble(c.fy()); b.writeDouble(c.fz());
             b.writeFloat(c.holderHeight());

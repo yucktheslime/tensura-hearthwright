@@ -105,7 +105,7 @@ public final class TensuraHearthwrightMod {
     }
 
     private void onRegisterPayloads(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("1");
+        PayloadRegistrar registrar = event.registrar("2");
         dev.yucktheslime.tensurahearthwright.network.SetVillagerRacePayload.register(registrar);
         registrar.playToClient(
                 dev.yucktheslime.tensurahearthwright.network.SyncWyvernAscensionPayload.TYPE,
