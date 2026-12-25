@@ -1,0 +1,319 @@
+{
+  "id": "wanderer_without_a_price",
+  "event": 25,
+  "prose": "Family #25 Otherworlder Arrival & Sanctuary Auction; non-canonical adult MCA wanderer caught by a temporary broker. The story never claims to spawn, own, replace or summon native canon otherworlders, exchange sovereignty, or grant spell training.",
+  "title": "The Wanderer Without a Price",
+  "notice": "An armed broker holds a confused adult traveler and demands that the village bid for their safe passage.",
+  "category": "migration",
+  "difficulty": "hard",
+  "when": {
+    "time": "day",
+    "weight": 3,
+    "rest_days": 25
+  },
+  "site": {
+    "near": 42,
+    "far": 76,
+    "fire": "minecraft:campfire"
+  },
+  "party": {
+    "leader": {
+      "kind": "outlaw",
+      "holds": "minecraft:crossbow",
+      "health": 92,
+      "names": [
+        "Broker Veck",
+        "Garris Red-Hand",
+        "Tavren Pike",
+        "Kess Ashmark",
+        "Orren Toll",
+        "Morda Scrip",
+        "Pella Stone",
+        "Rulden Brass"
+      ]
+    },
+    "others": [
+      {
+        "kind": "outlaw",
+        "holds": "minecraft:crossbow",
+        "count": 4
+      }
+    ]
+  },
+  "days_to_finish": 3,
+  "giver": {
+    "hook": "A traveler came from beyond the distant roads. Someone has decided that makes them merchandise.",
+    "offer": "A broker, {leader_name}, is holding an adult wanderer called {captive_name} to the {direction}. We cannot verify where she came from; she needs safety, not another person claiming her. The broker is offering passage to the highest bidder. Will you stop that bargain?",
+    "accept": "Talk before you fight. Freeing her matters more than claiming any knowledge or gift she has.",
+    "decline": "I won't buy anyone as property. We'll make up a bed in case she escapes that crew.",
+    "failed": "The broker has packed the camp. Nobody brought the traveler back to the village, and the roads are quiet."
+  },
+  "leader": {
+    "hostile": "Keep the captive! Repel the buyer!",
+    "busy": "Bidders wait their turn; only {player_name} is speaking.",
+    "poor": "You promised a payment. Show it.",
+    "threat": "Attack my crew and you endanger the person you came for."
+  },
+  "start": "go_out",
+  "steps": {
+    "go_out": {
+      "giver": "There is smoke from the broker's fire. Find the captive and ask about immediate release.",
+      "goal": {
+        "is": "found",
+        "text": "Find the broker's camp"
+      },
+      "then": [
+        {
+          "if": "captive_dead",
+          "go": "captive_lost"
+        },
+        {
+          "if": "hostile",
+          "go": "fight"
+        },
+        {
+          "if": "found",
+          "go": "parley"
+        }
+      ]
+    },
+    "parley": {
+      "leader": "Welcome to the crossing. The traveler has no local papers and my crew claims a fee for passage. If the village wants her released, the fee must be paid, unless you convince us there is a better route.",
+      "choices": [
+        {
+          "id": "shelter",
+          "say": "She deserves shelter without a price.",
+          "hint": "Negotiate her release without ownership.",
+          "go": "shelter_terms"
+        },
+        {
+          "id": "witness",
+          "say": "Let the village witness a safe arrival.",
+          "hint": "Offer to vouch for the traveler without choosing her loyalties.",
+          "go": "witness_terms"
+        },
+        {
+          "id": "passage",
+          "say": "Name your passage fee.",
+          "hint": "Pay for her unconditional release.",
+          "go": "shelter_terms"
+        },
+        {
+          "id": "exploit",
+          "say": "Sell me the rumors, not the traveler.",
+          "hint": "Take the broker's payment while leaving the captive.",
+          "go": "rumors_bought"
+        },
+        {
+          "id": "attack",
+          "say": "[Draw your weapon]",
+          "hint": "Rescue the traveler from the crew by force.",
+          "go": "fight"
+        }
+      ],
+      "then": [
+        {
+          "if": "captive_dead",
+          "go": "captive_lost"
+        },
+        {
+          "if": "hostile",
+          "go": "fight"
+        }
+      ]
+    },
+    "shelter_terms": {
+      "leader": "Six emeralds for the guards and food. That ends all our claim to her. Or prove that holding her here is too costly for my crew.",
+      "choices": [
+        {
+          "id": "pay",
+          "say": "Six emeralds. She leaves unbound.",
+          "hint": "Costs six emeralds and frees the captive.",
+          "go": "passage_paid",
+          "price": {
+            "item": "minecraft:emerald",
+            "count": 6
+          }
+        },
+        {
+          "id": "intimidate",
+          "say": "Release her. Nobody owns her.",
+          "hint": "Needs greater strength or established reputation.",
+          "go": "shelter_open",
+          "needs": "stronger_or_known"
+        },
+        {
+          "id": "attack",
+          "say": "No fee can justify the cage.",
+          "hint": "Fight the broker's crew.",
+          "go": "fight"
+        }
+      ],
+      "then": [
+        {
+          "if": "captive_dead",
+          "go": "captive_lost"
+        },
+        {
+          "if": "hostile",
+          "go": "fight"
+        }
+      ]
+    },
+    "witness_terms": {
+      "leader": "A witnessed safe arrival? She owes no pledge to them either? If you promise that our escort is not followed, I can leave her and go.",
+      "choices": [
+        {
+          "id": "oath",
+          "say": "Safe arrival, no forced loyalty.",
+          "hint": "The traveler will be released; the village can welcome her.",
+          "go": "witnessed"
+        },
+        {
+          "id": "attack",
+          "say": "Release her without negotiation.",
+          "hint": "Fight the broker.",
+          "go": "fight"
+        }
+      ],
+      "then": [
+        {
+          "if": "captive_dead",
+          "go": "captive_lost"
+        },
+        {
+          "if": "hostile",
+          "go": "fight"
+        }
+      ]
+    },
+    "fight": {
+      "party": "fight",
+      "giver": "Get to the cage before the guards reach {captive_name}.",
+      "goal": {
+        "is": "leader_down",
+        "text": "Defeat the broker"
+      },
+      "then": [
+        {
+          "if": "captive_dead",
+          "go": "captive_lost"
+        },
+        {
+          "if": "leader_down",
+          "go": "rescued"
+        }
+      ]
+    }
+  },
+  "endings": {
+    "shelter_open": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "Fine. Open the cage. We will not claim another fee for this traveler.",
+      "giver": "You made them let her walk out free.",
+      "close": "Let her find her bearings and name her own path. Thanks for defending her choice.",
+      "captive": "free",
+      "standing": 20,
+      "hearts": 12,
+      "xp": 100,
+      "title": {
+        "id": "sanctuary_without_chains",
+        "name": "Sanctuary Without Chains"
+      },
+      "audiences": {
+        "local_community": 7,
+        "religious_institution": 3
+      }
+    },
+    "passage_paid": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "Six emeralds. Guards, let her pass. No further claim.",
+      "giver": "You purchased her safe passage, not her loyalty.",
+      "close": "She can choose where she goes next. Thank you for helping her arrive safely.",
+      "captive": "free",
+      "standing": 15,
+      "hearts": 9,
+      "xp": 70
+    },
+    "witnessed": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "I will release the traveler and put no further demand on her.",
+      "giver": "The guards left and she can enter the village freely.",
+      "close": "We can offer shelter without demanding a new flag or oath. Well done.",
+      "captive": "free",
+      "standing": 17,
+      "hearts": 10,
+      "xp": 85,
+      "audiences": {
+        "local_community": 6,
+        "foreign_kingdom": 4
+      }
+    },
+    "rumors_bought": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "Here is my share of the rumors and money. The captive remains with us.",
+      "giver": "You took the broker's pay while she stayed behind bars.",
+      "close": "The village has a long memory for bargains like that.",
+      "captive": "lost",
+      "standing": -25,
+      "giver_hearts": -18,
+      "village_hearts": -6,
+      "xp": 60,
+      "spoils": [
+        {
+          "item": "minecraft:emerald",
+          "count": 9
+        },
+        {
+          "item": "minecraft:experience_bottle",
+          "count": 5
+        }
+      ],
+      "audiences": {
+        "criminal_underworld": 9,
+        "local_community": -8
+      }
+    },
+    "rescued": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "Scatter! Abandon the cage and get out!",
+      "giver": "The crew broke and you opened the bars.",
+      "close": "You gave someone a chance to begin again without a master.",
+      "captive": "free",
+      "standing": 16,
+      "hearts": 11,
+      "xp": 105,
+      "money": "hard"
+    },
+    "captive_lost": {
+      "outcome": "partial_success",
+      "party": "leave",
+      "leader": "Leave the crossing. There is nothing left to bargain over.",
+      "giver": "The traveler died. Nobody even learned where she came from.",
+      "close": "We wanted to offer her a safe arrival. I wish we could have.",
+      "captive": "lost",
+      "standing": -20,
+      "giver_hearts": -12,
+      "xp": 25
+    }
+  },
+  "captive": {
+    "names": [
+      "Yara",
+      "Lin",
+      "Eris",
+      "Asha",
+      "Elin",
+      "Mina",
+      "Ori",
+      "Nira"
+    ],
+    "held": "I don't understand their laws, {player_name}. I only wanted to find a safe place. Please open this cage.",
+    "freed": "Thank you. I don't know what I will do next, but at least it is my choice again."
+  }
+}

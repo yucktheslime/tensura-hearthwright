@@ -1,0 +1,288 @@
+{
+  "id": "miner_beneath_the_ridge",
+  "event": 18,
+  "prose": "Family #18 Ant-Queen Tunnel Collapse & Surface Spillover; a reported insect breach forced miners to the surface and armed salvagers have restrained one at a camp. Native insectar, ant queen, excavation or tunnel sealing adapters are not implemented here.",
+  "title": "The Miner Beneath the Ridge",
+  "notice": "A miner escaped a collapsed shaft, only to be seized by scavengers guarding salvage on the surface.",
+  "category": "infrastructure",
+  "difficulty": "hard",
+  "when": {
+    "time": "day",
+    "weight": 7,
+    "rest_days": 10
+  },
+  "site": {
+    "near": 42,
+    "far": 76,
+    "fire": "minecraft:campfire"
+  },
+  "party": {
+    "leader": {
+      "kind": "outlaw",
+      "holds": "minecraft:crossbow",
+      "health": 86,
+      "names": [
+        "Salvager Ott",
+        "Hesta Copper",
+        "Reef Voss",
+        "Keeper Drann",
+        "Brun Gravel",
+        "Mara Pit-Lantern",
+        "Lark Ironcut",
+        "Tobin Silt"
+      ]
+    },
+    "others": [
+      {
+        "kind": "outlaw",
+        "holds": "minecraft:crossbow",
+        "count": 4
+      }
+    ]
+  },
+  "days_to_finish": 3,
+  "giver": {
+    "hook": "The shaft gave way. There was something crawling beneath us. One miner got out, but hasn't come home.",
+    "offer": "The mines have spilled rubble and frightened workers into the open. An armed salvage party led by {leader_name} has taken {captive_name} to its camp to the {direction}. They say she knows where the ore was buried. Get her out before they try to force the truth from her.",
+    "accept": "Don't go down the breach. Find the fire and the cage above ground. We need the living before the ore.",
+    "decline": "We'll keep the rest of the workers away from the old shaft. No one should go after that crew alone.",
+    "failed": "The camp has gone quiet. Nobody has brought the miner safely back to the village."
+  },
+  "leader": {
+    "hostile": "Destroy the witness! Get the salvage out!",
+    "busy": "One negotiator. The others stand back.",
+    "poor": "No rescue without the payment we agreed on.",
+    "threat": "You can fight, but the miner might not live long enough to tell the rest."
+  },
+  "start": "go_out",
+  "steps": {
+    "go_out": {
+      "giver": "Find the salvage camp, not the tunnel mouth. {captive_name} needs help above ground.",
+      "goal": {
+        "is": "found",
+        "text": "Find the surface salvage camp"
+      },
+      "then": [
+        {
+          "if": "captive_dead",
+          "go": "captive_lost"
+        },
+        {
+          "if": "hostile",
+          "go": "fight"
+        },
+        {
+          "if": "found",
+          "go": "parley"
+        }
+      ]
+    },
+    "parley": {
+      "leader": "The girl knows the buried vein. Her village abandoned a salvage opportunity, and we were here first. Pay for her release or make us leave; I won't give my crew a loss.",
+      "choices": [
+        {
+          "id": "rescue",
+          "say": "The worker leaves. Ore comes later.",
+          "hint": "Negotiate immediate release and a safe retreat.",
+          "go": "release_terms"
+        },
+        {
+          "id": "engineers",
+          "say": "Leave the claim to an engineer.",
+          "hint": "Seek an accountable inspection rather than risk lives.",
+          "go": "engineer_deal"
+        },
+        {
+          "id": "trade",
+          "say": "What will you take to free her?",
+          "hint": "Buy the miner's release with iron.",
+          "go": "release_terms"
+        },
+        {
+          "id": "loot",
+          "say": "Pay me for the salvage location.",
+          "hint": "Abandon the prisoner for a share of the salvage.",
+          "go": "salvage_taken"
+        },
+        {
+          "id": "attack",
+          "say": "[Draw your weapon]",
+          "hint": "Fight to free the miner before the crew reaches her.",
+          "go": "fight"
+        }
+      ],
+      "then": [
+        {
+          "if": "captive_dead",
+          "go": "captive_lost"
+        },
+        {
+          "if": "hostile",
+          "go": "fight"
+        }
+      ]
+    },
+    "release_terms": {
+      "leader": "Give me six iron ingots for my crew's broken tools, and we'll release her. Or swear the village won't pursue us, if you can make that promise worth something.",
+      "choices": [
+        {
+          "id": "buy",
+          "say": "Six iron ingots for her freedom.",
+          "hint": "Costs six iron ingots; frees the prisoner.",
+          "go": "worker_bought",
+          "price": {
+            "item": "minecraft:iron_ingot",
+            "count": 6
+          }
+        },
+        {
+          "id": "promise",
+          "say": "A safe departure, not another claim.",
+          "hint": "A convincing show of strength or reputation.",
+          "go": "worker_released",
+          "needs": "stronger_or_known"
+        },
+        {
+          "id": "attack",
+          "say": "I will not pay for a life.",
+          "hint": "Fight the crew. The captive is in danger.",
+          "go": "fight"
+        }
+      ],
+      "then": [
+        {
+          "if": "captive_dead",
+          "go": "captive_lost"
+        },
+        {
+          "if": "hostile",
+          "go": "fight"
+        }
+      ]
+    },
+    "fight": {
+      "party": "fight",
+      "giver": "Get to {captive_name} before the scavengers reach the cage!",
+      "goal": {
+        "is": "leader_down",
+        "text": "Defeat the salvage boss"
+      },
+      "then": [
+        {
+          "if": "captive_dead",
+          "go": "captive_lost"
+        },
+        {
+          "if": "leader_down",
+          "go": "worker_rescued"
+        }
+      ]
+    }
+  },
+  "endings": {
+    "worker_released": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "Open the bars. No ore is worth losing the crew over this.",
+      "giver": "You brought the worker out alive without a brawl.",
+      "close": "We cannot work a dangerous shaft on a debtkeeper's guesses. Thank you for putting her first.",
+      "captive": "free",
+      "standing": 18,
+      "hearts": 10,
+      "xp": 90,
+      "title": {
+        "id": "ridge_rescuer",
+        "name": "Ridge-Rescuer"
+      }
+    },
+    "worker_bought": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "Six iron. The bars come down.",
+      "giver": "You paid iron to bring her home? A fair trade for a life.",
+      "close": "We'll close the shaft until we know what lies below; you earned our thanks.",
+      "captive": "free",
+      "standing": 13,
+      "hearts": 9,
+      "xp": 65
+    },
+    "engineer_deal": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "Then leave the ore where it is. I want no part of a collapsed claim. Let her go.",
+      "giver": "She is free, and the salvage claim was abandoned.",
+      "close": "We'll tell the workers to stay clear until somebody can inspect the shaft.",
+      "captive": "free",
+      "standing": 16,
+      "hearts": 8,
+      "xp": 85,
+      "audiences": {
+        "artisan_guild": 7,
+        "royal_authority": 3
+      }
+    },
+    "salvage_taken": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "Here's your share. The miner stays until my crew gets the rest of the truth.",
+      "giver": "You took salvage money while she remained in their hands.",
+      "close": "They left us without the worker. Keep your ore far from my forge.",
+      "captive": "lost",
+      "standing": -24,
+      "giver_hearts": -16,
+      "village_hearts": -5,
+      "xp": 55,
+      "spoils": [
+        {
+          "item": "minecraft:iron_ingot",
+          "count": 12
+        },
+        {
+          "item": "minecraft:gold_ingot",
+          "count": 3
+        }
+      ],
+      "audiences": {
+        "criminal_underworld": 7,
+        "artisan_guild": -6
+      }
+    },
+    "worker_rescued": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "We can't hold the camp! Leave the tools!",
+      "giver": "The scavengers fled and you opened the cage.",
+      "close": "You took a risk to save a life. The village won't forget that.",
+      "captive": "free",
+      "standing": 16,
+      "hearts": 12,
+      "xp": 100,
+      "money": "hard"
+    },
+    "captive_lost": {
+      "outcome": "partial_success",
+      "party": "leave",
+      "leader": "Nobody can tell us where the vein was now.",
+      "giver": "The captive did not survive. The shaft was bad enough.",
+      "close": "You couldn't bring her home. We need to remember her, not chase ore.",
+      "captive": "lost",
+      "standing": -18,
+      "giver_hearts": -10,
+      "xp": 25
+    }
+  },
+  "captive": {
+    "names": [
+      "Edda",
+      "Mira",
+      "Selene",
+      "Ada",
+      "Irena",
+      "Tess",
+      "Nella",
+      "Faye"
+    ],
+    "held": "Please, {player_name}! I made it out of the shaft, but they locked me here until I tell them where the ore was.",
+    "freed": "The air up here still smells like smoke. Thank you for opening that cage; I want to go home."
+  }
+}
