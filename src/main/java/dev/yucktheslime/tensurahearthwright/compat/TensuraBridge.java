@@ -53,6 +53,8 @@ public final class TensuraBridge {
     private static Method existenceSetEp;
     private static Method existenceGetMagicule;
     private static Method existenceSetMagicule;
+    private static Method existenceGetName;
+    private static Method existenceGetPermanentOwner;
     private static Method uniqueHasSkill;
 
     // ManasCore Race API
@@ -114,6 +116,12 @@ public final class TensuraBridge {
             existenceSetEp = existenceCls.getMethod("setEP", double.class);
             existenceGetMagicule = existenceCls.getMethod("getMagicule");
             existenceSetMagicule = existenceCls.getMethod("setMagicule", double.class);
+            // Cache reflective method lookup only; never cache a creature's name/owner.
+            // Optional binding must not disable unrelated Tensura storage on a version without these hooks.
+            try {
+                existenceGetName = existenceCls.getMethod("getName");
+                existenceGetPermanentOwner = existenceCls.getMethod("getPermanentOwner");
+            } catch (Throwable ignored) {}
             existenceIsTrueDemonLord = existenceCls.getMethod("isTrueDemonLord");
             existenceIsDemonLordSeed = existenceCls.getMethod("isDemonLordSeed");
             existenceIsTrueHero = existenceCls.getMethod("isTrueHero");
@@ -287,16 +295,22 @@ public final class TensuraBridge {
         } catch (Throwable ignored) { return 0; }
     }
 
+    /** Allows hot-path callers to skip spatial searches if the verified ownership API cannot bind. */
+    public static boolean canCheckNativeNameOwner() {
+        ensureInit();
+        return available && existenceGetName != null && existenceGetPermanentOwner != null;
+    }
+
     /** Only successful native magical naming qualifies, not a nametag or temporary owner. */
     public static boolean isNamedBy(LivingEntity actor, UUID owner) {
         ensureInit();
-        if (!available || actor == null || owner == null || actor.level().isClientSide) return false;
+        if (!available || actor == null || owner == null || actor.level().isClientSide
+                || existenceGetName == null || existenceGetPermanentOwner == null) return false;
         try {
             Object ex = getExistenceFrom.invoke(null, actor);
             if (ex == null) return false;
-            Class<?> type = getExistenceFrom.getReturnType();
-            Object name = type.getMethod("getName").invoke(ex);
-            Object id = type.getMethod("getPermanentOwner").invoke(ex);
+            Object name = existenceGetName.invoke(ex);
+            Object id = existenceGetPermanentOwner.invoke(ex);
             return name instanceof String n && !n.isBlank() && owner.equals(id);
         } catch (Throwable ignored) { return false; }
     }

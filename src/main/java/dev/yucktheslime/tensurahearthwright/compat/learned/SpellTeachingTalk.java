@@ -2,6 +2,8 @@ package dev.yucktheslime.tensurahearthwright.compat.learned;
 
 import dev.yucktheslime.tensurahearthwright.TensuraHearthwrightMod;
 import dev.yucktheslime.tensurahearthwright.compat.McaBridge;
+import dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig;
+import dev.yucktheslime.tensurahearthwright.modules.social.HumanoidSocialGate;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -46,7 +48,7 @@ public final class SpellTeachingTalk {
 
     /** Villagers close by who watch a cast but can't learn from this player say why, now and then. */
     static void refusals(ServerPlayer caster, String spell) {
-        for (Mob m : caster.level().getEntitiesOfClass(Mob.class, caster.getBoundingBox().inflate(6), e -> e.isAlive() && McaBridge.isMcaVillager(e) && e.hasLineOfSight(caster))) {
+        for (Mob m : caster.level().getEntitiesOfClass(Mob.class, caster.getBoundingBox().inflate(6), e -> e.isAlive() && SpellLearningEvents.isRecognizedSocialStudent(e) && e.hasLineOfSight(caster))) {
             String why = reason(m, caster);
             if (why != null && !why.equals("unnamed")) refuse(caster, m, why);
         }
@@ -59,47 +61,51 @@ public final class SpellTeachingTalk {
 
     /** Null when this villager may learn from this player. */
     private static String reason(LivingEntity who, ServerPlayer player) {
-        if (!SpellLearningEvents.adultMca(who)) return "too_young";
+        if (!SpellLearningEvents.adultMca(who)) return who.isBaby() ? "too_young" : "not_ready";
         UUID namer = SpellLearningEvents.teacherOf(who);
         return namer == null ? "unnamed" : namer.equals(player.getUUID()) ? null : "other_master";
     }
 
-    /** Clicks this class already answered, so their second half doesn't also make a Tensura monster sit or open something. */
-    private static final Map<ServerPlayer, Long> ANSWERED = new WeakHashMap<>();
+    /** A duplicate half of an accepted scroll/book click must be for the same target and hand. */
+    private record Answered(UUID target,InteractionHand hand,long tick) {}
+    private static final Map<ServerPlayer,Answered> ANSWERED = new WeakHashMap<>();
 
-    /** MCA opens its menu from this first half of a click and never lets the second half through, so it has to be caught here. */
-    @SubscribeEvent
-    public static void onInteract(PlayerInteractEvent.EntityInteractSpecific event) {
-        ItemStack stack = event.getItemStack();
-        if (event.getEntity().isShiftKeyDown() || event.getHand() != InteractionHand.MAIN_HAND || !(event.getTarget() instanceof LivingEntity who)) return;
-        boolean scroll = SpellLearningEvents.isNativeScroll(stack), book = !scroll && SpellLearningEvents.isNativeSpellbook(stack);
-        if (!scroll && !book) return;
-        if (!(event.getEntity() instanceof ServerPlayer player)) {
-            if (McaBridge.isMcaVillager(who)) accept(event); // the server decides; this only keeps the client quiet
-            return;
-        }
-        if (book) {
-            if (!SpellLearningEvents.enabled() || !SpellLearningEvents.isRecognizedSocialStudent(who)) return;
-            String why = reason(who, player);
-            if (why == null) tellKnown(player, who); else say(player, who, why, ChatFormatting.GRAY);
-        } else {
-            var lesson = SpellLearningEvents.teachFromScroll(player, who, event.getHand());
-            switch (lesson.result()) {
-                case NOT_APPLICABLE -> { return; }
-                case INELIGIBLE -> say(player, who, "too_young", ChatFormatting.GRAY);
-                case UNNAMED -> say(player, who, "unnamed", ChatFormatting.GRAY);
-                case OTHER_MASTER -> say(player, who, "other_master", ChatFormatting.GRAY);
-                case UNREADABLE -> say(player, who, "unreadable", ChatFormatting.GRAY);
-                case FORBIDDEN -> say(player, who, "forbidden", ChatFormatting.GRAY);
-                case ALREADY_KNOWN -> say(player, who, "already", ChatFormatting.GRAY, name(lesson.spellId()));
-                case FULL -> say(player, who, "full", ChatFormatting.GRAY);
-                case LEARNED -> celebrate(who, player, lesson.spellId(), "learned");
-            }
-        }
-        accept(event);
-        ANSWERED.put(player, player.level().getGameTime());
+    /**
+     * Native actors retain their entity. Enable this installed dialogue/scroll/book adapter only after
+     * verified named adult social eligibility. Ambient reputation reactions use the same social gate;
+     * full MCA family/marriage/editor internals remain for actual MCA entities only.
+     */
+    public static void refreshNativeSocialAdapter(LivingEntity who) {
+        if (!(who instanceof Mob) || who.level().isClientSide || !who.isAlive() || McaBridge.isMcaVillager(who)
+            || SpellLearningEvents.rememberedNamerOf(who)==null) return;
+        var stage=HumanoidSocialGate.getPromotionStage(who);
+        boolean ready=SpellLearningEvents.enabled() && SuperPatchConfig.IRONS_SPELLS_MCA_BRIDGE_ENABLED.get()
+            && (SpellLearningConfig.enabled(SpellLearningConfig.NPC_TEACHING)
+                || SpellLearningConfig.enabled(SpellLearningConfig.NPC_DISCOVERY))
+            && !who.isBaby() && (stage==HumanoidSocialGate.PromotionStage.NAMED_HUMANOID
+                || stage==HumanoidSocialGate.PromotionStage.HUMANOID_READY
+                || stage==HumanoidSocialGate.PromotionStage.NATURAL_HUMANOID);
+        boolean marked=SpellLearningEvents.isRecognizedSocialStudent(who);
+        if(ready) {
+            if(!marked) SpellLearningEvents.recordNativeSocialReady(who,true);
+            else if(!SpellLearningEvents.isEligibleSocialStudent(who)) SpellLearningEvents.recordNativeSocialReady(who,false);
+        } else if(marked) SpellLearningEvents.recordNativeSocialReady(who,false);
     }
 
+    /** MCA opens its menu from the first half of the click. Cancel only actual accepted task interactions. */
+    @SubscribeEvent
+    public static void onInteract(PlayerInteractEvent.EntityInteractSpecific event) {
+        if(event.getEntity().isShiftKeyDown() || event.getHand()!=InteractionHand.MAIN_HAND
+            || !(event.getTarget() instanceof LivingEntity who))return;
+        if(event.getEntity() instanceof ServerPlayer player) {
+            if(handle(player,who,event.getHand())) accept(event);
+        } else {
+            // Server remains authoritative; for genuine MCA this only suppresses the duplicate client half.
+            ItemStack held=event.getItemStack();
+            if(McaBridge.isMcaVillager(who) && (SpellLearningEvents.isNativeScroll(held)
+                || SpellLearningEvents.isNativeSpellbook(held)))accept(event);
+        }
+    }
     private static void accept(PlayerInteractEvent.EntityInteractSpecific event) {
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.SUCCESS);
@@ -107,11 +113,48 @@ public final class SpellTeachingTalk {
 
     @SubscribeEvent
     public static void onSecondHalf(PlayerInteractEvent.EntityInteract event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        Long when = ANSWERED.get(player);
-        if (when == null || player.level().getGameTime() - when > 1) return;
-        event.setCanceled(true);
-        event.setCancellationResult(InteractionResult.SUCCESS);
+        if(!(event.getEntity() instanceof ServerPlayer player) || !(event.getTarget() instanceof LivingEntity who))return;
+        if(handle(player,who,event.getHand())) {
+            event.setCanceled(true);
+            event.setCancellationResult(InteractionResult.SUCCESS);
+        }
+    }
+
+    private static boolean handle(ServerPlayer player,LivingEntity who,InteractionHand hand) {
+        if(player.isShiftKeyDown() || hand!=InteractionHand.MAIN_HAND || !player.isAlive() || player.isSpectator()
+            || player.level()!=who.level() || who.distanceToSqr(player)>36d)return false;
+        long now=player.level().getGameTime();
+        Answered prior=ANSWERED.get(player);
+        if(prior!=null && now>=prior.tick() && now-prior.tick()<=1
+            && prior.target().equals(who.getUUID()) && prior.hand()==hand)return true;
+        ItemStack stack=player.getItemInHand(hand);
+        boolean scroll=SpellLearningEvents.isNativeScroll(stack), book=!scroll && SpellLearningEvents.isNativeSpellbook(stack);
+        if(!scroll && !book)return false;
+        refreshNativeSocialAdapter(who);
+        if(!SpellLearningEvents.isRecognizedSocialStudent(who))return false;
+        if(scroll) {
+            var lesson=SpellLearningEvents.teachFromScroll(player,who,hand);
+            if(lesson.result()==SpellLearningEvents.TeachingResult.NOT_APPLICABLE)return false;
+            ANSWERED.put(player,new Answered(who.getUUID(),hand,now));
+            switch(lesson.result()) {
+                case LEARNED -> celebrate(who,player,lesson.spellId(),"learned");
+                case INELIGIBLE -> say(player,who,who.isBaby()?"too_young":"not_ready",ChatFormatting.GRAY);
+                case UNNAMED -> say(player,who,"unnamed",ChatFormatting.GRAY);
+                case OTHER_MASTER -> say(player,who,"other_master",ChatFormatting.GRAY);
+                case UNREADABLE -> say(player,who,"unreadable",ChatFormatting.GRAY);
+                case FORBIDDEN -> say(player,who,"forbidden",ChatFormatting.GRAY);
+                case ALREADY_KNOWN -> say(player,who,"already",ChatFormatting.GRAY,name(lesson.spellId()));
+                case FULL -> say(player,who,"full",ChatFormatting.GRAY);
+                case NOT_APPLICABLE -> throw new IllegalStateException("Unhandled lesson");
+            }
+            return true;
+        }
+        if(!SpellLearningEvents.enabled() || !SuperPatchConfig.IRONS_SPELLS_MCA_BRIDGE_ENABLED.get()
+            || !SpellLearningConfig.enabled(SpellLearningConfig.NPC_TEACHING))return false;
+        ANSWERED.put(player,new Answered(who.getUUID(),hand,now));
+        String why=reason(who,player);
+        if(why==null)tellKnown(player,who);else say(player,who,why,ChatFormatting.GRAY);
+        return true;
     }
 
     private static void tellKnown(ServerPlayer player, LivingEntity who) {

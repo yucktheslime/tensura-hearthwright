@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import dev.yucktheslime.tensurahearthwright.compat.McaBridge;
 import dev.yucktheslime.tensurahearthwright.compat.ModCompat;
 import dev.yucktheslime.tensurahearthwright.compat.learned.SpellLearningEvents;
+import dev.yucktheslime.tensurahearthwright.compat.learned.SpellTeachingTalk;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -99,7 +100,8 @@ public final class TensuraSocialCallbackBridge {
 
     /** Both sides of a naming are known here: what was there before, what was asked for, and what Tensura really wrote down. */
     static boolean committed(Bond before, Bond after, String asked, UUID player) {
-        return after != null && after.by(player) && (asked == null || asked.isBlank() || after.name().equals(asked)) && !after.equals(before);
+        return before != null && after != null && after.by(player) && asked != null && !asked.isBlank()
+            && after.name().equals(asked) && !after.equals(before);
     }
 
     @SubscribeEvent
@@ -126,13 +128,13 @@ public final class TensuraSocialCallbackBridge {
         if (!HumanoidSocialGate.canUseHumanoidSocial(who)) HumanoidSocialGate.markMonsterOrigin(who);
         HumanoidSocialGate.recordSubordination(who, true);
         HumanoidSocialGate.recordMagicalNaming(who, bond.name());
-        SpellLearningEvents.recordMagicalNamer(who, bond.name(), bond.owner());
-        ready(who);
+        if(SpellLearningEvents.recordMagicalNamer(who,bond.name(),bond.owner())) ready(who);
+        else LOGGER.warn("[Tensura Hearthwright] Native namer record could not be verified for {}",who.getUUID());
     }
 
     /** Monsters can study once they are grown up. MCA villagers are handled by the spell side itself. */
     private static void ready(LivingEntity who) {
-        if (!McaBridge.isMcaVillager(who)) SpellLearningEvents.recordNativeSocialReady(who, !who.isBaby() && HumanoidSocialGate.canUseHumanoidSocial(who));
+        SpellTeachingTalk.refreshNativeSocialAdapter(who);
     }
 
     /**
