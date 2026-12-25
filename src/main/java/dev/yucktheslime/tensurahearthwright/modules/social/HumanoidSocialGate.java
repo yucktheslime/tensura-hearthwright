@@ -77,21 +77,16 @@ public final class HumanoidSocialGate {
             return e.humanoidForm() && !e.explicitNonHumanoid()
                 ? PromotionStage.HUMANOID_READY : PromotionStage.EVOLVED_BEAST;
         }
-        // Goblins and other monsters that are shaped like people join in as soon as they have a name and a master, evolved or not.
+        // Goblins, orcs, slimes, ogres, lizardmen and all others except animals join in as soon as they have a name and a master, evolved or not.
         if (e.magicallyNamed() && e.bound() && peopleShaped(e)) return PromotionStage.NAMED_HUMANOID;
         if (e.magicallyNamed()) return e.bound() ? PromotionStage.NAMED : PromotionStage.NAMED_NOT_BOUND;
         return e.bound() ? PromotionStage.TAMED : PromotionStage.WILD;
     }
 
-    private static final Set<String> PEOPLE_SHAPED = Set.of("goblin", "hobgoblin", "goblina", "ogre", "kijin", "oni", "orc", "lizardman", "lizardmen", "dragonewt", "dragonewts");
-
+    /** Every kind of monster, not only the ones on our lists. Its race says more than its entity, so that is asked first. */
     private static boolean peopleShaped(Evidence e) {
         if (e.explicitNonHumanoid()) return false;
-        for (String id : new String[] {e.race(), e.entityType()}) {
-            if (!id.startsWith("tensura:")) continue;
-            for (String word : id.substring(8).split("[_/]")) if (PEOPLE_SHAPED.contains(word)) return true;
-        }
-        return false;
+        return SocialShapes.joinsIn(e.race().isEmpty() ? e.entityType() : e.race());
     }
 
     private static boolean isKnownMonster(Evidence e, Policy p) {

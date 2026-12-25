@@ -12,7 +12,11 @@ Base: zip `52d4a445` plus Rod Wave's backend patch (`e73ac054`). Not compiled ag
 - **Changing form by itself.** `DragonLife`: 3 days as a dragon, 2 as a person (`daysInDragonForm`, `daysInHumanForm`). Wild ones that shape themselves no longer need an owner; before, no wild dragon could ever change. A person is 25% faster and has half the armor.
 - **Ice and Fire.** Becoming a True Dragon had a 1 in 100 chance and needed flat, empty ground, so it was never seen. The chance is the same, the ground rule is looser. For testing: `/hearthwright dragon ascend`, `/hearthwright dragon person`, `/hearthwright dragon thrones [clear kind]`.
 - **Eggs.** Spawn eggs for Wind, Earth, Sky and Water, adult and baby, in the creative tab.
-- **Naming.** `TensuraSocialCallbackBridge` listens to Tensura's real events and checks one tick later that the naming went through. People-shaped monsters join in socially once named, evolved or not.
+- **Naming.** `TensuraSocialCallbackBridge` listens to Tensura's real events and checks one tick later that the naming went through. Every named monster except plain animals joins in socially, evolved or not (`SocialShapes`), also kinds that are on none of our lists.
+- **Naming racial villagers.** `NamedEvolution`: with 6000 full magicules (`naturalRaces.magiculesToEvolve`), any race gets +50% health and +30% attack; goblin, orc, ogre, lizardman, lesser daemon and giant also evolve. Same villager, family and memories.
+- **Villages of other races.** `NaturalRaces`: about half of the new villages belong to goblins, orcs, slimes, dwarves, elves, beastfolk, ogres or lizardmen, by biome. Villagers that already exist never change.
+- **True damage.** `TrueDamage`, damage type `tensura_hearthwright:true_dragon`: in the last phase the narrow breath ray and the ultimate roar ignore armor, and take 5% of full health on top.
+- **Scarred land.** `ScarredLand`: breath, slam and ultimate burn, freeze or tear up natural ground (`bossAi.fightsScarTheLand` and mobGriefing). Not near villages, not by bonded dragons, not on built blocks. Dirt, sand and grass a player placed look like natural ground, so those can change.
 - **Scrolls.** `SpellTeachingTalk` catches the click before MCA's menu does.
 - **Lost gear.** `CorpseRescueHandler` only takes an item if it can be saved and read back exactly. A villager that hates you can still steal your best item; that is on purpose, and may be what happened to Hellfinger.
 

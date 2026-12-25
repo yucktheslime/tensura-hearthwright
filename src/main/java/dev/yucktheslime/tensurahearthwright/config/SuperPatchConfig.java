@@ -184,6 +184,13 @@ public final class SuperPatchConfig {
     public static final ModConfigSpec.BooleanValue ONE_DRAGON_PER_LINEAGE;
     public static final ModConfigSpec.DoubleValue DRAGON_FORM_DAYS;
     public static final ModConfigSpec.DoubleValue PERSON_FORM_DAYS;
+    public static final ModConfigSpec.BooleanValue TRUE_DRAGON_TRUE_DAMAGE;
+    public static final ModConfigSpec.DoubleValue TRUE_DAMAGE_HEALTH_SHARE;
+    public static final ModConfigSpec.BooleanValue DRAGON_FIGHTS_SCAR_LAND;
+    public static final ModConfigSpec.BooleanValue NATURAL_VILLAGER_RACES;
+    public static final ModConfigSpec.DoubleValue HUMAN_VILLAGE_SHARE;
+    public static final ModConfigSpec.BooleanValue NAMED_EVOLUTION;
+    public static final ModConfigSpec.DoubleValue NAMED_EVOLUTION_MAGICULES;
 
     public static final ModConfigSpec.BooleanValue ELEMENTAL_AFFINITY_ENABLED;
     public static final ModConfigSpec.DoubleValue ELEMENTAL_WEAKNESS_MULTIPLIER;
@@ -539,6 +546,30 @@ public final class SuperPatchConfig {
         PERSON_FORM_DAYS = b
             .comment("Minecraft days it then spends as a person.")
             .defineInRange("daysInHumanForm", 2.0, 0.05, 1000.0);
+        TRUE_DRAGON_TRUE_DAMAGE = b
+            .comment("In their last phase, the narrow breath ray and the ultimate roar of True Dragons ignore armor, enchantments and potions.")
+            .define("trueDamageEnabled", true);
+        TRUE_DAMAGE_HEALTH_SHARE = b
+            .comment("Those moves also take this share of the victim's full health.")
+            .defineInRange("trueDamageHealthShare", 0.05, 0.0, 0.5);
+        DRAGON_FIGHTS_SCAR_LAND = b
+            .comment("Fights with wild True Dragons burn, freeze or tear up natural ground. Never near villages or on built blocks. Also needs mobGriefing.")
+            .define("fightsScarTheLand", true);
+        b.pop();
+
+        b.push("naturalRaces");
+        NATURAL_VILLAGER_RACES = b
+            .comment("New villages can belong to goblins, orcs, slimes, dwarves, elves, beastfolk, ogres or lizardmen. Villagers that already exist never change.")
+            .define("enabled", true);
+        HUMAN_VILLAGE_SHARE = b
+            .comment("How many of the new villages are human.")
+            .defineInRange("humanVillageShare", 0.5, 0.0, 1.0);
+        NAMED_EVOLUTION = b
+            .comment("A villager of any race gets stronger when a strong player names it through Tensura, and goblins, orcs, ogres, lizardmen, lesser daemons and giants evolve.")
+            .define("namedVillagersEvolve", true);
+        NAMED_EVOLUTION_MAGICULES = b
+            .comment("Full magicules the player needs for that. A weaker one still gives the name and the bond.")
+            .defineInRange("magiculesToEvolve", 6000.0, 0.0, 1.0E9);
         b.pop();
 
         b.push("elementalAffinity");

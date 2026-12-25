@@ -109,9 +109,12 @@ public final class TensuraSocialCallbackBridge {
             if (!n.who().isAlive() || !(n.who().level() instanceof ServerLevel level)) continue;
             Bond after = bond(n.who());
             if (!committed(n.before(), after, text(n.candidate()), n.player())) continue;
+            // Tensura has more monsters than our lists know. Without this, naming one of those would be forgotten right away.
+            if (!HumanoidSocialGate.canUseHumanoidSocial(n.who())) HumanoidSocialGate.markMonsterOrigin(n.who());
             HumanoidSocialGate.recordSubordination(n.who(), true);
             HumanoidSocialGate.recordMagicalNaming(n.who(), after.name());
             thank(level, n.who(), n.player(), after.name());
+            if (level.getServer().getPlayerList().getPlayer(n.player()) instanceof ServerPlayer master) NamedEvolution.named(level, n.who(), master);
         }
     }
 
