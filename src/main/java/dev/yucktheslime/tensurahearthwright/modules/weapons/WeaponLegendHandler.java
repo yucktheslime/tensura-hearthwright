@@ -127,13 +127,25 @@ public final class WeaponLegendHandler {
             String selected=requestedPower.isEmpty()?LegacyWeaponRules.select(current.legendId(),type,variant):requestedPower;
             if (WeaponTraitHandler.grantMajor(holder,weapon,current,selected)) power=selected;
         }
-        String title=LegacyWeaponRules.title(WeaponLegendComponent.defaultTitleFor(current.alignment()),power,
-            WeaponTraitHandler.legacyVictimName(victim),admin);
+        String title=LegendTitles.of(current.legendId(),victim==null?"":WeaponTraitHandler.exactType(victim),
+            victim==null?"":WeaponTraitHandler.exactVariant(victim),WeaponTraitHandler.legacyVictimName(victim),famousName(victim),
+            power,current.alignment(),admin);
         WeaponLegendComponent awakened=current.awaken(title);
         // Modify only Hearthwright's own legend/traits and the vanilla unbreakable marker.
         if (!weapon.has(DataComponents.UNBREAKABLE)) weapon.set(DataComponents.UNBREAKABLE,new Unbreakable(true));
         weapon.set(ModDataComponents.WEAPON_LEGEND.get(),awakened);
         return awakened;
+    }
+
+    /** Players and True Dragons are remembered by name. A True Dragon's name comes first: "Varkesh, Storm True Dragon". */
+    private static String famousName(LivingEntity victim) {
+        if (victim instanceof net.minecraft.world.entity.player.Player player) return player.getGameProfile().getName();
+        if (victim instanceof dev.yucktheslime.tensurahearthwright.entity.dragon.TrueDragonEntity && victim.getCustomName()!=null) {
+            String full=victim.getCustomName().getString();
+            int comma=full.indexOf(',');
+            return comma>0?full.substring(0,comma):"";
+        }
+        return "";
     }
 
     private static void announceAwakening(ServerLevel level,LivingEntity holder,ItemStack weapon,WeaponLegendComponent awakened) {

@@ -1,3 +1,12 @@
+# Legendary weapons: random titles and powers
+
+Base: Rod Wave's tested `ab6dfe2`. New parts are source only: not compiled against Minecraft, not run in game yet.
+
+- **Titles.** `LegendTitles`: last victim + what the weapon is like, for example "The Wither's Ruin, the Endless Charge". Players and True Dragons are remembered by name. Weapons that already have a title keep it.
+- **Powers.** `LegendPowers`: 16 new ones, 22 in all. Test any with `/hearthwright legend awaken <power>`.
+- **Random.** `LegacyWeaponRules.select`: picked once from the weapon's own random id when it awakens, and never again. Genocide is the rarest. The last victim makes fitting powers five times as likely, but any victim can give any power.
+- **Evolving by name.** `NamedEvolution` compares the player with the one being named, instead of a fixed number.
+
 # Fixes after the first live test (24 December)
 
 Base: zip `52d4a445` plus Rod Wave's backend patch (`e73ac054`). Not compiled against Minecraft and not run in game yet.
@@ -13,7 +22,7 @@ Base: zip `52d4a445` plus Rod Wave's backend patch (`e73ac054`). Not compiled ag
 - **Ice and Fire.** Becoming a True Dragon had a 1 in 100 chance and needed flat, empty ground, so it was never seen. The chance is the same, the ground rule is looser. For testing: `/hearthwright dragon ascend`, `/hearthwright dragon person`, `/hearthwright dragon thrones [clear kind]`.
 - **Eggs.** Spawn eggs for Wind, Earth, Sky and Water, adult and baby, in the creative tab.
 - **Naming.** `TensuraSocialCallbackBridge` listens to Tensura's real events and checks one tick later that the naming went through. Every named monster except plain animals joins in socially, evolved or not (`SocialShapes`), also kinds that are on none of our lists.
-- **Naming racial villagers.** `NamedEvolution`: with 6000 full magicules (`naturalRaces.magiculesToEvolve`), any race gets +50% health and +30% attack; goblin, orc, ogre, lizardman, lesser daemon and giant also evolve. Same villager, family and memories.
+- **Naming racial villagers.** `NamedEvolution`: with at least twice the full magicules of the one being named (`naturalRaces.timesStrongerToEvolve`), any race gets +50% health and +30% attack; goblin, orc, ogre, lizardman, lesser daemon and giant also evolve. Same villager, family and memories.
 - **Villages of other races.** `NaturalRaces`: about half of the new villages belong to goblins, orcs, slimes, dwarves, elves, beastfolk, ogres or lizardmen, by biome. Villagers that already exist never change.
 - **True damage.** `TrueDamage`, damage type `tensura_hearthwright:true_dragon`: in the last phase the narrow breath ray and the ultimate roar ignore armor, and take 5% of full health on top.
 - **Scarred land.** `ScarredLand`: breath, slam and ultimate burn, freeze or tear up natural ground (`bossAi.fightsScarTheLand` and mobGriefing). Not near villages, not by bonded dragons, not on built blocks. Dirt, sand and grass a player placed look like natural ground, so those can change.
