@@ -49,7 +49,7 @@ jobs:
         with:
           name: hearthwright
           path: build/libs/*.jar
-          retention-days: 14
+          retention-days: 3
 
   # Astra's own tests, on a real Minecraft server with the exact mods of the pack.
   server:
