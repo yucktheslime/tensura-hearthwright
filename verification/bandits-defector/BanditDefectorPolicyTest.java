@@ -44,7 +44,7 @@ public final class BanditDefectorPolicyTest {
         check(!regular.mutatesFaction(), "no faction mutation");
         check(!regular.secondRewardAuthority(), "no duplicate reward");
 
-        // 3. Leader defector (via flag and via entity ID)
+        // 3. Leader defector only from the actual native leader flag
         BanditDefectorPolicy.Classification leaderByFlag = BanditDefectorPolicy.classify(
                 banditId, "banditsnotoriety:bandit_elite", true, true, false, 0, 50, true, true, true, true
         );
@@ -56,7 +56,7 @@ public final class BanditDefectorPolicyTest {
                 banditId, "banditsnotoriety:bandit_leader", true, true, false, 0, 50, true, true, true, false
         );
         check(leaderById.eligible(), "leader id eligible");
-        check(leaderById.tier() == BanditDefectorPolicy.DefectorTier.DEFECTOR_LEADER, "leader tier by ID");
+        check(leaderById.tier() == BanditDefectorPolicy.DefectorTier.DEFECTOR && !leaderById.leader(), "entity type alone cannot invent current leader flag");
 
         // 4. Fail-closed rejections
         check(BanditDefectorPolicy.classify(null, "banditsnotoriety:bandit", true, true, false, 0, 50, true, true, true, false)

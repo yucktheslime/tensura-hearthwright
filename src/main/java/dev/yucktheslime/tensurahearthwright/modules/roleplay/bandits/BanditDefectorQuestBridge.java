@@ -27,7 +27,7 @@ public final class BanditDefectorQuestBridge {
     public static boolean isReady() {
         try {
             return QuestsLink.ready();
-        } catch (Throwable ignored) {
+        } catch (RuntimeException | LinkageError ignored) {
             return false;
         }
     }
@@ -48,7 +48,7 @@ public final class BanditDefectorQuestBridge {
             Object result = definitions.getMethod("resolve", ResourceLocation.class)
                     .invoke(null, ResourceLocation.parse(resolvedId));
             return result instanceof Optional<?> found && found.isPresent();
-        } catch (Throwable ignored) {
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
             return false;
         }
     }
@@ -59,7 +59,7 @@ public final class BanditDefectorQuestBridge {
      * release via {@link BanditDefectorData#rejected(UUID)} only on explicit {@code null},
      * and keep the reservation fail-closed on exception.
      */
-    public static UUID openViaQuestsLink(
+    static UUID openViaQuestsLink(
             ServerLevel level,
             String circumstanceId,
             String category,

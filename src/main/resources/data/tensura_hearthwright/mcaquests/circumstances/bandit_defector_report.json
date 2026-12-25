@@ -3,9 +3,9 @@
   "id": "tensura_hearthwright:bandit_defector_report",
   "enabled": true,
   "category": "safety",
-  "default_scope": "village",
-  "default_severity": "low",
-  "default_urgency": "normal",
+  "default_scope": "settlement",
+  "default_severity": 20,
+  "default_urgency": 30,
   "default_duration_ticks": 72000,
   "max_stage": 1,
   "tags": [
@@ -14,6 +14,6 @@
     "banditsnotoriety",
     "safety"
   ],
-  "title_key": "circumstance.tensura_hearthwright.bandit_defector_report.title",
-  "description_key": "circumstance.tensura_hearthwright.bandit_defector_report.description"
+  "title_key": "hearthwright.roleplay.bandit_defector_report.title",
+  "description_key": "hearthwright.roleplay.bandit_defector_report.notice"
 }

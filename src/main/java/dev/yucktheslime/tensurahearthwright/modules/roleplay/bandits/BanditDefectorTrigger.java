@@ -69,11 +69,15 @@ public final class BanditDefectorTrigger {
         }
         BanditDefectorData ledger = BanditDefectorData.get(level);
         int scans = 0;
-        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+        var players=server.getPlayerList().getPlayers();
+        if(players.isEmpty())return;
+        int playerOffset=(int)Math.floorMod(now/SCAN_INTERVAL_TICKS,(long)players.size());
+        for (int p=0;p<players.size();p++) {
+            ServerPlayer player=players.get((playerOffset+p)%players.size());
             if (player == null || player instanceof FakePlayer || player.serverLevel() != level) {
                 continue;
             }
-            if (!player.isAlive() || player.isSpectator() || recentlyHurt(player)) {
+            if (!safeWitness(level,player)) {
                 continue;
             }
             List<Mob> candidates = new ArrayList<>(level.getEntitiesOfClass(
@@ -82,7 +86,10 @@ public final class BanditDefectorTrigger {
                     e -> e.isAlive() && !ledger.claimed(e.getUUID()) && isRegisteredVerifiedBandit(e)
             ));
             candidates.sort(Comparator.comparingDouble(e -> e.distanceToSqr(player)));
-            for (Mob bandit : candidates) {
+            if(candidates.isEmpty())continue;
+            int offset=(int)Math.floorMod(now/SCAN_INTERVAL_TICKS,(long)candidates.size());
+            for(int c=0;c<candidates.size();c++) {
+                Mob bandit=candidates.get((offset+c)%candidates.size());
                 if (++scans > MAX_BANDITS_PER_PASS) {
                     return;
                 }
@@ -110,6 +117,12 @@ public final class BanditDefectorTrigger {
 
     private static boolean recentlyHurt(LivingEntity entity) {
         return entity.getLastHurtByMob() != null && entity.tickCount - entity.getLastHurtByMobTimestamp() < 200;
+    }
+
+    private static boolean safeWitness(ServerLevel level,ServerPlayer player){
+        return player.isAlive()&&!player.isSpectator()&&!recentlyHurt(player)
+            &&level.getEntitiesOfClass(Mob.class,player.getBoundingBox().inflate(32),
+                mob->mob.isAlive()&&player.equals(mob.getTarget())).isEmpty();
     }
 
     private record Home(int id, BlockPos center) {
@@ -161,11 +174,14 @@ public final class BanditDefectorTrigger {
                 || !BanditsNotorietyNativeBridge.isModLoaded()
                 || !QuestsLink.ready()
                 || !BanditDefectorQuestBridge.isDefinitionLoaded(QUEST)
+                || !(bandit instanceof Mob nativeMob)
                 || !bandit.isAlive()
-                || !player.isAlive()
-                || player.isSpectator()
+                || bandit.level()!=level
+                || !level.isLoaded(bandit.blockPosition())
+                || level.getEntity(bandit.getUUID())!=bandit
                 || player.serverLevel() != level
-                || recentlyHurt(player)
+                || bandit.distanceToSqr(player)>BANDIT_RANGE*BANDIT_RANGE
+                || !safeWitness(level,player)
                 || ledger.claimed(bandit.getUUID())) {
             return null;
         }
@@ -175,7 +191,7 @@ public final class BanditDefectorTrigger {
             return null;
         }
 
-        boolean inCombat = bandit instanceof Mob mob && mob.getTarget() != null;
+        boolean inCombat = nativeMob.getTarget()!=null || nativeMob.isAggressive() || recentlyHurt(nativeMob);
         OutlawBanditGrimPolicy.NativeBanditSnapshot nativeState = BanditsNotorietyNativeBridge.read(bandit);
         BanditDefectorPolicy.Classification match = BanditDefectorPolicy.classify(
                 bandit.getUUID(),
@@ -218,7 +234,7 @@ public final class BanditDefectorTrigger {
             if (!ledger.reserve(bandit.getUUID(), home.id(), now, match.leader(), BanditDefectorData.DEFAULT_WORLD_CAP)) {
                 continue;
             }
-            String dedupKey = (match.leader() ? "bandit_defector_leader/" : "bandit_defector/") + bandit.getUUID();
+            String dedupKey = "bandit_defector/" + bandit.getUUID(); // stable identity, even if native leader status later changes
             try {
                 UUID circumstance = BanditDefectorQuestBridge.openViaQuestsLink(
                         level,

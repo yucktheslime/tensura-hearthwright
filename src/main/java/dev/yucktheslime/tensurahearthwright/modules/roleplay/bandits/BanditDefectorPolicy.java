@@ -148,7 +148,7 @@ public final class BanditDefectorPolicy {
             return Classification.ignored(Reason.IGNORED_HOSTILE_ABOVE_THRESHOLD, entityUuid, normalizedId);
         }
 
-        boolean leaderFlag = isLeader || "banditsnotoriety:bandit_leader".equals(normalizedId);
+        boolean leaderFlag = isLeader; // registry type is not evidence of the current native leader flag
         DefectorTier tier = leaderFlag ? DefectorTier.DEFECTOR_LEADER : DefectorTier.DEFECTOR;
         Reason reason = leaderFlag ? Reason.MATCHED_DEFECTOR_LEADER : Reason.MATCHED_DEFECTOR;
         return new Classification(

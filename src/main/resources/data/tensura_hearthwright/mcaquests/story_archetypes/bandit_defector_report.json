@@ -4,20 +4,31 @@
   "enabled": true,
   "category": "safety",
   "lifestyle_tags": [
-    "watch",
-    "community"
+    "combat"
   ],
   "trigger_circumstances": [
     "tensura_hearthwright:bandit_defector_report"
   ],
   "participant_roles": [
-    "giver"
+    {
+      "role": "primary",
+      "require_adult": true,
+      "allow_any_resident": true
+    }
   ],
-  "location_mode": "village",
-  "base_weight": 1,
+  "location_mode": "settlement",
+  "base_weight": 10,
   "opportunities": [
-    "tensura_hearthwright:bandit_defector_report"
+    {
+      "approach": "defector_ledger",
+      "quest": "tensura_hearthwright:bandit_defector_report",
+      "ownership": "personal",
+      "discovery_channel": "conversation",
+      "giver_role": "primary",
+      "priority": 2,
+      "duration_ticks": 48000
+    }
   ],
   "cooldown_ticks": 168000,
-  "narrative_complexity_min": 0
+  "narrative_complexity_min": 1
 }

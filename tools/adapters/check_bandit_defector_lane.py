@@ -13,7 +13,8 @@ BANDITS_DIR = ROOT / "src/main/java/dev/yucktheslime/tensurahearthwright/modules
 MCAQUESTS_DIR = ROOT / "src/main/resources/data/tensura_hearthwright/mcaquests"
 DOC = ROOT / "docs/roleplay/BANDITS_DEFECTOR_QUEST_LANE.md"
 POLICY_TEST = ROOT / "verification/bandits-defector/BanditDefectorPolicyTest.java"
-GAME_TEST = ROOT / "verification/bandits-defector/BanditDefectorGameTest.java"
+GAME_TEST = ROOT / "verification/roleplay-runtime-probe/src/main/java/local/hearthwright/probe/BanditNativeProbe.java"
+NATIVE_BRIDGE = BANDITS_DIR.parent / "outlaws/BanditsNotorietyNativeBridge.java"
 
 JAVA_FILES = [
     "BanditDefectorPolicy.java",
@@ -66,6 +67,13 @@ def main() -> int:
         for pat, label in FORBIDDEN_CODE_PATTERNS:
             check(pat.search(code) is None, f"Forbidden {label} in {name}")
 
+    native_code = strip_comments(NATIVE_BRIDGE.read_text(encoding="utf-8"))
+    check('"isDefector"' in native_code and '"isLeader"' in native_code, "Both native flag handles")
+    for source in [native_code] + [strip_comments((BANDITS_DIR / name).read_text(encoding="utf-8")) for name in JAVA_FILES]:
+        check('"becomeDefector"' not in source, "Native mutation method not resolved in production")
+    for pat, label in FORBIDDEN_CODE_PATTERNS:
+        check(pat.search(native_code) is None, f"Forbidden {label} in native bridge")
+
     # 2. Verify BanditDefectorPolicy verified metadata & IDs
     policy = (BANDITS_DIR / "BanditDefectorPolicy.java").read_text(encoding="utf-8")
     for eid in [
@@ -113,19 +121,26 @@ def main() -> int:
         data = json.loads(jpath.read_text(encoding="utf-8"))
         check(data.get("id") == "tensura_hearthwright:bandit_defector_report", f"{jpath.parent.name}/{jpath.name} id")
         check(data.get("enabled") is True, f"{jpath.parent.name}/{jpath.name} enabled")
-        check(data.get("category") == "safety", f"{jpath.parent.name}/{jpath.name} category == safety")
+        check(data.get("category") == ("delivery" if jpath.parent.name == "quests" else "safety"), f"{jpath.parent.name}/{jpath.name} native category")
 
     circ = json.loads(MCAQUEST_JSONS[0].read_text(encoding="utf-8"))
     check(circ.get("format_version") == 2, "circumstance format_version == 2")
-    check(circ.get("title_key") == "circumstance.tensura_hearthwright.bandit_defector_report.title", "circumstance title_key")
+    check(circ.get("default_scope") == "settlement", "native circumstance settlement scope")
+    check(isinstance(circ.get("default_severity"), int) and isinstance(circ.get("default_urgency"), int), "native numeric severity and urgency")
+    check(circ.get("title_key") == "hearthwright.roleplay.bandit_defector_report.title", "circumstance title_key")
 
     quest = json.loads(MCAQUEST_JSONS[1].read_text(encoding="utf-8"))
     check(quest.get("format_version") == 1, "quest format_version == 1")
+    check(quest.get("objectives") == [{"type": "mcaquests:item_delivery", "item": "minecraft:book", "count": 1, "consume": True}], "native book delivery objective")
+    check(isinstance(quest.get("rewards"), list) and all(reward.get("type", "").startswith("mcaquests:") for reward in quest["rewards"]), "native typed reward list")
     check(quest.get("narrative", {}).get("allow_random_direct_offer") is False, "quest disallows random direct offer")
     check(quest.get("narrative", {}).get("allow_emergent_opportunity") is True, "quest allows emergent opportunity")
 
     arch = json.loads(MCAQUEST_JSONS[2].read_text(encoding="utf-8"))
     check(arch.get("format_version") == 2, "archetype format_version == 2")
+    check(arch.get("location_mode") == "settlement", "native archetype settlement location")
+    check(arch.get("participant_roles") == [{"role": "primary", "require_adult": True, "allow_any_resident": True}], "native structured primary role")
+    check(all(isinstance(o, dict) and o.get("quest")==quest["id"] and o.get("giver_role")=="primary" for o in arch["opportunities"]), "native structured quest opportunity")
     check("tensura_hearthwright:bandit_defector_report" in arch.get("trigger_circumstances", []), "archetype trigger_circumstances")
 
     # 7. Verify docs & tests exist and obey forbidden patterns
@@ -134,8 +149,9 @@ def main() -> int:
     gt_code = strip_comments(GAME_TEST.read_text(encoding="utf-8"))
     check("@GameTestHolder" in gt_code, "GameTest has @GameTestHolder")
     check("@GameTest" in gt_code, "GameTest has @GameTest")
+    check(gt_code.count('getMethod("becomeDefector")') == 1, "test-only fixture transition uses verified public native API exactly once")
     for pat, label in FORBIDDEN_CODE_PATTERNS:
-        check(pat.search(gt_code) is None, f"Forbidden {label} in BanditDefectorGameTest.java")
+        check(pat.search(gt_code) is None, f"Forbidden {label} in BanditNativeProbe.java")
 
     if failures:
         print(f"FAIL ({len(failures)} failures, {checks_passed} passed):")

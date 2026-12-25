@@ -3,7 +3,7 @@
   "id": "tensura_hearthwright:bandit_defector_report",
   "enabled": true,
   "weight": 1,
-  "category": "safety",
+  "category": "delivery",
   "difficulty": "easy",
   "repeat": {
     "type": "once"
@@ -11,25 +11,52 @@
   "giver": {
     "adult_only": true
   },
-  "title": "A Bandit Defector",
+  "title": {
+    "translate": "hearthwright.roleplay.bandit_defector_report.title"
+  },
   "dialogue": {
-    "offer": "A bandit turned away from their crew near our roads. Check in with me once you know whether they mean to keep the peace.",
-    "accept": "Stay cautious and do not provoke them. Let me know what you learn.",
-    "decline": "Understood. The village watch will keep noting sightings.",
-    "in_progress": "Have you heard anything more about that defector?",
-    "ready": "Good to see you back. Let us file the report.",
-    "complete": "Thank you. Knowing who walked away helps keep everyone alert."
+    "offer": {
+      "translate": "hearthwright.roleplay.bandit_defector_report.offer"
+    },
+    "accept": {
+      "translate": "hearthwright.roleplay.bandit_defector_report.accept"
+    },
+    "decline": {
+      "translate": "hearthwright.roleplay.bandit_defector_report.decline"
+    },
+    "in_progress": {
+      "translate": "hearthwright.roleplay.bandit_defector_report.progress"
+    },
+    "ready": {
+      "translate": "hearthwright.roleplay.bandit_defector_report.ready"
+    },
+    "complete": {
+      "translate": "hearthwright.roleplay.bandit_defector_report.complete"
+    }
   },
   "objectives": [
     {
-      "type": "talk",
-      "text": "Report back to the villager about the bandit defector"
+      "type": "mcaquests:item_delivery",
+      "item": "minecraft:book",
+      "count": 1,
+      "consume": true
     }
   ],
-  "rewards": {
-    "emeralds": 2,
-    "hearts": 3
-  },
+  "rewards": [
+    {
+      "type": "mcaquests:item",
+      "item": "minecraft:emerald",
+      "count": 3
+    },
+    {
+      "type": "mcaquests:xp",
+      "amount": 12
+    },
+    {
+      "type": "mcaquests:hearts",
+      "amount": 4
+    }
+  ],
   "narrative": {
     "archetype": "tensura_hearthwright:bandit_defector_report",
     "circumstance_category": "safety",
