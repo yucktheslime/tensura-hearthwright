@@ -67,7 +67,7 @@ public final class NativeExpeditions {
         if(!enabled()||level.getDifficulty()==Difficulty.PEACEFUL||!safePlayer(player)||player.serverLevel()!=level
             ||npc.level()!=level||boss.level()!=level||level.getEntity(npc.getUUID())!=npc||level.getEntity(boss.getUUID())!=boss
             ||!roadCheck("expeditionEligible",npc)||!isBoss(boss)||player.distanceToSqr(npc)>TRAVELER_RANGE*TRAVELER_RANGE
-            ||player.distanceToSqr(boss)>BOSS_RANGE*BOSS_RANGE||ExpeditionQuestType.hasAny(player)||NativeDungeonApproaches.hasTrip(player))return false;
+            ||player.distanceToSqr(boss)>BOSS_RANGE*BOSS_RANGE||ExpeditionQuestType.hasAny(player)||NativeDungeonApproaches.hasTrip(player)||NativeRuinRecon.hasTrip(player))return false;
         ExpeditionData data=ExpeditionData.get(level);long now=now(level);
         var t=new ExpeditionData.Trip(player.getUUID(),npc.getUUID(),boss.getUUID(),dimension(level),entityId(boss),boss.blockPosition().asLong(),
             now,ExpeditionData.Phase.OFFERED,null,0L);
@@ -87,7 +87,7 @@ public final class NativeExpeditions {
         if(t==null||t.phase()!=ExpeditionData.Phase.OFFERED||!t.npc().equals(npc.getUUID())||!t.dimension().equals(dimension(level))
             ||now(level)<t.offeredAt()||now(level)>=t.limit())return false;
         Entity boss=level.getEntity(t.boss());
-        return boss!=null&&isBoss(boss)&&entityId(boss).equals(t.bossType())&&!ExpeditionQuestType.hasAny(player)&&!NativeDungeonApproaches.hasTrip(player);
+        return boss!=null&&isBoss(boss)&&entityId(boss).equals(t.bossType())&&!ExpeditionQuestType.hasAny(player)&&!NativeDungeonApproaches.hasTrip(player)&&!NativeRuinRecon.hasTrip(player);
     }
     private static ExpeditionData.Trip bind(ExpeditionData data,ExpeditionData.Trip t,ExpeditionQuestType.Held h,long now){
         if(h==null)return t;

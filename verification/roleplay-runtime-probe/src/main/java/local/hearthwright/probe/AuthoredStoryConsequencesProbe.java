@@ -24,6 +24,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.List;
+import java.util.OptionalInt;
 import java.util.UUID;
 
 /**
@@ -180,32 +181,61 @@ public final class AuthoredStoryConsequencesProbe {
                 h.assertTrue(cage!=null&&bars(level,cage)>0,"Actual rescue cage had no iron bars");
                 int heartsBefore=McaBridge.getHearts(captive,p),xpBefore=p.totalExperience;
                 String originalName=captive.getName().getString();
-                var initialRep=McaBridge.getHomeVillageReputation(npc,p);
+                // Authored reputation_delta is awarded by MCA: Quests' graph engine to its
+                // active ReputationBackend, not the separate base MCA Village.getReputation.
+                int village=(int)get(record,"village");
+                Object held=run(fixture,"held");
+                Object nativeQuest=invoke(held.getClass(),"quest",held,new Class<?>[0]);
+                var nativeVillage=(OptionalInt)nativeQuest.getClass().getMethod("villageId").invoke(nativeQuest);
+                h.assertTrue(nativeVillage.isPresent()&&nativeVillage.getAsInt()==village,
+                    "Native authored quest is not scoped to the actual resident's village");
+                int initialRep=questStanding(p,village);
+                var mcaRepBefore=McaBridge.getHomeVillageReputation(npc,p);
                 p.getInventory().add(new ItemStack(Items.IRON_INGOT,8));
                 int ironBefore=p.getInventory().countItem(Items.IRON_INGOT);
                 // Both answers are production server choices, the latter validates the price and advances MCA's graph.
                 run(fixture,"answer",new Class<?>[]{String.class,String.class,String.class},"parley","rescue","release_terms");
+                h.assertTrue(questStanding(p,village)==initialRep,"Nonterminal negotiation awarded village standing");
+
                 run(fixture,"answer",new Class<?>[]{String.class,String.class,String.class},"release_terms","buy","worker_bought");
                 h.assertTrue(p.getInventory().countItem(Items.IRON_INGOT)==ironBefore-6,"Paid rescue did not debit exactly six iron");
                 h.assertTrue(level.getEntity(captiveId)==captive&&captive.isAlive()
                     &&captive.getUUID().equals(captiveId)&&originalName.equals(captive.getName().getString()),"Rescue replaced captive identity");
                 h.assertTrue(!GoblinKidnappingService.isRestrainedCaptive(captive)&&bars(level,cage)==0,"Production rescue did not free the real captive or open cage");
                 h.assertTrue(McaBridge.getHearts(captive,p)==heartsBefore+40,"Real captive relationship did not increase exactly once by 40");
+                h.assertTrue(questStanding(p,village)==initialRep+13,"Authored terminal consequence did not award exact +13 native quest village standing");
                 StoryEvents.onAnswer(p,story.id(),"release_terms","buy");
-                h.assertTrue(p.getInventory().countItem(Items.IRON_INGOT)==ironBefore-6&&McaBridge.getHearts(captive,p)==heartsBefore+40,
-                    "Replay repeated rescue price or relationship consequence");
+                h.assertTrue(p.getInventory().countItem(Items.IRON_INGOT)==ironBefore-6&&McaBridge.getHearts(captive,p)==heartsBefore+40
+                    &&questStanding(p,village)==initialRep+13,
+                    "Replay repeated rescue price, relationship or native quest standing consequence");
                 run(fixture,"turnIn",new Class<?>[]{String.class,int.class,int.class},"worker_bought",xpBefore,80);
                 h.assertTrue(level.getEntity(captiveId)==captive&&captive.isAlive()&&captive.distanceToSqr(npc)<40*40,
                     "Completed story did not return the same captive toward the resident");
-                var finalRep=McaBridge.getHomeVillageReputation(npc,p);
-                h.assertTrue(initialRep.isPresent()&&finalRep.isPresent()&&finalRep.get()>initialRep.get(),
-                    "Successful rescue did not improve the real village reputation");
-                log("Miner paid rescue actual MCA captive UUID preserved +40 hearts once, cage cleared, six iron paid once, native 80 XP once, village reputation "
-                    +initialRep.get()+" -> "+finalRep.get()+", returning villager survives camp cleanup");
+                int finalRep=questStanding(p,village);
+                h.assertTrue(finalRep==initialRep+13,"Turn-in or duplicate turn-in changed authored terminal village standing");
+                log("Miner paid rescue actual MCA captive UUID preserved +40 hearts once, cage cleared, six iron paid once, native 80 XP once; MCA Quests "
+                    +reputationBackend()+" standing "+initialRep+" -> "+finalRep+" (exact +13 once), base MCA village score "
+                    +mcaRepBefore+" -> "+McaBridge.getHomeVillageReputation(npc,p)+", returning villager survives camp cleanup");
                 h.succeed();
             }catch(ReflectiveOperationException ex){throw new IllegalStateException(ex);}
             finally{cleanup(fixture);if(captive!=null)captive.discard();} // fixture-only cleanup after identity/return assertions
         });
+    }
+
+    private static int questStanding(ServerPlayer p,int village) throws ReflectiveOperationException {
+        // Confirmed in actual MCA: Quests 2.0.6 bytecode: this public read calls QuestReputation.score
+        // for the overworld community, which delegates to installed canonical or built-in fallback backend.
+        var service=Class.forName(QUEST+"quest.reputation.ReputationService");
+        var score=(OptionalInt)service.getMethod("villageReputation",net.minecraft.server.MinecraftServer.class,UUID.class,int.class)
+            .invoke(null,p.getServer(),p.getUUID(),village);
+        if(score.isEmpty())throw new IllegalStateException("Native quest reputation score unavailable");
+        return score.getAsInt();
+    }
+
+    private static String reputationBackend() throws ReflectiveOperationException {
+        var bridge=Class.forName(QUEST+"compat.ReputationBridge");
+        Object backend=bridge.getMethod("backend").invoke(null);
+        return (String)Class.forName(QUEST+"compat.ReputationBackend").getMethod("backendName").invoke(backend);
     }
 
     private static int bars(ServerLevel level,BlockPos at){

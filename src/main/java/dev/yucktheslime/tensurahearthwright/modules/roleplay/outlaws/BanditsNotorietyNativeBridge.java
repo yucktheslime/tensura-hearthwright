@@ -35,14 +35,14 @@ public final class BanditsNotorietyNativeBridge {
             Method isLeader
     ) {
         boolean hasRequiredState() {
-            return banditClass != null && isDefector != null;
+            return banditClass != null && isDefector != null && isLeader != null;
         }
     }
 
     public static boolean isModLoaded() {
         try {
             return ModList.get().isLoaded(OutlawBanditGrimPolicy.BANDITS_NOTORIETY_MOD_ID);
-        } catch (Throwable ignored) {
+        } catch (RuntimeException | LinkageError ignored) {
             return false;
         }
     }
@@ -61,9 +61,13 @@ public final class BanditsNotorietyNativeBridge {
         if (handles == null || !handles.hasRequiredState() || !handles.banditClass.isInstance(entity)) {
             return OutlawBanditGrimPolicy.NativeBanditSnapshot.unavailable();
         }
-        boolean defector = invokeBoolean(handles.isDefector, entity);
-        boolean leader = invokeBoolean(handles.isLeader, entity);
-        return new OutlawBanditGrimPolicy.NativeBanditSnapshot(true, defector, leader);
+        try {
+            boolean defector = invokeBoolean(handles.isDefector, entity);
+            boolean leader = invokeBoolean(handles.isLeader, entity);
+            return new OutlawBanditGrimPolicy.NativeBanditSnapshot(true, defector, leader);
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
+            return OutlawBanditGrimPolicy.NativeBanditSnapshot.unavailable();
+        }
     }
 
     private static NativeHandles resolveHandles() {
@@ -74,15 +78,14 @@ public final class BanditsNotorietyNativeBridge {
             if (resolutionAttempted) {
                 return cachedHandles;
             }
-            resolutionAttempted = true;
             try {
                 Class<?> banditClass = Class.forName(BANDIT_ENTITY_CLASS, false, BanditsNotorietyNativeBridge.class.getClassLoader());
                 Method isDefector = findNoArgBoolean(banditClass, "isDefector");
                 Method isLeader = findNoArgBoolean(banditClass, "isLeader");
-                cachedHandles = isDefector == null ? null : new NativeHandles(banditClass, isDefector, isLeader);
-            } catch (Throwable ignored) {
+                cachedHandles = isDefector == null || isLeader == null ? null : new NativeHandles(banditClass, isDefector, isLeader);
+            } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
                 cachedHandles = null;
-            }
+            } finally { resolutionAttempted = true; }
             return cachedHandles;
         }
     }
@@ -91,7 +94,7 @@ public final class BanditsNotorietyNativeBridge {
         try {
             Method m = owner.getMethod(name);
             Class<?> ret = m.getReturnType();
-            if (ret == boolean.class || ret == Boolean.class) {
+            if (!java.lang.reflect.Modifier.isStatic(m.getModifiers()) && (ret == boolean.class || ret == Boolean.class)) {
                 return m;
             }
         } catch (NoSuchMethodException ignored) {
@@ -100,14 +103,9 @@ public final class BanditsNotorietyNativeBridge {
         return null;
     }
 
-    private static boolean invokeBoolean(Method method, Object target) {
-        if (method == null || target == null) {
-            return false;
-        }
-        try {
-            return Boolean.TRUE.equals(method.invoke(target));
-        } catch (Throwable ignored) {
-            return false;
-        }
+    private static boolean invokeBoolean(Method method, Object target) throws ReflectiveOperationException {
+        Object result=method.invoke(target);
+        if (!(result instanceof Boolean value)) throw new IllegalStateException("Invalid native boolean result");
+        return value;
     }
 }
