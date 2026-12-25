@@ -190,7 +190,7 @@ public final class SuperPatchConfig {
     public static final ModConfigSpec.BooleanValue NATURAL_VILLAGER_RACES;
     public static final ModConfigSpec.DoubleValue HUMAN_VILLAGE_SHARE;
     public static final ModConfigSpec.BooleanValue NAMED_EVOLUTION;
-    public static final ModConfigSpec.DoubleValue NAMED_EVOLUTION_MAGICULES;
+    public static final ModConfigSpec.DoubleValue NAMED_EVOLUTION_TIMES;
 
     public static final ModConfigSpec.BooleanValue ELEMENTAL_AFFINITY_ENABLED;
     public static final ModConfigSpec.DoubleValue ELEMENTAL_WEAKNESS_MULTIPLIER;
@@ -567,9 +567,9 @@ public final class SuperPatchConfig {
         NAMED_EVOLUTION = b
             .comment("A villager of any race gets stronger when a strong player names it through Tensura, and goblins, orcs, ogres, lizardmen, lesser daemons and giants evolve.")
             .define("namedVillagersEvolve", true);
-        NAMED_EVOLUTION_MAGICULES = b
-            .comment("Full magicules the player needs for that. A weaker one still gives the name and the bond.")
-            .defineInRange("magiculesToEvolve", 6000.0, 0.0, 1.0E9);
+        NAMED_EVOLUTION_TIMES = b
+            .comment("How many times the full magicules of the one being named the player needs for that. A weaker player still gives the name and the bond.")
+            .defineInRange("timesStrongerToEvolve", 2.0, 1.0, 1000.0);
         b.pop();
 
         b.push("elementalAffinity");

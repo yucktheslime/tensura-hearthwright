@@ -3,6 +3,7 @@ package dev.yucktheslime.tensurahearthwright.modules.social;
 import com.mojang.logging.LogUtils;
 import dev.yucktheslime.tensurahearthwright.compat.McaBridge;
 import dev.yucktheslime.tensurahearthwright.compat.ModCompat;
+import dev.yucktheslime.tensurahearthwright.compat.TensuraBridge;
 import dev.yucktheslime.tensurahearthwright.compat.learned.SpellLearningEvents;
 import dev.yucktheslime.tensurahearthwright.compat.learned.SpellTeachingTalk;
 import net.minecraft.ChatFormatting;
@@ -27,8 +28,10 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Queue;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -46,7 +49,7 @@ public final class TensuraSocialCallbackBridge {
         boolean by(UUID player) { return name != null && !name.isBlank() && player.equals(owner); }
     }
 
-    private record Naming(LivingEntity who, UUID player, Bond before, Object candidate) {}
+    private record Naming(LivingEntity who, UUID player, Bond before, Object candidate, double namerPower, double targetPower) {}
 
     private static final Queue<Naming> WAITING = new ArrayDeque<>();
 
@@ -91,7 +94,8 @@ public final class TensuraSocialCallbackBridge {
     /** name(LivingEntity, Player, Changeable, Changeable, Changeable, Changeable of the name) */
     private static void onNaming(Object[] args) {
         if (args == null || args.length < 3 || !(args[0] instanceof LivingEntity who) || !(args[1] instanceof Player player) || who.level().isClientSide) return;
-        synchronized (WAITING) { WAITING.add(new Naming(who, player.getUUID(), bond(who), args[args.length - 1])); }
+        synchronized (WAITING) { WAITING.add(new Naming(who, player.getUUID(), bond(who), args[args.length - 1],
+            TensuraBridge.getMaxMagicules(player).orElse(Double.NaN), TensuraBridge.getMaxMagicules(who).orElse(Double.NaN))); }
     }
 
     private static void onTamed(Object[] args) {
@@ -112,13 +116,14 @@ public final class TensuraSocialCallbackBridge {
             now = new ArrayList<>(WAITING);
             WAITING.clear();
         }
+        Set<UUID> done = new HashSet<>(); // Tensura may announce one naming more than once
         for (Naming n : now) {
             if (!n.who().isAlive() || !(n.who().level() instanceof ServerLevel level)) continue;
             Bond after = bond(n.who());
-            if (!committed(n.before(), after, text(n.candidate()), n.player())) continue;
+            if (!committed(n.before(), after, text(n.candidate()), n.player()) || !done.add(n.who().getUUID())) continue;
             remember(n.who(), after);
             thank(level, n.who(), n.player(), after.name());
-            if (level.getServer().getPlayerList().getPlayer(n.player()) instanceof ServerPlayer master) NamedEvolution.named(level, n.who(), master);
+            if (level.getServer().getPlayerList().getPlayer(n.player()) instanceof ServerPlayer master) NamedEvolution.named(level, n.who(), master, n.namerPower(), n.targetPower());
         }
     }
 
