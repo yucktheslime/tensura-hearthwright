@@ -1,0 +1,293 @@
+{
+  "id": "silk_canopy_swarm",
+  "event": 28,
+  "prose": "Event 28: a silk-harvester dispute and missing woodsman near reported swarm territory. The camp is human, not a substitute Knight Spider; real biome/brood evidence and native ambush remain adapter work.",
+  "title": "Threads Over the Trail",
+  "notice": "A trader wants a trapped harvester's silk; the woodsmen who hold the trail have a less honest price.",
+  "category": "resource_shortage",
+  "difficulty": "hard",
+  "when": {
+    "time": "any",
+    "weight": 6,
+    "rest_days": 9
+  },
+  "site": {
+    "near": 52,
+    "far": 88,
+    "fire": "minecraft:campfire"
+  },
+  "party": {
+    "leader": {
+      "kind": "trickster",
+      "holds": "minecraft:shears",
+      "health": 65,
+      "names": [
+        "Mira Threadwell",
+        "Rook Blackbough",
+        "Cress Tallow",
+        "Aven Silverspool",
+        "Nera Vetch",
+        "Kellan Briar",
+        "Sora Moth",
+        "Venn Tanner"
+      ]
+    },
+    "others": [
+      {
+        "kind": "outlaw",
+        "count": 3,
+        "holds": "minecraft:wooden_sword"
+      }
+    ]
+  },
+  "days_to_finish": 3,
+  "giver": {
+    "hook": "Someone's cutting our way markers under the canopy.",
+    "offer": "{captive_name} went gathering silk near the trees before a swarm was reported. {leader_name} returned with a spool and no harvester. The trader claims they're safely held at the watch-fire {direction}. Please find out why they're keeping them there.",
+    "accept": "Watch the camp, not the leaves. The spiders aren't people you can bargain with.",
+    "decline": "I'll ask a woodcutter to search the trail. They're already too frightened to go alone.",
+    "failed": "The traders moved off with no promise of bringing {captive_name} home."
+  },
+  "leader": {
+    "hostile": "Grab your tools. Keep that prisoner here!",
+    "busy": "I have business with {player_name}, not with you.",
+    "poor": "You haven't brought the thread I asked for.",
+    "threat": "Enough talking! Stop that prisoner leaving."
+  },
+  "start": "search",
+  "steps": {
+    "search": {
+      "giver": "Look for the silk merchant's camp beyond the cut track.",
+      "goal": {
+        "is": "found",
+        "text": "Locate the watch-fire and missing harvester"
+      },
+      "then": [
+        {
+          "if": "captive_dead",
+          "go": "captive_lost"
+        },
+        {
+          "if": "hostile",
+          "go": "fight"
+        },
+        {
+          "if": "found",
+          "go": "parley"
+        }
+      ]
+    },
+    "parley": {
+      "leader": "Found your harvester, did you? They know the quiet parts of the canopy. Without that knowledge we would lose a fortune. Take their place, make a deal, or leave us to it.",
+      "choices": [
+        {
+          "id": "release",
+          "say": "Free the harvester. I'll provide silk.",
+          "hint": "Trade 12 string for their release.",
+          "go": "rescued",
+          "price": {
+            "item": "minecraft:string",
+            "count": 12
+          }
+        },
+        {
+          "id": "buffer",
+          "say": "Propose a no-harvest strip.",
+          "hint": "Discuss a quiet boundary below the nests.",
+          "go": "buffer"
+        },
+        {
+          "id": "trade",
+          "say": "Buy their knowledge without coercion.",
+          "hint": "Pay for an honest testimony instead.",
+          "go": "contract",
+          "price": {
+            "item": "minecraft:emerald",
+            "count": 5
+          }
+        },
+        {
+          "id": "ransom",
+          "say": "Keep the harvester; split your silk.",
+          "hint": "Take the merchant's cut instead of helping.",
+          "go": "sold"
+        },
+        {
+          "id": "fight",
+          "say": "Cut the ropes by force.",
+          "hint": "The merchant's guards fight back.",
+          "go": "fight"
+        }
+      ],
+      "then": [
+        {
+          "if": "captive_dead",
+          "go": "captive_lost"
+        },
+        {
+          "if": "hostile",
+          "go": "fight"
+        }
+      ]
+    },
+    "buffer": {
+      "leader": "A strip nobody cuts? Then we need a visible token to settle who gets to gather outside it. Bring me a bundle of wool and the hostage goes free.",
+      "choices": [
+        {
+          "id": "seal",
+          "say": "Here. Mark the quiet boundary.",
+          "hint": "Give 8 white wool to seal the bargain.",
+          "go": "boundary",
+          "price": {
+            "item": "minecraft:white_wool",
+            "count": 8
+          }
+        },
+        {
+          "id": "no",
+          "say": "Forget the terms. Let them go.",
+          "hint": "Take the conflict into your own hands.",
+          "go": "fight"
+        }
+      ],
+      "then": [
+        {
+          "if": "captive_dead",
+          "go": "captive_lost"
+        },
+        {
+          "if": "hostile",
+          "go": "fight"
+        }
+      ]
+    },
+    "fight": {
+      "party": "fight",
+      "giver": "The captive is frightened. End the fight before they pay for it.",
+      "goal": {
+        "is": "leader_down",
+        "text": "Defeat the merchant before the hostage dies"
+      },
+      "then": [
+        {
+          "if": "captive_dead",
+          "go": "captive_lost"
+        },
+        {
+          "if": "leader_down",
+          "go": "force"
+        }
+      ]
+    }
+  },
+  "endings": {
+    "rescued": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "Your string for their freedom. A clean trade. Take them.",
+      "giver": "{captive_name} came back with rope marks and a terrible story.",
+      "close": "You spent your own goods to get them home. Thank you.",
+      "captive": "free",
+      "standing": 15,
+      "hearts": 13,
+      "xp": 65
+    },
+    "boundary": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "The cutting stops at the marker. We're leaving. No more hostage bargains.",
+      "giver": "A small agreement with a small gang. It may keep the trail calmer when travelers next pass.",
+      "close": "I'll ask the woodsmen to respect it, too.",
+      "captive": "free",
+      "standing": 11,
+      "hearts": 10,
+      "xp": 65,
+      "truce_days": 9
+    },
+    "contract": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "They can tell you what they saw. No need for a captive when I am paid.",
+      "giver": "{captive_name} spoke at the mill about where the trail narrowed.",
+      "close": "Bring that knowledge, not another prisoner, if you see someone lost in the woods.",
+      "captive": "free",
+      "standing": 9,
+      "hearts": 8,
+      "xp": 50,
+      "one_of": [
+        {
+          "item": "minecraft:spyglass",
+          "weight": 4
+        },
+        {
+          "item": "minecraft:shears",
+          "weight": 4
+        },
+        {
+          "item": "minecraft:diamond",
+          "weight": 1
+        }
+      ]
+    },
+    "sold": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "Ha! I always knew you were a trader. Take a share.",
+      "giver": "You came back with silk and not our missing harvester.",
+      "close": "That is not a bargain we will honor.",
+      "captive": "lost",
+      "standing": -22,
+      "giver_hearts": -22,
+      "xp": 45,
+      "spoils": [
+        {
+          "item": "minecraft:string",
+          "count": 24
+        },
+        {
+          "item": "minecraft:gold_ingot",
+          "count": 2
+        }
+      ]
+    },
+    "force": {
+      "outcome": "success",
+      "party": "leave",
+      "giver": "The binding rope disappeared when the merchant fell. Our harvester is home.",
+      "close": "Not all the danger in those woods has eight legs. You found the worst kind.",
+      "captive": "free",
+      "standing": 18,
+      "hearts": 15,
+      "xp": 95,
+      "money": "medium",
+      "title": {
+        "id": "silk_warden",
+        "name": "Silk Warden"
+      }
+    },
+    "captive_lost": {
+      "outcome": "partial_success",
+      "party": "leave",
+      "giver": "They didn't make it back, did they? We will remember the name.",
+      "close": "You tried. Leave a moment of quiet for the dead.",
+      "captive": "lost",
+      "standing": 0,
+      "hearts": 1,
+      "xp": 25
+    }
+  },
+  "captive": {
+    "names": [
+      "Perran",
+      "Moss",
+      "Lysa",
+      "Anwen",
+      "Tamsin",
+      "Renn",
+      "Fara",
+      "Hale"
+    ],
+    "held": "Don't cut the rope yet. They know where I am.",
+    "freed": "The rope's gone. I can walk home now."
+  }
+}
