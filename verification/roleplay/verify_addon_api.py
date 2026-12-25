@@ -32,12 +32,14 @@ signatures('mcaquests-2.0.6.jar','dev.otectus.mcaquests.api.McaQuestsApi',[
  'openCommissionMenu(net.minecraft.server.level.ServerPlayer, net.minecraft.world.entity.Entity, java.util.Set<net.minecraft.resources.ResourceLocation>)',
  'registerObjective(', 'registerCondition(', 'registerReward(', 'readCompletionReceipts('])
 signatures('mcaquests-2.0.6.jar','dev.otectus.mcaquests.api.narrative.NarrativeApi',[
- 'registerEventType(net.minecraft.resources.ResourceLocation, int, java.lang.String, long, long, boolean)',
- 'publishEvent(net.minecraft.server.MinecraftServer, net.minecraft.resources.ResourceLocation, java.lang.String, boolean, net.minecraft.resources.ResourceLocation, java.util.OptionalInt, net.minecraft.core.BlockPos, java.util.List<java.util.UUID>, java.util.List<java.util.UUID>, java.util.Map<java.lang.String, java.lang.String>, java.util.UUID, java.util.UUID, java.lang.String)'])
+ 'openCircumstance(net.minecraft.server.MinecraftServer, net.minecraft.resources.ResourceLocation, java.lang.String, java.lang.String, java.lang.String, net.minecraft.resources.ResourceLocation, java.util.OptionalInt, int, int, long, java.lang.String, java.lang.String, java.util.UUID)',
+ 'resolveCircumstance(net.minecraft.server.MinecraftServer, java.util.UUID, java.lang.String, java.util.UUID)',
+ 'availableOpportunities(net.minecraft.server.MinecraftServer)'])
 signatures('mcaconversations-neoforge-2.1.3-1.21.1.jar','dev.otectus.mcaconversations.api.v1.spi.SocialExtensionRegistry',[
  'registerTopicProvider(', 'registerContextProvider(', 'registerCustomDialogueAction(', 'registerCinematicGuiExtension('])
 signatures('mcakingdoms-0.6.2.jar','dev.otectus.mcakingdoms.api.KingdomsService',[
  'getResidence(net.minecraft.world.entity.Entity)', 'getSettlementAt(net.minecraft.server.level.ServerLevel, net.minecraft.core.BlockPos)'])
 signatures('mcacrime-1.0.6.jar','dev.otectus.mcacrime.api.McaCrimeApi',[
  'isWanted(net.minecraft.server.level.ServerPlayer)', 'serviceRefusal(net.minecraft.server.level.ServerLevel, net.minecraft.world.entity.Entity, java.util.UUID, java.lang.String)'])
+# Every call the stories make: python3 -I tools/stories/check_calls.py <the pinned mcaquests jar> <the pinned MCA jar>
 print(f'Pinned add-on ID / public signature checks: {checks} passed')

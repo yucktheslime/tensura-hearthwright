@@ -69,6 +69,29 @@ public final class GoblinSocietySavedData extends SavedData {
         setDirty();
     }
 
+    /** Somebody who is still missing and was taken near here, the nearest first. Null when nobody is. */
+    public MissingPersonData missingNear(BlockPos pos, int radius) {
+        MissingPersonData best = null;
+        double bestSq = (double) radius * radius;
+        for (MissingPersonData d : missingPersons.values()) {
+            double dx = d.abductedX() - pos.getX(), dz = d.abductedZ() - pos.getZ();
+            if (isAlreadyRescued(d.villagerUuid()) || dx * dx + dz * dz > bestSq) continue;
+            best = d;
+            bestSq = dx * dx + dz * dz;
+        }
+        return best;
+    }
+
+    /** A rescue that came to nothing: the person counts as missing again and the poster works again. */
+    public void reopen(String villagerUuid) {
+        MissingPersonData d = missingPersons.get(villagerUuid);
+        if (d == null) return;
+        rescuedUuids.remove(villagerUuid);
+        missingPersons.put(villagerUuid, new MissingPersonData(d.villagerUuid(), d.name(), d.gender(), d.profession(), d.originalRace(), d.entityTypeId(),
+            d.entityNbt(), d.abductedX(), d.abductedY(), d.abductedZ(), false));
+        setDirty();
+    }
+
     public void addCampPosition(BlockPos pos) {
         if (pos == null) return;
         campPositions.add(pos.immutable());

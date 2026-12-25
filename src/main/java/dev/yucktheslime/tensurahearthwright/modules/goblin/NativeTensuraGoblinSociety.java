@@ -3,6 +3,7 @@ package dev.yucktheslime.tensurahearthwright.modules.goblin;
 import dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig;
 import dev.yucktheslime.tensurahearthwright.entity.dragon.SecondaryDragonEntity;
 import dev.yucktheslime.tensurahearthwright.entity.dragon.TrueDragonEntity;
+import dev.yucktheslime.tensurahearthwright.modules.roleplay.story.StoryDirector;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -376,11 +377,13 @@ public final class NativeTensuraGoblinSociety {
             ServerPlayer anchor = players.get(sl.random.nextInt(players.size()));
             double radius = cfgDouble(SuperPatchConfig.GOBLIN_RAID_DISTURBANCE_RADIUS, 128.0);
             boolean disturbed = loreDisturbanceNear(sl, anchor.blockPosition(), radius);
-            if (GoblinSocietyRules063.shouldScheduleRaid(raidsEnabled,
+            boolean peace = StoryDirector.truceAt(sl, anchor.blockPosition()); // somebody talked them out of it
+            if (!peace && GoblinSocietyRules063.shouldScheduleRaid(raidsEnabled,
                     GoblinSocietyRules063.raidCooldownElapsed(now, lastScheduledRaidTick, cooldown),
                     sl.random.nextDouble(), disturbed,
                     cfgDouble(SuperPatchConfig.GOBLIN_RAID_BASE_CHANCE, GoblinSocietyRules063.DEFAULT_RAID_BASE_CHANCE),
                     cfgDouble(SuperPatchConfig.GOBLIN_RAID_DISTURBANCE_CHANCE, GoblinSocietyRules063.DEFAULT_RAID_DISTURBANCE_CHANCE))) {
+                StoryDirector.happened(sl, StoryDirector.GOBLIN_RAID);
                 BlockPos origin = findNearbyTensuraGoblinVillage(sl, anchor.blockPosition(), 160);
                 BlockPos prey = GoblinRaidMarch.villageNear(sl, anchor.blockPosition());
                 BlockPos start = prey == null ? null : GoblinRaidMarch.startFor(sl, prey, origin);
@@ -563,6 +566,7 @@ public final class NativeTensuraGoblinSociety {
                 : GoblinKidnappingService.snapshotVillager(captive);
         if (data == null || !data.isValid()) data = GoblinKidnappingService.snapshotVillager(captive);
         GoblinSocietySavedData.get(sl).recordMissingPerson(data);
+        StoryDirector.happened(sl, StoryDirector.ABDUCTION);
         BlockPos posterPos = leader.blockPosition();
         if (sl.getBlockState(posterPos).canBeReplaced()) {
             sl.setBlock(posterPos, GoblinSocietyRegistry.MISSING_PERSON_POSTER_BLOCK.get().defaultBlockState(), 3);

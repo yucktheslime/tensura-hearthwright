@@ -4,7 +4,7 @@
  "enabled":true,
  "category":"safety",
  "lifestyle_tags":["combat"],
- "trigger_events":["tensura_hearthwright:watch_patrol_requested"],
+ "trigger_circumstances":["tensura_hearthwright:watch_patrol"],
  "participant_roles":[{"role":"primary","require_adult":true,"allow_any_resident":true}],
  "location_mode":"settlement",
  "base_weight":10,
