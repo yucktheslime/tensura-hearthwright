@@ -22,6 +22,9 @@ And two rules of our own:
 - A legendary weapon must not blind its owner. In first person, everything between the wielder's eyes and the target is at most half solid (`LegendVfxMesh.own`, checked by the test).
 - An effect that stays up (cages, the vortex, marks, held looks) is held open by further hits instead of growing a second time (`LegendVfxCue.again`).
 
+## Cost
+All effects on screen share one budget of 12,000 flat pieces (7,000 and 3,500 on the lower Particles settings), set in `LegendVfxRenderer`. Your own effects get their share first, then the nearest. What is outside the picture or more than 88 blocks away is not built, and far effects are built with fewer corners. The heaviest single effect is about 2,700 pieces, with 24 other enemies hit at once.
+
 ## Tensura's own pieces
 - `LegendVfxArt` lists the pictures and effect models that are used straight from an installed Tensura: Reincarnated: its magic circles, Predator and Gluttony mist, Absolute Severance, black lightning, haki, water jail, fire pillar, Hell Flare and Hellfire, barrier, shadow hands, puppet strings, blossom, ice and stone spikes, thunder and gravity spheres, tornado and Disintegration.
 - `LegendVfxModel` reads those models and their movement while the game runs. They are never copied into this repository or our jar (Tensura is All Rights Reserved).

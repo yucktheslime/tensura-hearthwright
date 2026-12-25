@@ -25,12 +25,15 @@ public final class LegendVfxMesh {
      * see-through, what is behind the target stays solid. A legendary weapon must never blind its owner.
      */
     public boolean own;
-    public int limit = 14000;
+    /** Quads for everything on screen together. What does not fit any more is left out. */
+    public int limit = 12000;
     private int total;
     private long[] keys = new long[256];
 
     public void clear() { Arrays.fill(quads, 0); total = 0; }
     public int total() { return total; }
+    /** Share of the budget that is used up, 0 to 1. */
+    public float used() { return (float) total / limit; }
 
     /**
      * Corners in order, uv already inside the picture. A quad right in front of any eyes fades out, so an effect around you never covers your screen.

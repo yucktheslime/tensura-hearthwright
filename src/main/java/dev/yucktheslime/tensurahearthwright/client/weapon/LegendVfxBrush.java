@@ -100,6 +100,7 @@ class LegendVfxBrush {
     void hoop(int cell, double x, double y, double z, double r0, double y0, double r1, double y1, int sides, int tiles, double turn, double lean, double tilt) { hoop(cell, x, y, z, r0, y0, r1, y1, sides, tiles, turn, lean, tilt, 0, 1); }
     void hoop(int cell, double x, double y, double z, double r0, double y0, double r1, double y1, int sides, int tiles, double turn, double lean, double tilt, double v0, double v1) {
         if (Math.max(Math.abs(r0), Math.abs(r1)) < .02) return;
+        if (quality < .45f) { sides = Math.max(6, sides * 2 / 3); tiles = Math.min(tiles, sides); } // far away or on low settings: fewer corners
         sides = Math.max(sides, tiles); int per = Math.max(1, Math.round((float) sides / tiles)), n = per * tiles;
         double cl = cos(lean), sl = sin(lean), ct = cos(tilt), st = sin(tilt); // axis (cl st, ct, sl st); u (cl ct, -st, sl ct); v (-sl, 0, cl)
         float[] p = null, q = null;

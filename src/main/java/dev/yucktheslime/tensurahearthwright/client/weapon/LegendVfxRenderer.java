@@ -16,6 +16,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
@@ -24,6 +25,7 @@ import software.bernie.geckolib.cache.texture.AnimatableTexture;
 
 import java.io.Reader;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -35,15 +37,19 @@ public final class LegendVfxRenderer {
     private LegendVfxRenderer() {}
 
     private static final int MOST = 48;
+    /** Quads for all effects together, by Minecraft's Particles setting: all, decreased, minimal. */
+    private static final int[] BUDGET = {12000, 7000, 3500};
     private static final class Active {
         LegendVfxCue cue; ClientLevel level;
         /** When it began, and by how many ticks its age was held back since, because it was set off again. */
         long start; float held;
         /** When it was last set off, how far the followed entity has moved, and the way from the last place to this one. */
         double sx, sy, sz, jx, jy, jz; long hit;
+        /** Where it is this frame, how old, and how soon it gets its share of the budget: small numbers first. */
+        double x, y, z, far, turn; float age, running;
         float left(float now) { return Math.max(0f, 1f - (now - hit) / 6f); }
     }
-    private static final List<Active> ACTIVE = new ArrayList<>();
+    private static final List<Active> ACTIVE = new ArrayList<>(), SHOWN = new ArrayList<>();
     private static final LegendVfxMesh MESH = new LegendVfxMesh();
     private static final LegendVfxScenes SCENES = new LegendVfxScenes(MESH);
     private static final ResourceLocation[] ART = new ResourceLocation[LegendVfxMesh.LISTS - LegendVfxMesh.OWN];
@@ -132,6 +138,17 @@ public final class LegendVfxRenderer {
         return dx * dx + dy * dy + dz * dz < reach * reach;
     }
 
+    /** The space an effect may fill, generously: what lies outside the picture need not be built at all. */
+    private static AABB room(Active a) {
+        LegendVfxCue c = a.cue;
+        double r = Math.max(5, Math.min(16, c.radius())) + c.width(), x0 = Math.min(c.fx(), c.tx()), y0 = Math.min(c.fy(), c.ty()), z0 = Math.min(c.fz(), c.tz()), x1 = Math.max(c.fx(), c.tx()), y1 = Math.max(c.fy(), c.ty()), z1 = Math.max(c.fz(), c.tz());
+        for (int i = 0; i + 2 < c.points().length; i += 3) {
+            x0 = Math.min(x0, c.points()[i]); y0 = Math.min(y0, c.points()[i + 1]); z0 = Math.min(z0, c.points()[i + 2]);
+            x1 = Math.max(x1, c.points()[i]); y1 = Math.max(y1, c.points()[i + 1]); z1 = Math.max(z1, c.points()[i + 2]);
+        }
+        return new AABB(x0 - r, y0 - r, z0 - r, x1 + r, y1 + r + 10, z1 + r).move(a.x, a.y, a.z);
+    }
+
     public static void onRenderLevelStage(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || ACTIVE.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
@@ -142,8 +159,9 @@ public final class LegendVfxRenderer {
         Vector3f left = event.getCamera().getLeftVector(), up = event.getCamera().getUpVector();
         int particles = mc.options.particles().get().getId(); // 0 all, 1 decreased, 2 minimal
         float detail = particles == 0 ? 1f : particles == 1 ? .6f : .3f;
+        MESH.limit = BUDGET[Math.max(0, Math.min(BUDGET.length - 1, particles))];
         boolean calm = mc.options.hideLightningFlash().get();
-        int eyes = mc.player != null && mc.getCameraEntity() == mc.player && mc.options.getCameraType().isFirstPerson() ? mc.player.getId() : -1;
+        int me = mc.player == null ? -1 : mc.player.getId(), eyes = me >= 0 && mc.getCameraEntity() == mc.player && mc.options.getCameraType().isFirstPerson() ? me : -1;
 
         lookForArt(mc);
         MESH.clear();
@@ -164,11 +182,21 @@ public final class LegendVfxRenderer {
                 }
             }
             float jump = c.follow() >= 0 ? 0f : a.left(now + partial);
-            double x = a.sx + a.jx * jump, y = a.sy + a.jy * jump, z = a.sz + a.jz * jump, far = cam.distanceToSqr(c.tx() + x, c.ty() + y, c.tz() + z);
-            if (far > 88 * 88) continue;
-            SCENES.detail(far > 32 * 32 ? detail * .5f : detail, calm, eyes >= 0 && eyes == c.holder());
-            SCENES.draw(c, Math.max(0f, age), running, now - a.hit + partial, x, y, z);
+            a.x = a.sx + a.jx * jump; a.y = a.sy + a.jy * jump; a.z = a.sz + a.jz * jump; a.age = Math.max(0f, age); a.running = running;
+            a.far = cam.distanceToSqr(c.tx() + a.x, c.ty() + a.y, c.tz() + a.z);
+            if (a.far > 88 * 88 || !event.getFrustum().isVisible(room(a))) continue;
+            a.turn = me >= 0 && (c.holder() == me || c.follow() == me) ? -1 : a.far; // your own first, then the nearest
+            SHOWN.add(a);
         }
+        SHOWN.sort(Comparator.comparingDouble(a -> a.turn));
+        for (Active a : SHOWN) {
+            float share = MESH.used();
+            if (share >= 1f) break;
+            float q = a.far > 32 * 32 || share > .75f ? detail * .4f : share > .5f ? detail * .7f : detail;
+            SCENES.detail(q, calm, eyes >= 0 && eyes == a.cue.holder());
+            SCENES.draw(a.cue, a.age, a.running, now - a.hit + partial, a.x, a.y, a.z);
+        }
+        SHOWN.clear();
         if (MESH.total() == 0) return;
 
         Matrix4f pose = event.getPoseStack().last().pose();

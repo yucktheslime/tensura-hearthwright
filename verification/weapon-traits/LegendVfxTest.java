@@ -72,6 +72,14 @@ public final class LegendVfxTest {
             }
             check(seen > 0, power + "/" + phase + " draws nothing"); look.computeIfAbsent(power, x -> new long[3])[phase] = colour * 31 + seen;
         }
+        // far away or on low settings the same effect costs clearly less, and nothing ever goes past the shared budget
+        double[] crowd = new double[72]; for (int i = 0; i < 72; i++) crowd[i] = i % 3 == 1 ? .95 : r.nextGaussian() * 6;
+        for (String power : List.of("genocide", "world_eaters_echo", "thunder_chain", "storm_vortex", "second_dawn")) {
+            long[] sum = new long[2]; Arrays.fill(m.have, false); Arrays.fill(m.models, null); s.camera(-6, 4, 6);
+            for (int low = 0; low < 2; low++) for (float t = 0; t < LegendVfxCue.life(power, 0); t++) { m.clear(); s.detail(low == 0 ? 1f : .3f, false, false); s.draw(new LegendVfxCue(power, 0, -1, -1, 0, 0, 0, 1.8f, 3, 0, 0, 1.95f, .6f, 8, 0, 5, crowd), t, t, t, 0, 0, 0); sum[low] += m.total(); }
+            check(sum[1] < sum[0] * .8, power + " saves too little on low settings: " + sum[1] + " of " + sum[0]);
+        }
+        int usual = m.limit; m.limit = 500; m.clear(); s.detail(1, false, false); for (int i = 0; i < 20; i++) s.draw(new LegendVfxCue("genocide", 0, -1, -1, 0, 0, 0, 1.8f, 3, 0, 0, 1.95f, .6f, 8, 0, i, crowd), 14, 14, 14, 0, 0, 0); check(m.total() == 500 && m.used() >= 1f, "budget " + m.total()); m.limit = usual;
         Set<Long> different = new HashSet<>(); for (var e : look.values()) different.add(e[0]);
         check(different.size() == LegacyWeaponRules.MAJOR_IDS.size(), "two powers look the same");
         for (int i = 0; i < 3; i++) { m.clear(); s.draw(new LegendVfxCue("genocide", 0, -1, -1, Double.NaN, 0, 0, 1, 0, 0, 0, 1, 1, 5, 0, 1, new double[] {Double.NaN, 1, 1}), 6, 6, 6, 0, 0, 0); check(m.total() >= 0, "NaN"); }
