@@ -3,35 +3,42 @@ package dev.yucktheslime.tensurahearthwright.client.weapon;
 import dev.yucktheslime.tensurahearthwright.modules.weapons.LegacyWeaponRules;
 import dev.yucktheslime.tensurahearthwright.modules.weapons.LegendVfxCue;
 
+import static dev.yucktheslime.tensurahearthwright.client.weapon.LegendVfxArt.*;
+import static dev.yucktheslime.tensurahearthwright.client.weapon.LegendVfxCells.*;
+
 /**
- * What each of the 44 legendary powers looks like. Everything is placed on the wielder, the target and the ground, never on the
- * weapon's model, so it looks the same on a vanilla sword, a modded greatsword, a bow, a gun or a staff.
- * No Minecraft classes: tools/legend_vfx/Preview.java draws exactly this code to pictures.
+ * What each of the 44 legendary powers looks like, built the way Tensura builds its attacks: a magic circle, one big solid shape that springs up,
+ * turns against itself and shrinks away, hard flat colors, no soft glow. Where Tensura has an effect for the same idea, its own model is played
+ * from the installed mod; without Tensura our own shapes take its place.
+ * Everything is placed on the wielder, the target and the ground, never on the weapon's model, so it looks the same on a vanilla sword, a modded
+ * greatsword, a bow, a gun or a staff. No Minecraft classes: tools/legend_vfx/Preview.java draws exactly this code to pictures.
  */
 public final class LegendVfxScenes extends LegendVfxBrush {
-    private double hx, hy, hz, hh, tx, ty, tz, cy, th, tw, yaw, R;
+    private double hx, hy, hz, hh, tx, ty, tz, cy, th, tw, yaw, fx, fz, R, lift;
     private double[] pts;
-    private int icon, life, circle;
-    private static final int FIGURE = 44;
+    private int life, round;
+    private float since;
 
     public LegendVfxScenes(LegendVfxMesh mesh) { super(mesh); }
-
     public void camera(double x, double y, double z) { camX = x; camY = y; camZ = z; }
-    public void detail(float q, boolean noFlashes) { quality = q; calm = noFlashes; }
+    /** own: the viewer is the one who holds the weapon and looks through their own eyes. */
+    public void detail(float q, boolean noFlashes, boolean own) { quality = q; calm = noFlashes; m.own = own; }
 
-    /** sx, sy, sz: how far the followed entity has moved since the effect began. */
-    public void draw(LegendVfxCue c, float ticks, double sx, double sy, double sz) {
-        age = ticks; seed = c.seed(); life = c.life();
-        if (age < 0 || age >= life) return;
-        hx = c.fx() + sx; hy = c.fy() + sy; hz = c.fz() + sz; hh = Math.max(.6, c.holderHeight());
+    /**
+     * ticks: how far the effect is, 0 to its life. running: how long it has been there, which is more when it was held open by further hits;
+     * sinceHit: ticks since the last of those hits.
+     * sx, sy, sz: how far the followed entity has moved since the effect began.
+     */
+    public void draw(LegendVfxCue c, float ticks, float running, float sinceHit, double sx, double sy, double sz) {
+        age = ticks; clock = running; since = sinceHit; seed = c.seed(); life = c.life();
+        if (!(age >= 0) || age >= life || !LegacyWeaponRules.isMajor(c.power())) return;
+        boolean stays = LegendVfxCue.onTarget(c.power(), c.phase()); // then the shift belongs to the target alone
+        hx = c.fx() + (stays ? 0 : sx); hy = c.fy() + (stays ? 0 : sy); hz = c.fz() + (stays ? 0 : sz); hh = Math.max(.6, c.holderHeight());
         tx = c.tx() + sx; ty = c.ty() + sy; tz = c.tz() + sz;
         th = Math.max(.6, Math.min(9, c.height())); tw = Math.max(.5, Math.min(7, c.width()));
-        cy = ty + th * .55; yaw = c.yaw(); R = Math.max(1.5, c.radius()); pts = c.points();
-        icon = LegacyWeaponRules.MAJOR_IDS.indexOf(c.power());
-        if (icon < 0) return;
-        circle = LegendVfxArt.circle(c.power());
-        fade = 1 - k(life - 5, life);
-        if (c.phase() == LegendVfxCue.HELD) { fade = Math.min(k(0, 10), 1 - k(life - 10, life)) * .8f; held(c.power()); return; }
+        cy = ty + th * .55; yaw = c.yaw(); fx = cos(yaw); fz = sin(yaw); R = Math.max(1.5, c.radius()); pts = c.points();
+        round = circle(c.power()); lift = (seed & 15) * .004; solid = 1;
+        if (c.phase() == LegendVfxCue.HELD) { solid = Math.min(k(0, 8), 1 - k(life - 8, life)) * .85f; held(c.power()); return; }
         boolean second = c.phase() == LegendVfxCue.SECOND;
         switch (c.power()) {
             case "genocide" -> genocide();
@@ -77,653 +84,463 @@ public final class LegendVfxScenes extends LegendVfxBrush {
     }
 
     // ---------------------------------------------------------------- shared pieces
+    /** What flies off at every hit, also when the effect itself is already there and only held open. */
+    private void hit(Runnable pieces) { float keep = age; age = since; pieces.run(); age = keep; }
+    /** An effect that is already there swells for a moment when it is hit again. */
+    private double swell() { return since < age - .01f || clock > age + .01f ? 1 + .12 * (1 - clamp(since / 6)) : 1; }
     private interface Spot { void at(int i, double x, double y, double z); }
     private void eachPoint(Spot s) { for (int i = 0; i + 2 < pts.length; i += 3) s.at(i / 3, pts[i], pts[i + 1], pts[i + 2]); }
-    /** Seal on the ground: symbol in the middle, rune band turning around it. */
-    private void seal(double x, double y, double z, double r, int c, int bright, double alpha, double speed) {
-        double t = age * speed;
-        shade(x, y, z, r * 1.25, alpha * .5);
-        if (circle(x, y, z, r * 1.12, alpha)) return;
-        glow(c, alpha, c, alpha * .75); ring(RUNES, x, y + .05, z, r, r * .74, 5, t);
-        glow(bright, alpha * .9); flat(RING, x, y + .06, z, r * .9, -t * 1.4);
-        glow(bright, alpha); iconFlat(icon, x, y + .07, z, r * .56, -90 + yaw);
+    /**
+     * A magic circle in three layers that open one after the other, turn against each other, and close in reverse. Tensura's own for this power's element,
+     * or ours in the current palette.
+     */
+    private void seal(double x, double y, double z, double r, double start, double end) {
+        for (int i = 0; i < 3; i++) {
+            double s = r * pop(start + i * 1.2, start + 5 + i * 1.6) * (1 - into(end + (2 - i) * 1.2, end + 4 + (2 - i) * 1.2)), turn = clock * (i == 0 ? 4 : i == 1 ? -3 : 2.2) + (1 - s / r) * 150, h = y + .04 + lift + i * .016;
+            if (s < .03) continue;
+            if (m.have[round]) artFlat(i == 0 ? inner(round) : i == 1 ? middle(round) : outer(round), x, h, z, s, turn);
+            else flat(i == 0 ? RING_IN : i == 1 ? RING_MID : RING_OUT, x, h, z, s * (i == 0 ? .62 : 1), turn);
+        }
     }
-    /** Tensura's own magic circle for this power's element: three layers turning against each other, as its spells show it. */
-    private boolean circle(double x, double y, double z, double r, double alpha) {
-        if (!m.have[circle]) return false;
-        artFlat(LegendVfxArt.outer(circle), x, y + .05, z, r, age * 2.2, alpha);
-        artFlat(LegendVfxArt.middle(circle), x, y + .065, z, r, -age * 3, alpha);
-        artFlat(LegendVfxArt.inner(circle), x, y + .08, z, r, age * 4, alpha);
-        return true;
+    /** Torn ring that runs along the ground from radius a to b and gets thinner. */
+    private void wave(double x, double y, double z, double a, double b, double start, double dur, double thick) {
+        float t = clamp((float) ((age - start) / dur)); if (t <= 0 || t >= 1) return;
+        double e = 1 - (1 - t) * (1 - t) * (1 - t), r = a + (b - a) * e, w = thick * (1 - t) * Math.min(1, t * 6); int cell = frame(BAND0, 3, 2), tiles = Math.max(4, Math.min(14, (int) (r * 2.2)));
+        ring(cell, x, y + .07 + lift, z, Math.max(.02, r - w), r + w * .4, 14, tiles, clock * 3); tube(cell, x, y, z, r, r * 1.02, w * .7, 14, tiles, -clock * 4);
     }
-    /** A person's shape, for afterimages. */
-    private void figure(double x, double feet, double z, double height, int c, int bright, double alpha) {
-        dark(c, alpha * .8, c, alpha * .35); emblemStand(FIGURE, x, feet + height * .5, z, height * .56);
-        glow(bright, alpha * .3, c, alpha * .15); emblemStand(FIGURE, x, feet + height * .5, z, height * .56);
+    /** Crowd of flames standing in a ring. */
+    private void fireRing(double x, double y, double z, double r, double flare, double h, double turn) { tube(frame(FLAMES0, 4, 2), x, y - .04, z, r, r * flare, h, 10, Math.max(4, (int) (r * 3.2)), turn); }
+    /** Half a ball with fangs on its rim. up 1: the lower jaw, -1: the upper one. y is the height of the rim. */
+    private void jaw(int palette, double x, double y, double z, double r, int up, double shut) {
+        double[] lat = {0, 30, 60, 90}; in(palette);
+        for (int i = 0; i < 3; i++) hoop(SKIN0 + i % 2, x, y, z, cos(lat[i + 1]) * r, -up * sin(lat[i + 1]) * r, cos(lat[i]) * r, -up * sin(lat[i]) * r, 12, i == 2 ? 3 : 6, clock * 7 * (i % 2 == 0 ? up : -up) + i * 20, 0, 0, i * .3, i * .3 + .4);
+        in(palette); belt(frame(BAND0, 3, 2), x, y, z, r * 1.03, r * .26, clock * 9 * up, 0, 0);
+        in(EARTH); double tip = r * (.92 - shut * .16), l = r * .62;
+        if (up > 0) hoop(FANGS, x, y, z, r * .98, 0, tip, l, 12, 4, 12, 0, 0); else hoop(FANGS, x, y, z, tip, -l, r * .98, 0, 12, 4, 27, 0, 0, 1, 0);
     }
-    private void emblemStand(int cell, double x, double y, double z, double r) { iconStand(cell, x, y, z, r); }
-    /** Shockwave along the ground from radius a to b. */
-    private void wave(double x, double y, double z, double a, double b, float t, double thick, int c, int inner, double alpha) {
-        if (t <= 0 || t >= 1) return;
-        double r = a + (b - a) * t, f = alpha * (1 - t) * Math.min(1, t * 8);
-        glow(c, f, inner, 0); ring(SLASH, x, y + .08, z, r, Math.max(0, r - thick * (1.2 - t * .5)), 6, 0);
+    /** Two jaws that open, close over a place and hold. Returns how far they are shut. */
+    private float maw(int palette, double x, double y, double z, double r, double open, double bite, double leave, double gone) {
+        float shut = into(open + (bite - open) * .35, bite); double g = r * pop(open, open + 5) * (1 - into(leave, gone)), gap = (1 - shut) * r * .95 + .02;
+        if (g < .03) return shut;
+        jaw(palette, x, y - gap, z, g, 1, shut); jaw(palette, x, y + gap, z, g, -1, shut); return shut;
     }
-    private void flash(double x, double y, double z, double r, int c, double start, double dur) {
-        float t = (float) ((age - start) / dur);
-        if (t <= 0 || t >= 1) return;
-        double f = (1 - t) * (calm ? .35 : 1), low = Math.max(.35, y - Math.min(hy, ty)) * 1.35;
-        glow(c, f * .8); board(GLOW, x, y, z, Math.min(low, r * (.6 + .6 * t))); // not into the ground, that would show a hard edge
-        glow(0xFFFFFF, f); board(STAR, x, y, z, r * (1.1 - .5 * t), r * (1.1 - .5 * t), 0);
+    /** Seven barrier plates in a honeycomb, standing before a place and facing yaw. apart moves them outward, turn tumbles them. */
+    private void plates(double x, double y, double z, double face, double r, double apart, double tumble) {
+        double sx = -sin(face), sz = cos(face), px = cos(face), pz = sin(face);
+        for (int i = 0; i < 7; i++) {
+            double q = i * 60 + 30, d = i == 0 ? 0 : r * 1.52 * (1 + apart), a = i == 0 ? 0 : cos(q - 60) * d, b = i == 0 ? 0 : sin(q - 60) * d, back = -(a * a + b * b) * .10 / r + apart * (i % 3 - 1) * .4, w = r * .88 * (1 - tumble * .7), roll = tumble * (90 + 60 * i), c = cos(roll), s = sin(roll);
+            sheet(PLATE, x + sx * a + px * back, y + b - apart * apart * .5, z + sz * a + pz * back, (sx * c + px * s) * w, tumble * .3 * w, (sz * c + pz * s) * w, 0, w, 0);
+        }
     }
-    private void floatIcon(double x, double y, double z, double r, int c, int bright, float show) {
-        if (show <= 0) return;
-        dark(0x000000, show * .45); board(GLOW, x, y, z, r * 1.35);
-        glow(c, show * .55); board(GLOW, x, y, z, r * 1.5);
-        glow(bright, show); icon(icon, x, y, z, r, 0);
+    /** Blocks of energy that fly home to the wielder, and the ring that rises around them when it arrives. */
+    private void drink(int palette, double start, double arrive, int n) {
+        double y1 = hy + hh * .6; in(palette); stream(CORE, n, tx, cy, tz, hx, y1, hz, .8, .13, start, arrive - start + 4, true);
+        float t = clamp((float) ((age - arrive) / 11)); if (t > 0 && t < 1) { double w = Math.min(1, (1 - t) * 3) * Math.min(1, t * 8); belt(frame(BAND0, 3, 2), hx, hy + .1 + t * hh, hz, .75, .42 * w, clock * 22, yaw, 8); belt(frame(BAND0, 3, 3), hx, hy + .1 + t * hh * .6, hz, .92, .3 * w, -clock * 18, yaw + 90, 10); }
     }
 
     // ---------------------------------------------------------------- the powers
-    /** Red seal under the fallen, threads run to every one of its kind, and a red scythe falls on each. */
+    /** Red haki bursts from the fallen, threads run to every one of its kind, and a black scythe falls on each. */
     private void genocide() {
-        float open = out(0, 8);
-        seal(tx, ty, tz, (1.6 + tw * .8) * open, 0xC00018, 0xFF5A4A, .95, 3);
-        floatIcon(tx, ty + th + 1.1 + age * .012, tz, .95 * open, 0xD00020, 0xFFB0A0, 1 - k(36, 48));
-        glow(0xFF1830, .9 * (1 - k(16, 30)), 0x500010, 0); wall(CURTAIN, tx, ty, tz, 1.1, 1.7, 5 * open, 4, age * 4);
+        in(BLOOD); seal(tx, ty, tz, 2.6 + tw, 0, 40);
+        double g = env(0, 6, 26, 38);
+        model(M_HAKI, T_HAKI_FEAR, "animation.haki.loop", clock / 20 % 2, tx, ty, tz, yaw, 0, 0, .8 * g); in(SHADOW); shell(TORN0, tx, ty - .1, tz, 1.2 * g, 1, 9, 1); in(BLOOD); shell(TORN1, tx, ty - .25, tz, 1.45 * g, 1, -13, 2);
+        in(BLOOD); tube(RAYS, tx, ty, tz, 1.3 + tw * .3, 1.7 + tw * .3, 7 * out(0, 6) * (1 - into(18, 28)), 10, 5, clock * 9);
+        double s = .72 * env(2, 8, 34, 44); board(SKULL, tx, ty + th + 1.5 + shiver(.02), tz, s, s, 0);
         eachPoint((i, x, y, z) -> {
-            double w = 2 + Math.min(6, i * .4);
-            glow(0xFF1028, .85 * (1 - k(16, 30))); path(BEAM, bow(tx, cy, tz, x, y, z, 1.3, rnd(i, 1) * 2 - 1, 0, out(w - 2, w + 5)), .10, .16, .05, 4, -age * .12);
-            float s = in(w + 4, w + 9);
-            glow(0xFFD0C0, 1.0 * (1 - k(w + 10, w + 20)), 0xC00018, .8 * (1 - k(w + 10, w + 20))); cut(SLASH, x, y + .1, z, rnd(i, 2) * 360, 78, 1.45, .75, 210, s, .95f);
-            flash(x, y, z, 1.3, 0xFF2030, w + 8, 7);
-            if (age > w + 8) { dark(0x1A0006, .8); burst(SMOKE, 5, x, y, z, 1.1, -.8, .5, w + 8, 20); glow(0xFF3040, .9); burst(NEEDLE, 6, x, y, z, 1.8, .7, .16, w + 8, 14); }
+            double w = 3 + Math.min(6, i * .4); float a = out(w - 2, w + 4), b = k(w + 8, w + 16);
+            in(BLOOD); if (a - b > .02f) path(STRAND0 + i % 2, bow(tx, cy, tz, x, y, z, 1.6, rnd(i, 1) * 2 - 1, b, a), .08, .22, .1, 4, -clock * .12);
+            float cut = into(w + 3, w + 7); double go = 1 - into(w + 11, w + 18);
+            in(BLOOD); cut(CUT_DARK, x, y + .1, z, rnd(i, 2) * 360, 74, 20, 1.75, .85 * go, 215, cut, 1f);
+            if (age > w + 7) { double u = 1 - into(w + 9, w + 18); in(BLOOD); tube(LIGHT_TORN, x, y - 1, z, .4 * u, .5 * u, 4.4 * out(w + 7, w + 11), 6, 3, clock * 12); wave(x, y - .95, z, .2, 1.7, w + 7, 11, .5); burst(BIT, 6, x, y, z, 1.8, .9, .13, w + 7, 15, true); in(SHADOW); smoke(4, x, y - .4, z, .8, 1.2, .38, w + 8, 18); }
         });
     }
-    /** One clean white-gold line straight through, then the light splits apart along it. */
+    /** One clean white-gold crescent goes straight through and flies on; the cut behind it opens for a moment. */
     private void trueEdge() {
-        float s = out(0, 4), go = 1 - k(6, 16);
-        glow(0xFFFFFF, go, 0xFFC860, .7 * go); cut(SLASH, tx, cy, tz, yaw + 90, 62, 1.7 + tw * .6, .8, 235, s, 1f); glow(0xFFD070, .8 * go); cut(BEAM, tx, cy, tz, yaw + 90, 62, 1.95 + tw * .6, .7, 235, s, 1f);
-        double gap = out(4, 16) * .35, l = 1.5 + tw * .7;
-        for (int side = -1; side <= 1; side += 2) {
-            double nx = cos(yaw + 90) * gap * side, nz = sin(yaw + 90) * gap * side;
-            glow(0xFFE7B0, .9 * go * k(3, 5)); line(BOLT, tx - cos(yaw + 90) * l + nx, cy + l * .9 + gap * side * .6, tz - sin(yaw + 90) * l + nz, tx + cos(yaw + 90) * l + nx, cy - l * .9 + gap * side * .6, tz + sin(yaw + 90) * l + nz, .06, .06, 2, 0);
-        }
-        flash(tx, cy, tz, 1.5, 0xFFD890, 3, 7);
-        glow(0xFFE9B8, 1); burst(NEEDLE, 9, tx, cy, tz, 1.7, .5, .11, 3, 12);
+        float s = out(0, 3.5), fly = into(3, 15); double go = 1 - into(9, 16), l = 2.05 + tw * .7, x = tx + fx * (fly * 3.2 - .35), z = tz + fz * (fly * 3.2 - .35);
+        in(GOLD); cut(CUT, x, cy, z, yaw, 64, 58, l, 1.15 * go, 190, s, 1f); cut(CUT, x + fx * .1, cy, z + fz * .1, yaw, -26, 0, l * .72, .3 * go, 120, s, 1f);
+        double open = out(3, 6) * (1 - into(8, 15)), sx = -fz, sz = fx, q = l * .95;
+        in(SILVER); path(STRAND0, bow(tx - sx * q * .44, cy - q * .9, tz - sz * q * .44, tx + sx * q * .44, cy + q * .9, tz + sz * q * .44, 0, 0, 0, out(1, 4)), .01, .17 * open, .01, 2, clock * .1);
+        in(GOLD); burst(SHARD, 10, tx, cy, tz, 1.9, .6, .19, 3, 12, false); wave(tx, ty, tz, .2, 1.8, 3, 11, .4);
     }
-    /** Red life tears loose from the fallen, streams home, and a heart blooms on the wielder. */
+    /** Blood bursts out of the fallen as a torn ball, streams home in blocks and strands, and a heart beats over you. */
     private void lifeReaver() {
-        glow(0xFF3050, .9 * (1 - k(6, 14)), 0x700018, 0); cut(SLASH, tx, cy, tz, yaw, 25, 1.7 + tw * .4, .8, 250, out(0, 6), .9f);
-        double y1 = hy + hh * .6;
-        for (int i = 0; i < 3; i++) {
-            float a = k(3 + i * 2, 14 + i * 2), b = k(9 + i * 2, 22 + i * 2);
-            if (a - b > .02f) { glow(0xE01038, .9); path(BEAM, bow(tx, cy, tz, hx, y1, hz, 1 + i * .4, (i - 1) * 1.3, b, a), .04, .3, .16, 3, -age * .1); }
-        }
-        glow(0xFF4060, 1); stream(DROP, 12, tx, cy, tz, hx, y1, hz, .8, .2, 2, 22);
-        float bloom = env(14, 19, 24, 31);
-        wave(hx, hy, hz, .3, 2.1, k(15, 29), .8, 0xFF3355, 0xFF8090, .9);
-        floatIcon(hx, hy + hh + .75, hz, .5 + .1 * out(14, 20), 0xE01038, 0xFFB0B8, bloom);
-        glow(0xFF5570, .9 * bloom); rise(NEEDLE, 10, hx, hy, hz, .7, 2.2, .16, 14, 0);
+        double r = (.75 + tw * .5) * pop(0, 5) * (1 - into(7, 15)); in(BLOOD); shell(SKIN0, tx, cy - r * .9, tz, r * .9, 1, 14, 1); shell(TORN0, tx, cy - r * 1.25, tz, r * 1.25, 1, -20, 2);
+        cut(CUT, tx, cy, tz, yaw, 24, 34, 1.75 + tw * .4, .75 * (1 - into(6, 13)), 220, out(0, 5), 1f);
+        double y1 = hy + hh * .6; for (int i = 0; i < 3; i++) { float a = k(3 + i * 2, 13 + i * 2), b = k(9 + i * 2, 21 + i * 2); if (a - b > .02f) path(STRAND0 + i % 2, bow(tx, cy, tz, hx, y1, hz, 1 + i * .4, (i - 1) * 1.3, b, a), .06, .3, .18, 3, -clock * .12); }
+        drink(BLOOD, 3, 16, 14); in(BLOOD); wave(hx, hy, hz, .3, 2.4, 16, 14, .6);
+        double b = .62 * env(14, 19, 26, 32) * (1 + .12 * Math.abs(Math.sin(clock * .55))); board(HEART, hx, hy + hh + .85, hz, b, b, 0); rise(BIT, 8, hx, hy, hz, .8, 2.2 * k(15, 18), .07, 12, 40);
     }
-    /** A black mouth opens in the ground, teeth close over the body, and its power is swallowed into the wielder. */
+    /** The ground turns to a dark pool, two jaws come out of it and snap shut, and what is left is swallowed into you. */
     private void abyssalFeast() {
-        float open = out(0, 7), bite = in(7, 13), gone = 1 - k(20, 32);
-        double r = (1.2 + tw * .7) * open;
-        dark(0x07000F, .95 * gone); flat(GLOW, tx, ty + .04, tz, r * 1.5, 0); flat(GLOW, tx, ty + .05, tz, r * 1.1, 0);
-        if (!artFlat(LegendVfxArt.GLUTTONY_SWIRL, tx, ty + .09, tz, r * 1.1, -age * 14, gone)) { glow(0x8A28FF, .9 * gone); flat(SWIRL, tx, ty + .07, tz, r * 1.15, -age * 14); }
-        if (!circle(tx, ty, tz, r * 1.5, gone)) { glow(0xC060FF, .9 * gone, 0x5010A0, .5 * gone); ring(RUNES, tx, ty + .08, tz, r * 1.35, r * 1.12, 4, age * 3); }
-        double h = (.7 + th * .55) * open;
-        for (int i = 0; i < 12; i++) {
-            double q = i * 30 + 8, in = .15 + bite * .85, c = cos(q), s = sin(q);
-            dark(0xE6DCFF, .95 * gone, 0x3A1470, .95 * gone); spike(ROCK, tx + c * r, ty - .1, tz + s * r, -c * in * 1.1, 1.25 - bite * .35, -s * in * 1.1, h * (.85 + .25 * (i % 2)), .2 + tw * .05, 4, q);
-            glow(0xB080FF, .55 * gone, 0x5018B0, .5 * gone); spike(ROCK, tx + c * r, ty - .1, tz + s * r, -c * in * 1.1, 1.25 - bite * .35, -s * in * 1.1, h * (.86 + .25 * (i % 2)), .21 + tw * .05, 4, q);
-        }
-        flash(tx, cy, tz, 1.5, 0x9A40FF, 12, 7);
-        glow(0xA048FF, 1); stream(GLOW, 14, tx, cy, tz, hx, hy + hh * .6, hz, 1.0, .22, 13, 20);
-        glow(0xE8C8FF, 1); stream(STAR, 7, tx, cy, tz, hx, hy + hh * .6, hz, .7, .2, 14, 19);
-        wave(hx, hy, hz, .3, 1.8, k(24, 35), .7, 0x9A40FF, 0xD8A0FF, .8);
+        double r = 1.15 + tw * .45, g = env(0, 6, 25, 34); in(VOID); seal(tx, ty, tz, r * 1.9, 0, 26);
+        in(SHADOW); flat(POOL, tx, ty + .11 + lift, tz, r * 1.5 * g, clock * 2); double s = r * 1.35 * g; if (!artFlat(GLUTTONY_SWIRL, tx, ty + .125 + lift, tz, s, -clock * 14)) { in(VOID); flat(SWIRL, tx, ty + .125 + lift, tz, s, -clock * 14); }
+        maw(HELL, tx, cy, tz, r, 1, 12, 17, 24);
+        in(VOID); burst(CORE_DARK, 12, tx, cy, tz, 2.4, .8, .16, 12, 14, true); wave(tx, ty, tz, .4, 3.4, 12, 13, .7); drink(VOID, 15, 25, 12);
     }
-    /** The mark: an hourglass over the head, chains turning around the body. The next hit is the last. */
+    /** The mark: hands of shadow hold them, chains turn around them, and an hourglass runs over their head. The next hit is the last. */
     private void sentence() {
-        float s = env(0, 5, 36, 44), beat = .75f + .25f * (float) Math.sin(age * .55);
-        floatIcon(tx, ty + th + .75, tz, .55 * out(0, 6) + .04 * beat, 0xB00020, 0xFFE0D8, s * beat);
-        for (int i = 0; i < 2; i++) {
-            double r = tw * .5 + .55 + (1 - out(0, 9)) * 1.6, y = ty + th * (.3 + .35 * i);
-            dark(0xD6D0D8, .95 * s); wall(CHAIN, tx, y - .2, tz, r, r, .4, 5, age * (i == 0 ? 4 : -4));
-            glow(0xD01028, .55 * s); wall(BEAM, tx, y - .3, tz, r, r, .6, 3, age * 3);
+        double g = env(0, 6, 36, 44), size = Math.max(.7, Math.min(3, Math.max(tw / .6 * .75, th / 1.95))); in(VOID); seal(tx, ty, tz, .9 + tw * 1.4, 0, 36);
+        if (!play(M_SHADOW, T_SHADOW, "animation.shadow_bind.start", "animation.shadow_bind.loop", "animation.shadow_bind.stop", 9, 35, 8, 1, tx, ty + .1, tz, yaw, 0, size)) {
+            in(SHADOW); flat(POOL, tx, ty + .11 + lift, tz, (.8 + tw * .8) * g, 0);
+            for (int i = 0; i < 5; i++) { double q = i * 72 + 20, d = .55 + tw * .8, w = .16 * size, h = th * (.55 + .1 * (i % 3)) * g; path(STRAND0 + i % 2, new double[] {tx + cos(q) * d, ty, tz + sin(q) * d, tx + cos(q + 12) * d * 1.25, ty + h * .5, tz + sin(q + 12) * d * 1.25, tx + cos(q + 30) * d * .9, ty + h, tz + sin(q + 30) * d * .9, tx + cos(q + 50) * tw * .35, ty + h * 1.02, tz + sin(q + 50) * tw * .35}, w * 1.3, w, w * .4, 2, clock * .05); }
         }
-        if (!circle(tx, ty, tz, tw * .5 + 1, s)) { glow(0xD01028, .8 * s); flat(RING, tx, ty + .06, tz, tw * .5 + .8, age * 2); }
+        in(BLOOD); double c = (tw * .62 + .42) * (1 + (1 - k(0, 8)) * 1.4) * (g > .01 ? 1 : 0), w = .2 * Math.min(1, g); for (int i = 0; i < 2; i++) hoop(CHAIN, tx, ty + th * (.34 + .3 * i) + shiver(.012), tz, c, -w, c, w, 12, Math.max(4, (int) (c * 7)), clock * (i == 0 ? 5 : -5), yaw + i * 90, 14);
+        double h = .5 * g; in(BLOOD); board(HOURGLASS, tx, ty + th + .85, tz, h, h, (int) (clock / 11) % 2 * 180);
     }
-    /** The hourglass runs out: a blade drops from above and black smoke takes the soul. */
+    /** The hourglass runs out: a black and red great sword falls from the sky and the ground under it breaks. */
     private void execution() {
-        float fall = in(0, 6), s = 1 - k(14, 25);
-        double y = ty + th * .55 + 4.2 * (1 - fall);
-        dark(0x18040A, .8 * s); stand(SWORD, tx, y + 1.1, tz, 1.25, 2.3, 0);
-        glow(0xFF2034, .95 * s); stand(SWORD, tx, y + 1.1, tz, 1.2, 2.2, 0);
-        glow(0xFFD8D0, .7 * s * k(4, 7)); stand(SWORD, tx, y + 1.1, tz, 1.05, 2.05, 0);
-        glow(0xFF1830, .8 * (1 - k(5, 13))); line(BEAM, tx, ty + 7, tz, tx, ty, tz, .05, .28, 3, -age * .2);
-        flash(tx, cy, tz, 2.2, 0xFF2438, 5, 7);
-        wave(tx, ty, tz, .3, 3.2, out(6, 20), 1.1, 0xE01028, 0x600010, 1);
-        dark(0x000000, .85 * s); flat(CRACK, tx, ty + .05, tz, 1.7 * out(5, 8), 40);
-        dark(0x12020A, .85); burst(SMOKE, 12, tx, cy, tz, 1.7, -1.2, .7, 5, 20);
-        glow(0xFF7060, .9); burst(NEEDLE, 10, tx, cy, tz, 2.4, 1, .16, 6, 14);
+        float fall = into(0, 6); double s = 1 - into(17, 26), y = ty + 1.55 + 7 * (1 - fall), k = 1.75 * s; in(BLOOD); seal(tx, ty, tz, 2.4, 0, 17);
+        if (s > .02) { in(BLOOD); cross(SWORD, tx, y + k * .4, tz, k * .56, k * 1.5, yaw + 45); }
+        in(BLOOD); if (fall < 1) tube(LIGHT_TORN, tx, y + 1.2, tz, .45, .1, 5, 6, 3, clock * 20);
+        if (age > 6) {
+            double r = 2.1 * out(6, 12) * (1 - into(11, 20)); in(HELL); shell(TORN0, tx, ty - .3, tz, r * .8, 1, 16, 3); in(BLOOD); shell(TORN1, tx, ty - .4, tz, r, 1, -20, 4);
+            in(SHADOW); flat(CRACK, tx, ty + .11 + lift, tz, 2.4 * out(6, 9) * s, 40); in(BLOOD); tube(RAYS, tx, ty, tz, 1.3 * s, 1.6 * s, 7 * out(6, 9) * (1 - into(13, 23)), 10, 5, clock * 14); wave(tx, ty, tz, .4, 4, 6, 14, .9);
+            burst(CORE, 14, tx, cy, tz, 2.9, 1.4, .15, 6, 16, true); in(SHADOW); smoke(9, tx, ty + .4, tz, 1.7, 1.6, .55, 7, 19);
+        }
+        if (!calm && age > 4 && age < 12) { in(HELL); bolt(tx + .6, ty + 11, tz - .4, tx, ty + 2, tz, .42, 3); }
     }
-    /** Ice crystals burst from the ground and lean together over the target. */
+    /** Towers of ice break out of the ground around the target and lean in over it, with a cold wind turning between them. */
     private void glacialPrison() {
-        float g = out(0, 7), s = 1 - k(38, 46);
-        double r = tw * .5 + .55, h = th * 1.15 + .35;
-        shade(tx, ty, tz, r * 2, .3 * s);
-        if (!circle(tx, ty, tz, r * 2.4 * g, s)) { glow(0x9BE4FF, .85 * s); flat(SNOW, tx, ty + .06, tz, r * 2.3 * g, 15); flat(RING, tx, ty + .05, tz, r * 2.1 * g, age); }
-        for (int i = 0; i < 9; i++) {
-            double q = i * 40 + rnd(i, 1) * 16, c = cos(q), z = sin(q), l = h * (.7 + .5 * rnd(i, 2)) * out(rnd(i, 3) * 4, 6 + rnd(i, 3) * 4);
-            dark(0xE9FAFF, .72 * s, 0x4AA8E8, .8 * s); spike(ICE, tx + c * r, ty - .08, tz + z * r, -c * .22, 1, -z * .22, l, .24 + .05 * tw, 5, q);
-            glow(0x8FE0FF, .4 * s, 0x2070D0, .35 * s); spike(ICE, tx + c * r, ty - .08, tz + z * r, -c * .22, 1, -z * .22, l * 1.02, .27 + .05 * tw, 5, q);
-            dark(0xD8F4FF, .7 * s, 0x58B0E8, .75 * s); spike(ICE, tx + c * (r + .35), ty - .05, tz + z * (r + .35), c * .6, 1, z * .6, l * .38, .14, 4, q + 20);
+        double d = tw * .5 + .62; in(ICE); seal(tx, ty, tz, d * 2.2, 0, 36); boolean real = can(M_SPIKE, T_ICICLE);
+        for (int i = 0; i < 7; i++) {
+            double q = i * 360.0 / 7 + rnd(i, 1) * 14, st = rnd(i, 3) * 3, up = pop(st, st + 5) * (1 - into(35 + st, 43 + st * .8)), h = th * (.95 + .5 * rnd(i, 2)) * up * swell(), c = cos(q), s = sin(q);
+            if (up < .03) continue;
+            if (real && i % 2 == 0) model(M_SPIKE, T_ICICLE, null, 0, tx + c * d, ty - .1 - (1 - up) * .5, tz + s * d, q + 180, 0, 0, h / 2.9);
+            in(ICE); if (!real || i % 2 == 1) spire(CRYSTAL, tx + c * d, ty - .1, tz + s * d, -c * .20, 1, -s * .20, h * 1.12, .2 + tw * .1, q + 20, true);
+            in(ICE); spire(CRYSTAL, tx + cos(q + 26) * d * 1.55, ty - .05, tz + sin(q + 26) * d * 1.55, cos(q + 26) * .5, 1, sin(q + 26) * .5, h * .34, .13 + tw * .04, q, false);
         }
-        flash(tx, ty + th * .4, tz, 1.8, 0xA8ECFF, 1, 7);
-        glow(0xE8FBFF, .95 * s); rise(SNOW, 16, tx, ty, tz, r + 1, th + 1.4, .16, 30, 90);
-        glow(0xFFFFFF, .9); burst(NEEDLE, 10, tx, ty + .3, tz, 2.6, .8, .13, 2, 16);
+        double g = env(2, 9, 34, 43), r = Math.max(tw, th) * .62 + .55; in(ICE); shell(WISP0, tx, cy - r, tz, r * g, 1, 15, 1); shell(WISP1, tx, cy - r * 1.12, tz, r * 1.12 * g, 1, -11, 2);
+        rise(FLAKE, 14, tx, ty, tz, d * 1.7, th + 1.3, .13 * g, 26, 160);
+        hit(() -> { burst(SHARD, 10, tx, ty + .4, tz, 2.8, 1, .2, 1, 15, false); wave(tx, ty, tz, .3, 3, 0, 12, .55); }); if (!m.have[round]) { in(ICE); flat(SNOW, tx, ty + .1 + lift, tz, d * 1.5 * g, 15); }
     }
-    /** A standing whirlwind with leaves of cloud and small lightning inside. */
+    /** A standing tornado of dark blocks and torn white rings, lightning in it, everything turning its own way. */
     private void stormVortex() {
-        float g = out(0, 10), s = 1 - k(38, 46);
-        double H = (th + 3.4) * g;
-        shade(tx, ty, tz, 3.2 * g, .35 * s);
-        for (int i = 0; i < 8; i++) {
-            double t = i / 7.0, r = (.55 + tw * .3 + t * t * 2.7) * g, w = Math.sin(age * .17 + i * .7) * .18 * (1 + t), y = ty + t * H;
-            double ox = tx + w, oz = tz + Math.cos(age * .15 + i * .6) * .18 * (1 + t);
-            dark(0x9FB9C8, .5 * s, 0x5F7C90, .28 * s); wall(SLASH, ox, y, oz, r * .88, r, H / 6.2, 2, age * (24 - i * 1.6) + i * 47);
-            glow(0xC8F0FF, .62 * s, 0x3F88B8, 0); wall(SLASH, ox, y + .1, oz, r * .92, r * 1.04, H / 8, 3, age * (27 - i * 1.6) + i * 90);
+        double g = env(0, 9, 34, 45) * swell(), H = (th + 3.3) * g; in(WIND); seal(tx, ty, tz, 2.7, 0, 36); if (g < .03) return;
+        boolean real = model(M_TORNADO, T_TORNADO, "animation.death_tornado.loop", clock / 20 * 1.6 % 2, tx, ty - .1, tz, yaw + clock * 5, 0, 0, .185 * g * (th + 3.3) / 5.2);
+        for (int i = 0; i < 7; i++) {
+            double t = i / 6.0, r = (.34 + tw * .2 + t * t * 1.9) * g, a = clock * .16 + i * .75, ox = tx + Math.sin(a) * .2 * (1 + t), oz = tz + Math.cos(a) * .2 * (1 + t), y = ty + t * H * .88, h = H / 6.2;
+            if (!real) { in(HELL); tube(SKIN0 + i % 2, ox, y, oz, r * .74, r * .92, h, 8, 4, clock * (26 - i * 2) + i * 47); }
+            in(i % 3 == 1 ? WIND : SILVER); hoop(i % 2 == 0 ? TORN0 : TORN1, ox, y, oz, r * 1.02, 0, r * 1.2, h * .62, 12, 4, -clock * (30 - i * 2) + i * 90, i * 77, 9, .1, .62);
         }
-        glow(0xDDF6FF, .8 * s); for (int i = 0; i < many(16); i++) {
-            double t = (age * .03 + rnd(i, 1)) % 1, q = age * 22 + i * 73, r = (.8 + t * t * 2.9) * g; board(NEEDLE, tx + cos(q) * r, ty + t * H, tz + sin(q) * r, .05, .22, 70);
-        }
-        if ((int) (age / 5) % 2 == 0 || calm) bolt(tx + 1.2, ty + H, tz - .6, tx - .3, ty + .6, tz + .3, .05, 0x9ADCFF, .9 * s, (int) (age / 10));
-        if (!circle(tx, ty, tz, 2.7 * g, s)) { glow(0xBFEFFF, .7 * s); flat(SWIRL, tx, ty + .07, tz, 2.4 * g, -age * 20); }
-        artFlat(LegendVfxArt.GREY_SWIRL, tx, ty + H * .98, tz, 3.1 * g, -age * 16, .8 * s);
+        in(WIND); for (int i = 0; i < 3; i++) belt(frame(BAND0, 3, 2), tx, ty + H * (.18 + .3 * i), tz, (.9 + i * .75) * g, .3, clock * (24 - i * 4), i * 120 + clock * 3, 13);
+        in(STORM); if (!calm || (int) (clock / 12) % 2 == 0) { bolt(tx + 1.3 * g, ty + H, tz - .7, tx - .2, ty + .4, tz + .3, .2, (int) (clock / 9)); if ((int) (clock / 6) % 2 == 0) sparksAround(tx, ty + H * .5, tz, 1.1 * g, 5); }
+        in(SILVER); rise(BIT, 14, tx, ty, tz, 1.7 * g, H, .07, 16, 700); hit(() -> { in(EARTH); smoke(8, tx, ty, tz, 2.2, .6, .4, 0, 24); in(SILVER); wave(tx, ty, tz, .5, 4, 0, 14, .6); });
     }
-    /** The ground splits with lava light, then a crown of fire roars up. */
+    /** Fire comes up through a burning circle: a pillar in three layers with rings of flame lashing around it. */
     private void infernoEruption() {
-        float g = out(0, 6), s = 1 - k(22, 32);
-        double r = Math.min(R, 4.2);
-        dark(0x120400, .75 * s); flat(GLOW, tx, ty + .03, tz, r * 1.25 * g, 0); circle(tx, ty, tz, r * 1.05 * g, s);
-        glow(0xFF6A10, 1 * s); flat(CRACK, tx, ty + .06, tz, r * 1.1 * g, 20); glow(0xFFD060, .8 * s); flat(CRACK, tx, ty + .07, tz, r * .8 * g, 110);
-        for (int l = 0; l < 3; l++) for (int i = 0; i < many(9 - l * 2); i++) {
-            double q = i * 360.0 / many(9 - l * 2) + l * 17, d = r * (.78 - l * .3), born = 3 + rnd(i, l) * 5, t = (age - born) / 9 % 1.0, w = env(born, born + 3, 22, 30);
-            if (age < born) continue;
-            double hgt = (1.25 + l * .85) * (.75 + .5 * rnd(i, 5 + l)) * w, y = ty + hgt * .82 + Math.sin(age * .8 + i) * .08;
-            dark(0x7A1400, .55 * w); stand(FLAME, tx + cos(q) * d, y, tz + sin(q) * d, hgt * .52, hgt, Math.sin(age * .5 + i * 2) * 8);
-            glow(0xFF5A08, .95 * w, 0xFFB020, .95 * w); stand(FLAME, tx + cos(q) * d, y, tz + sin(q) * d, hgt * .46, hgt * .95, Math.sin(age * .5 + i * 2) * 8);
-            glow(0xFFE890, .8 * w, 0xFFFFE0, .8 * w); stand(FLAME, tx + cos(q) * d, y - hgt * .3, tz + sin(q) * d, hgt * .26, hgt * .58, Math.sin(age * .7 + i) * 9);
-        }
-        glow(0xFFA030, .8 * env(3, 7, 14, 24), 0xFF4000, .9 * env(3, 7, 14, 24)); wall(CURTAIN, tx, ty, tz, r * .5, r * .75, 4.4 * g, 5, age * 6);
-        flash(tx, ty + 1, tz, 3, 0xFF8020, 2, 7); wave(tx, ty, tz, .5, R * 1.05, out(3, 18), 1.6, 0xFF7A18, 0xFF3000, 1);
-        glow(0xFFB040, 1); burst(GLOW, 20, tx, ty + .5, tz, 4.5, -1.2, .13, 3, 26);
-        dark(0x201412, .6); burst(SMOKE, 9, tx, ty + 2, tz, 2.6, -2, .95, 10, 20);
+        double r = Math.min(R, 3.4); in(FIRE); seal(tx, ty, tz, r * 1.02, 0, 25);
+        boolean real = play(M_FLARE, T_FLARE, "animation.flare_circle.start", "animation.flare_circle.loop", "animation.flare_circle.stop", 8, 22, 9.5, 1.3, tx, ty + .1, tz, yaw, 0, .07 * r);
+        for (int l = 0; l < 3; l++) { double g = env(1 + l * 1.4, 7 + l * 1.4, 23 - l, 31 - l) * swell(), q = r * (.86 - l * .26); in(FIRE); if (g > .03) fireRing(tx, ty, tz, q * Math.min(1, g), l == 2 ? .8 : 1.06, (1.05 + l * (real ? .5 : 1.25)) * g, clock * (l % 2 == 0 ? 7 : -9)); }
+        double g = env(3, 9, 21, 30); in(FIRE); if (!real) { tube(SKIN0, tx, ty, tz, .55 * g, .75 * g, 4.6 * g, 8, 3, clock * 13); for (int i = 0; i < 3; i++) belt(TORN0 + i % 2, tx, ty + (.8 + i * 1.35) * g + shiver(.03), tz, (1.75 - i * .3) * g, .75 * g, clock * (i % 2 == 0 ? 21 : -17), i * 130, 14); }
+        hit(() -> { in(FIRE); burst(CORE, 14, tx, ty + .5, tz, 3.6, -.8, .17, 3, 24, true); wave(tx, ty, tz, .5, r * 1.45, 1, 15, 1); in(SHADOW); smoke(9, tx, ty + 2.6, tz, 1.7, 2.2, .6, 9, 21); });
     }
-    /** Golden lightning to everyone at once, with a spinning ring of sparks where it lands. */
+    /** A white block of thunder tumbles in the target, and golden lightning jumps from it to everyone at once. */
     private void thunderChain() {
-        float s = 1 - k(12, 24);
-        flash(tx, cy, tz, 1.6, 0xFFD840, 0, 6);
-        circle(tx, ty, tz, 1.7 * out(0, 5), s); glow(0xFFC820, .9 * s); board(RING, tx, cy, tz, .9 + tw * .4, .9 + tw * .4, age * 18);
-        glow(0xFFF0A0, .8 * s); front(SWIRL, tx, cy, tz, .8 + tw * .4, -age * 25, tw * .6 + .2);
+        double g = env(0, 4, 13, 22); in(THUNDER); seal(tx, ty, tz, 1.9 + tw * .5, 0, 14);
+        if (!model(M_SPHERE, T_THUNDER, "animation.magic_sphere.circling", clock / 20 % 1, tx, cy - .62 * g * 1.5, tz, yaw, 0, 0, 1.5 * g)) { in(THUNDER); cube(CORE, tx, cy, tz, .34 * g, clock * 15, clock * 11, clock * 7); sparksAround(tx, cy, tz, .95 * g, 1); }
+        in(THUNDER); if (g > .1) sparksAround(tx, cy, tz, (1.05 + tw * .3) * g, 2); belt(frame(BAND0, 3, 2), tx, cy, tz, (1.15 + tw * .4) * g, .34 * g, clock * 26, yaw, 20); wave(tx, ty, tz, .3, 3, 0, 12, .6);
         eachPoint((i, x, y, z) -> {
-            bolt(tx, cy, tz, x, y, z, .075, 0xFFC010, s, i + 1);
-            flash(x, y, z, 1, 0xFFD040, 1, 7);
-            glow(0xFFD848, .9 * s); board(RING, x, y, z, .75, .75, -age * 20); flat(RING, x, y - .8, z, .9 * out(1, 8), age * 9);
-            glow(0xFFF6C0, 1); burst(STAR, 5, x, y, z, 1.2, .5, .2, 1, 16);
+            double s = env(i % 4, 3 + i % 4, 12, 21); in(THUNDER); if (s > .1) { bolt(tx, cy, tz, x, y, z, .24 * Math.min(1, s), i + 1); cube(CORE, x, y, z, .19 * s, clock * 17 + i * 30, clock * 12, i * 20); sparksAround(x, y, z, .62 * s, 7 + i); }
+            wave(x, y - .95, z, .2, 1.5, 2 + i % 4, 12, .45); burst(BIT, 5, x, y, z, 1.4, .7, .1, 2, 14, true);
         });
-        if (pts.length == 0) { glow(0xFFF6C0, 1); burst(STAR, 9, tx, cy, tz, 1.6, .5, .22, 0, 18); }
+        if (pts.length == 0) burst(CORE, 10, tx, cy, tz, 2, .8, .13, 1, 16, true);
     }
-    /** A hole in the world with a burning violet disc around it. It pulls, then snaps shut and blasts. */
+    /** A black sun with torn violet skins turning around it. It drags everything in, folds up, and blows out. */
     private void voidRift() {
-        float g = out(0, 7), shut = in(18, 24), r = (float) ((.75 + tw * .25) * g * (1 - shut));
-        double y = ty + Math.max(1.3, th * .75);
-        shade(tx, ty, tz, 3.4 * g, .55 * (1 - k(24, 34))); circle(tx, ty, tz, 3.2 * g * (1 - shut * .8f), 1 - k(20, 28));
-        if (r > .02f) {
-            glow(0x7A20E0, .8); board(GLOW, tx, y, tz, Math.min(r * 3.4, (y - ty) * 1.35));
-            for (int i = 0; i < 3; i++) { double tilt = 18 + i * 9, w = r * (2.9 - i * .55); // tilted discs
-                glow(i == 0 ? 0x6A18D8 : i == 1 ? 0xC050FF : 0xFFC8FF, .95);
-                double q = age * (16 + i * 7), c = cos(q), s = sin(q), ct = cos(tilt), st = sin(tilt);
-                plate(SWIRL, tx, y, tz, c * w, s * st * w, s * ct * w, -s * w, c * st * w, c * ct * w);
-            }
-            top(); dark(0x000000, 1); for (int i = 0; i < 3; i++) front(GLOW, tx, y, tz, r * 1.5, 0, r + .3);
-            glow(0xF0B8FF, 1); front(RING, tx, y, tz, r * 1.05, age * 5, r + .32); below();
+        float shut = into(17, 23); double g = pop(0, 7) * (1 - shut), r = (.72 + tw * .22) * g, y = ty + Math.max(1.35, th * .72); in(VOID); seal(tx, ty, tz, 3.1, 0, 20);
+        if (g > .03) {
+            in(SHADOW); shell(SKIN1, tx, y - r, tz, r, 1, 6, 0); in(HELL); shell(TORN0, tx, y - r * 1.14, tz, r * 1.14, 1, 12, 1); in(VOID); shell(TORN1, tx, y - r * 1.3 + shiver(.02), tz, r * 1.3, 1, -17, 2);
+            in(VOID); hoop(SQUARES, tx, y, tz, r * 1.45, 0, r * 2.7, 0, 12, 6, clock * 13, yaw + 90, 20); in(HELL); hoop(frame(BAND0, 3, 2), tx, y, tz, r * 1.7, 0, r * 2.35, 0, 12, 5, clock * 19, yaw + 90, 20.4);
         }
-        glow(0xB060FF, .9); gather(NEEDLE, 26, tx, y, tz, 4.6, .24, 1, 22);
-        eachPoint((i, x, py, z) -> { float a = k(2, 12), b = k(10, 20); if (a - b > .02f) { glow(0x9A38FF, .9); path(BEAM, bow(x, py, z, tx, y, tz, .8, rnd(i, 1) * 2 - 1, b, a), .02, .13, .06, 3, -age * .15); } });
-        flash(tx, y, tz, 3.4, 0xB860FF, 22, 8);
-        wave(tx, ty, tz, .4, Math.min(R, 8), out(23, 36), 2, 0xA040FF, 0x4010A0, 1);
-        glow(0xD898FF, 1); burst(NEEDLE, 18, tx, y, tz, 4.5, .4, .2, 23, 13);
+        in(VOID); gather(CORE_DARK, 20, tx, y, tz, 4.4, .16, 1, 21, true); gather(BIT, 14, tx, y, tz, 3.8, .1, 1, 21, false);
+        eachPoint((i, x, py, z) -> { float a = k(2, 11), b = k(10, 19); in(VOID); if (a - b > .02f) path(STRAND0 + i % 2, bow(x, py, z, tx, y, tz, .8, rnd(i, 1) * 2 - 1, b, a), .05, .2, .1, 3, -clock * .18); });
+        if (age > 22) { double e = out(22, 28), s = 1 - into(25, 34), q = 2.4 * e; in(HELL); shell(TORN0, tx, y - q * .8 * s, tz, q * .8 * s, 1, 14, 5); in(VOID); shell(SQUARES, tx, y - q * s, tz, q * s, 1, -10, 6); wave(tx, ty, tz, .4, Math.min(R, 7), 22, 14, 1.2); burst(CORE, 18, tx, y, tz, 4.2, .8, .16, 22, 13, true); }
     }
-    /** The earth jumps: slabs of rock tilt up in a widening ring. */
+    /** The earth jumps: towers of rock tear up in rings that run outward, and blocks of ground fly. */
     private void seismicPulse() {
-        float s = 1 - k(22, 32);
-        circle(tx, ty, tz, 3.3 * out(0, 6), s * .9); dark(0x1A0F06, .9 * s); flat(CRACK, tx, ty + .05, tz, 3.6 * out(0, 6), 0);
-        glow(0xFFA040, .8 * (1 - k(8, 24))); flat(CRACK, tx, ty + .06, tz, 3.5 * out(0, 6), 0);
+        in(EARTH); seal(tx, ty, tz, 3, 0, 22); boolean real = can(M_SPIKE, T_DRIPSTONE); in(FIRE); flat(CRACK, tx, ty + .1 + lift, tz, 3.4 * out(0, 5) * (1 - into(20, 30)), 0);
         for (int l = 0; l < 3; l++) {
-            int n = 7 + l * 4; double d = 1.1 + l * 1.45 + tw * .3, born = 1 + l * 3.2;
-            float up = out(born, born + 4) * (1 - k(born + 12, born + 20));
-            if (up <= .01f) continue;
+            int n = 6 + l * 3; double d = 1.15 + l * 1.4 + tw * .3, born = 1 + l * 3; double up = pop(born, born + 4) * (1 - into(born + 12, born + 20)); if (up < .03) continue;
             for (int i = 0; i < n; i++) {
-                double q = i * 360.0 / n + l * 13 + rnd(i, l) * 12, c = cos(q), z = sin(q), h = (1.35 - l * .22) * (.7 + .6 * rnd(i, 4 + l)) * up;
-                dark(0xC9A67A, .98, 0x5B4029, .98); spike(ROCK, tx + c * d, ty - .25, tz + z * d, c * .75, 1, z * .75, h + .25, .34 + .1 * rnd(i, 7), 4, q + 45);
+                double q = i * 360.0 / n + l * 17 + rnd(i, l) * 12, c = cos(q), s = sin(q), h = (1.75 - l * .3) * (.7 + .6 * rnd(i, 4 + l)) * up;
+                if (real && (i + l) % 2 == 0) model(M_SPIKE, T_DRIPSTONE, null, 0, tx + c * d, ty - .15, tz + s * d, q, 0, 0, h / 2.4);
+                else { in(EARTH); spire(STONE, tx + c * d, ty - .15, tz + s * d, c * .55, 1, s * .55, h * 1.15, .3 + .08 * rnd(i, 7), q + 45, true); }
             }
         }
-        wave(tx, ty, tz, .4, Math.min(R, 9), out(1, 16), 1.8, 0xFFC070, 0x9A5A20, 1); wave(tx, ty, tz, .3, Math.min(R, 7), out(5, 20), 1.2, 0xFFD8A0, 0x9A5A20, .7);
-        dark(0xC8B498, .45 * s * k(1, 5)); rise(SMOKE, 16, tx, ty + .1, tz, 4.2, .8, 1.1, 26, 12);
-        dark(0x6B5138, 1); burst(PLATE, 14, tx, ty + .4, tz, 3.4, 1.6, .16, 1, 22);
+        in(EARTH); wave(tx, ty, tz, .4, Math.min(R, 8), 1, 16, 1.4); wave(tx, ty, tz, .3, Math.min(R, 6), 5, 16, .9); burst(STONE, 16, tx, ty + .4, tz, 3.8, 2, .2, 1, 21, true); smoke(14, tx, ty + .1, tz, 3.8, .9, .6, 1, 28);
     }
-    /** A ball of deep water closes around the target while waves run around it. */
+    /** Water swings up from a circle into a turning ball around the target, with waves running around its foot. */
     private void tidalCage() {
-        float g = out(0, 9), s = 1 - k(37, 46);
-        double r = (Math.max(tw, th) * .62 + .6) * g, y = ty + th * .55;
-        shade(tx, ty, tz, r * 1.5, .35 * s);
-        dark(0x1560B8, .42 * s, 0x083070, .6 * s); dome(WATER, tx, y, tz, r, age * 2.5, 360 + age * 2.5, -90, 90, 4, 2);
-        glow(0x58D0FF, .5 * s, 0x1050B0, .3 * s); dome(WATER, tx, y, tz, r * 1.03, -age * 3.5, 360 - age * 3.5, -90, 90, 3, 2);
-        for (int i = 0; i < 3; i++) {
-            double w = r * 1.28, yy = y - .28 + (i - 1) * r * .55, f = Math.sqrt(Math.max(.05, 1 - Math.pow((i - 1) * .55, 2)));
-            dark(0x2F86DC, .75 * s, 0x1040A0, .15 * s); wall(CREST, tx, yy, tz, w * f, w * f * 1.1, .6, 4, age * (i % 2 == 0 ? 7 : -7));
-            glow(0xC8F6FF, .6 * s, 0x2080D0, 0); wall(CREST, tx, yy + .02, tz, w * f * 1.01, w * f * 1.11, .6, 4, age * (i % 2 == 0 ? 7 : -7));
-        }
-        glow(0x9AE8FF, .9 * s); rise(BUBBLE, 16, tx, ty, tz, r * .8, r * 2, .13, 18, 60);
-        if (!circle(tx, ty, tz, r * 1.9, s)) { glow(0x70D8FF, .8 * s); ring(CREST, tx, ty + .07, tz, r * 1.9, r * 1.2, 5, -age * 4); }
-        glow(0xD8FAFF, .9); burst(DROP, 14, tx, y, tz, 3, 1.8, .15, 2, 20);
+        double r = (Math.max(tw, th) * .62 + .55) * swell(), g = 1 - into(37, 46), open = k(0, 9) * (1 - k(36, 45)), y = cy - r; in(WATER); seal(tx, ty, tz, r * 1.55, 0, 36);
+        float keep = solid; solid = .62f; boolean real = play(M_JAIL, T_WATER_JAIL, "animation.jail_sphere.start_fast", "animation.jail_sphere.loop_fast", "animation.jail_sphere.end", 10, 35, 10, 1, tx, y, tz, yaw, 0, r / 2.05); solid = keep;
+        in(WATER, .7); if (!real) shell(SKIN0, tx, y, tz, r * .97, open, 6, 1); in(WATER); shell(TORN1, tx, y - r * .06, tz, r * 1.06, open, -9, 2);
+        for (int i = 0; i < 3; i++) { double q = r * (1.18 + i * .2) * Math.min(1, open * 1.4), h = (.62 - i * .12) * g; in(WATER); if (open > .05) tube(frame(CREST0, 2, 3), tx, ty - .05, tz, q * 1.04, q, h, 12, 5 + i, clock * (i % 2 == 0 ? 8 : -6)); }
+        belt(frame(BAND0, 3, 2), tx, cy, tz, r * 1.2 * open, .5 * open, clock * 17, yaw + 40, 24); belt(frame(BAND0, 3, 2), tx, cy, tz, r * 1.24 * open, .4 * open, -clock * 14, yaw - 60, 28);
+        rise(BUBBLE, 12, tx, ty, tz, r * .8, r * 2.1, .13 * g, 18, 60); hit(() -> { burst(CORE, 12, tx, cy, tz, 2.8, 2, .12, 1, 19, true); wave(tx, ty, tz, .4, 3.4, 0, 13, .7); });
     }
-    /** The same cut again and again, each copy fainter, a beat behind the real one. */
+    /** The same cut three times, each in another color and a beat behind the last, with rings of sound running out. */
     private void echoStrike() {
-        int[] c = {0xFF50D0, 0xA060FF, 0x40D8FF};
+        int[] c = {PINK, VOID, STORM};
         for (int i = 0; i < 3; i++) {
-            double st = i * 3.2, off = (i - 1) * .35; float s = out(st, st + 4), go = 1 - k(st + 5, st + 11);
-            glow(new int[] {0xFF90E0, 0xC898FF, 0x90ECFF}[i], .95 * go, c[i], .95 * go); cut(SLASH, tx + cos(yaw) * off, cy + off * .4, tz + sin(yaw) * off, yaw + 180, 28 - i * 28, 1.5 + tw * .4 + i * .25, .7, 220, s, .9f);
-            float t = out(st + 1, st + 10); double r = .5 + t * (1.6 + i * .4);
-            glow(c[i], .8 * (1 - t) * k(st, st + 1)); plate(RING, tx, cy, tz, -sin(yaw) * r, 0, cos(yaw) * r, 0, r, 0);
+            double st = i * 3, go = 1 - into(st + 6, st + 13), l = 1.7 + tw * .5 + i * .18; float fly = into(st + 1, st + 13); double x = tx + fx * (fly * 3 - .8), z = tz + fz * (fly * 3 - .8);
+            in(c[i]); cut(CUT, x, cy, z, yaw, 30 - i * 30, 36, l, 1.0 * go, 200, out(st, st + 3), 1f); cut(CUT, x, cy, z, yaw, 120 - i * 30, 0, l * .6, .24 * go, 120, out(st, st + 3), 1f);
+            float t = clamp((float) ((age - st - 1) / 9)); if (t > 0 && t < 1) hoop(frame(BAND0, 3, 2), tx, cy, tz, .4 + t * (1.7 + i * .4), 0, .4 + t * (1.7 + i * .4) + .3 * (1 - t), 0, 12, 5, clock * 9, yaw, 90);
+            burst(BIT, 4, tx, cy, tz, 1.6, .6, .1, st + 2, 11, true);
         }
-        flash(tx, cy, tz, 1.1, 0xE070FF, 5, 7);
     }
-    /** Hexagon plates light up where the blow landed. */
+    /** Seven barrier plates snap up where the blow comes from, ring, and fold away. */
     private void adaptiveAegis() {
-        double r = hh * .62 + .45, y = hy + hh * .52; float s = env(0, 1.5, 6, 16), w = out(0, 6);
-        double span = 38 + 34 * w;
-        dark(0x103A78, .25 * s); dome(HEX, hx, y, hz, r, yaw - span, yaw + span, -span * .8, span * .8, 2, 2);
-        glow(0x60C0FF, .8 * s, 0x2060E0, .8 * s); dome(HEX, hx, y, hz, r * 1.01, yaw - span, yaw + span, -span * .8, span * .8, 2, 2);
-        double fx = hx + cos(yaw) * r * 1.05, fz = hz + sin(yaw) * r * 1.05, q = .55 + .25 * w;
-        glow(0xE0F6FF, 1 * s); plate(PLATE, fx, y, fz, -sin(yaw) * q, 0, cos(yaw) * q, 0, q, 0);
-        flash(fx, y, fz, .8, 0x80D0FF, 0, 5);
-        glow(0xA8E4FF, 1); burst(PLATE, 6, fx, y, fz, 1.1, .4, .12, 1, 13);
+        double g = env(0, 3, 9, 16), d = hh * .32 + .55, x = hx + fx * d, z = hz + fz * d, y = hy + hh * .56, r = .46 * hh / 1.8; int color = can(M_SHIELD, T_SHIELD) ? VOID : STORM; in(color);
+        if (!model(M_SHIELD, T_SHIELD, "animation.magic_shield.hit", Math.min(.499, age / 20 * .8), x, y, z, yaw, 0, 0, .62 * hh / 1.8 * g)) plates(x, y, z, yaw, r * g, .04 * Math.sin(age * 1.4) * (1 - k(2, 8)), 0);
+        in(color); float t = clamp((float) (age / 10)); if (t > 0 && t < 1) hoop(frame(BAND0, 3, 2), x + fx * .08, y, z + fz * .08, 1.5 * t, 0, 1.5 * t + .3 * (1 - t), 0, 12, 5, clock * 8, yaw, 90);
+        burst(SHARD, 8, x, y, z, 1.3, .5, .15, 1, 13, false);
     }
-    /** Pale green soul fire rings you, the ankh rises, and the chain that held you snaps. */
+    /** Soul fire rings you, a shell of pale light opens from the top like an egg, and the chains that held you fly apart. */
     private void deathWard() {
-        float g = out(0, 7), s = 1 - k(26, 36);
-        seal(hx, hy, hz, 1.9 * g, 0x18B890, 0xB0FFE8, .9 * s, -3);
-        for (int i = 0; i < 10; i++) { double q = i * 36 + age * 3, w = env(i * .3, 4 + i * .3, 24, 34) * (.9 + .15 * Math.sin(age * .6 + i));
-            glow(0x18C8A0, .9 * w, 0xA8FFE0, .9 * w); stand(FLAME, hx + cos(q) * 1.5, hy + .62 * w, hz + sin(q) * 1.5, .34 * w, .68 * w, Math.sin(age * .5 + i) * 8); }
-        glow(0x70FFD8, .5 * s, 0x18A080, .7 * s); wall(CURTAIN, hx, hy, hz, 1.05, .8, 3 * g, 3, age * 5);
-        double up = hy + hh * .7 + out(0, 18) * 1.1;
-        floatIcon(hx, up + .5, hz, .75 * g, 0x20D0A8, 0xF0FFFA, env(1, 6, 24, 34));
-        double br = 1.1 + out(5, 18) * 1.9; dark(0xC8D8D4, .95 * (1 - k(10, 20))); for (int i = 0; i < 4; i++) { double q = i * 90 + 30, w = 24; // broken chain flies outward
-            double x0 = hx + cos(q - w) * br, z0 = hz + sin(q - w) * br, x1 = hx + cos(q + w) * br, z1 = hz + sin(q + w) * br; line(CHAIN, x0, hy + 1.1 - out(5, 20) * .5, z0, x1, hy + 1.0, z1, .13, .13, 1, 0); }
-        flash(hx, hy + hh * .5, hz, 1.9, 0x70FFD8, 3, 8);
-        glow(0xC8FFF0, .95 * s); rise(NEEDLE, 14, hx, hy, hz, 1.4, 3.2, .18, 16, 30);
+        double g = env(0, 6, 26, 35), r = hh * .62; in(SOUL); seal(hx, hy, hz, 1.9, 0, 27); if (g > .03) { fireRing(hx, hy, hz, 1.25 * Math.min(1, g), 1.1, .75 * g, clock * 6); in(SOUL); fireRing(hx, hy, hz, .95 * Math.min(1, g), .95, 1.15 * g, -clock * 8); }
+        double open = k(0, 5) * (1 - k(9, 22)); in(SOUL); shell(TORN0, hx, hy + hh * .52 - r, hz, r, open, 10, 1); shell(WISP0, hx, hy + hh * .52 - r * 1.15, hz, r * 1.15, open, -15, 2);
+        double br = .8 + out(6, 18) * 2.2, w = .17 * (1 - into(13, 22)); in(SILVER); if (w > .01) for (int i = 0; i < 4; i++) { double q = i * 90 + 30 + age * 3, a = 24; line(CHAIN, hx + cos(q - a) * br, hy + 1.1 - k(5, 20) * .6, hz + sin(q - a) * br, hx + cos(q + a) * br, hy + 1 + k(5, 20) * .4, hz + sin(q + a) * br, w, w, 2, 0); }
+        in(SOUL); double s = .6 * env(5, 11, 26, 34); board(ANKH, hx, hy + hh + .85 + out(5, 16) * .25, hz, s, s, 0); tube(RAYS, hx, hy, hz, .95, 1.15, 5 * out(4, 9) * (1 - into(18, 29)), 8, 4, clock * 10); wave(hx, hy, hz, .4, 3.6, 5, 15, .8); rise(BIT, 12, hx, hy, hz, 1.4, 3 * Math.min(1, g), .08, 16, 60);
     }
-    /** Square frames fold inward onto the target, the air cracks like glass, and it all bursts back out. */
+    /** Space around the target breaks into squares that fold into one point, and then everything is thrown out again. */
     private void lawOfCollapse() {
-        for (int i = 0; i < 4; i++) {
-            float t = in(i * 1.2, 7 + i * .5); double r = 2.1 * (1 - t) + .3;
-            if (t < 1) { glow(i % 2 == 0 ? 0xFF5098 : 0xFFE0F0, .95 * k(i * 1.2, i * 1.2 + 2)); board(FRAME, tx, cy + 1.2 * (1 - t), tz, r, r, i * 22 + t * 45); }
+        float fold = into(0, 8); double r = 2.1 * (1 - fold) + .12; in(PINK); seal(tx, ty, tz, 2.6, 0, 16);
+        if (age < 9) { in(PINK); shell(SQUARES, tx, cy - r, tz, r, 1, 9, 1); in(VOID); shell(SQUARES, tx, cy - r * .8, tz, r * .8, 1, -14, 2); in(PINK); cube(CORE, tx, cy, tz, .16 + .22 * fold, clock * 20, clock * 13, 0); gather(BIT, 16, tx, cy, tz, 3.2, .12, 0, 9, true); }
+        else {
+            double e = out(8, 14), s = 1 - into(12, 22), q = 2.2 * e * s; in(PINK); shell(SQUARES, tx, cy - q, tz, q, 1, 8, 3); in(VOID); shell(TORN0, tx, cy - q * .75, tz, q * .75, 1, -12, 4); in(PINK); front(CRACK, tx, cy, tz, 1.5 * e * (1 - into(14, 24)), 1.5 * e * (1 - into(14, 24)), 20, tw * .5 + .4);
+            burst(CORE, 18, tx, cy, tz, 3.4, 1, .16, 8, 16, true); burst(BIT, 14, tx, cy, tz, 4, .8, .12, 8, 17, false); wave(tx, ty, tz, .4, R * .95, 8, 15, 1.1); wave(tx, ty, tz, .3, R * .6, 10, 14, .7);
         }
-        float b = out(8, 20), s = 1 - k(12, 25);
-        if (age > 8) {
-            glow(0xFFE0F0, .95 * s); front(GLASS, tx, cy + b * .7, tz, .8 + b * 1.0, 0, 1); dark(0x90184E, .5 * s); board(GLASS, tx, cy + b * .7, tz, .9 + b * 1.1, .9 + b * 1.1, 14);
-            for (int i = 0; i < 16; i++) { double q = i * 22.5 + rnd(i, 1) * 15, up = rnd(i, 2) * 70 - 20, d = .5 + b * (1.8 + 1.9 * rnd(i, 3));
-                dark(0xFFF4FA, .8 * s, 0xD04A88, .8 * s); spike(ICE, tx + cos(q) * cos(up) * d, cy + sin(up) * d - b * b * .5, tz + sin(q) * cos(up) * d, cos(q + age * 9), sin(up), sin(q + age * 9), .55, .13, 3, age * 20 + i * 40); }
-        }
-        flash(tx, cy, tz, 2.4, 0xFF80B8, 7, 7);
-        wave(tx, ty, tz, .4, R * 1.05, out(8, 22), 1.7, 0xFFB0D0, 0xC02868, 1);
     }
-    /** A bolt out of the sky, then it leaps from enemy to enemy. */
+    /** Black lightning out of a clear sky, then it leaps from enemy to enemy. */
     private void stormcaller() {
-        float s = 1 - k(9, 18);
-        // Tensura's black lightning when it is there, our own bolt when it is not.
-        if (!artPath(LegendVfxArt.BLACK_BOLT, new double[] {tx + .9, ty + 13, tz - .6, tx, ty, tz}, 1.0, .95, .8, calm ? s : s * (.75 + .25 * Math.sin(age * 3)))) bolt(tx + 1.4, ty + 13, tz - 1, tx, cy, tz, .16, 0x38B8FF, s, 1);
-        if (!calm) bolt(tx - .8, ty + 13, tz + .6, tx, cy, tz, .07, 0x70D0FF, 1 - k(4, 9), 2);
-        flash(tx, cy, tz, 2.1, 0x60C8FF, 0, 7);
-        if (!circle(tx, ty, tz, 2.3 * out(0, 6), s)) { glow(0x50C0FF, .9 * s); flat(CRACK, tx, ty + .06, tz, 1.9 * out(0, 5), 60); flat(RING, tx, ty + .07, tz, 2.1 * out(0, 9), 0); }
+        in(HELL); seal(tx, ty, tz, 2.3, 0, 16); boolean real = !calm && (age > 8.4f && can(M_BLACK_LIGHTNING, T_BLACK_LIGHTNING) || model(M_BLACK_LIGHTNING, T_BLACK_LIGHTNING, "animation.black_lightning.start", .08 + age / 20, tx, ty + .1, tz, yaw + 60, 0, 0, .5)); // its first strike; the big white one after it would blind you on every hit
+        double g = 1 - into(7, 14); in(HELL); if (g > .05) { if (!real) { bolt(tx + .8, ty + 13, tz - .6, tx, ty + .2, tz, .75 * g, 1); in(STORM); } bolt(tx - .7, ty + 12, tz + .6, tx, cy, tz, .34 * g, 2); }
+        in(HELL); flat(CRACK, tx, ty + .1 + lift, tz, 2.3 * out(0, 4) * (1 - into(16, 25)), 60); wave(tx, ty, tz, .4, 4, 0, 13, .9); double r = 1.15 * env(0, 3, 6, 14); shell(TORN0, tx, cy - r, tz, r, 1, 20, 1); if (r > .1) sparksAround(tx, cy, tz, r * 1.2, 3); burst(CORE, 12, tx, cy, tz, 2.6, 1.2, .13, 1, 16, true);
         double px = tx, py = cy, pz = tz;
         for (int i = 0; i + 2 < pts.length; i += 3) {
-            double st = 2 + i, x = pts[i], y = pts[i + 1], z = pts[i + 2];
-            if (age > st) { bolt(px, py, pz, x, y, z, .09 - i * .008, 0x40B8FF, 1 - k(st + 7, st + 14), 5 + i); flash(x, y, z, 1.2, 0x70D0FF, st, 7);
-                glow(0x80D8FF, .9 * (1 - k(st + 6, st + 14))); board(RING, x, y, z, .8 * out(st, st + 6), .8 * out(st, st + 6), age * 12); glow(0xD0F2FF, 1); burst(NEEDLE, 5, x, y, z, 1.3, .6, .13, st, 13); }
-            px = x; py = y; pz = z;
+            double st = 2 + i * .7, x = pts[i], y = pts[i + 1], z = pts[i + 2], w = 1 - into(st + 7, st + 13);
+            if (age > st && w > .05) { in(HELL); bolt(px, py, pz, x, y, z, .32 * w, 5 + i); sparksAround(x, y, z, .75 * w, 9 + i); cube(CORE, x, y, z, .2 * w, clock * 18, clock * 11, 0); }
+            in(HELL); wave(x, y - .95, z, .2, 1.6, st, 11, .5); burst(BIT, 5, x, y, z, 1.4, .8, .1, st, 13, true); px = x; py = y; pz = z;
         }
-        glow(0xD0F2FF, 1); burst(NEEDLE, 12, tx, cy, tz, 2.2, .8, .16, 0, 16);
     }
-    /** Frost blooms where the blade touched. */
+    /** Frost bites where the weapon touched: a snow crystal, and small towers of ice at their feet. */
     private void wintersTouch() {
-        float g = out(0, 6), s = 1 - k(13, 22);
-        glow(0x9AE6FF, .95 * s); front(SNOW, tx, cy, tz, (.75 + tw * .4) * g, 20 * g, tw * .6 + .2); if (!circle(tx, ty, tz, 1.5 * g, s)) flat(SNOW, tx, ty + .06, tz, 1.5 * g, 10);
-        dark(0xD8F4FF, .6 * s, 0x5AB4F0, .65 * s); for (int i = 0; i < 6; i++) { double q = i * 60 + 12; spike(ICE, tx + cos(q) * (tw * .4 + .2), ty - .05, tz + sin(q) * (tw * .4 + .2), cos(q) * .5, 1, sin(q) * .5, .65 * g, .13, 4, q); }
-        glow(0xE8FAFF, .95); burst(SNOW, 9, tx, cy, tz, 1.7, .6, .17, 1, 20);
-        flash(tx, cy, tz, .9, 0xA8ECFF, 0, 6);
+        double g = env(0, 5, 13, 21) * swell(), s = (.85 + tw * .4) * g; in(ICE); seal(tx, ty, tz, 1.4 + tw * .4, 0, 13); front(SNOW, tx, cy, tz, s, s, 15 * k(0, 8), tw * .6 + .25);
+        for (int i = 0; i < 6; i++) { double q = i * 60 + 12, d = tw * .45 + .28, st = i * .4; in(ICE); spire(CRYSTAL, tx + cos(q) * d, ty - .05, tz + sin(q) * d, cos(q) * .4, 1, sin(q) * .4, (.6 + .4 * rnd(i, 1)) * pop(st, st + 4) * (1 - into(14, 21)), .12, q, i % 2 == 0); }
+        hit(() -> { burst(FLAKE, 9, tx, cy, tz, 1.7, .7, .15, 1, 18, false); burst(SHARD, 5, tx, cy, tz, 1.4, 1, .15, 0, 13, false); wave(tx, ty, tz, .2, 1.8, 0, 11, .4); });
     }
-    /** What died frozen turns to a block of ice for a heartbeat, then flies apart. */
+    /** What died frozen stands as one block of ice for a heartbeat, then breaks, and towers of ice shoot outward. */
     private void wintersShatter() {
-        float hold = 1 - k(6, 7), b = out(6, 22), s = 1 - k(20, 34);
-        if (hold > 0) { dark(0xCFF0FF, .8 * hold, 0x3E90D8, .85 * hold); for (int i = 0; i < 5; i++) spike(ICE, tx, ty - .05, tz, cos(i * 72) * .28, 1, sin(i * 72) * .28, th * 1.2 * out(0, 4), tw * .42, 5, i * 30); }
-        else for (int i = 0; i < 24; i++) {
-            double q = rnd(i, 1) * 360, up = rnd(i, 2) * 85 - 15, d = .3 + b * (1.6 + 3.4 * rnd(i, 3)), z = .35 + .55 * rnd(i, 4);
-            dark(0xE8FAFF, .85 * s, 0x4AA4EC, .85 * s); spike(ICE, tx + cos(q) * cos(up) * d, Math.max(ty + .05, cy + sin(up) * d - b * b * 1.5), tz + sin(q) * cos(up) * d, cos(q + age * 6), Math.sin(up + age * .2), sin(q + age * 6), z, .1 + .1 * rnd(i, 5), 4, age * 14);
+        in(ICE); seal(tx, ty, tz, 3.4, 4, 24);
+        if (age < 7) { double g = pop(0, 4); for (int i = 0; i < 5; i++) spire(CRYSTAL, tx + cos(i * 72) * tw * .2, ty - .1, tz + sin(i * 72) * tw * .2, cos(i * 72) * .22, 1, sin(i * 72) * .22, th * 1.25 * g, tw * .42, i * 30, true); }
+        else {
+            for (int l = 0; l < 2; l++) for (int i = 0; i < 6 + l * 4; i++) { double n = 6 + l * 4, q = i * 360 / n + l * 20, d = .9 + tw * .3 + l * 1.5, st = 6 + l * 2, h = (1.9 - l * .5) * (.75 + .5 * rnd(i, l)) * pop(st, st + 4) * (1 - into(st + 13, st + 22)); in(ICE); spire(CRYSTAL, tx + cos(q) * d, ty - .1, tz + sin(q) * d, cos(q) * .75, 1, sin(q) * .75, h, .24, q, true); }
+            double e = 1.9 * out(6, 12) * (1 - into(11, 20)); shell(TORN0, tx, cy - e * .9, tz, e, 1, 10, 1); shell(WISP0, tx, cy - e * 1.1, tz, e * 1.25, 1, -14, 2);
+            burst(CRYSTAL, 18, tx, cy, tz, 4, 1.7, .22, 6, 22, true); burst(FLAKE, 14, tx, cy, tz, 4.2, .9, .17, 6, 26, false); smoke(9, tx, ty + .2, tz, 3, .8, .6, 6, 24);
         }
-        flash(tx, cy, tz, 2.6, 0xB0EEFF, 6, 7);
-        wave(tx, ty, tz, .4, 5.4, out(6, 22), 1.7, 0xC8F4FF, 0x3890E0, 1);
-        shade(tx, ty, tz, 4, .25 * s); if (!circle(tx, ty, tz, 4 * b, s)) { glow(0x90E0FF, .8 * s); flat(SNOW, tx, ty + .06, tz, 4.2 * b, 0); }
-        dark(0xE8F6FF, .5); burst(SMOKE, 9, tx, cy, tz, 3, .3, .85, 6, 22); glow(0xF0FCFF, .95); burst(SNOW, 14, tx, cy, tz, 4.2, .8, .18, 6, 27);
+        wave(tx, ty, tz, .4, 5.2, 6, 16, 1.1); if (!m.have[round]) { in(ICE); flat(SNOW, tx, ty + .1 + lift, tz, 3 * out(6, 14) * (1 - into(24, 33)), 0); }
     }
-    /** Grey ash rolls out with a burning edge, and wings of ember lift from the body. */
+    /** The body goes up as a ball of fire with a black crust, ash rolls out, and flames catch on everyone near. */
     private void ashenWake() {
-        float t = out(0, 18), s = 1 - k(20, 32);
-        dark(0x241E1C, .8 * s); flat(SMOKE, tx, ty + .05, tz, 5.6 * t, age * 2); flat(GLOW, tx, ty + .04, tz, 4 * t, 0); circle(tx, ty, tz, 2.6 * out(1, 9), s);
-        wave(tx, ty, tz, .4, 5.6, t, 1.6, 0xFF7A20, 0xFF2A00, 1);
-        double y = ty + .7 + out(2, 24) * 2.4, open = out(2, 10), beat = Math.sin(age * .35) * 14;
-        double fx = cos(yaw + 90), fz = sin(yaw + 90);
-        for (int side = -1; side <= 1; side += 2) for (int i = 0; i < 7; i++) {
-            double q = 12 + i * 15 + beat * (.3 + i * .08), l = (1.75 - i * .15) * open, c = cos(q) * side, sn = sin(q), ux = fx * c, uz = fz * c, wx = -sn * fx * side, wz = -sn * fz * side, w = .3;
-            double mx = tx + ux * l * .95, my = y + sn * l * .95, mz = tz + uz * l * .95;
-            glow(0xFF5A10, .9 * s, 0xFFC050, .95 * s); plate(FEATHER, mx, my, mz, wx * w, Math.abs(c) * w, wz * w, ux * l * .8, sn * l * .8, uz * l * .8);
-        }
-        glow(0xFFD890, .9 * s); board(GLOW, tx, y, tz, .8); board(FLAME, tx, y + .35, tz, .5, 1, 0);
-        flash(tx, cy, tz, 1.9, 0xFF8030, 0, 7);
-        eachPoint((i, x, py, z) -> { float w = env(5, 9, 20, 31); glow(0xFF6010, .9 * w, 0xFFC040, .9 * w); for (int j = 0; j < 3; j++) stand(FLAME, x + cos(j * 120) * .35, py - .1, z + sin(j * 120) * .35, .4 * w, .85 * w, Math.sin(age * .6 + i + j) * 9); });
-        glow(0xFF9A40, 1); rise(GLOW, 18, tx, ty, tz, 3.8, 3, .1, 20, 40); dark(0x3A3230, .8); rise(PETAL, 14, tx, ty, tz, 4, 2.6, .11, 24, 60);
+        in(FIRE); seal(tx, ty, tz, 2.8, 0, 22); double g = pop(0, 7) * (1 - into(13, 24)), r = 1.55 * g;
+        if (!model(M_HELL_FLARE, T_HELLFIRE, "animation.hell_flare.start", .75 + Math.min(1, age / 25) * 3.2, tx, ty - .2, tz, yaw, 0, 0, .19)) { in(FIRE); shell(SKIN0, tx, cy - r, tz, r, 1, 12, 1); in(SHADOW); shell(TORN0, tx, cy - r * 1.14, tz, r * 1.14, 1, -9, 2); in(FIRE); shell(TORN1, tx, cy - r * 1.28 + shiver(.03), tz, r * 1.28, 1, 16, 3); }
+        in(FIRE); double f = env(2, 8, 20, 30); if (f > .03) fireRing(tx, ty, tz, 1.9 * Math.min(1, f), 1.12, 1.1 * f, clock * 6); wave(tx, ty, tz, .4, 5.4, 0, 18, 1.1); in(SHADOW); wave(tx, ty, tz, .3, 4.6, 3, 19, .9);
+        in(FIRE); burst(CORE, 14, tx, cy, tz, 3.4, 1, .15, 2, 20, true); in(SHADOW); smoke(14, tx, ty + .3, tz, 3.4, 1.9, .6, 4, 27); burst(BIT, 14, tx, cy, tz, 3.8, -1.2, .1, 5, 27, false);
+        eachPoint((i, x, y, z) -> { double w = env(5 + i % 3, 10 + i % 3, 20, 30); in(FIRE); if (w > .03) { for (int j = 0; j < 3; j++) cross(FLAME0 + (int) (clock / 2 + j) % 4, x + cos(j * 120 + 20) * .32, y - .95 + .78 * w, z + sin(j * 120 + 20) * .32, .42 * w, .8 * w, j * 40); fireRing(x, y - .95, z, .55, 1.1, .5 * w, clock * 8); } });
     }
-    /** Space sags like a funnel of light and everything slides toward its bottom. */
+    /** A black block hangs in the air, rings on the ground run toward it, and stones are pulled up and in. */
     private void gravityWell() {
-        float g = out(0, 8), s = 1 - k(26, 36); double r = Math.min(R, 7.5) * g;
-        shade(tx, ty, tz, r, .55 * s); circle(tx, ty, tz, 2.6 * g, s);
-        for (int i = 0; i < 6; i++) { float t = (age * .035f + i / 6f) % 1; double q = r * Math.pow(1 - t, 1.5) + .25; float w = Math.min(1, t * 5) * Math.min(1, (1 - t) * 6);
-            glow(0x5A78FF, .9 * w * s); ring(BOLT, tx, ty + .1 + Math.pow(1 - q / (r + .3), 3) * 1.4, tz, q + .13, q - .13, 6, age * 2); }
-        for (int i = 0; i < 12; i++) { double[] p = new double[27]; for (int j = 0; j < 9; j++) { double t = j / 8.0, q = r * Math.pow(1 - t, 1.5) + .25, a = i * 30 + t * 55 + age * 2; p[j * 3] = tx + cos(a) * q; p[j * 3 + 1] = ty + .1 + Math.pow(1 - q / (r + .3), 3) * 1.4; p[j * 3 + 2] = tz + sin(a) * q; }
-            glow(0x3048D8, .75 * s); path(BOLT, p, .05, .05, .03, 4, -age * .08); }
-        double y = ty + 1.55; glow(0x5060FF, .9 * s); board(GLOW, tx, y, tz, 1.7 * g);
-        top(); dark(0x02030C, 1 * s); for (int i = 0; i < 3; i++) front(GLOW, tx, y, tz, .85 * g, 0, .6); glow(0xC8D4FF, 1 * s); front(RING, tx, y, tz, .62 * g, age * 6, .62); below();
-        glow(0xC0CCFF, .95 * s); gather(STAR, 24, tx, y, tz, r * .9, .2, 1, 30);
-        eachPoint((i, x, py, z) -> { glow(0x8898FF, .9 * env(2, 6, 14, 24)); line(BEAM, x, py, z, tx, y, tz, .12, .03, 4, -age * .16); });
+        double g = env(0, 7, 26, 35), r = Math.min(R, 6.5), y = ty + Math.max(1.5, th * .8); in(HELL); seal(tx, ty, tz, 2.7, 0, 27);
+        if (g > .03) {
+            if (!model(M_SPHERE, T_GRAVITY, "animation.magic_sphere.loop", clock / 20 % 1, tx, y - .62 * 1.7 * g, tz, yaw, 0, 0, 1.7 * g)) { in(SHADOW); cube(CORE_DARK, tx, y, tz, .46 * g, clock * 6, clock * 4, clock * 3); in(VOID); shell(TORN0, tx, y - .95 * g, tz, .95 * g, 1, 12, 1); }
+            in(VOID); shell(WISP0, tx, y - 1.3 * g, tz, 1.3 * g, 1, -16, 2); belt(frame(BAND0, 3, 2), tx, y, tz, 1.45 * g, .42 * g, clock * 18, yaw + clock * 2, 24); in(HELL); belt(frame(BAND0, 3, 2), tx, y, tz, 1.7 * g, .3 * g, -clock * 15, yaw + 90, 32);
+        }
+        for (int i = 0; i < 5; i++) { double t = (clock * .04 + i / 5.0) % 1, q = r * Math.pow(1 - t, 1.4) + .3, w = .42 * Math.min(1, t * 5) * Math.min(1, (1 - t) * 4) * Math.min(1, g); in(i % 2 == 0 ? HELL : VOID); if (w > .03) ring(BAND0 + i % 3, tx, ty + .09 + lift + i * .006, tz, Math.max(.05, q - w), q + w * .5, 14, Math.max(4, (int) (q * 2)), clock * (3 + 5 * t)); }
+        for (int i = 0; i < many(12); i++) { double t = (clock * .028 + rnd(i, 1)) % 1, e = t * t, q = i * 137 + t * 260, d = r * .72 * (1 - e) + .3, s = .17 * (.6 + .7 * rnd(i, 2)) * Math.min(1, t * 5) * Math.min(1, (1 - t) * 5) * Math.min(1, g); in(EARTH); if (s > .02) cube(STONE, tx + cos(q) * d, ty + .2 + e * (y - ty - .2), tz + sin(q) * d, s, clock * 9 + i * 40, clock * 7, i * 25); }
+        eachPoint((i, x, py, z) -> { in(VOID); double w = .17 * env(1, 5, 14, 24); if (w > .01) line(STRAND0 + i % 2, x, py, z, tx, y, tz, w, w * .4, 3, -clock * .2); });
     }
-    /** A heartbeat you can see: two red pulses, and blades of tempo circling the wielder. */
+    /** A heartbeat you can see: rings of blood run out twice, and three blades of tempo circle you. */
     private void bloodTempo() {
-        float s = 1 - k(24, 32);
-        circle(hx, hy, hz, 1.5, s * .8);
-        for (int i = 0; i < 4; i++) { double st = (i / 2) * 13 + (i % 2) * 3.5; wave(hx, hy, hz, .3, i % 2 == 0 ? 2.8 : 2.1, out(st, st + 11), .8, 0xFF2030, 0xFF7050, 1); }
-        for (int i = 0; i < 3; i++) { double q = i * 120 + age * 17; glow(0xFFB0A0, .9 * s, 0xD00820, .7 * s); cut(SLASH, hx, hy + hh * (.35 + .2 * i), hz, q, 12 * (i - 1), 1.25, .3, 120, 1f, 1f); }
-        float beat = Math.max(env(0, 1.5, 2, 8), env(13, 14.5, 15, 22));
-        floatIcon(hx, hy + hh + .7, hz, .5 + .14 * beat, 0xE01028, 0xFFC0B8, s * (.65f + .35f * beat));
-        glow(0xFF4040, .95 * s); rise(NEEDLE, 12, hx, hy, hz, .9, 2.3, .17, 11, 0);
-        shade(hx, hy, hz, 1.7, .3 * s);
+        double g = env(0, 5, 23, 31); in(BLOOD); seal(hx, hy, hz, 1.6, 0, 23); for (int i = 0; i < 4; i++) wave(hx, hy, hz, .3, i % 2 == 0 ? 3.2 : 2.4, i / 2 * 12 + i % 2 * 3, 11, i % 2 == 0 ? .75 : .5);
+        in(BLOOD); if (g > .03) for (int i = 0; i < 3; i++) cut(CUT, hx, hy + hh * (.35 + .2 * i), hz, i * 120 + clock * 19, 14 * (i - 1), 0, 1.35, .42 * g, 125, 1f, 1f);
+        if (g > .03) fireRing(hx, hy, hz, .85, 1.1, .5 * g, clock * 9); double b = .5 * g * (1 + .3 * Math.max(env(0, 2, 2, 8), env(12, 14, 14, 21))); in(BLOOD); board(HEART, hx, hy + hh + .8, hz, b, b, 0); rise(BIT, 10, hx, hy, hz, .9, 2.3 * Math.min(1, g), .08, 11, 40);
     }
-    /** The sun comes up behind you: a huge disc with turning rays, and gold light pouring off the ground. */
+    /** The sun comes up behind you: pillar of light, burning ring, turning sun, wings of gold, and you stand again. */
     private void secondDawn() {
-        float g = out(4, 18), s = 1 - k(38, 50); double y = hy + .3 + g * (hh * .75), bx = m.ry * m.uz - m.rz * m.uy, bz = m.rx * m.uy - m.ry * m.ux, l = Math.max(1e-4, Math.sqrt(bx * bx + bz * bz)); // away from the viewer
-        double dx = camX - hx, dz = camZ - hz; if (bx * dx + bz * dz > 0) { bx = -bx; bz = -bz; }
-        double sx = hx + bx / l * .9, sz = hz + bz / l * .9;
-        shade(hx, hy, hz, 4.6 * g, .4 * s);
-        dark(0xB04A00, .35 * s * g); board(GLOW, sx, y, sz, 3.6);
-        glow(0xFF9A28, .75 * s * g); board(RAYS, sx, y, sz, 3.9 * g, 3.9 * g, age * 1.6); glow(0xFFE090, .75 * s * g); board(RAYS, sx, y, sz, 2.9 * g, 2.9 * g, -age * 2.4);
-        glow(0xFFD070, 1 * s * g); board(GLOW, sx, y, sz, 1.9); glow(0xFFF6D8, .9 * s * g); board(RING, sx, y, sz, 1.55 * g, 1.55 * g, 0);
-        if (!circle(hx, hy, hz, 3.4 * g, s)) { glow(0xFFF0C0, .95 * s * g); iconFlat(icon, hx, hy + .08, hz, 1.9 * g, -90 + yaw); glow(0xFFB040, .95 * s, 0xFF7A20, .7 * s); ring(RUNES, hx, hy + .06, hz, 3.3 * g, 2.6 * g, 7, age * 1.5); }
-        glow(0xFFC860, .35 * s, 0xFFB040, .75 * s); wall(CURTAIN, hx, hy, hz, 3.0 * g, 3.4 * g, 2.6 * g, 6, age * 2);
-        flash(hx, hy + 1, hz, 4, 0xFFC050, 5, 9); wave(hx, hy, hz, .5, 7, out(6, 26), 2.2, 0xFFD070, 0xFF8020, 1);
-        for (int side = -1; side <= 1; side += 2) for (int i = 0; i < 6; i++) { double q = 20 + i * 17, len = (1.7 - i * .14) * g, rx = m.rx * side, rz = m.rz * side, c = cos(q), sn = sin(q); // wings of light, open to the viewer
-            glow(0xFFE8B0, .85 * s * g, 0xFFB850, .8 * s * g); plate(FEATHER, sx + rx * c * len, y + .1 + sn * len, sz + rz * c * len, -rx * sn * .28, c * .28, -rz * sn * .28, rx * c * len * .8, sn * len * .8, rz * c * len * .8); }
-        glow(0xFFE8A8, 1 * s); rise(STAR, 22, hx, hy, hz, 3, 4, .2, 24, 20);
+        double g = env(4, 13, 38, 49), y = hy + hh * .85, bx = m.ry * m.uz - m.rz * m.uy, bz = m.rx * m.uy - m.ry * m.ux, l = Math.max(1e-4, Math.sqrt(bx * bx + bz * bz)); if (bx * (camX - hx) + bz * (camZ - hz) > 0) { bx = -bx; bz = -bz; } // away from the viewer
+        double sx = hx + bx / l * .9, sz = hz + bz / l * .9; in(GOLD); seal(hx, hy, hz, 3.3, 0, 40);
+        double p = 10 * out(0, 6) * (1 - into(16, 28)), w = 1 - into(14, 28); tube(LIGHT_TORN, hx, hy, hz, 1.1 * w, 1.25 * w, p, 10, 5, clock * 9); tube(RAYS, hx, hy, hz, 2.1, 2.5, 7 * out(3, 10) * (1 - into(34, 46)), 12, 7, clock * 4); tube(RAYS, hx, hy, hz, 1.5, 1.7, 8 * out(3, 10) * (1 - into(34, 46)), 10, 5, -clock * 6);
+        in(GOLD); if (g > .03) { board(SUN, sx, y + (g - 1) * 1.2, sz, 2.5 * g, 2.5 * g, clock * 1.6); fireRing(hx, hy, hz, 2.3 * Math.min(1, g), 1.08, .95 * g, clock * 4); in(FIRE); fireRing(hx, hy, hz, 2.65 * Math.min(1, g), 1.12, .55 * g, -clock * 5); }
+        in(GOLD); double beat = Math.sin(clock * .3) * 6; for (int side = -1; side <= 1; side += 2) for (int i = 0; i < 6; i++) { double q = 8 + i * 17 + beat * (1 - i * .1), len = (2.1 - i * .17) * g, rx = m.rx * side, rz = m.rz * side, c = cos(q), s = sin(q), h = .27 * g, o = .02 * i; if (len < .05) continue; // wings, open to the viewer
+            sheet(FEATHER, sx + rx * c * len * .75 - bx / l * o, y + .1 + s * len * .75, sz + rz * c * len * .75 - bz / l * o, -rx * s * h, c * h, -rz * s * h, rx * c * len * .62, s * len * .62, rz * c * len * .62); }
+        in(GOLD); wave(hx, hy, hz, .5, 7, 5, 20, 1.5); wave(hx, hy, hz, .4, 4.6, 9, 18, .9); rise(BIT, 18, hx, hy, hz, 2.8, 4 * Math.min(1, g), .09, 24, 20); burst(CORE, 16, hx, hy + 1, hz, 3.8, -.6, .14, 5, 26, true);
     }
-    /** Golden scales tip, and a sword of light the size of a tree comes down. */
+    /** Wheels and chains of light close around the guilty, and a golden sword the size of a tree comes down. */
     private void finalJudgment() {
-        float fall = in(4, 10), s = 1 - k(20, 32);
-        floatIcon(tx, ty + th + 1.6, tz, 1.05 * out(0, 5), 0xFFB820, 0xFFF6D0, env(0, 3, 10, 17));
-        double y = ty + 2.9 + 10 * (1 - fall);
-        glow(0xFFA820, 0, 0xFFB830, .55 * env(2, 6, 14, 24)); wall(CURTAIN, tx, ty, tz, 1.1 + tw * .3, 1.1 + tw * .3, 7, 3, age * 3);
-        dark(0x7A4A00, .5 * s); stand(SWORD, tx, y, tz, 3.3, 3.3, 0); glow(0xFFC030, 1 * s); stand(SWORD, tx, y, tz, 3.2, 3.2, 0); glow(0xFFF4C0, .45 * s); stand(SWORD, tx, y, tz, 2.95, 3.1, 0);
-        flash(tx, ty + 1, tz, 3.6, 0xFFD060, 9, 8);
-        for (int i = 0; i < 3; i++) artFlat(LegendVfxArt.LIGHT_WHEEL, tx, ty + 2.2 + i * 1.7, tz, (1.9 - i * .35) * out(1 + i, 6 + i), age * (i % 2 == 0 ? 5 : -5), 1 - k(16, 26));
-        glow(0xFFD870, .95 * s); flat(CRACK, tx, ty + .06, tz, 2.7 * out(9, 13), 30);
-        if (age > 9) { seal(tx, ty, tz, 2.4 * out(9, 15), 0xFFB828, 0xFFF0B8, .9 * s, 2); wave(tx, ty, tz, .5, 5, out(9, 24), 1.6, 0xFFE090, 0xFFA020, 1); }
-        glow(0xFFF0B0, 1); burst(NEEDLE, 18, tx, ty + 1, tz, 3.4, .5, .2, 9, 18);
+        float fall = into(4, 10); double s = 1 - into(20, 31), y = ty + 3 + 11 * (1 - fall); in(GOLD); seal(tx, ty, tz, 2.7, 0, 22);
+        double t = age < 10 ? 1.2 + age * .83 : age < 20 ? 10.2 + (age - 10) * .28 : 13 + (age - 20) / 12 * 2.4; model(M_DISINTEGRATION, T_DISINTEGRATION, "animation.disintegration.start", t, tx, ty + .1, tz, yaw, 0, 0, .8 * Math.max(.8, th / 1.95));
+        in(GOLD); if (s > .03) cross(SWORD, tx, y, tz, 1.25 * s, 3.3 * s, yaw + 45); double p = out(9, 12) * (1 - into(17, 28)); tube(RAYS, tx, ty, tz, 1.5 + tw * .3, 1.7 + tw * .3, 9 * p, 10, 5, clock * 8); tube(RAYS, tx, ty, tz, 1.0 + tw * .3, 1.1 + tw * .3, 9 * p, 8, 4, -clock * 10);
+        for (int i = 0; i < 2; i++) { double g = env(1 + i, 6 + i, 18, 27); in(GOLD); hoop(RUNES, tx, ty + 1.1 + i * 2.1, tz, (1.9 - i * .4) * g, -.2, (1.9 - i * .4) * g, .2, 12, 3, clock * (i % 2 == 0 ? 6 : -6), 0, 0); }
+        if (age > 9) { double e = 2.5 * out(9, 14) * (1 - into(14, 24)); in(GOLD); shell(TORN0, tx, ty - .2, tz, e, .42, 12, 1); flat(CRACK, tx, ty + .11 + lift, tz, 2.8 * out(9, 12) * s, 30); wave(tx, ty, tz, .5, 5.2, 9, 15, 1.1); wave(tx, ty, tz, .4, 3.4, 11, 14, .7); burst(CORE, 18, tx, ty + 1, tz, 3.6, .8, .15, 9, 18, true); }
     }
-    /** A pact seal flickers under the wounded and the blood comes to you. */
+    /** A short red cut, and the blood comes to you. */
     private void crimsonPact() {
-        float s = env(0, 2, 9, 16);
-        shade(tx, ty, tz, 1.4, .4 * s); if (!circle(tx, ty, tz, 1.5 * out(0, 5), s)) { glow(0xE01030, .95 * s); iconFlat(icon, tx, ty + .07, tz, 1.45 * out(0, 5), age * 6); }
-        double y1 = hy + hh * .6; float a = k(0, 8), b = k(6, 14);
-        if (a - b > .02f) for (int i = -1; i <= 1; i += 2) { glow(0xD80828, .95); path(BEAM, bow(tx, cy, tz, hx, y1, hz, .5, i * .7, b, a), .04, .24, .14, 3, -age * .15); }
-        glow(0xFF3048, .95); stream(DROP, 10, tx, cy, tz, hx, y1, hz, .6, .24, 0, 15);
-        glow(0xFF3050, .8 * env(8, 11, 12, 16)); board(GLOW, hx, y1, hz, .8); glow(0xFFA0A8, .8 * env(8, 11, 12, 16)); rise(STAR, 6, hx, hy + .4, hz, .5, 1.6, .16, 8, 0);
+        in(BLOOD); seal(tx, ty, tz, 1.4 + tw * .3, 0, 8); cut(CUT, tx, cy, tz, yaw, -28, 34, 1.35 + tw * .4, .55 * (1 - into(6, 12)), 190, out(0, 3), 1f); double y1 = hy + hh * .6; float a = k(0, 7), b = k(6, 13);
+        if (a - b > .02f) for (int i = -1; i <= 1; i += 2) path(STRAND0 + (i + 1) / 2, bow(tx, cy, tz, hx, y1, hz, .5, i * .7, b, a), .06, .24, .15, 3, -clock * .18);
+        stream(CORE, 9, tx, cy, tz, hx, y1, hz, .6, .11, 0, 14, true); burst(BIT, 6, tx, cy, tz, 1.3, .9, .1, 0, 13, true); double g = env(7, 10, 11, 16); belt(frame(BAND0, 3, 2), hx, y1, hz, .8 * Math.min(1, g), .4 * g, clock * 24, yaw, 14);
     }
-    /** Sick green breath and spores around the wound. */
+    /** Sick green skin bubbles up around the wound. */
     private void plagueTouch() {
-        float s = 1 - k(13, 22);
-        dark(0x1E3A08, .65); burst(SMOKE, 8, tx, cy, tz, 1.1, -.5, .55, 0, 21); glow(0x7ADC20, .8); burst(BUBBLE, 9, tx, cy, tz, 1.3, -.7, .12, 0, 20);
-        glow(0x90F030, .9 * s); iconFront(icon, tx, cy, tz, (.7 + tw * .2) * out(0, 5), age * 5, tw * .6 + .2); flat(RING, tx, ty + .06, tz, 1.2 * out(0, 6), -age * 3);
+        double r = (.7 + tw * .45) * env(0, 5, 11, 21) * swell(); in(PLAGUE); seal(tx, ty, tz, 1.4 + tw * .3, 0, 13); shell(TORN0, tx, cy - r, tz, r, 1, 9, 1); shell(TORN1, tx, cy - r * 1.15, tz, r * 1.15, 1, -12, 2);
+        hit(() -> { burst(BUBBLE, 8, tx, cy, tz, 1.5, -1, .16, 0, 19, false); burst(CORE, 7, tx, cy, tz, 1.5, 1, .11, 1, 17, true); smoke(6, tx, ty + .3, tz, 1.1, 1.3, .42, 0, 21); });
     }
-    /** The body bursts into a green cloud, and living strands leap to the next four. */
+    /** The body bursts in a green cloud, and living strands jump to the next four. */
     private void plagueSpread() {
-        float g = out(0, 8), s = 1 - k(24, 34);
-        dark(0x16300A, .7); burst(SMOKE, 16, tx, cy, tz, 2.3, -.8, 1.0, 0, 32); seal(tx, ty, tz, 2 * g, 0x58B010, 0xC0FF60, .85 * s, 4);
-        floatIcon(tx, ty + th + .9, tz, .8 * g, 0x60C010, 0xD8FF90, env(2, 6, 20, 32));
-        glow(0x9AF038, .9 * s); rise(BUBBLE, 18, tx, ty, tz, 1.8, 2.8, .16, 18, 40);
+        double r = (1.1 + tw * .4) * env(0, 6, 9, 20); in(PLAGUE); seal(tx, ty, tz, 2.3, 0, 25); shell(SKIN1, tx, cy - r, tz, r, 1, 10, 1); shell(TORN0, tx, cy - r * 1.2, tz, r * 1.2, 1, -14, 2); smoke(16, tx, ty + .4, tz, 2.4, 2, .7, 2, 31); flat(POOL, tx, ty + .1 + lift, tz, 2 * env(2, 8, 24, 33), 0);
+        double s = .75 * env(3, 9, 22, 32); board(SKULL, tx, ty + th + 1 + shiver(.02), tz, s, s, 0); burst(CORE, 16, tx, cy, tz, 3, 1.2, .14, 3, 22, true); rise(BUBBLE, 14, tx, ty, tz, 1.8, 2.8, .15, 18, 40); wave(tx, ty, tz, .4, 4.2, 3, 16, .9);
         eachPoint((i, x, y, z) -> {
-            double st = 4 + i * 1.5; float a = k(st, st + 8), b = k(st + 12, st + 22);
-            if (a - b > .02f) for (int j = -1; j <= 1; j += 2) { dark(0x2C5A0A, .9); path(BEAM, bow(tx, cy, tz, x, y, z, 1.7, j * .7, b, a), .05, .22, .06, 5, -age * .08); glow(0x8CF020, .85); path(WAVES, bow(tx, cy, tz, x, y, z, 1.7, j * .7, b, a), .1, .24, .1, 6, -age * .12); }
-            float w = env(st + 7, st + 10, 26, 34); glow(0x8CE828, .9 * w); icon(icon, x, y + .9, z, .45, age * 6); dark(0x1E3A08, .6 * w); board(SMOKE, x, y, z, .9, 1.1, age * 4); glow(0xB0FF50, .8 * w); rise(BUBBLE, 5, x, y - .8, z, .6, 1.8, .11, 14, 0);
+            double st = 4 + i * 1.5, w = env(st + 6, st + 11, 26, 33); float a = k(st, st + 7), b = k(st + 12, st + 21); in(PLAGUE); if (a - b > .02f) for (int j = -1; j <= 1; j += 2) path(STRAND0 + (j + 1) / 2, bow(tx, cy, tz, x, y, z, 1.7, j * .7, b, a), .1, .28, .12, 4, -clock * .1);
+            if (w > .03) { shell(TORN1, x, y - .9 * w, z, .9 * w, 1, 11, i); board(SKULL, x, y + 1.35, z, .36 * w, .36 * w, 0); smoke(4, x, y - .8, z, .7, 1.4, .36, st + 7, 20); }
         });
     }
-    /** A star with a long tail comes down at a slant and bursts into smaller ones. */
+    /** A circle opens in the sky, a burning star falls out of it at a slant, and where it lands light stands up in towers. */
     private void starfall() {
-        float fall = in(0, 9), s = 1 - k(24, 36); double q = yaw + 140, d = 9 * (1 - fall), y = ty + .5 + 13 * (1 - fall), x = tx + cos(q) * d, z = tz + sin(q) * d;
-        shade(tx, ty, tz, 3.4 * k(0, 9), .5 * s); glow(0xFFE8A0, .9 * env(0, 4, 8, 10)); flat(RING, tx, ty + .06, tz, 3.4 - 1.8 * fall, age * 5);
-        if (age < 11) {
-            double bx = cos(q) * 4.2, bz = sin(q) * 4.2; glow(0x7090FF, .9); line(BEAM, x + bx, y + 6, z + bz, x, y, z, .05, .75, 2, -age * .2); glow(0xFFE090, 1); line(BEAM, x + bx * .7, y + 4.2, z + bz * .7, x, y, z, .02, .42, 2, -age * .3);
-            glow(0xFFC850, 1); board(GLOW, x, y, z, 1.5); glow(0xFFFFFF, 1); board(STAR, x, y, z, 2.1, 2.1, age * 20); board(STAR, x, y, z, 1.5, 1.5, 45 - age * 20);
-        }
-        if (age > 9) {
-            flash(tx, ty + .6, tz, 4, 0xFFD870, 9, 8); wave(tx, ty, tz, .5, R, out(9, 24), 2.1, 0xFFE8A0, 0x5070FF, 1); wave(tx, ty, tz, .3, R * .7, out(12, 28), 1.2, 0x90A8FF, 0x3040C0, .9);
-            seal(tx, ty, tz, 2.2 * out(9, 14), 0x7088FF, 0xFFF0B0, .95 * s, 3); glow(0xFFE090, 1); burst(STAR, 26, tx, ty + .5, tz, 5, 1.2, .6, 9, 26); glow(0x90B0FF, 1); burst(NEEDLE, 14, tx, ty + .5, tz, 4, .6, .2, 9, 20);
+        float fall = clamp((age - .5f) / 9.5f); fall *= fall; double q = yaw + 140, d = 6.5 * (1 - fall), y = ty + .6 + 9 * (1 - fall), x = tx + cos(q) * d, z = tz + sin(q) * d; in(STORM); seal(tx, ty, tz, 2.9, 3, 25); double keep = lift; seal(tx + cos(q) * 6.6, ty + 9.7, tz + sin(q) * 6.6, 2.6, -3, 9); lift = keep;
+        if (age < 10) {
+            double tilt = Math.toDegrees(Math.atan2(6.5, 9)); in(GOLD); shell(SKIN0, x, y - .95, z, .95, 1, 24, 1); sparksAround(x, y, z, 1.2, 1); belt(frame(BAND0, 3, 2), x, y, z, 1.15, .4, clock * 28, q, tilt);
+            in(STORM); hoop(frame(FLAMES0, 4, 1.5), x, y, z, .98, .35, .3, 5.6, 10, 5, clock * 14, q, tilt); in(FIRE); hoop(frame(FLAMES0, 4, 1.5), x, y, z, 1.08, .1, .7, 2.6, 10, 5, -clock * 18, q, tilt); in(HELL); hoop(TORN0, x, y, z, 1, 2.2, .45, 6.8, 10, 5, clock * 10, q, tilt);
+            in(GOLD); for (int i = 0; i < many(8); i++) { double e = (clock * .11 + i / 8.0) % 1, u = 1.5 + e * 5, w = .16 * (1 - e); cube(CORE, x + cos(q) * u * .59 + (rnd(i, 1) - .5) * 1.4, y + u * .81, z + sin(q) * u * .59 + (rnd(i, 2) - .5) * 1.4, w, clock * 20 + i * 40, clock * 13, 0); }
+        } else {
+            double e = 2.5 * out(9, 14) * (1 - into(13, 23)), s = 1 - into(20, 30); in(GOLD); shell(SKIN0, tx, ty - e * .55, tz, e * .7, 1, 12, 1); in(STORM); shell(TORN0, tx, ty - e * .7, tz, e, 1, -15, 2);
+            for (int i = 0; i < 9; i++) { double a = i * 40 + 10, g = 1.5 + tw * .3; in(i % 2 == 0 ? GOLD : STORM); spire(CRYSTAL, tx + cos(a) * g, ty - .1, tz + sin(a) * g, cos(a) * .7, 1, sin(a) * .7, (1.7 + .9 * rnd(i, 1)) * pop(9 + i % 3, 14 + i % 3) * s, .22, a, i % 2 == 0); }
+            in(GOLD); wave(tx, ty, tz, .5, R, 9, 16, 1.3); in(STORM); wave(tx, ty, tz, .3, R * .7, 12, 16, .9); in(GOLD); burst(CORE, 18, tx, ty + .5, tz, 4.8, 1.6, .17, 9, 24, true); burst(STAR, 16, tx, ty + .5, tz, 5, 1, .3, 9, 26, false); in(SHADOW); smoke(8, tx, ty + .2, tz, 3, 1.4, .6, 11, 24);
         }
     }
-    /** Tensura's Mirage: illusions of you step out in every direction, and nobody can tell which one was real. */
+    /** Copies of you step out in every direction, flicker, and fall apart into squares. Nobody can tell which one was real. */
     private void mirage() {
-        float t = out(0, 24); int[] c = {0x4A78C8, 0x7A5AD0, 0x3FA8C8, 0x8A6AE0, 0x5090E0};
-        shade(hx, hy, hz, 1.8, .35); if (!circle(hx, hy, hz, 2.1 * out(0, 6), 1 - k(20, 32))) { glow(0xA0F0FF, .8 * (1 - k(8, 20))); flat(SWIRL, hx, hy + .07, hz, 2.2 * t, age * 9); }
-        for (int i = 0; i < 5; i++) { double q = i * 72 + yaw + 36, d = t * 2.6, w = (1 - k(14 + i * 2, 30)) * (.8 + .2 * Math.sin(age * .8 + i * 2)), sh = Math.sin(age * .5 + i) * .05;
-            for (int j = 2; j >= 0; j--) figure(hx + cos(q) * (d - j * .22) + sh, hy + .02, hz + sin(q) * (d - j * .22), hh * 1.03, c[i], 0xD8F0FF, w * (j == 0 ? 1 : .3 / j));
-            glow(0xB8E0FF, .6 * w); flat(RING, hx + cos(q) * d, hy + .06, hz + sin(q) * d, .55, age * 6 + i * 40); }
-        dark(0x1A2038, .45); burst(SMOKE, 10, hx, hy + hh * .5, hz, 1.6, -.2, .7, 0, 24); glow(0xD8FFFF, 1); burst(STAR, 12, hx, hy + hh * .5, hz, 2.6, -.3, .18, 0, 28);
+        in(STORM); seal(hx, hy, hz, 2.1, 0, 26); int[] c = {WATER, VOID, SOUL, HELL, PINK};
+        for (int i = 0; i < 5; i++) {
+            double q = i * 72 + yaw + 36, d = out(0, 14) * 2.5, st = 15 + i * 2, x = hx + cos(q) * d + shiver(.02), z = hz + sin(q) * d; float gone = into(st, st + 7); boolean blink = !calm && age > 6 && (int) (clock + i * 3) % 9 == 0; if (gone >= 1) continue;
+            in(c[i], blink ? .3 : .72); person(gone > .02f ? SQUARES : CORE, x, hy + gone * .5, z, q, hh * (1 - gone * .75)); in(c[i]); burst(BIT, 7, x, hy + hh * .55, z, 1.1, -.5, .12, st, 13, true); ring(frame(BAND0, 3, 2), x, hy + .08 + lift, z, .45, .75, 10, 4, clock * 6);
+        }
+        double r = 1.3 * env(0, 4, 5, 14); in(HELL); shell(SQUARES, hx, hy + hh * .5 - r, hz, r, 1, 12, 1); in(SILVER); smoke(10, hx, hy + .3, hz, 1.8, 1.2, .5, 0, 24); wave(hx, hy, hz, .3, 3.4, 0, 15, .7);
     }
-    /** Four golden tower shields rise and circle you, then sink into your hearts. */
+    /** Four golden tower shields rise out of the ground and circle you, then sink into your hearts. */
     private void bulwark() {
-        float g = out(0, 9), s = 1 - k(28, 36); double r = 1.35 - k(24, 35) * .8;
-        seal(hx, hy, hz, 1.7 * g, 0xE09018, 0xFFE8A0, .8 * s, 2);
-        for (int i = 0; i < 4; i++) { double q = i * 90 + age * 4 + yaw, c = cos(q), z = sin(q), y = hy + .85 * g + .1, w = .58, h = .85 * g;
-            double x0 = hx + c * r, z0 = hz + z * r;
-            dark(0x8A5608, .85 * s, 0x4A2A00, .9 * s); plate(PLATE, x0, y, z0, -z * w, 0, c * w, 0, h, 0); glow(0xFFC040, .8 * s, 0xE07A10, .8 * s); plate(PLATE, x0 + c * .02, y, z0 + z * .02, -z * w, 0, c * w, 0, h, 0); plate(HEX, x0 + c * .03, y, z0 + z * .03, -z * w * .6, 0, c * w * .6, 0, h * .7, 0); }
-        glow(0xFFD060, .4 * s, 0xE08010, .6 * s); wall(CURTAIN, hx, hy, hz, 1.1, 1.2, 2 * g, 3, -age * 3);
-        flash(hx, hy + hh * .5, hz, 1.4, 0xFFD060, 1, 7); glow(0xFFE8A0, 1); burst(PLATE, 9, hx, hy + 1, hz, 1.9, .3, .13, 4, 20);
-        floatIcon(hx, hy + hh + .7, hz, .5, 0xF0A020, 0xFFF4C8, env(6, 11, 26, 35));
+        double g = env(0, 8, 27, 35), r = 1.45 - k(24, 34) * .9; in(GOLD); seal(hx, hy, hz, 1.9, 0, 27);
+        if (g > .03) for (int i = 0; i < 4; i++) { double q = i * 90 + clock * 5 + yaw, h = .95 * g; in(GOLD); slab(SHIELD, hx + cos(q) * r, hy + h + .1, hz + sin(q) * r, q, .72 * Math.min(1, g), h, .07); }
+        in(GOLD); tube(RAYS, hx, hy, hz, 1.1, 1.3, 4 * out(1, 7) * (1 - into(16, 28)), 8, 4, -clock * 7); wave(hx, hy, hz, .3, 3.2, 1, 14, .8); burst(CORE, 10, hx, hy + .6, hz, 2.2, .6, .13, 2, 20, true); double b = .55 * env(7, 12, 27, 35); board(HEART, hx, hy + hh + .8, hz, b, b, 0);
     }
-    /** Tensura's Absolute Severance: two great white-gold crescents cross on the target and fly on, leaving a violet tear behind. */
+    /** Tensura's Absolute Severance: two great burning crescents cross on the target and fly on, and the air they cut stays open for a moment. */
     private void absoluteSeverance() {
-        float s = 1 - k(12, 20), fly = in(5, 18) * 3.2f; double fx = cos(yaw), fz = sin(yaw), sx = cos(yaw + 90), sz = sin(yaw + 90), l = 1.7 + tw * .8;
-        float open = out(2, 7) * (1 - k(12, 19));
-        for (int i = -1; i <= 1; i += 2) { // the tear: a dark slit with a violet rim along each cut
-            double[] p = bow(tx - sx * l, cy + i * l * .8, tz - sz * l, tx + sx * l, cy - i * l * .8, tz + sz * l, .15, 0, 0, out(0, 4));
-            glow(0x9A30F0, .9 * s); path(BEAM, p, .05, .55 * open + .12, .05, 3, age * .05);
-            top(); dark(0x08000F, .95 * s); for (int j = 0; j < 2; j++) path(BOLT, p, .01, .5 * open, .01, 2, 0); below();
-        }
+        double l = 1.7 + tw * .8, sx = -fz, sz = fx, open = out(2, 6) * (1 - into(10, 19));
+        for (int i = -1; i <= 1; i += 2) { double[] p = bow(tx - sx * l, cy + i * l * .8, tz - sz * l, tx + sx * l, cy - i * l * .8, tz + sz * l, .15, 0, 0, out(0, 4)); if (open < .02) continue; in(VOID); path(STRAND0, p, .05, .5 * open, .05, 2, clock * .06); in(SHADOW); double[] n = bow(tx - sx * l - fx * .06, cy + i * l * .8, tz - sz * l - fz * .06, tx + sx * l - fx * .06, cy - i * l * .8, tz + sz * l - fz * .06, .15, 0, 0, out(0, 4)); path(STRAND1, n, .02, .3 * open, .02, 2, -clock * .04); }
         for (int i = 0; i < 2; i++) {
-            float born = i * 2.2f, g = out(born, born + 4), go = k(born, born + 1.5) * (1 - k(13 + i, 20)); double d = fly - .4 + i * .15, r = l * (.55 + .5 * g), flip = i == 0 ? 1 : -1;
-            double x = tx + fx * d, y = cy + r * .32, z = tz + fz * d;
-            boolean real = art(LegendVfxArt.SEVERANCE, x, y, z, sx * r * flip, 0, sz * r * flip, 0, r, 0, go);
-            if (real) { glow(0xFFB050, .35 * go); front(GLOW, x, y, z, Math.min(r, (y - ty) * 1.3), 0, 0); }
-            else { glow(0xFFF6E4, go, 0xFFA040, .95 * go); cut(SLASH, x, cy, z, yaw + 180, i == 0 ? 48 : -48, l * 1.15, .7, 215, out(born, born + 4), 1f); }
-            for (int j = 0; j < 3 && real; j++) { double q = age * 20 + j * 120 + i * 60, w = .5 * go; artBoard(LegendVfxArt.SEVERANCE_HEAD, x + sx * cos(q) * r * .7, y + sin(q) * r * .7, z + sz * cos(q) * r * .7, .32, q, 0, w); }
+            double st = i * 2.2, go = 1 - into(12 + i, 20), fly = into(st + 4, 19) * 4, x = tx + fx * (fly - .7), z = tz + fz * (fly - .7), t = age - st; if (t < 0) continue;
+            String clip = t < 5 ? "start" : age < 16 ? "loop" : "stop"; double sec = t < 5 ? t / 5 * .4 : age < 16 ? clock / 20 % .375 : (age - 16) / 4 * .083;
+            if (!model(M_SEVERANCE, T_SEVERANCE, "animation.absolute_severance." + clip, sec, x, cy - l * .5, z, yaw, 0, i == 0 ? 38 : -38, l * .46 * Math.min(1, go * 1.4))) { in(GOLD); cut(CUT, x, cy, z, yaw, i == 0 ? 48 : -48, 30, l * 1.15, .95 * go, 200, out(st, st + 4), 1f); cut(CUT, x, cy, z, yaw, i == 0 ? -42 : 42, 0, l * .7, .3 * go, 110, out(st, st + 4), 1f); }
         }
-        flash(tx, cy, tz, 1.8, 0xFFC880, 2, 7);
-        glow(0xFFE2A8, 1); burst(NEEDLE, 14, tx, cy, tz, 2.6, .4, .16, 3, 15); dark(0x14061E, .9); burst(FRAME, 9, tx, cy, tz, 2.1, .5, .13, 4, 16); glow(0xB860FF, .9); burst(FRAME, 9, tx, cy, tz, 2.1, .5, .12, 4, 16);
+        in(GOLD); burst(SHARD, 12, tx, cy, tz, 2.6, .5, .2, 3, 14, false); in(VOID); burst(CORE_DARK, 10, tx, cy, tz, 2.3, .6, .13, 4, 15, true); in(GOLD); wave(tx, ty, tz, .3, 3.2, 3, 13, .7);
     }
-    /** A silver mirror takes the shot and sends it back in rainbow shards. */
+    /** A wall of silver plates takes the shot and sends it back in five colors. */
     private void mirrorReflection() {
-        double q = Math.toDegrees(Math.atan2(tz - hz, tx - hx)), x = hx + cos(q) * .95, z = hz + sin(q) * .95, y = hy + hh * .58; float g = out(0, 3), s = 1 - k(11, 20); double w = 1.0 * g, h = 1.2 * g;
-        dark(0xB8C8D8, .55 * s, 0x506078, .6 * s); plate(PLATE, x, y, z, -sin(q) * w, 0, cos(q) * w, 0, h, 0); glow(0xE8F6FF, .95 * s); plate(PLATE, x, y, z, -sin(q) * w, 0, cos(q) * w, 0, h, 0); glow(0xA0D0FF, .55 * s); plate(GLASS, x, y, z, -sin(q) * w * .8, 0, cos(q) * w * .8, 0, h * .8, 0);
-        flash(x, y, z, 1.3, 0xD8F0FF, 1, 6);
-        float a = k(2, 7), b = k(5, 12); int[] c = {0xFF6080, 0xFFE060, 0x60FFB0, 0x60A8FF, 0xC070FF};
-        if (a - b > .02f) for (int i = 0; i < 5; i++) { glow(c[i], .9); path(BEAM, bow(x, y, z, tx, cy, tz, (i - 2) * .14, (i - 2) * .3, b, a), .06, .2, .08, 2, -age * .2); }
-        glow(0xFFFFFF, 1); if (a - b > .02f) path(BOLT, bow(x, y, z, tx, cy, tz, 0, 0, b, a), .02, .09, .06, 2, 0);
-        flash(tx, cy, tz, 1.3, 0xE0D0FF, 7, 7);
-        for (int i = 0; i < 5; i++) { glow(c[i], 1); burst(NEEDLE, 3, tx, cy, tz, 1.9, .5, .15, 7 + i * .3, 12); glow(c[i], .9); burst(PLATE, 2, x, y, z, 1.2, .5, .11, 2 + i * .4, 14); }
+        double q = Math.toDegrees(Math.atan2(tz - hz, tx - hx)), x = hx + cos(q) * 1.05, z = hz + sin(q) * 1.05, y = hy + hh * .58, g = env(0, 3, 13, 20); in(SILVER); plates(x, y, z, q, .5 * g, .05 * Math.sin(age * 1.5) * (1 - k(2, 9)), 0);
+        float a = k(2, 7), b = k(6, 13), t = clamp((float) ((age - 1) / 10)); int[] c = {BLOOD, GOLD, WIND, STORM, VOID}; if (t > 0 && t < 1) { in(SILVER); hoop(frame(BAND0, 3, 2), x + cos(q) * .1, y, z + sin(q) * .1, 1.9 * t, 0, 1.9 * t + .4 * (1 - t), 0, 12, 5, clock * 8, q, 90); }
+        for (int i = 0; i < 5; i++) { in(c[i]); if (a - b > .02f) path(STRAND0 + i % 2, bow(x, y, z, tx, cy, tz, (i - 2) * .2, (i - 2) * .42, b, a), .1, .28, .14, 2, -clock * .2); burst(BIT, 3, tx, cy, tz, 1.9, .6, .13, 8 + i * .3, 11, true); burst(SHARD, 2, x, y, z, 1.4, .5, .17, 2 + i * .4, 13, false); }
+        double r = 1.1 * env(7, 10, 11, 18); in(SILVER); shell(TORN0, tx, cy - r, tz, r, 1, 16, 1);
     }
-    /** Tensura's Predator and Gluttony in one: black mist pours from your hand over the fallen, teeth close around a burning core, and all of it is dragged back into you. */
+    /** Tensura's Predator and Gluttony: the mist pours out of your hand over the fallen, jaws close in it, and all of it is dragged back into you. */
     private void predatorsGluttony() {
-        double y1 = hy + hh * .58, dx = tx - hx, dy = cy - y1, dz = tz - hz, l = Math.max(.01, Math.sqrt(dx * dx + dz * dz)), sz = .85 + tw * .5;
-        float reach = out(0, 7), pull = in(13, 25), s = 1 - k(24, 32), body = reach * (1 - pull);
-        double fx = dx / l, fz = dz / l;
-        shade(tx, ty, tz, 2.4 * sz * body, .7 * s);
-        // the mist: a funnel that opens toward the target
-        for (int i = 0; i < 9; i++) {
-            double t = (i + .5) / 9, e = t * reach * (1 - pull), r = (.18 + t * t * 1.35 * sz) * (1 - pull * .6), q = age * 24 + i * 47;
-            double x = hx + dx * e, y = y1 + dy * e, z = hz + dz * e;
-            dark(i % 3 == 0 ? 0x1C1440 : 0x04030A, .85 * s); front(SMOKE, x + cos(q) * r * .25, y + sin(q) * r * .25, z, r * 1.25, q, 0);
-            double cq = cos(-q) * r, sq = sin(-q) * r; // the turning swirl stands across the stream
-            LegendVfxArt.Part swirl = i % 2 == 0 ? LegendVfxArt.GLUTTONY_SWIRL : LegendVfxArt.PREDATOR_SWIRL;
-            if (i % 2 == 0 && !art(swirl, x, y, z, -fz * cq, sq, fx * cq, fz * sq, cq, -fx * sq, s)) { glow(0x6A48F0, .85 * s); plate(SWIRL, x, y, z, -fz * cq, sq, fx * cq, fz * sq, cq, -fx * sq); }
-            else if (i % 2 == 1) art(swirl, x, y, z, -fz * cq, sq, fx * cq, fz * sq, cq, -fx * sq, s);
-        }
-        for (int i = 0; i < 5; i++) { // strands along the funnel
-            double[] p = new double[27]; for (int j = 0; j < 9; j++) { double t = j / 8.0, e = t * reach * (1 - pull), r = t * t * 1.15 * sz * (1 - pull * .6), q = i * 72 + t * 210 - age * 17; p[j * 3] = hx + dx * e - fz * cos(q) * r; p[j * 3 + 1] = y1 + dy * e + sin(q) * r; p[j * 3 + 2] = hz + dz * e + fx * cos(q) * r; }
-            if (!artPath(i % 2 == 0 ? LegendVfxArt.GLUTTONY_STRAND : LegendVfxArt.PREDATOR_STRAND, p, .06, .2, .34, s)) { dark(0x07040F, .95 * s); path(BEAM, p, .05, .22, .34, 3, -age * .1); }
-            if (i % 2 == 0) { glow(0x8A60FF, .7 * s); path(BOLT, p, .02, .05, .08, 4, -age * .15); }
-        }
-        // the bite: a burning core and a ring of teeth that shuts on it
-        float bite = in(6, 13), core = env(4, 9, 15, 23); double cx = tx - dx * pull, ky = cy - dy * pull, cz = tz - dz * pull, ring = (1.55 - bite * 1.0) * sz * (1 - pull * .7);
-        glow(0xFF2A10, .9 * core); front(GLOW, cx, ky, cz, Math.min(1.1 * sz, (ky - ty) * 1.2 + .3), 0, tw * .5 + .3); glow(0xFFE070, .9 * core); front(GLOW, cx, ky, cz, .45 * sz, 0, tw * .5 + .35);
-        double[] c = {cx, ky, cz}; double vx = camX - cx, vy = camY - ky, vz = camZ - cz, vl = Math.max(1, Math.sqrt(vx * vx + vy * vy + vz * vz)), nb = (tw * .5 + .4) / vl;
-        for (int i = 0; i < 12; i++) { double q = i * 30 + 15, a = cos(q), b = sin(q), w = .3 * sz, h = .5 * sz * (.8 + .3 * (i % 2)), rr = ring + h * .5;
-            double x = c[0] + vx * nb + (m.rx * a + m.ux * b) * rr, y = c[1] + vy * nb + (m.ry * a + m.uy * b) * rr, z = c[2] + vz * nb + (m.rz * a + m.uz * b) * rr;
-            dark(0x2A0505, .9 * core); board(FANG, x, y, z, w * 1.15, h * 1.1, q + 90); dark(0xFFFAF2, core, 0xE0B8A0, core); board(FANG, x, y, z, w, h, q + 90); }
-        flash(cx, ky, cz, 1.5, 0xFF5030, 12, 6);
-        glow(0xE8E0FF, .95); stream(STAR, 10, tx, cy, tz, hx, y1, hz, .7, .17, 14, 16); wave(hx, hy, hz, .3, 2.2, out(23, 32), .8, 0x7A50FF, 0x100820, .9);
-        circle(hx, hy, hz, 1.4 * out(2, 8), .8 * s);
+        double y1 = hy + hh * .62, dx = tx - hx, dy = cy - y1, dz = tz - hz, l = Math.max(.01, Math.sqrt(dx * dx + dz * dz)), sz = .85 + tw * .45; float reach = out(0, 7), pull = into(15, 28); double up = Math.toDegrees(Math.atan2(dy, l)), body = reach * (1 - pull); in(VOID); seal(hx, hy, hz, 1.5, 0, 24);
+        boolean real = play(M_MIST, T_GLUTTONY, "animation.gluttony_mist.start", "animation.gluttony_mist.loop", "animation.gluttony_mist.stop", 9, 16, 15, 1.4, hx + dx / l * .5, y1, hz + dz / l * .5, yaw, up, Math.max(.1, (l + .4) / 20));
+        if (!real) for (int i = 0; i < 6; i++) { double t0 = i / 6.0, t1 = (i + 1) / 6.0, w0 = (.12 + t0 * t0 * 1.35 * sz) * (1 - pull * .5), w1 = (.12 + t1 * t1 * 1.35 * sz) * (1 - pull * .5), len = (l + .4) * body; if (len < .1) break; in(i % 2 == 0 ? HELL : SHADOW); hoop(SKIN0 + i % 2, hx, y1, hz, w0, t0 * len, w1, t1 * len, 10, 4, clock * (i % 2 == 0 ? 16 : -13) + i * 30, yaw, 90 - up); in(i % 2 == 0 ? VOID : HELL); hoop(TORN0 + i % 2, hx, y1, hz, w0 * 1.22, t0 * len, w1 * 1.22, t1 * len, 10, 4, -clock * (18 + i) + i * 50, yaw, 90 - up); }
+        double cx = tx - dx * pull, ky = cy - dy * pull, cz = tz - dz * pull; maw(HELL, cx, ky, cz, 1.2 * sz * (1 - pull * .8), 4, 13, 20, 29);
+        for (int i = 0; i < 2; i++) { double s = (1.5 - i * .5) * sz * body, q = -clock * (15 + i * 8); double cq = cos(q) * s, sq = sin(q) * s, px = tx - dx * (pull + i * .28 * (1 - pull)), py = cy - dy * (pull + i * .28 * (1 - pull)), pz = tz - dz * (pull + i * .28 * (1 - pull)), nx = dx / l, nz = dz / l; if (s > .05 && !art(i == 0 ? GLUTTONY_SWIRL : PREDATOR_SWIRL, px, py, pz, -nz * cq, sq, nx * cq, nz * sq, cq, -nx * sq)) { in(HELL); sheet(SWIRL, px, py, pz, -nz * cq, sq, nx * cq, nz * sq, cq, -nx * sq); } }
+        in(HELL); burst(CORE_DARK, 10, tx, cy, tz, 1.8, .6, .14, 13, 12, true); drink(VOID, 15, 26, 12); in(SHADOW); smoke(8, tx, ty + .3, tz, 1.4, .8, .5, 3, 22);
     }
-    /** Tensura's Shadow Step: you sink into your own shadow, it races along the ground, and you rise behind them with a cut. */
+    /** Tensura's Shadow Step: you sink into your own shadow, it runs along the ground, and you rise behind them with a black cut. */
     private void shadowStep() {
         double ax = hx, ay = hy, az = hz, bx = tx, by = ty, bz = tz; if (pts.length >= 6) { ax = pts[0]; ay = pts[1] - hh * .5; az = pts[2]; bx = pts[3]; by = pts[4] - hh * .5; bz = pts[5]; }
-        float s = 1 - k(16, 26), sink = in(0, 6), rise = out(4, 10); double[] spot = {ax, ay, az, bx, by, bz};
-        for (int i = 0; i < 2; i++) { double x = spot[i * 3], y = spot[i * 3 + 1], z = spot[i * 3 + 2], r = 1.25 * (i == 0 ? env(0, 2, 9, 18) : env(3, 6, 16, 26));
-            if (!artFlat(LegendVfxArt.SHADOW_POOL, x, y + .06, z, r * 1.2, age * 3, 1)) { dark(0x000000, .95); flat(GLOW, x, y + .05, z, r * 1.5, 0); flat(GLOW, x, y + .06, z, r * 1.2, 0); }
-            glow(0x7030D0, .85 * s); flat(RING, x, y + .08, z, r * 1.02, -age * 7);
-            for (int j = 0; j < 5; j++) { double q = j * 72 + age * 9, h = .5 * r; dark(0x08040F, .85 * s); stand(FLAME, x + cos(q) * r * .7, y + h * .8, z + sin(q) * r * .7, h * .5, h, sin(age * 25 + j * 60) * 10); } }
-        figure(ax, ay - sink * hh, az, hh, 0x0A0616, 0x6030C0, 1 - k(4, 7)); figure(bx, by - (1 - rise) * hh, bz, hh * 1.02, 0x0A0616, 0x8048E0, env(3, 5, 9, 15));
-        float a = k(1, 6), b = k(4, 12); if (a - b > .02f) for (int i = -1; i <= 1; i++) { double[] p = bow(ax, ay + .09 + i * .01, az, bx, by + .09 + i * .01, bz, 0, i * .35, b, a); dark(0x030108, .95); path(BEAM, p, .15, .5, .25, 2, -age * .1); glow(0x7030D0, .7); path(BOLT, p, .02, .07, .04, 2, 0); }
-        float go = 1 - k(11, 19), sw = out(7, 11); double q = yaw + 180, sx = cos(q + 90), sz = sin(q + 90);
-        if (sw > 0) { boolean real = art(LegendVfxArt.DIMENSION_CUT, bx + cos(q) * .9, by + hh * .6, bz + sin(q) * .9, sx * 1.0 * sw, .25, sz * 1.0 * sw, -sx * .2, 1.35 * sw, -sz * .2, go); if (real) go *= .55f; glow(0xE0C0FF, .95 * go, 0x5010B0, .8 * go); cut(SLASH, bx, by + hh * .5, bz, yaw, 35, 1.55, .6, 230, sw, .9f); }
-        dark(0x08040F, .7); burst(SMOKE, 9, bx, by + .4, bz, 1.2, -.3, .5, 4, 20); glow(0xB070FF, .9); burst(NEEDLE, 8, bx, by + hh * .5, bz, 1.6, .3, .14, 8, 14);
+        float sink = into(0, 5), rise = out(4, 9); double[] spot = {ax, ay, az, bx, by, bz};
+        for (int i = 0; i < 2; i++) {
+            double x = spot[i * 3], y = spot[i * 3 + 1], z = spot[i * 3 + 2], r = 1.35 * (i == 0 ? env(0, 3, 9, 18) : env(3, 7, 16, 25)); if (r < .03) continue; in(SHADOW); if (!artFlat(SHADOW_POOL, x, y + .06 + lift, z, r * 1.15, clock * 3)) flat(POOL, x, y + .06 + lift, z, r * 1.15, clock * 3);
+            in(VOID); ring(frame(BAND0, 3, 2), x, y + .08 + lift, z, r * .95, r * 1.2, 12, 6, -clock * 8); in(SHADOW); for (int j = 0; j < 6; j++) { double q = j * 60 + clock * 5, h = .62 * r / 1.35 * (.7 + .5 * rnd(j, i)); cross(FLAME0 + (int) (clock / 2 + j) % 4, x + cos(q) * r * .72, y + h * .9, z + sin(q) * r * .72, h * .55, h, q); }
+        }
+        in(SHADOW); if (sink < .98f) person(CORE_DARK, ax, ay - sink * hh, az, yaw, hh); double b = 1 - into(10, 16); if (rise > .02f && b > .05) person(CORE_DARK, bx, by - (1 - rise) * hh, bz, yaw + 180, hh * 1.01 * b);
+        float a = k(1, 6), e = k(4, 12); if (a - e > .02f) for (int i = -1; i <= 1; i++) { double[] p = bow(ax, ay + .1 + lift + i * .02, az, bx, by + .1 + lift + i * .02, bz, 0, i * .4, e, a); in(SHADOW); path(STRAND1, p, .16, .5, .25, 2, -clock * .1); in(VOID); path(STRAND0, p, .04, .14, .08, 3, -clock * .15); }
+        double go = 1 - into(11, 19), q = yaw + 180; float sw = out(6, 10); if (sw > .02f && go > .03) { in(VOID); cut(CUT_DARK, bx, by + hh * .5, bz, q, 38, 34, 1.75, .85 * go, 215, sw, 1f); cut(CUT_DARK, bx, by + hh * .5, bz, q, -52, 0, 1.1, .3 * go, 120, sw, 1f); }
+        in(VOID); burst(CORE_DARK, 9, bx, by + hh * .5, bz, 1.8, .6, .13, 7, 14, true); in(SHADOW); smoke(9, bx, by + .2, bz, 1.4, 1, .45, 4, 21);
     }
-    /** Golden ties run from you to everyone you swore to, and light falls on them like petals. */
+    /** Golden ties run from you to everyone you swore to, and a great flower opens behind each of them. */
     private void eternalOath() {
-        float g = out(0, 8), s = 1 - k(27, 36); double y0 = hy + hh * .6;
-        seal(hx, hy, hz, 1.8 * g, 0xF0B040, 0xFFF0C0, .85 * s, 2);
-        floatIcon(hx, hy + hh + .8, hz, .75 * g, 0xF0B040, 0xFFF8E0, env(2, 7, 24, 34));
+        double y0 = hy + hh * .6, g = env(0, 7, 27, 35); in(GOLD); seal(hx, hy, hz, 1.9, 0, 27); if (g > .03) fireRing(hx, hy, hz, 1.05, 1.08, .5 * g, clock * 5);
         eachPoint((i, x, y, z) -> {
-            float a = k(3, 12), w = env(10, 14, 26, 35); double[] p = bow(hx, y0, hz, x, y, z, .9, 0, 0, a);
-            glow(0xFFC050, .7 * s); path(BEAM, p, .05, .16, .06, 4, -age * .06); glow(0xFFF0C0, .95 * s); path(WAVES, p, .16, .16, .16, 7, -age * .05);
-            glow(0xFFD880, .9 * w); flat(RING, x, y - .9, z, 1.0, age * 3); glow(0xFFE8B0, .45 * w, 0xFFB840, .7 * w); wall(CURTAIN, x, y - .95, z, .7, .75, 2.4, 3, age * 3);
-            glow(0xFFE0D0, .95 * w); rise(PETAL, 7, x, y - .9, z, .7, 2.3, .13, 20, 80);
+            float a = k(3, 11), b = k(26, 34); double w = env(9 + i % 4, 16 + i % 4, 26, 35), back = Math.toDegrees(Math.atan2(z - hz, x - hx)); in(GOLD); if (a - b > .02f) { path(STRAND0, bow(hx, y0, hz, x, y, z, .9, .12, b, a), .07, .19, .09, 4, -clock * .08); path(CHAIN, bow(hx, y0, hz, x, y, z, .9, -.12, b, a), .1, .1, .1, 7, -clock * .05); }
+            if (i > 7 || w < .03) return;
+            if (!play(M_BLOSSOM, T_BLOSSOM, "animation.blossom.start", "animation.blossom.loop", "animation.blossom.end", 17 + i % 4, 27, 9, 1, x - cos(back) * .5, y + .5, z - sin(back) * .5, back, 90, 1.7)) { in(PINK); for (int j = 0; j < 5; j++) { double q = j * 72 + clock * 1.5, d = .82 * w, c = cos(q), n = sin(q), s = .66 * w; sheet(PETAL, x + c * d, y - .74 + .1 * w, z + n * d, -n * s * .8, 0, c * s * .8, c * s, .3 * s, n * s); } }
+            in(GOLD); wave(x, y - .95, z, .2, 1.8, 10, 14, .5); in(PINK); rise(PETAL, 6, x, y - .9, z, .9, 2.4 * Math.min(1, w), .14, 20, 90); in(GOLD); tube(RAYS, x, y - .95, z, .8, .92, 2.3 * out(10, 15) * (1 - into(18, 28)), 8, 3, clock * 6);
         });
-        glow(0xFFE8C0, .95 * s); rise(PETAL, 14, hx, hy, hz, 1.5, 2.9, .15, 24, 90);
+        in(PINK); rise(PETAL, 12, hx, hy, hz, 1.6, 2.9 * Math.min(1, g), .15, 24, 100); double s = .5 * env(3, 9, 26, 34); in(GOLD); board(HEART, hx, hy + hh + .8, hz, s, s, 0);
     }
-    /** Two spiralling lines of raw magicules, violet and cyan, wound out of them and into you. */
+    /** Two strands of raw magicules, violet and blue, wind out of them and into you, full of tumbling blocks. */
     private void magiculeFeedback() {
-        double y1 = hy + hh * .6, dx = hx - tx, dy = y1 - cy, dz = hz - tz, l = Math.max(.01, Math.sqrt(dx * dx + dz * dz)); float a = k(0, 10), b = k(12, 24);
-        if (a - b > .02f) for (int j = 0; j < 2; j++) { double[] p = new double[25 * 3]; for (int i = 0; i < 25; i++) { double t = b + (a - b) * i / 24, q = t * 560 - age * 26 + j * 180, r = .42 * Math.sin(Math.PI * t); p[i * 3] = tx + dx * t - dz / l * cos(q) * r; p[i * 3 + 1] = cy + dy * t + sin(q) * r; p[i * 3 + 2] = tz + dz * t + dx / l * cos(q) * r; }
-            glow(j == 0 ? 0xA040FF : 0x30D8FF, .95); path(BEAM, p, .06, .15, .08, 6, -age * .1); glow(0xFFFFFF, .85); path(BOLT, p, .01, .05, .03, 6, 0); }
-        glow(0xC0A0FF, 1); stream(PLATE, 9, tx, cy, tz, hx, y1, hz, .55, .13, 1, 22); glow(0x90F0FF, 1); stream(STAR, 9, tx, cy, tz, hx, y1, hz, .4, .2, 2, 22);
-        float s = env(0, 4, 12, 22); circle(tx, ty, tz, 1.5, s); glow(0xB060FF, .9 * s); front(PLATE, tx, cy, tz, .6 + tw * .4, age * 8, tw * .6 + .2); glow(0x60E0FF, .9 * env(9, 13, 18, 26)); board(RING, hx, y1, hz, 1.0, 1.0, -age * 10); icon(icon, hx, hy + hh + .6, hz, .42, 0); glow(0x7090FF, .7 * env(9, 13, 18, 26)); board(GLOW, hx, y1, hz, 1.1);
+        double y1 = hy + hh * .6, dx = hx - tx, dy = y1 - cy, dz = hz - tz, l = Math.max(.01, Math.sqrt(dx * dx + dz * dz)); float a = k(0, 9), b = k(12, 23); in(VOID); seal(tx, ty, tz, 1.5 + tw * .3, 0, 14);
+        if (a - b > .02f) for (int j = 0; j < 2; j++) { double[] p = new double[63]; for (int i = 0; i < 21; i++) { double t = b + (a - b) * i / 20, q = t * 560 - clock * 26 + j * 180, r = .5 * Math.sin(Math.PI * t); p[i * 3] = tx + dx * t - dz / l * cos(q) * r; p[i * 3 + 1] = cy + dy * t + sin(q) * r; p[i * 3 + 2] = tz + dz * t + dx / l * cos(q) * r; } in(j == 0 ? VOID : STORM); path(STRAND0 + j, p, .08, .2, .1, 5, -clock * .12); }
+        in(VOID); stream(CORE, 9, tx, cy, tz, hx, y1, hz, .55, .12, 1, 21, true); in(STORM); stream(CORE, 9, tx, cy, tz, hx, y1, hz, .4, .12, 2, 22, true); double r = (.7 + tw * .3) * env(0, 4, 8, 18); in(VOID); shell(TORN0, tx, cy - r, tz, r, 1, 14, 1);
+        double g = env(9, 13, 18, 26); in(STORM); belt(frame(BAND0, 3, 2), hx, y1, hz, .95 * Math.min(1, g), .42 * g, clock * 20, yaw, 18); in(VOID); belt(frame(BAND0, 3, 2), hx, y1, hz, 1.1 * Math.min(1, g), .32 * g, -clock * 17, yaw + 90, 24); if (g > .05) { double c = clock * 9; in(STORM); cube(CORE, hx + cos(c) * 1.1, y1 + .2, hz + sin(c) * 1.1, .15 * g, clock * 14, clock * 9, 0); in(VOID); cube(CORE, hx - cos(c) * 1.1, y1 + .2, hz - sin(c) * 1.1, .15 * g, clock * 14, clock * 9, 0); }
     }
-    /** The last heartbeat of a boss: a dark globe swells over everything, ringed with teeth. */
+    /** The last heartbeat of a boss: the jaws of the World Eater close on the place, and a black star swells out of them over everything. */
     private void worldEatersEcho() {
-        float t = out(6, 30), pull = in(0, 7), s = 1 - k(34, 50); double r = .6 + t * Math.min(R, 14) * .72;
-        glow(0xFF6A30, .95 * (1 - k(6, 8))); gather(NEEDLE, 30, tx, cy, tz, 6, .32, 0, 8); if (age < 8) { dark(0x000000, 1); board(GLOW, tx, cy, tz, 2.2 * pull + .4); board(GLOW, tx, cy, tz, 1.8 * pull + .3); glow(0xFFA050, 1); board(RING, tx, cy, tz, 1.4 * pull + .2, 1.4 * pull + .2, age * 9); }
-        dark(0x0A0206, .85 * s); flat(GLOW, tx, ty + .04, tz, r * 1.2, 0); glow(0xD83010, .9 * s); flat(CRACK, tx, ty + .07, tz, r * .95, 10); if (!circle(tx, ty, tz, Math.min(6, r * .7), s)) { glow(0xFFB060, .9 * s); iconFlat(icon, tx, ty + .1, tz, Math.min(4.5, r * .5), -90 + yaw); }
-        if (age > 6) {
-            dark(0x14040A, .5 * (1 - k(16, 34)), 0x000000, .75 * (1 - k(16, 34))); dome(HEX, tx, ty, tz, r, 0, 360, 0, 88, 8, 2); glow(0xFF5020, .6 * (1 - k(16, 36)), 0xFF9040, .85 * (1 - k(16, 36))); dome(GLASS, tx, ty, tz, r * 1.01, age, 360 + age, 0, 88, 6, 2);
-            int n = 22; double up = env(8, 14, 26, 42); for (int i = 0; i < n; i++) { double q = i * 360.0 / n, h = (1.5 + r * .16) * up * (.8 + .4 * (i % 2)); dark(0xF0D8C8, .97, 0x4A1410, .97); spike(ROCK, tx + cos(q) * r * .96, ty - .15, tz + sin(q) * r * .96, -cos(q) * .55, 1, -sin(q) * .55, h, .28 + r * .02, 4, q); }
+        double big = Math.min(R, 14), e = out(9, 26), s = 1 - into(36, 49), r = (.5 + e * big * .46) * s; in(HELL); seal(tx, ty, tz, Math.min(6, big * .42), 0, 38); maw(HELL, tx, ty + 2.4, tz, 2.6, 0, 9, 9, 12);
+        in(HELL); gather(CORE_DARK, 22, tx, ty + 2, tz, 6, .22, 0, 9, true);
+        if (age > 8) {
+            if (!model(M_HELL_FLARE, T_HELL_FLARE, "animation.hell_flare.start", 1 + Math.min(1, (age - 8) / 40) * 2.9, tx, ty - big * .16, tz, yaw, 0, 0, big * .062)) { in(HELL); shell(SKIN0, tx, ty - r * .7, tz, r, 1, 7, 1); in(SHADOW); shell(TORN0, tx, ty - r * .77, tz, r * 1.07, 1, -6, 2); in(HELL); shell(TORN1, tx, ty - r * .85, tz, r * 1.15, 1, 9, 3); }
+            in(SHADOW); flat(CRACK, tx, ty + .1 + lift, tz, big * .55 * e * s, 10); in(HELL); wave(tx, ty, tz, .5, big * .85, 9, 22, 2.2); in(SHADOW); wave(tx, ty, tz, .5, big * .7, 13, 22, 1.8); int n = 14; double up = env(12, 18, 28, 42); in(EARTH); if (up > .03) for (int i = 0; i < n; i++) { double q = i * 360.0 / n, d = big * .5; spire(STONE, tx + cos(q) * d, ty - .2, tz + sin(q) * d, -cos(q) * .45, 1, -sin(q) * .45, (1.6 + big * .14) * up * (.8 + .4 * (i % 2)), .42, q + 45, true); }
         }
-        wave(tx, ty, tz, .5, Math.min(R, 14) * .8, t, 2.6, 0xFF8040, 0xA01000, 1); flash(tx, cy, tz, 5, 0xFF6A30, 6, 10);
-        eachPoint((i, x, y, z) -> { flash(x, y, z, 1.6, 0xFF7030, 12 + i % 4, 8); glow(0xFF9050, 1); burst(NEEDLE, 5, x, y, z, 1.7, .5, .18, 12 + i % 4, 16); });
-        glow(0xFFA860, .95 * s); rise(GLOW, 26, tx, ty, tz, r * .9, 4, .15, 26, 30);
+        in(HELL); burst(CORE, 20, tx, cy, tz, big * .5, 1.5, .24, 9, 26, true); eachPoint((i, x, y, z) -> { double w = env(12 + i % 4, 15 + i % 4, 17, 27); in(HELL); if (w > .03) { if (i < 8) shell(TORN0, x, y - .85 * w, z, .85 * w, 1, 18, i); else cube(CORE, x, y, z, .24 * w, clock * 18, clock * 12, i * 30); sparksAround(x, y, z, w, i); } burst(BIT, 5, x, y, z, 1.7, .8, .13, 13 + i % 4, 15, true); }); in(SHADOW); smoke(16, tx, ty + .4, tz, big * .45, 3, .9, 12, 34);
     }
-    /** Two holy cuts cross, and the spirit is torn up out of the body. */
+    /** Two pale cuts cross, a band of signs locks around the spirit, and its soul is torn up out of the body. */
     private void spiritBane() {
-        for (int i = 0; i < 2; i++) { float go = 1 - k(9 + i, 18); glow(0xD8CCFF, go, 0x7A50FF, .95 * go); cut(SLASH, tx, cy, tz, yaw + 180, i == 0 ? 45 : -45, 1.5 + tw * .45, .5, 200, out(i * 2.5, 4 + i * 2.5), .95f); }
-        float s = 1 - k(12, 20); glow(0xC8B8FF, .9 * s); wall(RUNES, tx, cy - .2, tz, tw * .6 + .75, tw * .6 + .75, .42, 4, age * 9); double u = out(4, 20) * 1.7;
-        for (int i = 0; i < 3; i++) { double[] p = new double[27]; for (int j = 0; j < 9; j++) { double t = j / 8.0; p[j * 3] = tx + Math.sin(t * 5 + age * .3 + i * 2) * .3 * t; p[j * 3 + 1] = cy + t * u + .2; p[j * 3 + 2] = tz + Math.cos(t * 5 + age * .3 + i * 2) * .3 * t; } glow(i == 0 ? 0xFFFFFF : 0x90B0FF, .8 * s); path(BEAM, p, .3, .2, .02, 2, -age * .08); }
-        glow(0xF0E8FF, .95 * env(5, 8, 13, 20)); icon(icon, tx, cy + u + .5, tz, .6, 0); flash(tx, cy, tz, 1.5, 0xC0B0FF, 4, 7); glow(0xE0D8FF, 1); burst(STAR, 9, tx, cy, tz, 1.9, -.4, .22, 4, 15);
+        for (int i = 0; i < 2; i++) { double go = 1 - into(8 + i, 17), l = 1.55 + tw * .45, fly = into(i * 2.5 + 3, 17) * 1.8 - .5; in(i == 0 ? SILVER : SOUL); cut(CUT, tx + fx * fly, cy, tz + fz * fly, yaw, i == 0 ? 45 : -45, 34, l, .7 * go, 195, out(i * 2.5, 3.5 + i * 2.5), 1f); }
+        double g = env(1, 5, 12, 19), c = tw * .6 + .85, u = out(4, 18) * 1.9; in(SOUL); hoop(RUNES, tx, cy, tz, c * Math.min(1, g), -.26 * g, c * Math.min(1, g), .26 * g, 12, 3, clock * 10, yaw, 10);
+        in(SOUL); if (g > .03) for (int i = 0; i < 3; i++) { double[] p = new double[24]; for (int j = 0; j < 8; j++) { double t = j / 7.0; p[j * 3] = tx + Math.sin(t * 5 + clock * .35 + i * 2.1) * .42 * t; p[j * 3 + 1] = cy - .2 + t * u; p[j * 3 + 2] = tz + Math.cos(t * 5 + clock * .35 + i * 2.1) * .42 * t; } path(STRAND0 + i % 2, p, .1 * g, .28 * g, .14 * g, 2, -clock * .1); }
+        double s = .55 * env(4, 8, 13, 20); board(SKULL, tx, cy + u + .35, tz, s, s, 0); burst(SHARD, 8, tx, cy, tz, 2.1, -.5, .17, 3, 15, false); burst(BIT, 8, tx, cy, tz, 1.8, -1, .11, 3, 16, true); wave(tx, ty, tz, .3, 2.6, 2, 13, .55);
     }
-    /** Their guard shows for an instant as a wall of plates, and breaks. */
+    /** Their guard shows as a wall of plates, holds for a breath, and breaks into tumbling pieces. */
     private void aegisShatter() {
-        double q = Math.toDegrees(Math.atan2(hz - tz, hx - tx)), d = tw * .5 + .35, x = tx + cos(q) * d, z = tz + sin(q) * d; float hit = 1 - k(3, 4), b = out(3, 17), s = 1 - k(11, 20);
-        for (int i = 0; i < 7; i++) {
-            double sx = i == 0 ? 0 : cos(i * 60 + 30) * .62, sy = i == 0 ? 0 : sin(i * 60 + 30) * .62, o = b * (.9 + rnd(i, 1)), fx = x + (-sin(q)) * sx * (1 + o * 1.7) + cos(q) * (o * (rnd(i, 2) * 1.5)), fy = cy + sy * (1 + o * 1.7) - b * b * 1.1, fz = z + cos(q) * sx * (1 + o * 1.7) + sin(q) * (o * rnd(i, 2) * 1.5), r = .4, tilt = b * 260 * (rnd(i, 3) - .5);
-            double ax = -sin(q) * cos(tilt), ay = sin(tilt), az = cos(q) * cos(tilt); dark(0x5A2A08, .6 * s); plate(PLATE, fx, fy, fz, ax * r, ay * r, az * r, sin(q) * sin(tilt) * r, cos(tilt) * r, -cos(q) * sin(tilt) * r); glow(0xFFA030, .95 * s, 0xFF6010, .95 * s); plate(PLATE, fx, fy, fz, ax * r, ay * r, az * r, sin(q) * sin(tilt) * r, cos(tilt) * r, -cos(q) * sin(tilt) * r);
-        }
-        glow(0xFFFFFF, .9 * hit); board(STAR, x, cy, z, 1.6, 1.6, 0); flash(x, cy, z, 1.9, 0xFFA040, 2, 7); float w = out(3, 12); glow(0xFFC070, .95 * (1 - w) * k(2, 4)); board(CRACK, x, cy, z, .7 + w * 1.3, .7 + w * 1.3, 20); plate(RING, x, cy, z, -sin(q) * w * 2, 0, cos(q) * w * 2, 0, w * 2, 0);
-        glow(0xFFD090, 1); burst(NEEDLE, 13, x, cy, z, 2.4, .9, .17, 3, 15);
+        double x = tx - fx * (tw * .5 + .45), z = tz - fz * (tw * .5 + .45), y = cy, g = pop(0, 3), size = Math.max(.8, Math.min(2.6, th / 1.95)); boolean broke = age > 4; int color = can(M_SHIELD, T_SHIELD) ? VOID : STORM;
+        if (!model(M_SHIELD, T_SHIELD, broke ? "animation.magic_shield.destroy" : "animation.magic_shield.hit", broke ? Math.min(.74, (age - 4) / 20 * 1.1) : .2, x, y, z, yaw + 180, 0, 0, .75 * size * g)) { in(STORM); float t = clamp((float) ((age - 4) / 13)); if (t < 1) plates(x, y, z, yaw + 180, .5 * size * g, t * 1.3, t); }
+        in(FIRE); cut(CUT, x, y, z, yaw, 52, 36, 1.5 * size, .6 * (1 - into(8, 14)), 200, out(1, 4), 1f); if (broke) { in(color); burst(SHARD, 16, x, y, z, 2.8 * size, 1.4, .24, 4, 15, false); burst(CORE, 12, x, y, z, 2.4 * size, 1.6, .12, 4, 15, true); in(color); wave(tx, ty, tz, .3, 3.2, 4, 13, .7); }
     }
-    /** Rings of voice roll out from you; over each enemy a crown and a weight of light that says: kneel. */
+    /** Your crown lights up, a golden wave rolls out, and strings come down on everyone and hold them. */
     private void rulersCommand() {
-        for (int i = 0; i < 3; i++) { float t = out(i * 3, 14 + i * 3); if (t > 0 && t < 1) { glow(0xFFD060, .95 * (1 - t), 0x9030D0, 0); ring(RUNES, hx, hy + .08 + i * .02, hz, .6 + t * 5.4, .2 + t * 4.7, 6, i * 20 + age * 2); } }
-        float s = 1 - k(24, 32); floatIcon(hx, hy + hh + .85, hz, .85 * out(0, 5), 0x9030D0, 0xFFE8A0, env(0, 3, 18, 28)); shade(hx, hy, hz, 2, .3 * s); circle(hx, hy, hz, 2.2 * out(0, 6), s);
-        Spot kneel = (i, x, y, z) -> { float p = in(5, 11), w = env(4, 6, 22, 31); double top = y + 2.3 - p * 1.0;
-            glow(0xC060FF, .55 * w, 0xFFC850, .85 * w); wall(CURTAIN, x, y - .95, z, .75, .55, 2.6, 3, age * 2); glow(0xFFE090, 1 * w); icon(icon, x, top, z, .5, 0); glow(0xFFD060, .95 * w); flat(CRACK, x, y - .88, z, 1.2 * out(10, 13), i * 50); flat(RING, x, y - .87, z, 1.05 * out(10, 15), 0);
-            for (int j = 0; j < 4; j++) { double q = j * 90 + 45, h = (1 - p) * 1.2; glow(0xFFE8B0, .95 * w); line(BEAM, x + cos(q) * .6, y + 1.6 + h, z + sin(q) * .6, x + cos(q) * .6, y - .85 + h * .5, z + sin(q) * .6, .03, .09, 2, -age * .1); } };
-        if (pts.length == 0) kneel.at(0, tx, cy, tz); else eachPoint(kneel);
+        in(GOLD); seal(hx, hy, hz, 2, 0, 22); double g = env(0, 5, 24, 31), s = .62 * g; board(CROWN, hx, hy + hh + .75 + shiver(.012), hz, s, s, 0); wave(hx, hy, hz, .5, Math.min(R, 9), 1, 18, 1.2); wave(hx, hy, hz, .4, Math.min(R, 7), 5, 18, .8); in(GOLD); tube(RAYS, hx, hy, hz, 1, 1.25, 5 * out(0, 5) * (1 - into(12, 24)), 8, 4, clock * 9);
+        Spot hold = (i, x, y, z) -> { double st = 3 + i % 4, w = env(st, st + 5, 23, 31), feet = y - .95; if (w < .03) return;
+            if (i > 3 || !play(M_LINES, T_LINES, "animation.marionette_lines.start", "animation.marionette_lines.loop", "animation.marionette_lines.stop", st + 6, 24, 7, 1, x, feet, z, yaw, 0, .95)) { in(GOLD); for (int j = 0; j < 3; j++) { double q = j * 120 + 30 + i * 40; line(STRAND0 + j % 2, x + cos(q) * 1.1, y + 3.6, z + sin(q) * 1.1, x + cos(q) * .22, y + .2 + j * .2, z + sin(q) * .22, .09 * w, .07 * w, 4, -clock * .1); } }
+            in(GOLD); hoop(RUNES, x, y + .1, z, .72, -.2 * w, .72, .2 * w, 12, 3, clock * 8, yaw, 8); };
+        hold.at(0, tx, ty + .95, tz); eachPoint((i, x, y, z) -> hold.at(i + 1, x, y, z)); in(GOLD); rise(BIT, 8, hx, hy, hz, .9, 2.4 * Math.min(1, g), .08, 14, 40);
     }
 
-    // ---------------------------------------------------------------- quiet looks while the weapon is held. Low to the ground, so they never block the view.
+    /** A ring that runs up (1) or down (-1) someone else whom a held power reaches. */
+    private void others(int palette, double x, double y, double z, double show, int way) {
+        if (show < .03) return;
+        in(palette); double t = clamp((age - 9) / 17), h = y - .85 + (way > 0 ? t : 1 - t) * 1.8;
+        ring(frame(BAND0, 3, 3), x, y - .87 + lift, z, .55 * show, .8 * show, 10, 4, clock * 5); belt(frame(BAND0, 3, 2), x, h, z, .55, .3 * show, clock * 14, yaw, 8);
+    }
+
+    // ---------------------------------------------------------------- while the weapon is held: quiet, low, and gone from your own eyes
     private void held(String power) {
-        double t = age / life; float beat = (float) Math.pow(Math.max(0, Math.sin(age * .22)), 3);
+        double beat = .5 + .5 * Math.sin(clock * .13), pulse = env(8, 13, 17, 28); // others are marked for a moment, whenever word of where they stand arrives
         switch (power) {
-            case "sovereign_vitality" -> { ground(1.5, 0x30C060, 0xFFE890, 1.2); wave(hx, hy, hz, .3, 2, (float) (age / 28 % 1), .7, 0x60F080, 0x20A040, .8); glow(0xA0FFB0, .9); rise(PETAL, 9, hx, hy, hz, 1.1, 2.1, .11, 22, 60); glow(0xFFF0A0, .8); rise(STAR, 5, hx, hy, hz, .9, 2.2, .14, 18, 0); }
-            case "skyfall" -> { ground(1.3, 0x70C8FF, 0xF0FCFF, -2.5); for (int i = 0; i < 3; i++) { double q = i * 120 + age * 15; glow(0xE0F6FF, .75, 0x70B8F0, 0); cut(SLASH, hx, hy + .25 + i * .3, hz, q, 8, 1.05 - i * .1, .28, 150, 1f, 1f); } glow(0xF4FCFF, .9); rise(FEATHER, 8, hx, hy, hz, 1.2, 2, .17, 30, 200); }
-            case "sovereign_rally" -> { ground(Math.min(R, 3.2), 0x3070FF, 0xFFE8A0, 1); for (int i = 0; i < 8; i++) { double q = i * 45 + age * .8, r = 2.9, up = .75 + .15 * Math.sin(age * .15 + i); glow(0xFFD870, .6); stand(NEEDLE, hx + cos(q) * r, hy + up, hz + sin(q) * r, .22, .9, 0); }
-                eachPoint((i, x, y, z) -> { glow(0x80A8FF, .55, 0x3070FF, .75); wall(CURTAIN, x, y - .95, z, .6, .6, 1.6, 3, age * 2); glow(0xFFE8A0, .9); icon(icon, x, y + 1.35, z, .3, 0); }); glow(0xFFE8B0, .9); rise(NEEDLE, 9, hx, hy, hz, 2.6, 1.7, .14, 24, 0); }
-            case "demon_lords_ambition" -> { double r = Math.min(R, 6) * (.7 + .3 * k(0, 14)); dark(0x1A0008, .55); flat(SMOKE, hx, hy + .05, hz, r, age * .7); flat(SMOKE, hx, hy + .08, hz, r * .75, -age); ground(1.7, 0xB00828, 0xFF6040, -1); glow(0xC00828, .55, 0x500010, 0); ring(SLASH, hx, hy + .09, hz, r, r - 1.1, 5, age * 1.2);
-                // Demon Lord's Haki, rolling outward low over the ground
-                for (int i = 0; i < 6; i++) { double q = i * 60 + age * 1.5, d = 1.1 + (age * .07 + i * .37) % 1 * (r - 1.6), w = Math.sin(Math.PI * ((age * .07 + i * .37) % 1)); artBoard(LegendVfxArt.HAKI, hx + cos(q) * d, hy + .45, hz + sin(q) * d, 1.0, 0, 0, w); }
-                dark(0x20000C, .6); rise(SMOKE, 9, hx, hy, hz, r * .75, 1.2, .5, 30, 20); glow(0xFF4030, .9); rise(NEEDLE, 9, hx, hy, hz, 1.8, 1.6, .15, 20, 0); eachPoint((i, x, y, z) -> { glow(0xD01030, .8); flat(RING, x, y - .87, z, .8, -age * 3); dark(0x20000C, .6); board(SMOKE, x, y - .6, z, .7, .4, 0); }); }
-            case "all_seeing" -> { ground(1.6, 0x20C8C0, 0xD0FFF8, .6); float w = (float) t; glow(0x50F0E0, .7 * (1 - w), 0x107080, 0); ring(SLASH, hx, hy + .1, hz, 1 + w * 15, Math.max(0, w * 15 - .6), 8, 0); double op = Math.min(1, Math.abs(Math.sin(age * .11)) * 3); eye(op);
-                glow(0x90FFF0, .8); rise(STAR, 6, hx, hy, hz, 1.4, 1.8, .13, 26, 0); }
-            case "warlords_banner" -> { ground(Math.min(R, 2.6), 0xD03018, 0xFFD890, .7); double q = yaw + 180, bx = hx + cos(q) * .75, bz = hz + sin(q) * .75; banner(bx, hy, bz); eachPoint((i, x, y, z) -> { glow(0xFFB040, .9); icon(icon, x, y + 1.4, z, .3, 0); glow(0xE04020, .7); flat(RING, x, y - .87, z, .8, age * 2); }); glow(0xFFB060, .9); rise(GLOW, 9, hx, hy, hz, 2.2, 1.8, .09, 24, 20); }
-            case "blood_tempo" -> { shade(hx, hy, hz, 1.6, .3); glow(0xFF2838, .5 + .5 * beat); flat(RING, hx, hy + .06, hz, 1 + .25 * beat, age * 5); glow(0xFFA090, .8, 0xC00820, .5); for (int i = 0; i < 2; i++) cut(SLASH, hx, hy + .3 + i * .35, hz, i * 180 + age * 14, 6, 1.05, .2, 110, 1f, 1f); glow(0xFF5050, .9); rise(NEEDLE, 8, hx, hy, hz, .9, 1.7, .14, 12, 0); }
-            case "predators_gluttony" -> { ground(1.4, 0x5A40D0, 0xE0D8FF, -1.4);
-                for (int i = 0; i < 5; i++) { double q = age * 7 + i * 72, y = hy + .3 + .25 * Math.sin(age * .12 + i * 1.3); dark(i % 2 == 0 ? 0x04030A : 0x1C1440, .7); board(SMOKE, hx + cos(q) * 1.05, y, hz + sin(q) * 1.05, .42, .3, q); if (i % 2 == 0) artBoard(LegendVfxArt.GLUTTONY_SWIRL, hx + cos(q) * 1.05, y, hz + sin(q) * 1.05, .3, -age * 18, .1, .85); }
-                glow(0x9A78FF, .85); rise(STAR, 6, hx, hy, hz, 1.1, 1.5, .14, 22, 40); }
-            default -> ground(1.4, 0xC09040, 0xFFF0C0, 1);
+            case "sovereign_vitality" -> { in(WIND); seal(hx, hy, hz, 1.15, -9, 90); fireRing(hx, hy, hz, .72, 1.1, .34 + .08 * beat, clock * 5); belt(frame(BAND0, 3, 3), hx, hy + (clock * .035 % 1) * hh, hz, .72, .2 * Math.sin(Math.PI * (clock * .035 % 1)), clock * 12, yaw, 8); rise(BIT, 7, hx, hy, hz, .85, 2, .06, 26, 60); if (beat > .8) { in(WIND); board(HEART, hx, hy + hh + .5, hz, .16, .16, 0); } }
+            case "skyfall" -> { in(WIND); seal(hx, hy, hz, 1.1, -9, 90); for (int i = 0; i < 3; i++) belt(i == 1 ? WISP0 : frame(BAND0, 3, 2), hx, hy + .2 + i * .42, hz, .62 + i * .1, .26, clock * (22 - i * 4), i * 120 + clock * 2, 13); rise(BIT, 6, hx, hy, hz, .9, 2.2, .05, 15, 500); }
+            case "sovereign_rally" -> { in(GOLD); seal(hx, hy, hz, 1.4, -9, 90); board(CROWN, hx, hy + hh + .55 + beat * .06, hz, .3, .3, 0); fireRing(hx, hy, hz, .85, 1.08, .3, clock * 4); eachPoint((i, x, y, z) -> others(GOLD, x, y, z, pulse, 1)); }
+            case "demon_lords_ambition" -> { if (!model(M_HAKI, T_HAKI_DEMON, "animation.haki.loop", clock / 20 % 2, hx, hy, hz, yaw, 0, 0, .42 + .03 * beat)) { in(SHADOW); fireRing(hx, hy, hz, .85, 1.15, 1, clock * 6); in(VOID); fireRing(hx, hy, hz, 1.05, 1.2, .62, -clock * 8); } in(VOID); seal(hx, hy, hz, 1.5, -9, 90); eachPoint((i, x, y, z) -> { if (pulse > .03) { in(SHADOW); flat(POOL, x, y - .88 + lift, z, .7 * pulse, 0); } others(VOID, x, y, z, pulse, -1); }); }
+            case "all_seeing" -> { in(THUNDER); seal(hx, hy, hz, 1.05, -9, 90); board(EYE, hx, hy + hh + .5 + beat * .05, hz, .34, .34 * (clock % 47 < 3 ? .25 : 1), 0); double t = clock % 28 / 28, r = .8 + t * Math.min(R, 9), w = .3 * Math.min(1, t * 6) * (1 - t); in(THUNDER); if (w > .02) ring(BAND0 + 1, hx, hy + .08 + lift, hz, r - w, r + w * .5, 16, Math.max(4, (int) (r * 2)), clock * 2); }
+            case "warlords_banner" -> { double bx = hx - fx * .55, bz = hz - fz * .55, w = Math.sin(clock * .12) * 9, c = cos(yaw + 90 + w), s = sin(yaw + 90 + w); in(BLOOD); seal(hx, hy, hz, 1.4, -9, 90); sheet(BANNER, bx, hy + hh + .55, bz, c * .55, 0, s * .55, 0, .82, 0); in(GOLD); line(CHAIN, bx, hy + .4, bz, bx, hy + hh + 1.45, bz, .05, .05, 6, 0); in(BLOOD); fireRing(hx, hy, hz, .9, 1.08, .3, clock * 5); eachPoint((i, x, y, z) -> others(BLOOD, x, y, z, pulse, 1)); }
+            case "blood_tempo" -> { in(BLOOD); for (int i = 0; i < 2; i++) cut(CUT, hx, hy + hh * (.35 + .25 * i), hz, i * 180 + clock * 13, i * 20 - 10, 0, 1.05, .22, 110, 1f, 1f); fireRing(hx, hy, hz, .65, 1.1, .3 + .1 * beat, clock * 8); rise(BIT, 6, hx, hy, hz, .7, 1.8, .05, 14, 40); }
+            case "predators_gluttony" -> { double bx = hx - fx * .5, bz = hz - fz * .5, s = .62 + .05 * beat, q = -clock * 6, cq = cos(q) * s, sq = sin(q) * s; if (!art(GLUTTONY_SWIRL, bx, hy + hh * .62, bz, -fz * cq, sq, fx * cq, fz * sq, cq, -fx * sq)) { in(HELL); sheet(SWIRL, bx, hy + hh * .62, bz, -fz * cq, sq, fx * cq, fz * sq, cq, -fx * sq); } in(SHADOW); smoke(4, hx, hy, hz, .8, .6, .26, 0, life); in(VOID); ring(frame(BAND0, 3, 3), hx, hy + .08 + lift, hz, .6, .85, 10, 4, clock * 6); }
+            default -> { in(GOLD); seal(hx, hy, hz, 1.1, -9, 90); } // no power asks for this today
         }
     }
-    private void ground(double r, int c, int bright, double speed) {
-        double t = age * speed; shade(hx, hy, hz, r * 1.2, .3);
-        if (circle(hx, hy, hz, r * 1.15, .8)) return;
-        glow(c, .7, c, .5); ring(RUNES, hx, hy + .05, hz, r, r * .8, 5, t); glow(bright, .6); iconFlat(icon, hx, hy + .06, hz, r * .6, -90 + yaw);
-    }
-    private void eye(double open) { if (open > .15) { glow(0xA0FFF4, .9); iconStand(icon, hx, hy + hh + .65, hz, .36); } }
-    /** A real cloth banner behind the wielder, moving in the wind. */
-    private void banner(double x, double y, double z) {
-        dark(0x4A2C14, 1); line(CLOTH, x, y, z, x, y + 3.1, z, .05, .05, 1, 0);
-        double sx = cos(yaw + 90), sz = sin(yaw + 90), top = y + 3.0; int n = 10; double[] p = new double[(n + 1) * 3];
-        for (int i = 0; i <= n; i++) {
-            double d = i * .136, w = Math.sin(age * .28 - i * .56) * .2 * i / n;
-            p[i * 3] = x + sx * d + cos(yaw) * w; p[i * 3 + 1] = top; p[i * 3 + 2] = z + sz * d + sin(yaw) * w;
-        }
-        dark(0xD02018, .97, 0x7A100A, .97); sheet(CLOTH, p, 1.2);
-        double w = Math.sin(age * .28 - 2.8) * .09; glow(0xFFD070, .95); emblem(x + sx * .68 + cos(yaw) * (w + .05), top - .6, z + sz * .68 + sin(yaw) * (w + .05), sx * .42, sz * .42, .42);
-    }
-    private void emblem(double x, double y, double z, double ax, double az, double h) { iconPlate(icon, x, y, z, ax, 0, az, 0, h, 0); }
 }

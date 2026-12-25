@@ -105,7 +105,9 @@ public final class TensuraHearthwrightMod {
     }
 
     private void onRegisterPayloads(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("1");
+        // Raise this whenever a message below gains or loses a field, so a client and server with different jars refuse each other cleanly.
+        // 2: LegendVfxPayload carries the holder.
+        PayloadRegistrar registrar = event.registrar("2");
         dev.yucktheslime.tensurahearthwright.network.SetVillagerRacePayload.register(registrar);
         registrar.playToClient(
                 dev.yucktheslime.tensurahearthwright.network.SyncWyvernAscensionPayload.TYPE,
