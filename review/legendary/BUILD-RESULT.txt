@@ -1,0 +1,10 @@
+Exact ZIP: a34b56babb8191b4a4150d464181ee81709b3966b7f51e9e6bf874bcb149a477
+Gradle 8.12.1 official checksum verified; OpenJDK 21.0.2 official checksum verified; NeoForge 21.1.211 generated actual mapped Minecraft 1.21.1 client/server artifact.
+MCA 7.7.36 release mca-neoforge-7.7.36-beta.3+1.21.1.jar and GeckoLib 4.9.6 downloaded separately and verified exact official Modrinth sha512 values; not redistributed.
+Full build: BUILD SUCCESSFUL in 6m 12s; 0 errors, 20 baseline deprecated API warnings; Gradle test NO-SOURCE because standalone verification entrypoints are external.
+After the full build, exact generated source audit confirmed Player.attack excludes non-living multipart proxies. Final additional Genocide-only DragonPart critical adaptation was javac-compiled separately against the actual generated NeoForge artifact and all compiled mod classes; 0 compile errors. No Gradle cache lock used while the runtime worker conducts independent live tests.
+Pure Java 21 source contract: PASS 900,020 assertions; distribution {abyssal_feast=23071, skyfall=22949, life_reaver=22057, sovereign_vitality=14871, genocide=4966, true_edge=12086}.
+Actual compiled project WeaponTraitContractTest: PASS 1,808,611 assertions including real DFU/packet codecs.
+Actual compiled project WeaponLegacyPersistenceTest: PASS 60 assertions of real kill/counter/name/trait/magicules preservation and real codecs.
+An initial codec attempt accidentally included old Guava from build-tool fat jars; rerun against exact NeoForm runtime manifest excluding tooling jars passed both tests.
+Runtime acceptance: not yet verified, another independent worker obtained actual game runtime and is preparing baseline/candidate GameTests. Do not claim full pack or live gameplay success from these build/codec results.
