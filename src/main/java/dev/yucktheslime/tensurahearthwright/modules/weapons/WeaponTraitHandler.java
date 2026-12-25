@@ -145,6 +145,34 @@ public final class WeaponTraitHandler {
         return true;
     }
 
+    static boolean grantAdditionalMajor(ItemStack weapon,String power){
+        if(!majorEnabled()||weapon.getCount()!=1)return false;
+        var legend=weapon.get(ModDataComponents.WEAPON_LEGEND.get());if(legend==null||!legend.awakened())return false;
+        var before=weapon.getOrDefault(ModDataComponents.WEAPON_TRAITS.get(),WeaponTraitsComponent.EMPTY);
+        var updated=LegacyWeaponRules.grantAdditional(before.traits(),power);
+        if(updated.equals(before.traits()))return false;
+        int levels=updated.values().stream().mapToInt(Integer::intValue).sum();
+        weapon.set(ModDataComponents.WEAPON_TRAITS.get(),new WeaponTraitsComponent(updated,before.magicules(),
+            Math.max(before.capacity(),WeaponTraitRules.capacity(levels))));
+        return true;
+    }
+    private static WeaponTraitsComponent progressTier(LivingEntity holder,ItemStack weapon,WeaponLegendComponent legend,WeaponTraitsComponent current){
+        if(!majorEnabled()||!WeaponTraitConfig.get(WeaponTraitConfig.TIERED_POWERS)||!WeaponTraitConfig.get(WeaponTraitConfig.PROGRESSION))return current;
+        int desired=LegacyWeaponRules.earnedMajorSlots(legend.kills(),legend.bossKills(),WeaponTraitConfig.MYTHIC_KILLS.get(),
+            WeaponTraitConfig.MYTHIC_BOSSES.get(),WeaponTraitConfig.GOD_KILLS.get(),WeaponTraitConfig.GOD_BOSSES.get());
+        var next=current;
+        while(LegacyWeaponRules.majorCount(next.traits())<desired){
+            String power=LegacyWeaponRules.selectNext(legend.legendId(),LegacyWeaponRules.majorCount(next.traits())+1,next.traits(),
+                WeaponTraitConfig.get(WeaponTraitConfig.EXPANDED_POWERS));
+            if(!grantAdditionalMajor(weapon,power))break; // legacy full: do not delete anything
+            next=active(weapon);
+            if(holder instanceof ServerPlayer player)player.sendSystemMessage(Component.literal(
+                weapon.getHoverName().getString()+" has reached "+LegacyWeaponRules.tier(next.traits())+
+                ": "+LegacyWeaponRules.displayName(power)).withStyle(ChatFormatting.GOLD));
+        }
+        return next;
+    }
+
     /** Vanilla 1.21.1 excludes non-LivingEntity hitbox proxies from crits. Native dragon parts
      * forward the hit to a living parent. For Genocide weapons only, use the identical vanilla
      * full-charge/falling restrictions on that parent, then let other NeoForge crit listeners decide.
@@ -155,7 +183,7 @@ public final class WeaponTraitHandler {
                 || !majorEnabled() || !(event.getTarget() instanceof PartEntity<?> part)
                 || !(part.getParent() instanceof LivingEntity parent) || !dragon(parent)) return;
         var traits=active(player.getMainHandItem());
-        if (traits==null || traits.level("genocide")==0 || !eligibleEnemy(player,parent)) return;
+        if (traits==null || traits.level("genocide")==0&&traits.level("law_of_collapse")==0 || !eligibleEnemy(player,parent)) return;
         if (player.getAttackStrengthScale(.5f)>.9f && player.fallDistance>0f && !player.onGround()
                 && !player.onClimbable() && !player.isInWater() && !player.hasEffect(MobEffects.BLINDNESS)
                 && !player.isPassenger() && !player.isSprinting()) {
@@ -167,6 +195,7 @@ public final class WeaponTraitHandler {
     /** Mark only the actual NeoForge critical attack, not a fall-distance guess nor a swept secondary target. */
     @SubscribeEvent(priority=EventPriority.LOWEST)
     public static void onCritical(CriticalHitEvent event) {
+        LegendarySignaturePowers.critical(event);
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         LAST_CRIT.remove();
         if (!majorEnabled() || chaining() || !event.isCriticalHit()) return;
@@ -257,7 +286,7 @@ public final class WeaponTraitHandler {
             pulseEffect(holder,MobEffects.DAMAGE_BOOST,9);
             pulseEffect(holder,MobEffects.REGENERATION,5);
         }
-        if (traits.level("sovereign_rally")>0) LegendarySignaturePowers.rally(holder);
+        LegendarySignaturePowers.held(holder,traits);
         if (traits.level("skyfall")>0) {
             pulseEffect(holder,MobEffects.MOVEMENT_SPEED,3);
             pulseEffect(holder,MobEffects.DIG_SPEED,3);
@@ -270,11 +299,17 @@ public final class WeaponTraitHandler {
         if (!majorEnabled() || victim.level().isClientSide || !(event.getSource().getEntity() instanceof LivingEntity holder)
                 || !directMelee(event.getSource(),holder)) return;
         var traits=active(holder.getMainHandItem());
-        if (traits==null || traits.level("true_edge")==0 || !eligibleEnemy(holder,victim)) return;
-        // One actual hit; remove the real NeoForge mitigation, not a fake second attack or flat buff.
-        event.addReductionModifier(DamageContainer.Reduction.ARMOR,(container,value)->0f);
-        event.addReductionModifier(DamageContainer.Reduction.ENCHANTMENTS,(container,value)->0f);
-        event.addReductionModifier(DamageContainer.Reduction.MOB_EFFECTS,(container,value)->0f);
+        if(traits==null)return;
+        boolean sever=traits.level("absolute_severance")>0,shatter=traits.level("aegis_shatter")>0,
+            edge=traits.level("true_edge")>0,spirit=traits.level("spirit_bane")>0&&LegendarySignaturePowers.spirit(victim);
+        if(!(sever||shatter||edge||spirit)||!eligibleEnemy(holder,victim)||chaining())return;
+        // Single real hit; no parallel damage or recursive event listener.
+        if(edge||sever||spirit){
+            event.addReductionModifier(DamageContainer.Reduction.ARMOR,(container,value)->0f);
+            event.addReductionModifier(DamageContainer.Reduction.ENCHANTMENTS,(container,value)->0f);
+            event.addReductionModifier(DamageContainer.Reduction.MOB_EFFECTS,(container,value)->0f);
+        }
+        if(sever||shatter)event.addReductionModifier(DamageContainer.Reduction.ABSORPTION,(container,value)->0f);
     }
     private static boolean namedAlly(LivingEntity attacker,LivingEntity target){
         // No scans when the native ownership API is unavailable; never cache an ally's actual
@@ -293,12 +328,14 @@ public final class WeaponTraitHandler {
         if(!enabled()||holder.level().isClientSide||victim==null||victim instanceof Player||!legend.awakened()
             ||weapon.getCount()!=1||!wasDirectMelee)return;
         WeaponTraitsComponent before=weapon.getOrDefault(ModDataComponents.WEAPON_TRAITS.get(),WeaponTraitsComponent.EMPTY);
-        Map<String,Integer> traits=WeaponTraitRules.advance(before.traits(),legend.legendId(),legend.kills(),
-            SuperPatchConfig.WEAPON_LEGENDS_AWAKEN_KILLS.get(),awakening||before.traits().isEmpty(),
-            dragon(victim),boss(victim),WeaponTraitCompat.hostility(victim),WeaponTraitConfig.get(WeaponTraitConfig.PROGRESSION));
+        var progress=awakening?before:progressTier(holder,weapon,legend,before);
+        int reserve=majorEnabled()&&WeaponTraitConfig.get(WeaponTraitConfig.TIERED_POWERS)?3:0;
+        Map<String,Integer> traits=WeaponTraitRules.advanceReserved(progress.traits(),legend.legendId(),legend.kills(),
+            SuperPatchConfig.WEAPON_LEGENDS_AWAKEN_KILLS.get(),awakening||progress.traits().isEmpty(),
+            dragon(victim),boss(victim),WeaponTraitCompat.hostility(victim),WeaponTraitConfig.get(WeaponTraitConfig.PROGRESSION),reserve);
         int levels=traits.values().stream().mapToInt(Integer::intValue).sum();
         if(!traits.isEmpty())weapon.set(ModDataComponents.WEAPON_TRAITS.get(),
-            new WeaponTraitsComponent(traits,before.magicules(),Math.max(before.capacity(),WeaponTraitRules.capacity(levels))));
+            new WeaponTraitsComponent(traits,progress.magicules(),Math.max(progress.capacity(),WeaponTraitRules.capacity(levels))));
         if (!awakening) majorKillEffects(holder,victim,before);
         int soul=before.level("soul_drinker");
         if(soul>0){
@@ -427,6 +464,9 @@ public final class WeaponTraitHandler {
             ||!(event.getDamageSource().getEntity() instanceof LivingEntity holder)||!directMelee(event.getDamageSource(),holder)
             ||holder.isAlliedTo(defender)||event.getBlockedDamage()<=0)return;
         WeaponTraitsComponent c=active(holder.getMainHandItem());if(c==null)return;
+        if(majorEnabled()&&c.level("aegis_shatter")>0&&!chaining()&&eligibleEnemy(holder,defender)){
+            event.setBlocked(false);defender.stopUsingItem();return;
+        }
         int guard=c.level("guard_breaker");
         if(guard>0&&event.getOriginalBlockedDamage()>=Math.max(4,12-guard*1.5)){
             if(defender instanceof Player player)player.disableShield();else defender.stopUsingItem();

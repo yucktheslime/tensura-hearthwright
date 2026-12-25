@@ -3,7 +3,8 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class WeaponTraitConfig {
     private WeaponTraitConfig(){}
     public static final ModConfigSpec SPEC;
-    public static final ModConfigSpec.BooleanValue ENABLED,PROGRESSION,INFUSION,APOTHEOSIS,L2,MAJOR_POWERS,EXPANDED_POWERS,FORGE_ENABLED,LOST_ENEMY_ENABLED;
+    public static final ModConfigSpec.BooleanValue ENABLED,PROGRESSION,INFUSION,APOTHEOSIS,L2,MAJOR_POWERS,EXPANDED_POWERS,FORGE_ENABLED,LOST_ENEMY_ENABLED,TIERED_POWERS;
+    public static final ModConfigSpec.IntValue MYTHIC_KILLS,MYTHIC_BOSSES,GOD_KILLS,GOD_BOSSES;
     public static final ModConfigSpec.DoubleValue DAMAGE_CAP, AFFIX_CAP, TRANSFER, GENOCIDE_RADIUS,BOSS_AWAKEN_CHANCE,FORGE_COST,FORGE_CHANCE,LOST_ENEMY_CHANCE;
     static {
         var b=new ModConfigSpec.Builder();
@@ -11,6 +12,11 @@ public final class WeaponTraitConfig {
         PROGRESSION=b.define("automaticTraitProgression",true);
         MAJOR_POWERS=b.comment("Grant a distinctive major power at awakening in addition to progressive ordinary traits. Existing major powers remain saved when disabled.")
             .define("majorLegendaryPowers",true);
+        TIERED_POWERS=b.comment("One/two/three active major powers at real Awakened/Mythic/God milestones. Never evicts a saved trait.").define("tieredLegendaryPowers",true);
+        MYTHIC_KILLS=b.defineInRange("mythicLegendKills",250,1,10000000);
+        MYTHIC_BOSSES=b.defineInRange("mythicLegendBossKills",3,0,1000000);
+        GOD_KILLS=b.defineInRange("godGradeLegendKills",1000,1,10000000);
+        GOD_BOSSES=b.defineInRange("godGradeLegendBossKills",10,0,1000000);
         EXPANDED_POWERS=b.comment("Include original expanded signature powers in new weighted rolls. Does not remove saved powers.").define("expandedLegendaryPowers",true);
         BOSS_AWAKEN_CHANCE=b.comment("Rare immediate awakening after a direct killing blow against a qualifying hostile boss; normal kill progress still counts once.").defineInRange("bossAwakeningChance",0.05d,0d,1d);
         FORGE_ENABLED=b.comment("Enable explicit /hearthwright legend forge confirm native magicule sacrifice.").define("magiculeForgeEnabled",true);

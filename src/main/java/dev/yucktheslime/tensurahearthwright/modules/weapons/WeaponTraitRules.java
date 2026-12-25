@@ -10,6 +10,10 @@ public final class WeaponTraitRules {
     static int level(Map<String,Integer> values,String key){return Math.max(0,Math.min(5,values.getOrDefault(key,0)));}
     public static Map<String,Integer> advance(Map<String,Integer> old,UUID id,int kills,int threshold,boolean awakening,
                                                 boolean dragon,boolean boss,int hostilityLevel,boolean allowNew) {
+        return advanceReserved(old,id,kills,threshold,awakening,dragon,boss,hostilityLevel,allowNew,0);
+    }
+    public static Map<String,Integer> advanceReserved(Map<String,Integer> old,UUID id,int kills,int threshold,boolean awakening,
+            boolean dragon,boolean boss,int hostilityLevel,boolean allowNew,int reservedMajorSlots) {
         Map<String,Integer> out=new TreeMap<>(old);
         int step=Math.max(5,threshold/4);
         if(!allowNew||(!awakening&&(kills-threshold<=0||(kills-threshold)%step!=0))) return Map.copyOf(out);
@@ -17,8 +21,10 @@ public final class WeaponTraitRules {
         Collections.rotate(picks,Math.floorMod(id.hashCode()+kills,picks.size()));
         if(dragon){picks.remove("dragonbane");picks.addFirst("dragonbane");}
         if(boss||hostilityLevel>=50){picks.remove("kingslayer");picks.addFirst("kingslayer");}
-        // First grow distinct traits; after six, advance a bounded existing level.
-        for(String t:picks) if(!out.containsKey(t)&&out.size()<6){out.put(t,1);return Map.copyOf(out);}
+        // Reserve future major slots on new tiered legends; existing filled weapons keep every prior trait.
+        int minorCount=(int)out.keySet().stream().filter(t->!LegacyWeaponRules.isMajor(t)).count();
+        int minorLimit=6-Math.max(0,Math.min(3,reservedMajorSlots));
+        for(String t:picks) if(!out.containsKey(t)&&out.size()<6&&minorCount<minorLimit){out.put(t,1);return Map.copyOf(out);}
         for(String t:picks) if(out.containsKey(t)&&level(out,t)<5){out.put(t,level(out,t)+1);break;}
         return Map.copyOf(out);
     }

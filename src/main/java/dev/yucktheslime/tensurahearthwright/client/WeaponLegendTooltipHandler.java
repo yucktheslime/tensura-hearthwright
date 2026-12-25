@@ -2,6 +2,8 @@ package dev.yucktheslime.tensurahearthwright.client;
 
 import dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig;
 import dev.yucktheslime.tensurahearthwright.modules.weapons.WeaponTraitsComponent;
+import dev.yucktheslime.tensurahearthwright.modules.weapons.LegacyWeaponRules;
+import dev.yucktheslime.tensurahearthwright.modules.weapons.WeaponTraitConfig;
 import dev.yucktheslime.tensurahearthwright.modules.weapons.WeaponLegendComponent;
 import dev.yucktheslime.tensurahearthwright.registry.ModDataComponents;
 import net.minecraft.ChatFormatting;
@@ -42,6 +44,19 @@ public final class WeaponLegendTooltipHandler {
         };
         if (legend != null && legend.awakened()) {
             out.add(Component.literal("\u2605 ").append(legend.legendTitle()).withStyle(accent, ChatFormatting.BOLD));
+            if(traits!=null&&LegacyWeaponRules.majorCount(traits.traits())>0){
+                int count=LegacyWeaponRules.majorCount(traits.traits());
+                out.add(Component.translatable(KEY+"legend.tier",LegacyWeaponRules.tier(traits.traits()),count).withStyle(accent));
+                try{
+                    if(WeaponTraitConfig.TIERED_POWERS.get()&&count<3){
+                        if(traits.traits().size()>=WeaponTraitsComponent.MAX_TRAITS)
+                            out.add(Component.translatable(KEY+"legend.full_slots").withStyle(ChatFormatting.DARK_GRAY));
+                        else out.add(Component.translatable(KEY+"legend.next_tier",
+                            count==1?WeaponTraitConfig.MYTHIC_KILLS.get():Math.max(WeaponTraitConfig.MYTHIC_KILLS.get(),WeaponTraitConfig.GOD_KILLS.get()),
+                            count==1?WeaponTraitConfig.MYTHIC_BOSSES.get():Math.max(WeaponTraitConfig.MYTHIC_BOSSES.get(),WeaponTraitConfig.GOD_BOSSES.get())).withStyle(ChatFormatting.GRAY));
+                    }
+                }catch(RuntimeException ignored){ /* server configuration not synced yet */ }
+            }
             out.add(Component.translatable(KEY + "legend.story." + legend.alignment().name().toLowerCase(Locale.ROOT)).withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
         } else if (legend != null && legend.kills() > 0) {
             int need = Math.max(1, SuperPatchConfig.WEAPON_LEGENDS_AWAKEN_KILLS.get());
