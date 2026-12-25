@@ -48,6 +48,7 @@ public final class RoadAdventurers {
     private static final String NEXT="hearthwright_road_next_attempt";
     private static final String BUSY="hearthwright_expedition_busy_until";
     private static final String APPROACH_BUSY="hearthwright_approach_busy_until";
+    private static final String RECON_BUSY="hearthwright_recon_busy_until";
     private static final String RUIN="hearthwright_road_dungeon_arrived_until";
     private static final long JOURNEY_LIFE=72_000, RETRY=2_400, ARRIVAL_REST=12_000;
     private static final int MAX_TRAVELERS_PER_PULSE=4, MAX_CANDIDATES_PER_PULSE=32;
@@ -115,6 +116,28 @@ public final class RoadAdventurers {
         if(busy&&isAdventurer(entity))entity.getPersistentData().putLong(APPROACH_BUSY,level.getGameTime()+JOURNEY_LIFE);
         else if(!busy)entity.getPersistentData().remove(APPROACH_BUSY);
     }
+    /** Distinct ownership for actual-structure reconnaissance. Other journey cleanup cannot release it. */
+    public static void setRuinReconBusy(Entity entity,boolean busy){
+        if(entity==null||!(entity.level() instanceof ServerLevel level))return;
+        if(busy&&isAdventurer(entity))entity.getPersistentData().putLong(RECON_BUSY,level.getGameTime()+JOURNEY_LIFE);
+        else if(!busy)entity.getPersistentData().remove(RECON_BUSY);
+    }
+    /** Physical standability only; the caller must separately verify exact generated structure evidence. */
+    public static boolean reconStanding(Entity entity,BlockPos expected){
+        if(!(entity instanceof Mob mob)||!(mob.level() instanceof ServerLevel level)||expected==null)return false;
+        BlockPos physical=standing(level,new RoadRoutePlanner.Sample(expected.getX(),expected.getY()-1,expected.getZ()));
+        return expected.equals(physical);
+    }
+    /** Movement to an already-loaded physical witness using the same bounded native MCA navigation envelope. */
+    public static boolean guideRuinRecon(Entity entity,BlockPos expected){
+        if(!(entity instanceof Mob mob)||!(mob.level() instanceof ServerLevel level)||!free(mob)
+            ||expected==null||!mob.blockPosition().closerThan(expected,40)||!reconStanding(mob,expected)||!loadedEnvelope(level,mob,expected))return false;
+        try{
+            mob.getClass().getMethod("moveTowards",BlockPos.class,float.class,int.class).invoke(mob,expected,0.8F,1);
+            return true;
+        }catch(ReflectiveOperationException|RuntimeException|LinkageError ex){return false;}
+    }
+
     private record VerifiedApproach(RoadRoutePlanner.Route route,int index,RoadRoutePlanner.End target,BlockPos physical){}
     /** Reconfirm the persisted itinerary against the actual cached AtariKafa endpoint, every time it matters.
      * A stale flag, merely recent arrival, or absent/cold native road cache never creates a candidate. */
@@ -202,7 +225,7 @@ public final class RoadAdventurers {
         return target.getClass().getMethod(method).invoke(target);
     }
     private static boolean empty(Object o){return o instanceof Optional<?> optional&&optional.isEmpty();}
-    private static boolean busy(Entity e,long now){return e.getPersistentData().getLong(BUSY)>now||e.getPersistentData().getLong(APPROACH_BUSY)>now;}
+    private static boolean busy(Entity e,long now){return e.getPersistentData().getLong(BUSY)>now||e.getPersistentData().getLong(APPROACH_BUSY)>now||e.getPersistentData().getLong(RECON_BUSY)>now;}
 
     @SubscribeEvent public static void tick(ServerTickEvent.Post event) {
         ServerLevel level=event.getServer().overworld();

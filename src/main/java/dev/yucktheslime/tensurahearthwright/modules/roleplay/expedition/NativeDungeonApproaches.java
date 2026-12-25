@@ -49,7 +49,7 @@ public final class NativeDungeonApproaches {
         if(!enabled()||level!=level.getServer().overworld()||level.getDifficulty()==Difficulty.PEACEFUL||!safePlayer(p)||p.serverLevel()!=level
             ||guide.level()!=level||level.getEntity(guide.getUUID())!=guide||!RoadAdventurers.expeditionEligible(guide)||!RoadAdventurers.usesNativeAdventurerJob(guide)
             ||!RoadAdventurers.isOnDungeonRoute(guide)||RoadAdventurers.recentDungeonApproach(guide)
-            ||p.distanceToSqr(guide)>INVITE_RANGE*INVITE_RANGE||hasTrip(p)||otherExpedition(p))return false;
+            ||p.distanceToSqr(guide)>INVITE_RANGE*INVITE_RANGE||hasTrip(p)||otherExpedition(p)||NativeRuinRecon.hasTrip(p))return false;
         var target=RoadAdventurers.verifiedDungeonApproach(guide,ApproachData.OFFER_TICKS+ApproachData.DEADLINE).orElse(null);
         if(target==null||distance(p,target)<MIN_ROUTE*MIN_ROUTE||distance(guide,target)<MIN_ROUTE*MIN_ROUTE
             ||distance(p,target)>MAX_ROUTE*MAX_ROUTE||distance(guide,target)>MAX_ROUTE*MAX_ROUTE)return false;
@@ -63,7 +63,7 @@ public final class NativeDungeonApproaches {
     }
     /** Native MCA's offer filter invokes this at drawing AND acceptance. */
     static boolean canOffer(ServerPlayer p,Entity npc){
-        if(p==null||npc==null||!enabled()||!safePlayer(p)||p.serverLevel()!=npc.level()||otherExpedition(p)
+        if(p==null||npc==null||!enabled()||!safePlayer(p)||p.serverLevel()!=npc.level()||otherExpedition(p)||NativeRuinRecon.hasTrip(p)
             ||!(npc instanceof Mob guide)||!guide.isAlive()||guide.getTarget()!=null||recentlyHurt(guide)
             ||!RoadAdventurers.isAdventurer(guide)||!RoadAdventurers.usesNativeAdventurerJob(guide)||p.distanceToSqr(guide)>TALK_RANGE*TALK_RANGE||ApproachQuestType.hasAny(p))return false;
         ServerLevel level=p.serverLevel();long now=now(level);
