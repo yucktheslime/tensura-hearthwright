@@ -1,0 +1,214 @@
+{
+  "id": "forbidden_press",
+  "event": 26,
+  "prose": "Gemini (hw_evt_26_forbidden_press), PR #17 schema batch 3",
+  "title": "The Night-Ink Press",
+  "notice": "Unlicensed pamphlets and copied spell notes are circulating after dark from a hidden campfire outside town.",
+  "category": "scholarship",
+  "difficulty": "medium",
+  "when": {
+    "time": "night",
+    "weight": 6,
+    "rest_days": 8
+  },
+  "site": {
+    "near": 36,
+    "far": 64,
+    "fire": "minecraft:campfire"
+  },
+  "party": {
+    "leader": {
+      "kind": "herald",
+      "holds": "minecraft:book",
+      "health": 60,
+      "names": [
+        "Vane Ink-Thumb",
+        "Calla Fold-Sheet",
+        "Rusk Black-Lead",
+        "Dora Margin-Note",
+        "Finch Type-Case",
+        "Simeon Dusk-Page",
+        "Lina Thread-Bind",
+        "Oren Quiet-Press"
+      ]
+    },
+    "others": [
+      {
+        "kind": "outlaw",
+        "count": 4,
+        "holds": "minecraft:crossbow"
+      }
+    ]
+  },
+  "days_to_finish": 2,
+  "giver": {
+    "hook": "Keep your voice down, {player_name}. Half the apprentices found stitched pamphlets under their doors.",
+    "offer": "A runner called {leader_name} is copying restricted charts and old incantations by campfire to the {direction} of {settlement_name}. The temple wants the press shut—the scholars want to see what's actually on those pages.",
+    "accept": "Find the ink-stained camp to the {direction}. Confiscate the sheets, license the press, or shut it down before the temple sends inquisitors.",
+    "decline": "Then hope nobody miscopies a ward and lights the granary.",
+    "failed": "Three barns caught whisper-sparks before anyone found the last sheet. {settlement_name} is rattled."
+  },
+  "leader": {
+    "hostile": "Save the plates! Hold them off!",
+    "busy": "Careful, {player_name}—wet ink smears faster than blood.",
+    "poor": "Not enough coin to move a printing box ten paces."
+  },
+  "start": "go_out",
+  "steps": {
+    "go_out": {
+      "giver": "Look for lantern smoke to the {direction}. {leader_name} packs up fast once dawn shows.",
+      "goal": {
+        "is": "found",
+        "text": "Find the hidden pamphlet camp"
+      },
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        },
+        {
+          "if": "found",
+          "go": "parley"
+        }
+      ]
+    },
+    "parley": {
+      "leader": "Easy with the boots, {player_name}. Those pages are drying. {leader_name} prints what locked shelves won't share—tell me whether you're here to read or burn.",
+      "choices": [
+        {
+          "id": "license_press",
+          "say": "[Scholar] License safe charts only.",
+          "hint": "Costs 3 emeralds. Drops dangerous spells.",
+          "price": {
+            "item": "minecraft:emerald",
+            "count": 3
+          },
+          "go": "press_licensed"
+        },
+        {
+          "id": "bluff_inquest",
+          "say": "[Bluff] Temple riders are already on road.",
+          "hint": "Needs greater strength or known standing.",
+          "needs": "stronger_or_known",
+          "go": "press_yielded"
+        },
+        {
+          "id": "buy_copy",
+          "say": "[Pragmatic] Take a quiet copy and leave.",
+          "hint": "You gain books. Temple disapproves.",
+          "go": "secret_copy"
+        },
+        {
+          "id": "seize_plates",
+          "say": "[Draw your weapon]",
+          "hint": "Break the press and seize the ink.",
+          "go": "fight"
+        }
+      ],
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        }
+      ]
+    },
+    "fight": {
+      "party": "fight",
+      "giver": "Crossbows in the dark? End it fast and pull the damp pages clear of the fire!",
+      "goal": {
+        "is": "leader_down",
+        "text": "Defeat the herald and seize the press"
+      },
+      "then": [
+        {
+          "if": "leader_down",
+          "go": "press_broken"
+        }
+      ]
+    }
+  },
+  "endings": {
+    "press_licensed": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "Maps, herbs, and repair notes only—no wild wards. Fair deal, {player_name}. You saved us both a bonfire.",
+      "giver": "They brought a clean stack of road charts straight to the hall, with every risky page torn out.",
+      "close": "Half the town learned something useful and nobody panicked. That's sharp judgment.",
+      "standing": 16,
+      "hearts": 11,
+      "xp": 75,
+      "truce_days": 12,
+      "audiences": {
+        "artisan_guild": 4,
+        "religious_institution": 3
+      },
+      "title": {
+        "id": "charter_scribe",
+        "name": "Charter-Scribe"
+      }
+    },
+    "press_yielded": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "Temple riders? Curse it. Dump the loose sheets—we're gone before the bell.",
+      "giver": "Not a single pamphlet hit the square this morning. Did you really scare {leader_name} off without steel?",
+      "close": "Quiet streets and no inquisitors camping in our inn. Take your pay.",
+      "standing": 15,
+      "hearts": 10,
+      "xp": 70,
+      "money": "easy",
+      "audiences": {
+        "religious_institution": 5
+      }
+    },
+    "secret_copy": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "Always nice to meet a reader. Tuck this bundle deep—and forget where the smoke came from.",
+      "giver": "You look remarkably smug for someone who didn't bring back a single confiscated sheet. Kept a copy for yourself?",
+      "close": "Hope whatever's inked on those pages is worth the whispers around the temple door.",
+      "spoils": [
+        {
+          "item": "minecraft:book",
+          "count": 4
+        },
+        {
+          "item": "minecraft:emerald",
+          "count": 2
+        }
+      ],
+      "standing": -6,
+      "giver_hearts": -5,
+      "village_hearts": -2,
+      "xp": 50,
+      "audiences": {
+        "criminal_underworld": 4,
+        "religious_institution": -6
+      }
+    },
+    "press_broken": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "Drop the crates! Move!",
+      "giver": "Ash and torn paper all down the hedge. At least the dangerous sheets won't reach our roofs.",
+      "close": "The temple elders are relieved, even if a few apprentices look glum. Here's your fee.",
+      "standing": 14,
+      "hearts": 9,
+      "xp": 80,
+      "money": "medium",
+      "one_of": [
+        {
+          "item": "minecraft:book",
+          "count": 3
+        },
+        {
+          "item": "minecraft:emerald",
+          "count": 3
+        }
+      ],
+      "audiences": {
+        "religious_institution": 5
+      }
+    }
+  }
+}

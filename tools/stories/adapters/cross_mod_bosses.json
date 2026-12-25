@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "description": "Source-only cross-mod boss encounter adapter metadata for Tensura Hearthwright. Zero forced spawns, zero entity replacements, fail-closed when optional mod is absent.",
+  "rules": {
+    "never_force_spawn": true,
+    "never_replace_native_entity": true,
+    "require_player_kill_uuid": true,
+    "require_mod_loaded_gate": true,
+    "default_parley_mode": "rumor_or_combat_only",
+    "note": "Story files reference only verified native evidence/event families. Native trigger wiring is owned by Astra (Rod Wave)."
+  },
+  "adapters": [
+    {
+      "adapter_id": "cataclysm_monolith_and_harbinger",
+      "mod_id": "cataclysm",
+      "min_mod_status": "optional",
+      "event_family": 33,
+      "linked_stories": ["deep_forge_patent", "daemon_gate_contract"],
+      "parley_policy": "never_parley_living_boss",
+      "trigger_mode": "native_death_evidence_or_rumor",
+      "entity_ids": [
+        "cataclysm:netherite_monstrosity",
+        "cataclysm:ignis",
+        "cataclysm:the_harbinger",
+        "cataclysm:ender_guardian",
+        "cataclysm:ancient_remnant",
+        "cataclysm:maledictus",
+        "cataclysm:scylla"
+      ],
+      "evidence_fields": ["victim_uuid", "killer_player_uuid", "entity_type_id", "dimension_id", "world_day"],
+      "fallback_when_absent": "skip_adapter_silently"
+    },
+    {
+      "adapter_id": "mowziesmobs_territory_bosses",
+      "mod_id": "mowziesmobs",
+      "min_mod_status": "optional",
+      "event_family": 34,
+      "linked_stories": ["ironclad_toll_bridge", "soul_spore_quarantine"],
+      "parley_policy": "rumor_only_when_hostile",
+      "trigger_mode": "native_death_evidence_or_rumor",
+      "entity_ids": [
+        "mowziesmobs:ferrous_wroughtnaut",
+        "mowziesmobs:frostmaw",
+        "mowziesmobs:umvuthi",
+        "mowziesmobs:sculptor"
+      ],
+      "evidence_fields": ["victim_uuid", "killer_player_uuid", "entity_type_id", "dimension_id", "world_day"],
+      "fallback_when_absent": "skip_adapter_silently"
+    },
+    {
+      "adapter_id": "born_in_chaos_night_threats",
+      "mod_id": "born_in_chaos_v1",
+      "min_mod_status": "optional",
+      "event_family": 35,
+      "linked_stories": ["midnight_wake", "daemon_gate_contract"],
+      "parley_policy": "never_parley_living_boss",
+      "trigger_mode": "native_death_evidence_or_rumor",
+      "entity_ids": [
+        "born_in_chaos_v1:fallen_chaos_knight",
+        "born_in_chaos_v1:sir_pumpkinhead",
+        "born_in_chaos_v1:lord_pumpkinhead",
+        "born_in_chaos_v1:missioner",
+        "born_in_chaos_v1:lifestealer"
+      ],
+      "evidence_fields": ["victim_uuid", "killer_player_uuid", "entity_type_id", "dimension_id", "world_day"],
+      "fallback_when_absent": "skip_adapter_silently"
+    },
+    {
+      "adapter_id": "twilightforest_progression_bosses",
+      "mod_id": "twilightforest",
+      "min_mod_status": "optional",
+      "event_family": 36,
+      "linked_stories": ["forbidden_press", "relic_commission"],
+      "parley_policy": "never_parley_living_boss",
+      "trigger_mode": "native_death_evidence_or_rumor",
+      "entity_ids": [
+        "twilightforest:naga",
+        "twilightforest:lich",
+        "twilightforest:hydra",
+        "twilightforest:ur_ghast",
+        "twilightforest:snow_queen"
+      ],
+      "evidence_fields": ["victim_uuid", "killer_player_uuid", "entity_type_id", "dimension_id", "world_day"],
+      "fallback_when_absent": "skip_adapter_silently"
+    },
+    {
+      "adapter_id": "bomd_eldritch_bosses",
+      "mod_id": "bosses_of_mass_destruction",
+      "min_mod_status": "optional",
+      "event_family": 36,
+      "linked_stories": ["soul_spore_quarantine", "daemon_gate_contract"],
+      "parley_policy": "never_parley_living_boss",
+      "trigger_mode": "native_death_evidence_or_rumor",
+      "entity_ids": [
+        "bosses_of_mass_destruction:lich",
+        "bosses_of_mass_destruction:void_blossom",
+        "bosses_of_mass_destruction:obsidilith",
+        "bosses_of_mass_destruction:gauntlet"
+      ],
+      "evidence_fields": ["victim_uuid", "killer_player_uuid", "entity_type_id", "dimension_id", "world_day"],
+      "fallback_when_absent": "skip_adapter_silently"
+    },
+    {
+      "adapter_id": "iceandfire_dragon_and_myth_bosses",
+      "mod_id": "iceandfire",
+      "min_mod_status": "optional",
+      "event_family": 13,
+      "linked_stories": ["gilded_scale", "border_ransom"],
+      "parley_policy": "rumor_only_when_hostile",
+      "trigger_mode": "native_death_evidence_or_rumor",
+      "entity_ids": [
+        "iceandfire:fire_dragon",
+        "iceandfire:ice_dragon",
+        "iceandfire:lightning_dragon",
+        "iceandfire:gorgon",
+        "iceandfire:cyclops"
+      ],
+      "evidence_fields": ["victim_uuid", "killer_player_uuid", "entity_type_id", "dimension_id", "world_day"],
+      "fallback_when_absent": "skip_adapter_silently"
+    }
+  ]
+}
