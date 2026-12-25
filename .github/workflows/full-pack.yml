@@ -1,0 +1,58 @@
+name: Full pack
+# The whole pack with our mod on a test server, to see that it starts and what makes it slow. Free minutes only.
+on:
+  push:
+    branches: [claude/full-pack-test]
+concurrency:
+  group: full-pack
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        ours: [true]
+    name: full pack (our mod ${{ matrix.ours }})
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/mods
+            ~/pack
+          key: pack-${{ hashFiles('verification/full-pack/pack.json', 'verification/full-pack/screen_mods_needed.txt') }}
+          restore-keys: |
+            pack-
+      - name: Get the pack
+        run: python3 verification/full-pack/fetch.py ~/pack verification/full-pack/run/mods
+      - name: Build our mod
+        if: matrix.ours
+        run: |
+          export JAVA_HOME=$JAVA_HOME_21_X64
+          python3 .github/scripts/fetch_mods.py ~/mods/pinned mca-neoforge geckolib
+          mkdir -p ../jars && cp ~/mods/pinned/{mca-neoforge,geckolib}*.jar ../jars/
+          chmod +x gradlew && ./gradlew build --no-daemon --console=plain > build.log 2>&1 || { python3 .github/scripts/report.py build.log Build; exit 1; }
+          cp build/libs/*.jar verification/full-pack/run/mods/
+      - name: Run it
+        run: |
+          export JAVA_HOME=$JAVA_HOME_21_X64
+          chmod +x gradlew
+          mkdir -p verification/full-pack/run/defaultconfigs
+          printf 'removeErroringEntities = true\nremoveErroringBlockEntities = true\n' > verification/full-pack/run/defaultconfigs/neoforge-server.toml
+          timeout 28m ./gradlew -p verification/full-pack runGameTestServer --no-daemon --console=plain > pack.log 2>&1 || true
+          python3 verification/full-pack/report.py pack.log verification/full-pack/run/fullpack.txt
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: full-pack-${{ matrix.ours }}
+          path: |
+            pack.log
+            verification/full-pack/run/fullpack.txt
+            verification/full-pack/run/crash-reports
+          retention-days: 3
