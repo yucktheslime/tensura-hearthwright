@@ -56,7 +56,23 @@ public final class FullPack {
 
     private record Scene(String name, int settle, int measure, Runnable start, boolean samples) {}
 
+    /** A test server has no list of known players; a real one always does, and Open Parties and Claims reads it at the start. */
+    private static void knownPlayers(net.minecraft.server.MinecraftServer server) {
+        if (server.getProfileCache() != null) return;
+        try {
+            for (var f : net.minecraft.server.MinecraftServer.class.getDeclaredFields()) if (f.getType() == net.minecraft.server.Services.class) {
+                f.setAccessible(true);
+                var old = (net.minecraft.server.Services) f.get(server);
+                f.set(server, new net.minecraft.server.Services(old.sessionService(), old.servicesKeySet(), old.profileRepository(),
+                        new net.minecraft.server.players.GameProfileCache(old.profileRepository(), new java.io.File("known_players.json")) {
+                            @Override public Optional<GameProfile> get(String name) { return Optional.of(new GameProfile(net.minecraft.core.UUIDUtil.createOfflinePlayerUUID(name), name)); }
+                        }));
+            }
+        } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
+    }
+
     public FullPack() {
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, true, (net.neoforged.neoforge.event.server.ServerAboutToStartEvent e) -> knownPlayers(e.getServer()));
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, true, (ServerTickEvent.Pre e) -> tickStart = System.nanoTime());
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, true, (ServerTickEvent.Post e) -> step());
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, true, (EntityTickEvent.Pre e) -> STARTS.push(System.nanoTime()));
