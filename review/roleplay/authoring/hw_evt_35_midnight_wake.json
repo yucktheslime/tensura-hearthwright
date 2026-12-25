@@ -1,0 +1,348 @@
+{
+  "event_number": 35,
+  "event_id": "hw_evt_35_midnight_wake",
+  "title": "Midnight Wake & Undead Carnival",
+  "source_note": "https://www.jetpost.com/notes/32qvcvi5km",
+  "status": "AUTHORING_ONLY_REQUIRES_NATIVE_GRAPH_ADAPTERS",
+  "nodes": [
+    {
+      "node_id": "n01_watcher_intro",
+      "speaker_role": "grave_watcher",
+      "hostility_gate": "standard_friendly",
+      "npc_fallback_line": "Hear those bells beyond the grave markers, {player_name}? The dead are throwing a midnight wake—{leader_name} is leading a lantern procession straight toward {settlement_name}'s edge. Help me hold the dawn-wards until sunrise, or go meet the herald before the graves split open.",
+      "choices": [
+        {
+          "choice_id": "c01_accept",
+          "label": "Light the wards. I'll keep the carnival off the village.",
+          "condition": "always",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_35_accept"
+          },
+          "label_key": "dialogue.hearthwright.evt35.n01_watcher_intro.c01_accept"
+        },
+        {
+          "choice_id": "c02_ask_herald",
+          "label": "Can {leader_name} be reasoned with?",
+          "condition": "always",
+          "destination": {
+            "kind": "node",
+            "id": "n01b_watcher_lore"
+          },
+          "label_key": "dialogue.hearthwright.evt35.n01_watcher_intro.c02_ask_herald"
+        },
+        {
+          "choice_id": "c03_decline",
+          "label": "Bar the doors and wait for morning. I'm staying out.",
+          "condition": "always",
+          "destination": {
+            "kind": "node",
+            "id": "n02_watcher_decline"
+          },
+          "label_key": "dialogue.hearthwright.evt35.n01_watcher_intro.c03_decline"
+        }
+      ],
+      "line_key": "dialogue.hearthwright.evt35.n01_watcher_intro.line"
+    },
+    {
+      "node_id": "n01b_watcher_lore",
+      "speaker_role": "grave_watcher",
+      "hostility_gate": "standard_friendly",
+      "npc_fallback_line": "Sometimes—if you approach with lantern light and steel sheathed before blood spills. They crave tribute, spectacle, or a worthy duel. Wait too long and they'll march right into the square.",
+      "choices": [
+        {
+          "choice_id": "c01_accept_2",
+          "label": "I'll meet them before midnight peaks.",
+          "condition": "always",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_35_accept"
+          },
+          "label_key": "dialogue.hearthwright.evt35.n01b_watcher_lore.c01_accept_2"
+        },
+        {
+          "choice_id": "c02_decline_2",
+          "label": "Too cursed for me.",
+          "condition": "always",
+          "destination": {
+            "kind": "node",
+            "id": "n02_watcher_decline"
+          },
+          "label_key": "dialogue.hearthwright.evt35.n01b_watcher_lore.c02_decline_2"
+        }
+      ],
+      "line_key": "dialogue.hearthwright.evt35.n01b_watcher_lore.line"
+    },
+    {
+      "node_id": "n02_watcher_decline",
+      "speaker_role": "grave_watcher",
+      "hostility_gate": "standard_friendly",
+      "npc_fallback_line": "Then shutter your windows and pray the iron bells pass us by.",
+      "choices": [
+        {
+          "choice_id": "c01_close",
+          "label": "Stay inside.",
+          "condition": "always",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_35_declined_bypass"
+          },
+          "label_key": "dialogue.hearthwright.evt35.n02_watcher_decline.c01_close"
+        }
+      ],
+      "line_key": "dialogue.hearthwright.evt35.n02_watcher_decline.line"
+    },
+    {
+      "node_id": "n03_vigil_progress",
+      "speaker_role": "grave_watcher",
+      "hostility_gate": "standard_friendly",
+      "npc_fallback_line": "The mist is still thick around the headstones! Hold the lantern line—or finish your business with {leader_name} before the moon peaks.",
+      "choices": [
+        {
+          "choice_id": "c01_hold",
+          "label": "Keep the lanterns burning. I'm on it.",
+          "condition": "always",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_35_close_noop"
+          },
+          "label_key": "dialogue.hearthwright.evt35.n03_vigil_progress.c01_hold"
+        },
+        {
+          "choice_id": "c02_abandon",
+          "label": "We can't hold this. Fall back.",
+          "condition": "always",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_35_declined_bypass"
+          },
+          "label_key": "dialogue.hearthwright.evt35.n03_vigil_progress.c02_abandon"
+        }
+      ],
+      "line_key": "dialogue.hearthwright.evt35.n03_vigil_progress.line"
+    },
+    {
+      "node_id": "n04_herald_parley",
+      "speaker_role": "nocturnal_herald",
+      "hostility_gate": "parley_gated",
+      "npc_fallback_line": "Ah, a warm pulse in the cold mist! {leader_name} bids you welcome to the Midnight Wake! Will you dance with steel, pay the ferryman's toll, or let the living watch our parade?",
+      "choices": [
+        {
+          "choice_id": "c01_ward_defy",
+          "label": "[Heroic] Turn back now—this village sleeps under my ward.",
+          "condition": "always",
+          "destination": {
+            "kind": "node",
+            "id": "n05_herald_challenge"
+          },
+          "label_key": "dialogue.hearthwright.evt35.n04_herald_parley.c01_ward_defy"
+        },
+        {
+          "choice_id": "c02_solemn_toll",
+          "label": "[Political] Take a solemn offering and pass the graves in peace.",
+          "condition": "has_toll_offering",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_35_seal_political"
+          },
+          "label_key": "dialogue.hearthwright.evt35.n04_herald_parley.c02_solemn_toll"
+        },
+        {
+          "choice_id": "c03_salvage_kite",
+          "label": "[Pragmatic] Let's trade—your carnival relics for an open road away from town.",
+          "condition": "always",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_35_seal_pragmatic"
+          },
+          "label_key": "dialogue.hearthwright.evt35.n04_herald_parley.c03_salvage_kite"
+        },
+        {
+          "choice_id": "c04_harvest_pact",
+          "label": "[Villainous] Share the soul-harvest with me and I'll snuff the town wards.",
+          "condition": "always",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_35_seal_villainous"
+          },
+          "label_key": "dialogue.hearthwright.evt35.n04_herald_parley.c04_harvest_pact"
+        }
+      ],
+      "line_key": "dialogue.hearthwright.evt35.n04_herald_parley.line"
+    },
+    {
+      "node_id": "n05_herald_challenge",
+      "speaker_role": "nocturnal_herald",
+      "hostility_gate": "parley_gated",
+      "npc_fallback_line": "Bold mortal! Then ring the bell and show the restless dead a fight worth remembering until dawn!",
+      "choices": [
+        {
+          "choice_id": "c01_ring_bell",
+          "label": "Come on, then!",
+          "condition": "always",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_35_hostile_combat"
+          },
+          "label_key": "dialogue.hearthwright.evt35.n05_herald_challenge.c01_ring_bell"
+        }
+      ],
+      "line_key": "dialogue.hearthwright.evt35.n05_herald_challenge.line"
+    },
+    {
+      "node_id": "n06_turnin_sanctuary",
+      "speaker_role": "grave_watcher",
+      "hostility_gate": "standard_friendly",
+      "npc_fallback_line": "First light—and not a single headstone overturned. The bells faded with the fog. {settlement_name} can breathe again.",
+      "choices": [
+        {
+          "choice_id": "c01_heroic_done",
+          "label": "The wards held. The night is over.",
+          "condition": "branch_heroic_or_combat_ready",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_35_complete_heroic"
+          },
+          "label_key": "dialogue.hearthwright.evt35.n06_turnin_sanctuary.c01_heroic_done"
+        },
+        {
+          "choice_id": "c02_political_done",
+          "label": "They took the solemn toll and passed quietly.",
+          "condition": "branch_political_ready",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_35_complete_political"
+          },
+          "label_key": "dialogue.hearthwright.evt35.n06_turnin_sanctuary.c02_political_done"
+        },
+        {
+          "choice_id": "c03_pragmatic_done",
+          "label": "Steered them down the old road—and kept a few relics.",
+          "condition": "branch_pragmatic_ready",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_35_complete_pragmatic"
+          },
+          "label_key": "dialogue.hearthwright.evt35.n06_turnin_sanctuary.c03_pragmatic_done"
+        }
+      ],
+      "line_key": "dialogue.hearthwright.evt35.n06_turnin_sanctuary.line"
+    },
+    {
+      "node_id": "n07_turnin_harvest",
+      "speaker_role": "grave_watcher",
+      "hostility_gate": "standard_friendly",
+      "npc_fallback_line": "You snuffed the eastern lanterns... the wake tore through the outer fences while you collected their sparks. Don't expect a warm hearth here.",
+      "choices": [
+        {
+          "choice_id": "c01_cold_exit",
+          "label": "Power costs something.",
+          "condition": "branch_villainous_ready",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_35_complete_villainous"
+          },
+          "label_key": "dialogue.hearthwright.evt35.n07_turnin_harvest.c01_cold_exit"
+        }
+      ],
+      "line_key": "dialogue.hearthwright.evt35.n07_turnin_harvest.line"
+    },
+    {
+      "node_id": "n08_dawn_missed",
+      "speaker_role": "grave_watcher",
+      "hostility_gate": "standard_friendly",
+      "npc_fallback_line": "The wake scattered at sunrise, but the outskirts took a beating while we scrambled. At least the sun's finally up.",
+      "choices": [
+        {
+          "choice_id": "c01_ack",
+          "label": "We'll reinforce the perimeter before the next new moon.",
+          "condition": "always",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_35_failed_close"
+          },
+          "label_key": "dialogue.hearthwright.evt35.n08_dawn_missed.c01_ack"
+        }
+      ],
+      "line_key": "dialogue.hearthwright.evt35.n08_dawn_missed.line"
+    },
+    {
+      "node_id": "n09_herald_hostile_override",
+      "speaker_role": "nocturnal_herald",
+      "hostility_gate": "hostile_override",
+      "npc_fallback_line": "The bells toll for YOU! Strike up the dirge!",
+      "choices": [],
+      "presentation": "BARK_ONLY",
+      "authored_choices_for_audit": [
+        {
+          "choice_id": "c01_combat_close",
+          "label": "[Defend yourself]",
+          "condition": "always",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_35_hostile_combat"
+          }
+        }
+      ],
+      "automatic_outcome": "out_35_hostile_combat",
+      "line_key": "dialogue.hearthwright.evt35.n09_herald_hostile_override.line"
+    }
+  ],
+  "outcomes": {
+    "out_35_accept": {
+      "mechanic_note": "Sets event ACTIVE; tracks night-cycle window + read-only gravestone proximity anchor.",
+      "implemented": false
+    },
+    "out_35_declined_bypass": {
+      "mechanic_note": "Sets event BYPASSED; zero penalty.",
+      "implemented": false
+    },
+    "out_35_close_noop": {
+      "mechanic_note": "Closes dialogue.",
+      "implemented": false
+    },
+    "out_35_seal_political": {
+      "mechanic_note": "Consumes solemn offering; undead procession despawns/departs peacefully; +10 settlement rep; completes event.",
+      "implemented": false
+    },
+    "out_35_complete_political": {
+      "mechanic_note": "Consumes solemn offering; undead procession despawns/departs peacefully; +10 settlement rep; completes event.",
+      "implemented": false
+    },
+    "out_35_seal_pragmatic": {
+      "mechanic_note": "Redirects procession off settlement perimeter; grants minor relic/loot reward; +5 settlement rep; completes event.",
+      "implemented": false
+    },
+    "out_35_complete_pragmatic": {
+      "mechanic_note": "Redirects procession off settlement perimeter; grants minor relic/loot reward; +5 settlement rep; completes event.",
+      "implemented": false
+    },
+    "out_35_seal_villainous": {
+      "mechanic_note": "Player receives dark soul-spark / EP-adjacent essence loot; -18 settlement rep; mcacrime flag; completes event.",
+      "implemented": false
+    },
+    "out_35_complete_villainous": {
+      "mechanic_note": "Player receives dark soul-spark / EP-adjacent essence loot; -18 settlement rep; mcacrime flag; completes event.",
+      "implemented": false
+    },
+    "out_35_hostile_combat": {
+      "mechanic_note": "Engages nocturnal_herald + retinue; surviving until dawn or defeating {leader_name} unlocks n06_turnin_sanctuary (+18 settlement rep, Dawn-Warden title credit).",
+      "implemented": false
+    },
+    "out_35_complete_heroic": {
+      "mechanic_note": "Engages nocturnal_herald + retinue; surviving until dawn or defeating {leader_name} unlocks n06_turnin_sanctuary (+18 settlement rep, Dawn-Warden title credit).",
+      "implemented": false
+    },
+    "out_35_failed_close": {
+      "mechanic_note": "Sets event FAILED; releases active slot.",
+      "implemented": false
+    }
+  },
+  "unresolved_references": [],
+  "entry_nodes": {
+    "quest_giver": "n01_watcher_intro",
+    "in_progress": "n03_vigil_progress",
+    "parley_target": "n04_herald_parley",
+    "hostile_override": "n09_herald_hostile_override"
+  }
+}

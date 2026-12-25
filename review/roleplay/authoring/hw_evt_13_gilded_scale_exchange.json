@@ -1,0 +1,382 @@
+{
+  "event_number": 13,
+  "event_id": "hw_evt_13_gilded_scale_exchange",
+  "title": "Gilded Scale & Sky-Silk Exchange",
+  "source_note": "https://www.jetpost.com/notes/32qvcvi5km",
+  "status": "AUTHORING_ONLY_REQUIRES_NATIVE_GRAPH_ADAPTERS",
+  "nodes": [
+    {
+      "node_id": "n01_broker_intro",
+      "speaker_role": "caravan_broker",
+      "hostility_gate": "standard_friendly",
+      "npc_fallback_line": "Keep your voice down, {player_name}. A velvet-cloaked factor just arrived near the waystone peddling 'sky-silk' and rare-beast plumes—dragon-peacock, pegacorn, the lot. Half of it looks poached or forged, and {settlement_name}'s merchants are about to sink their savings into it. Can you verify the lot before dusk?",
+      "choices": [
+        {
+          "choice_id": "c01_accept",
+          "label": "Point me to the caravan. I'll inspect the goods.",
+          "condition": "always",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_13_accept"
+          },
+          "label_key": "dialogue.hearthwright.evt13.n01_broker_intro.c01_accept"
+        },
+        {
+          "choice_id": "c02_ask_pay",
+          "label": "What's in it for me?",
+          "condition": "always",
+          "destination": {
+            "kind": "node",
+            "id": "n01b_broker_pay"
+          },
+          "label_key": "dialogue.hearthwright.evt13.n01_broker_intro.c02_ask_pay"
+        },
+        {
+          "choice_id": "c03_decline",
+          "label": "Let buyers beware. I'm not a guild inspector.",
+          "condition": "always",
+          "destination": {
+            "kind": "node",
+            "id": "n02_broker_decline"
+          },
+          "label_key": "dialogue.hearthwright.evt13.n01_broker_intro.c03_decline"
+        }
+      ],
+      "line_key": "dialogue.hearthwright.evt13.n01_broker_intro.line"
+    },
+    {
+      "node_id": "n01b_broker_pay",
+      "speaker_role": "caravan_broker",
+      "hostility_gate": "standard_friendly",
+      "npc_fallback_line": "A clean finder's purse from the market stall—plus whatever trade goodwill you earn if you keep us from buying painted feathers.",
+      "choices": [
+        {
+          "choice_id": "c01_accept_pay",
+          "label": "Deal. I'll check the cargo.",
+          "condition": "always",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_13_accept"
+          },
+          "label_key": "dialogue.hearthwright.evt13.n01b_broker_pay.c01_accept_pay"
+        },
+        {
+          "choice_id": "c02_decline_pay",
+          "label": "Still not worth my time.",
+          "condition": "always",
+          "destination": {
+            "kind": "node",
+            "id": "n02_broker_decline"
+          },
+          "label_key": "dialogue.hearthwright.evt13.n01b_broker_pay.c02_decline_pay"
+        }
+      ],
+      "line_key": "dialogue.hearthwright.evt13.n01b_broker_pay.line"
+    },
+    {
+      "node_id": "n02_broker_decline",
+      "speaker_role": "caravan_broker",
+      "hostility_gate": "standard_friendly",
+      "npc_fallback_line": "Understood. If the guild loses its shirt tonight, I'll remember I tried to warn them.",
+      "choices": [
+        {
+          "choice_id": "c01_close",
+          "label": "Good luck.",
+          "condition": "always",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_13_declined_bypass"
+          },
+          "label_key": "dialogue.hearthwright.evt13.n02_broker_decline.c01_close"
+        }
+      ],
+      "line_key": "dialogue.hearthwright.evt13.n02_broker_decline.line"
+    },
+    {
+      "node_id": "n03_broker_progress",
+      "speaker_role": "caravan_broker",
+      "hostility_gate": "standard_friendly",
+      "npc_fallback_line": "The auction bell rings soon. Have you confronted {leader_name} over those crates yet?",
+      "choices": [
+        {
+          "choice_id": "c01_working",
+          "label": "On my way to settle it now.",
+          "condition": "always",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_13_close_noop"
+          },
+          "label_key": "dialogue.hearthwright.evt13.n03_broker_progress.c01_working"
+        },
+        {
+          "choice_id": "c02_drop",
+          "label": "I'm walking away from this deal.",
+          "condition": "always",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_13_declined_bypass"
+          },
+          "label_key": "dialogue.hearthwright.evt13.n03_broker_progress.c02_drop"
+        }
+      ],
+      "line_key": "dialogue.hearthwright.evt13.n03_broker_progress.line"
+    },
+    {
+      "node_id": "n04_fence_parley",
+      "speaker_role": "outlaw_fence",
+      "hostility_gate": "parley_gated",
+      "npc_fallback_line": "Easy there, sharp eyes. You've been staring at my crates like a taxman. {leader_name} doesn't cheat fools—I sell dreams at market rate. Are you here to bid, broker a cut, or ruin a profitable evening?",
+      "choices": [
+        {
+          "choice_id": "c01_expose_fraud",
+          "label": "[Heroic] These plumes are poached and dyed. Free the beasts and leave.",
+          "condition": "always",
+          "destination": {
+            "kind": "node",
+            "id": "n05_fence_pressure"
+          },
+          "label_key": "dialogue.hearthwright.evt13.n04_fence_parley.c01_expose_fraud"
+        },
+        {
+          "choice_id": "c02_charter_deal",
+          "label": "[Political] Register a legit Waystone charter and pay town tariff.",
+          "condition": "always",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_13_seal_political"
+          },
+          "label_key": "dialogue.hearthwright.evt13.n04_fence_parley.c02_charter_deal"
+        },
+        {
+          "choice_id": "c03_quiet_cut",
+          "label": "[Pragmatic] Swap out the fakes quietly and split the finder's fee.",
+          "condition": "always",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_13_seal_pragmatic"
+          },
+          "label_key": "dialogue.hearthwright.evt13.n04_fence_parley.c03_quiet_cut"
+        },
+        {
+          "choice_id": "c04_extort",
+          "label": "[Villainous] Hand over the whole strongbox or I turn you in.",
+          "condition": "always",
+          "destination": {
+            "kind": "node",
+            "id": "n05b_fence_extort"
+          },
+          "label_key": "dialogue.hearthwright.evt13.n04_fence_parley.c04_extort"
+        }
+      ],
+      "line_key": "dialogue.hearthwright.evt13.n04_fence_parley.line"
+    },
+    {
+      "node_id": "n05_fence_pressure",
+      "speaker_role": "outlaw_fence",
+      "hostility_gate": "parley_gated",
+      "npc_fallback_line": "Tch—you actually know a real sky-beast feather from a dyed quill. Fine. I'm not dying over a wagon of silk, but you're making an enemy of my syndicate.",
+      "choices": [
+        {
+          "choice_id": "c01_force_release",
+          "label": "Leave the genuine stock and get off the road.",
+          "condition": "always",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_13_seal_heroic"
+          },
+          "label_key": "dialogue.hearthwright.evt13.n05_fence_pressure.c01_force_release"
+        },
+        {
+          "choice_id": "c02_attack",
+          "label": "You're not walking away either.",
+          "condition": "always",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_13_hostile_combat"
+          },
+          "label_key": "dialogue.hearthwright.evt13.n05_fence_pressure.c02_attack"
+        }
+      ],
+      "line_key": "dialogue.hearthwright.evt13.n05_fence_pressure.line"
+    },
+    {
+      "node_id": "n05b_fence_extort",
+      "speaker_role": "outlaw_fence",
+      "hostility_gate": "parley_gated",
+      "npc_fallback_line": "Robbing a fence in broad daylight? You've got nerve, {player_name}—let's see if you've got the muscle to back it.",
+      "choices": [
+        {
+          "choice_id": "c01_take_box",
+          "label": "Pay up now, before I call the watch.",
+          "condition": "player_has_reputation_or_ep",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_13_seal_villainous"
+          },
+          "label_key": "dialogue.hearthwright.evt13.n05b_fence_extort.c01_take_box"
+        },
+        {
+          "choice_id": "c02_fight",
+          "label": "Then I'll take it off your body.",
+          "condition": "always",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_13_hostile_combat"
+          },
+          "label_key": "dialogue.hearthwright.evt13.n05b_fence_extort.c02_fight"
+        }
+      ],
+      "line_key": "dialogue.hearthwright.evt13.n05b_fence_extort.line"
+    },
+    {
+      "node_id": "n06_broker_turnin",
+      "speaker_role": "caravan_broker",
+      "hostility_gate": "standard_friendly",
+      "npc_fallback_line": "The auction's over and the crowd is buzzing. How did you settle things with {leader_name}?",
+      "choices": [
+        {
+          "choice_id": "c01_turnin_heroic",
+          "label": "Exposed the fakes and kept the rare stock safe.",
+          "condition": "branch_heroic_ready",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_13_complete_heroic"
+          },
+          "label_key": "dialogue.hearthwright.evt13.n06_broker_turnin.c01_turnin_heroic"
+        },
+        {
+          "choice_id": "c02_turnin_political",
+          "label": "They're licensed under a Waystone tariff now.",
+          "condition": "branch_political_ready",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_13_complete_political"
+          },
+          "label_key": "dialogue.hearthwright.evt13.n06_broker_turnin.c02_turnin_political"
+        },
+        {
+          "choice_id": "c03_turnin_pragmatic",
+          "label": "Bad stock is gone. Keep the quiet fee.",
+          "condition": "branch_pragmatic_ready",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_13_complete_pragmatic"
+          },
+          "label_key": "dialogue.hearthwright.evt13.n06_broker_turnin.c03_turnin_pragmatic"
+        },
+        {
+          "choice_id": "c04_turnin_villainous",
+          "label": "The cargo's mine now. Auction's canceled.",
+          "condition": "branch_villainous_ready",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_13_complete_villainous"
+          },
+          "label_key": "dialogue.hearthwright.evt13.n06_broker_turnin.c04_turnin_villainous"
+        }
+      ],
+      "line_key": "dialogue.hearthwright.evt13.n06_broker_turnin.line"
+    },
+    {
+      "node_id": "n08_exchange_failure",
+      "speaker_role": "caravan_broker",
+      "hostility_gate": "standard_friendly",
+      "npc_fallback_line": "Too late—the factor packed up and slipped through the waystone with half the market's coin. We'll be scraping by for a week.",
+      "choices": [
+        {
+          "choice_id": "c01_ack",
+          "label": "Next time they show up, I'll be ready.",
+          "condition": "always",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_13_failed_close"
+          },
+          "label_key": "dialogue.hearthwright.evt13.n08_exchange_failure.c01_ack"
+        }
+      ],
+      "line_key": "dialogue.hearthwright.evt13.n08_exchange_failure.line"
+    },
+    {
+      "node_id": "n09_outlaw_hostile_override",
+      "speaker_role": "outlaw_fence",
+      "hostility_gate": "hostile_override",
+      "npc_fallback_line": "Guild hound! Cut them down and grab the strongbox!",
+      "choices": [],
+      "presentation": "BARK_ONLY",
+      "authored_choices_for_audit": [
+        {
+          "choice_id": "c01_combat_close",
+          "label": "[Draw weapon]",
+          "condition": "always",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_13_hostile_combat"
+          }
+        }
+      ],
+      "automatic_outcome": "out_13_hostile_combat",
+      "line_key": "dialogue.hearthwright.evt13.n09_outlaw_hostile_override.line"
+    }
+  ],
+  "outcomes": {
+    "out_13_accept": {
+      "mechanic_note": "Sets event ACTIVE; tags {leader_name} outlaw fence near settlement/waystone.",
+      "implemented": false
+    },
+    "out_13_declined_bypass": {
+      "mechanic_note": "Sets event BYPASSED; zero penalty.",
+      "implemented": false
+    },
+    "out_13_close_noop": {
+      "mechanic_note": "Closes dialogue; no state change.",
+      "implemented": false
+    },
+    "out_13_seal_heroic": {
+      "mechanic_note": "Fence departs; +12 settlement rep; -8 outlaw syndicate rep; sdmeconomy reward payout; completes event.",
+      "implemented": false
+    },
+    "out_13_complete_heroic": {
+      "mechanic_note": "Fence departs; +12 settlement rep; -8 outlaw syndicate rep; sdmeconomy reward payout; completes event.",
+      "implemented": false
+    },
+    "out_13_seal_political": {
+      "mechanic_note": "Unlocks temporary discount/trade stock in sdmshop/mca merchants for 5 days; +6 settlement rep, +4 syndicate rep; completes event.",
+      "implemented": false
+    },
+    "out_13_complete_political": {
+      "mechanic_note": "Unlocks temporary discount/trade stock in sdmshop/mca merchants for 5 days; +6 settlement rep, +4 syndicate rep; completes event.",
+      "implemented": false
+    },
+    "out_13_seal_pragmatic": {
+      "mechanic_note": "Splits sdmeconomy payout; neutral faction shifts; completes event.",
+      "implemented": false
+    },
+    "out_13_complete_pragmatic": {
+      "mechanic_note": "Splits sdmeconomy payout; neutral faction shifts; completes event.",
+      "implemented": false
+    },
+    "out_13_seal_villainous": {
+      "mechanic_note": "Large sdmeconomy loot + rare cosmetic drop; -10 settlement rep, -15 outlaw rep, mcacrime suspicion flag; completes event.",
+      "implemented": false
+    },
+    "out_13_complete_villainous": {
+      "mechanic_note": "Large sdmeconomy loot + rare cosmetic drop; -10 settlement rep, -15 outlaw rep, mcacrime suspicion flag; completes event.",
+      "implemented": false
+    },
+    "out_13_hostile_combat": {
+      "mechanic_note": "Sets effectiveHostility = MAX; outlaw retinue engages. Defeating fence enables branch_heroic_ready or branch_villainous_ready at n06_broker_turnin.",
+      "implemented": false
+    },
+    "out_13_failed_close": {
+      "mechanic_note": "Sets event FAILED; brief merchant price hike in settlement; releases active slot.",
+      "implemented": false
+    }
+  },
+  "unresolved_references": [],
+  "entry_nodes": {
+    "quest_giver": "n01_broker_intro",
+    "in_progress": "n03_broker_progress",
+    "parley_target": "n04_fence_parley",
+    "hostile_override": "n09_outlaw_hostile_override"
+  }
+}

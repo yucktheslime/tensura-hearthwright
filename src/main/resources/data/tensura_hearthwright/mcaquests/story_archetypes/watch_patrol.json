@@ -1,0 +1,16 @@
+{
+ "format_version":2,
+ "id":"tensura_hearthwright:watch_patrol",
+ "enabled":true,
+ "category":"safety",
+ "lifestyle_tags":["combat"],
+ "trigger_events":["tensura_hearthwright:watch_patrol_requested"],
+ "participant_roles":[{"role":"primary","require_adult":true,"allow_any_resident":true}],
+ "location_mode":"settlement",
+ "base_weight":10,
+ "opportunities":[
+  {"approach":"night_watch","quest":"tensura_hearthwright:watch_patrol","ownership":"personal","discovery_channel":"conversation","giver_role":"primary","priority":2,"duration_ticks":48000}
+ ],
+ "cooldown_ticks":24000,
+ "narrative_complexity_min":1
+}
