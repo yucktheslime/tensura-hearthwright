@@ -118,7 +118,10 @@ public final class StoryDirector {
         if (ticks % 20 == 0) {
             StorySavedData data = StorySavedData.get(level);
             for (StoryRecord r : List.copyOf(data.live())) second(level, data, r);
-            if (ticks % 400 == 0) StoryStage.sweep(level, data);
+            if (ticks % 400 == 0) {
+                data.pruneExpired(level.getGameTime());
+                StoryStage.sweep(level, data);
+            }
             if (ticks % 1200 == 0) maybeStart(level, data);
         }
     }
