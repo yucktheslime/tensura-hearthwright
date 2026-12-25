@@ -1,0 +1,431 @@
+{
+ "format_version": 2,
+ "id": "tensura_hearthwright:wyvern_awakening_rumor",
+ "enabled": true,
+ "weight": 1,
+ "category": "story",
+ "difficulty": "medium",
+ "title": {
+  "translate": "story.tensura_hearthwright.wyvern_awakening_rumor.title"
+ },
+ "repeat": {
+  "type": "repeatable"
+ },
+ "giver": {
+  "adult_only": true,
+  "min_hearts": -20
+ },
+ "dialogue": {
+  "offer": {
+   "translate": "story.tensura_hearthwright.wyvern_awakening_rumor.offer",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "accept": {
+   "translate": "story.tensura_hearthwright.wyvern_awakening_rumor.accept",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "decline": {
+   "translate": "story.tensura_hearthwright.wyvern_awakening_rumor.decline"
+  },
+  "failed": {
+   "translate": "story.tensura_hearthwright.wyvern_awakening_rumor.failed",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.go_out": {
+   "translate": "story.tensura_hearthwright.wyvern_awakening_rumor.step.go_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.parley": {
+   "translate": "story.tensura_hearthwright.wyvern_awakening_rumor.step.go_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.fight": {
+   "translate": "story.tensura_hearthwright.wyvern_awakening_rumor.step.fight.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.roost_charted": {
+   "translate": "story.tensura_hearthwright.wyvern_awakening_rumor.end.roost_charted.giver"
+  },
+  "close.roost_charted": {
+   "translate": "story.tensura_hearthwright.wyvern_awakening_rumor.end.roost_charted.close"
+  },
+  "step.hunters_withdrawn": {
+   "translate": "story.tensura_hearthwright.wyvern_awakening_rumor.end.hunters_withdrawn.giver"
+  },
+  "close.hunters_withdrawn": {
+   "translate": "story.tensura_hearthwright.wyvern_awakening_rumor.end.hunters_withdrawn.close"
+  },
+  "step.notes_shared": {
+   "translate": "story.tensura_hearthwright.wyvern_awakening_rumor.end.notes_shared.giver"
+  },
+  "close.notes_shared": {
+   "translate": "story.tensura_hearthwright.wyvern_awakening_rumor.end.notes_shared.close"
+  },
+  "step.hunt_stopped": {
+   "translate": "story.tensura_hearthwright.wyvern_awakening_rumor.end.hunt_stopped.giver"
+  },
+  "close.hunt_stopped": {
+   "translate": "story.tensura_hearthwright.wyvern_awakening_rumor.end.hunt_stopped.close"
+  },
+  "in_progress": {
+   "translate": "story.tensura_hearthwright.wyvern_awakening_rumor.step.go_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "ready": {
+   "translate": "story.tensura_hearthwright.wyvern_awakening_rumor.end.roost_charted.giver"
+  },
+  "complete": {
+   "translate": "story.tensura_hearthwright.wyvern_awakening_rumor.end.roost_charted.close"
+  }
+ },
+ "objectives": [
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "wyvern_awakening_rumor",
+   "goal": "found",
+   "text": "story.tensura_hearthwright.wyvern_awakening_rumor.step.go_out.goal"
+  },
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "wyvern_awakening_rumor",
+   "goal": "leader_down",
+   "text": "story.tensura_hearthwright.wyvern_awakening_rumor.step.fight.goal"
+  }
+ ],
+ "rewards": [
+  {
+   "type": "mcaquests:xp",
+   "amount": 15
+  }
+ ],
+ "reputation": {
+  "complete": {
+   "delta": 0
+  }
+ },
+ "turn_in": {
+  "mode": "original_giver"
+ },
+ "failure": {
+  "deadline_ticks": 48000,
+  "fail_on_giver_death": true,
+  "failure_hearts": -3
+ },
+ "narrative": {
+  "archetype": "tensura_hearthwright:wyvern_awakening_rumor",
+  "circumstance_category": "exploration",
+  "lifestyle_tags": [
+   "story"
+  ],
+  "allow_random_direct_offer": false,
+  "allow_emergent_opportunity": true,
+  "ownership": "personal",
+  "discovery_channel": "conversation",
+  "graph": {
+   "entry": "go_out",
+   "allow_dynamic_substitution": false,
+   "nodes": [
+    {
+     "id": "go_out",
+     "objective_indices": [
+      0
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "wyvern_awakening_rumor",
+        "is": "hostile"
+       }
+      },
+      {
+       "target": "parley",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "wyvern_awakening_rumor",
+        "is": "found"
+       }
+      }
+     ]
+    },
+    {
+     "id": "parley",
+     "choices": [
+      {
+       "id": "sponsor_preserve",
+       "label_key": "story.tensura_hearthwright.wyvern_awakening_rumor.step.parley.sponsor_preserve",
+       "tooltip_key": "story.tensura_hearthwright.wyvern_awakening_rumor.step.parley.sponsor_preserve.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "wyvern_awakening_rumor",
+        "choice": "sponsor_preserve"
+       },
+       "next_node": "roost_charted"
+      },
+      {
+       "id": "bluff_reserve",
+       "label_key": "story.tensura_hearthwright.wyvern_awakening_rumor.step.parley.bluff_reserve",
+       "tooltip_key": "story.tensura_hearthwright.wyvern_awakening_rumor.step.parley.bluff_reserve.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "wyvern_awakening_rumor",
+        "choice": "bluff_reserve"
+       },
+       "next_node": "hunters_withdrawn"
+      },
+      {
+       "id": "buy_lore",
+       "label_key": "story.tensura_hearthwright.wyvern_awakening_rumor.step.parley.buy_lore",
+       "tooltip_key": "story.tensura_hearthwright.wyvern_awakening_rumor.step.parley.buy_lore.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "wyvern_awakening_rumor",
+        "choice": "buy_lore"
+       },
+       "next_node": "notes_shared"
+      },
+      {
+       "id": "stop_hunt",
+       "label_key": "story.tensura_hearthwright.wyvern_awakening_rumor.step.parley.stop_hunt",
+       "tooltip_key": "story.tensura_hearthwright.wyvern_awakening_rumor.step.parley.stop_hunt.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "wyvern_awakening_rumor",
+        "choice": "stop_hunt"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "wyvern_awakening_rumor",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "fight",
+     "objective_indices": [
+      1
+     ],
+     "transitions": [
+      {
+       "target": "hunt_stopped",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "wyvern_awakening_rumor",
+        "is": "leader_down"
+       }
+      }
+     ]
+    },
+    {
+     "id": "roost_charted",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.roost_charted",
+     "consequences": [
+      {
+       "reputation_delta": 16,
+       "outcome_tag": "roost_charted"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 80
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 11
+      },
+      {
+       "type": "mcaquests:item_pool",
+       "entries": [
+        {
+         "item": "minecraft:book",
+         "count": 3
+        },
+        {
+         "item": "minecraft:emerald",
+         "count": 4
+        }
+       ]
+      },
+      {
+       "type": "mcaquests:grant_title",
+       "title": "tensura_hearthwright:roost_keeper",
+       "scope": "village"
+      }
+     ]
+    },
+    {
+     "id": "hunters_withdrawn",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.hunters_withdrawn",
+     "consequences": [
+      {
+       "reputation_delta": 15,
+       "outcome_tag": "hunters_withdrawn"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 75
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 10
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "easy"
+      },
+      {
+       "type": "mcaquests:item_pool",
+       "entries": [
+        {
+         "item": "minecraft:golden_apple",
+         "count": 1
+        },
+        {
+         "item": "minecraft:diamond",
+         "count": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "notes_shared",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.notes_shared",
+     "consequences": [
+      {
+       "reputation_delta": 2,
+       "outcome_tag": "notes_shared"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 60
+      }
+     ]
+    },
+    {
+     "id": "hunt_stopped",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.hunt_stopped",
+     "consequences": [
+      {
+       "reputation_delta": 14,
+       "outcome_tag": "hunt_stopped"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 85
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 10
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "medium"
+      },
+      {
+       "type": "mcaquests:item_pool",
+       "entries": [
+        {
+         "item": "minecraft:diamond",
+         "count": 1
+        },
+        {
+         "item": "minecraft:emerald",
+         "count": 4
+        }
+       ]
+      },
+      {
+       "type": "mcaquests:grant_title",
+       "title": "tensura_hearthwright:cliff_guardian",
+       "scope": "village"
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

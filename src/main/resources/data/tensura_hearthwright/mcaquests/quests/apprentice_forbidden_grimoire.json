@@ -1,0 +1,513 @@
+{
+ "format_version": 2,
+ "id": "tensura_hearthwright:apprentice_forbidden_grimoire",
+ "enabled": true,
+ "weight": 1,
+ "category": "story",
+ "difficulty": "medium",
+ "title": {
+  "translate": "story.tensura_hearthwright.apprentice_forbidden_grimoire.title"
+ },
+ "repeat": {
+  "type": "repeatable"
+ },
+ "giver": {
+  "adult_only": true,
+  "min_hearts": -20
+ },
+ "dialogue": {
+  "offer": {
+   "translate": "story.tensura_hearthwright.apprentice_forbidden_grimoire.offer",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "accept": {
+   "translate": "story.tensura_hearthwright.apprentice_forbidden_grimoire.accept",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "decline": {
+   "translate": "story.tensura_hearthwright.apprentice_forbidden_grimoire.decline"
+  },
+  "failed": {
+   "translate": "story.tensura_hearthwright.apprentice_forbidden_grimoire.failed",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.go_out": {
+   "translate": "story.tensura_hearthwright.apprentice_forbidden_grimoire.step.go_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.parley": {
+   "translate": "story.tensura_hearthwright.apprentice_forbidden_grimoire.step.go_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.fight": {
+   "translate": "story.tensura_hearthwright.apprentice_forbidden_grimoire.step.fight.giver"
+  },
+  "step.book_returned": {
+   "translate": "story.tensura_hearthwright.apprentice_forbidden_grimoire.end.book_returned.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "close.book_returned": {
+   "translate": "story.tensura_hearthwright.apprentice_forbidden_grimoire.end.book_returned.close"
+  },
+  "step.apprentice_humbled": {
+   "translate": "story.tensura_hearthwright.apprentice_forbidden_grimoire.end.apprentice_humbled.giver"
+  },
+  "close.apprentice_humbled": {
+   "translate": "story.tensura_hearthwright.apprentice_forbidden_grimoire.end.apprentice_humbled.close"
+  },
+  "step.notes_copied": {
+   "translate": "story.tensura_hearthwright.apprentice_forbidden_grimoire.end.notes_copied.giver"
+  },
+  "close.notes_copied": {
+   "translate": "story.tensura_hearthwright.apprentice_forbidden_grimoire.end.notes_copied.close"
+  },
+  "step.book_seized": {
+   "translate": "story.tensura_hearthwright.apprentice_forbidden_grimoire.end.book_seized.giver"
+  },
+  "close.book_seized": {
+   "translate": "story.tensura_hearthwright.apprentice_forbidden_grimoire.end.book_seized.close"
+  },
+  "step.dawn_held": {
+   "translate": "story.tensura_hearthwright.apprentice_forbidden_grimoire.end.dawn_held.giver"
+  },
+  "close.dawn_held": {
+   "translate": "story.tensura_hearthwright.apprentice_forbidden_grimoire.end.dawn_held.close"
+  },
+  "in_progress": {
+   "translate": "story.tensura_hearthwright.apprentice_forbidden_grimoire.step.go_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "ready": {
+   "translate": "story.tensura_hearthwright.apprentice_forbidden_grimoire.end.book_returned.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "complete": {
+   "translate": "story.tensura_hearthwright.apprentice_forbidden_grimoire.end.book_returned.close"
+  }
+ },
+ "objectives": [
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "apprentice_forbidden_grimoire",
+   "goal": "found",
+   "text": "story.tensura_hearthwright.apprentice_forbidden_grimoire.step.go_out.goal"
+  },
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "apprentice_forbidden_grimoire",
+   "goal": "leader_down",
+   "text": "story.tensura_hearthwright.apprentice_forbidden_grimoire.step.fight.goal"
+  }
+ ],
+ "rewards": [
+  {
+   "type": "mcaquests:xp",
+   "amount": 15
+  }
+ ],
+ "reputation": {
+  "complete": {
+   "delta": 0
+  }
+ },
+ "turn_in": {
+  "mode": "original_giver"
+ },
+ "failure": {
+  "deadline_ticks": 48000,
+  "fail_on_giver_death": true,
+  "failure_hearts": -3
+ },
+ "narrative": {
+  "archetype": "tensura_hearthwright:apprentice_forbidden_grimoire",
+  "circumstance_category": "scholarship",
+  "lifestyle_tags": [
+   "story"
+  ],
+  "allow_random_direct_offer": false,
+  "allow_emergent_opportunity": true,
+  "ownership": "personal",
+  "discovery_channel": "conversation",
+  "graph": {
+   "entry": "go_out",
+   "allow_dynamic_substitution": false,
+   "nodes": [
+    {
+     "id": "go_out",
+     "objective_indices": [
+      0
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "apprentice_forbidden_grimoire",
+        "is": "hostile"
+       }
+      },
+      {
+       "target": "parley",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "apprentice_forbidden_grimoire",
+        "is": "found"
+       }
+      },
+      {
+       "target": "dawn_missed",
+       "trigger": "condition_met",
+       "priority": 80,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "apprentice_forbidden_grimoire",
+        "is": "dawn"
+       }
+      }
+     ]
+    },
+    {
+     "id": "parley",
+     "choices": [
+      {
+       "id": "trade_stone",
+       "label_key": "story.tensura_hearthwright.apprentice_forbidden_grimoire.step.parley.trade_stone",
+       "tooltip_key": "story.tensura_hearthwright.apprentice_forbidden_grimoire.step.parley.trade_stone.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "apprentice_forbidden_grimoire",
+        "choice": "trade_stone"
+       },
+       "next_node": "book_returned"
+      },
+      {
+       "id": "bluff_master",
+       "label_key": "story.tensura_hearthwright.apprentice_forbidden_grimoire.step.parley.bluff_master",
+       "tooltip_key": "story.tensura_hearthwright.apprentice_forbidden_grimoire.step.parley.bluff_master.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "apprentice_forbidden_grimoire",
+        "choice": "bluff_master"
+       },
+       "next_node": "apprentice_humbled"
+      },
+      {
+       "id": "copy_pages",
+       "label_key": "story.tensura_hearthwright.apprentice_forbidden_grimoire.step.parley.copy_pages",
+       "tooltip_key": "story.tensura_hearthwright.apprentice_forbidden_grimoire.step.parley.copy_pages.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "apprentice_forbidden_grimoire",
+        "choice": "copy_pages"
+       },
+       "next_node": "notes_copied"
+      },
+      {
+       "id": "seize_book",
+       "label_key": "story.tensura_hearthwright.apprentice_forbidden_grimoire.step.parley.seize_book",
+       "tooltip_key": "story.tensura_hearthwright.apprentice_forbidden_grimoire.step.parley.seize_book.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "apprentice_forbidden_grimoire",
+        "choice": "seize_book"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "apprentice_forbidden_grimoire",
+        "is": "hostile"
+       }
+      },
+      {
+       "target": "dawn_missed",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "apprentice_forbidden_grimoire",
+        "is": "dawn"
+       }
+      }
+     ]
+    },
+    {
+     "id": "fight",
+     "objective_indices": [
+      1
+     ],
+     "transitions": [
+      {
+       "target": "book_seized",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "apprentice_forbidden_grimoire",
+        "is": "leader_down"
+       }
+      },
+      {
+       "target": "dawn_held",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "apprentice_forbidden_grimoire",
+        "is": "dawn"
+       }
+      }
+     ]
+    },
+    {
+     "id": "book_returned",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.book_returned",
+     "consequences": [
+      {
+       "reputation_delta": 20,
+       "outcome_tag": "book_returned"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 100
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 14
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "medium"
+      },
+      {
+       "type": "mcaquests:item_pool",
+       "entries": [
+        {
+         "item": "minecraft:book",
+         "count": 3
+        },
+        {
+         "item": "minecraft:diamond",
+         "count": 1
+        }
+       ]
+      },
+      {
+       "type": "mcaquests:grant_title",
+       "title": "tensura_hearthwright:lore_mentor",
+       "scope": "village"
+      }
+     ]
+    },
+    {
+     "id": "apprentice_humbled",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.apprentice_humbled",
+     "consequences": [
+      {
+       "reputation_delta": 16,
+       "outcome_tag": "apprentice_humbled"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 80
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 11
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "easy"
+      },
+      {
+       "type": "mcaquests:item_pool",
+       "entries": [
+        {
+         "item": "minecraft:emerald",
+         "count": 4
+        },
+        {
+         "item": "minecraft:golden_apple",
+         "count": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "notes_copied",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.notes_copied",
+     "consequences": [
+      {
+       "reputation_delta": -7,
+       "outcome_tag": "notes_copied"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 55
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "criminal_underworld",
+       "delta": 4
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "religious_institution",
+       "delta": -4
+      }
+     ]
+    },
+    {
+     "id": "book_seized",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.book_seized",
+     "consequences": [
+      {
+       "reputation_delta": 15,
+       "outcome_tag": "book_seized"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 85
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 10
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "medium"
+      },
+      {
+       "type": "mcaquests:item_pool",
+       "entries": [
+        {
+         "item": "minecraft:diamond",
+         "count": 1
+        },
+        {
+         "item": "minecraft:emerald",
+         "count": 4
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "dawn_missed",
+     "terminal_outcome": "failure"
+    },
+    {
+     "id": "dawn_held",
+     "terminal_outcome": "partial_success",
+     "complete_dialogue_key": "close.dawn_held",
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 25
+      },
+      {
+       "type": "mcaquests:item_pool",
+       "entries": [
+        {
+         "item": "minecraft:bread",
+         "count": 6
+        },
+        {
+         "item": "minecraft:iron_ingot",
+         "count": 2
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,239 @@
+{
+  "id": "returned_widow_legend",
+  "event": 7,
+  "prose": "Gemini (hw_evt_07_returned_widow_legend), PR #17 schema batch 4",
+  "title": "The Returned Heirloom",
+  "notice": "A mourner arrived outside town carrying a dead soldier's blade, demanding a reckoning before they leave again.",
+  "category": "family",
+  "difficulty": "medium",
+  "when": {
+    "time": "any",
+    "weight": 6,
+    "rest_days": 9
+  },
+  "site": {
+    "near": 36,
+    "far": 64,
+    "fire": "minecraft:soul_campfire"
+  },
+  "party": {
+    "leader": {
+      "kind": "mourner",
+      "holds": "minecraft:diamond_sword",
+      "health": 75,
+      "names": [
+        "Vespera Black-Ribbon",
+        "Alden Last-Keep",
+        "Mara Ash-Ring",
+        "Toren Cold-Hearth",
+        "Bess Quiet-Veil",
+        "Darius Grave-Edge",
+        "Linna Pale-Knot",
+        "Corin Debt-Call"
+      ]
+    },
+    "others": [
+      {
+        "kind": "outlaw",
+        "count": 4,
+        "holds": "minecraft:iron_sword"
+      }
+    ]
+  },
+  "days_to_finish": 2,
+  "giver": {
+    "hook": "{player_name}, someone's camped past the hedge wearing our old watch ribbon—and carrying a blade we buried.",
+    "offer": "A mourner named {leader_name} lit a blue fire to the {direction} of {settlement_name} with four silent escorts. They're asking for peace money, a fair duel, or answers about an old raid loss.",
+    "accept": "Go hear {leader_name} out before old grief boils over into a fresh fight at our gate.",
+    "decline": "Then we lock the doors and hope ghosts don't knock twice.",
+    "failed": "They broke camp before sunrise, leaving a snapped sword marker in the mud. Nobody in {settlement_name} feels settled."
+  },
+  "leader": {
+    "hostile": "No more excuses! Draw steel for the dead!",
+    "busy": "Wait your turn, {player_name}. Grief waits for no hurry.",
+    "poor": "Too thin to settle an old blood debt."
+  },
+  "start": "go_out",
+  "steps": {
+    "go_out": {
+      "giver": "Blue smoke marks {leader_name}'s camp to the {direction}. Handle it with a steady hand.",
+      "goal": {
+        "is": "found",
+        "text": "Meet the mourner outside town"
+      },
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        },
+        {
+          "if": "found",
+          "go": "parley"
+        }
+      ]
+    },
+    "parley": {
+      "leader": "You've got nerve walking up unarmed-looking, {player_name}. {leader_name} carried this steel forty miles to ask whether {settlement_name} still remembers its own dead.",
+      "choices": [
+        {
+          "id": "pay_honor_debt",
+          "say": "[Mercy] Pay the family's honor debt.",
+          "hint": "Costs 4 emeralds. Brings clean peace.",
+          "price": {
+            "item": "minecraft:emerald",
+            "count": 4
+          },
+          "go": "peace_made"
+        },
+        {
+          "id": "bluff_records",
+          "say": "[Bluff] That debt was settled years ago.",
+          "hint": "Needs greater strength or known standing.",
+          "needs": "stronger_or_known",
+          "go": "mourner_convinced"
+        },
+        {
+          "id": "honor_duel",
+          "say": "[Heroic] Answer the debt in a duel.",
+          "hint": "One-on-one duel against the mourner.",
+          "go": "duel_step"
+        },
+        {
+          "id": "take_blade",
+          "say": "[Draw your weapon]",
+          "hint": "Break the camp and claim the blade.",
+          "go": "fight"
+        }
+      ],
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        }
+      ]
+    },
+    "duel_step": {
+      "party": "duel",
+      "giver": "An honor duel over an old grave? Fight clean, {player_name}.",
+      "goal": {
+        "is": "leader_down",
+        "text": "Defeat the mourner in an honor duel"
+      },
+      "then": [
+        {
+          "if": "leader_down",
+          "go": "duel_settled"
+        }
+      ]
+    },
+    "fight": {
+      "party": "fight",
+      "giver": "Steel by the hedge! End it cleanly!",
+      "goal": {
+        "is": "leader_down",
+        "text": "Defeat the mourner and clear the camp"
+      },
+      "then": [
+        {
+          "if": "leader_down",
+          "go": "debt_broken"
+        }
+      ]
+    }
+  },
+  "endings": {
+    "peace_made": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "...Then the name wasn't forgotten. Keep the peace, {player_name}. We leave this blade at the gate in thanks.",
+      "giver": "They laid the ribbon neatly beside the post and walked off without a harsh word. That took grace.",
+      "close": "Old wounds finally closed clean. Take this from the elders' chest.",
+      "standing": 20,
+      "hearts": 15,
+      "xp": 100,
+      "money": "medium",
+      "truce_days": 14,
+      "one_of": [
+        {
+          "item": "minecraft:diamond_sword",
+          "count": 1
+        },
+        {
+          "item": "minecraft:golden_apple",
+          "count": 2
+        }
+      ],
+      "title": {
+        "id": "debt_mender",
+        "name": "Debt-Mender"
+      }
+    },
+    "mourner_convinced": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "...If the ledger really closed before I got here, then I carried this anger too far. Farewell.",
+      "giver": "No clash, no tears on the doorstep—just a quiet goodbye. You're good with heavy truths.",
+      "close": "Take this for sparing the village another scar.",
+      "standing": 16,
+      "hearts": 11,
+      "xp": 80,
+      "money": "easy",
+      "one_of": [
+        {
+          "item": "minecraft:diamond",
+          "count": 1
+        },
+        {
+          "item": "minecraft:emerald",
+          "count": 4
+        }
+      ]
+    },
+    "duel_settled": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "Clean strike. The dead asked for a worthy hand to answer—you gave it. I'm done here.",
+      "giver": "Every guard respected how clean you met {leader_name}'s blade. Old stories finally rest tonight.",
+      "close": "Honor kept, village quiet. Take this reward.",
+      "standing": 18,
+      "hearts": 13,
+      "xp": 105,
+      "money": "medium",
+      "one_of": [
+        {
+          "item": "minecraft:diamond",
+          "count": 2
+        },
+        {
+          "item": "minecraft:golden_apple",
+          "count": 2
+        }
+      ],
+      "title": {
+        "id": "grave_second",
+        "name": "Grave-Second"
+      }
+    },
+    "debt_broken": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "Drop the pack! Move!",
+      "giver": "The blue fire's out, though half the square feels uneasy about how rough that ended.",
+      "close": "The gate's clear, even if folks are quieter than usual today.",
+      "spoils": [
+        {
+          "item": "minecraft:diamond",
+          "count": 1
+        },
+        {
+          "item": "minecraft:iron_ingot",
+          "count": 6
+        }
+      ],
+      "standing": -4,
+      "giver_hearts": -2,
+      "village_hearts": -2,
+      "xp": 70
+    }
+  }
+}

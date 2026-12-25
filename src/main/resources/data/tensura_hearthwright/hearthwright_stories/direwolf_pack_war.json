@@ -1,0 +1,168 @@
+{
+ "schema": 1,
+ "id": "direwolf_pack_war",
+ "quest": "tensura_hearthwright:direwolf_pack_war",
+ "circumstance": "tensura_hearthwright:direwolf_pack_war",
+ "category": "conflict",
+ "title": "story.tensura_hearthwright.direwolf_pack_war.title",
+ "when": {
+  "time": "day",
+  "weight": 6,
+  "rest_days": 8
+ },
+ "site": {
+  "near": 48,
+  "far": 96,
+  "fire": "minecraft:campfire"
+ },
+ "party": {
+  "leader": {
+   "kind": "outlaw",
+   "holds": "minecraft:iron_sword",
+   "health": 72,
+   "names": [
+    "Tarr Wolfthorn",
+    "Leda Thornfoot",
+    "Bram Ashrun",
+    "Hess Shadowtrack",
+    "Ivo Flint",
+    "Nim Trailson",
+    "Kaia Spruce",
+    "Jory Stonefang"
+   ]
+  },
+  "others": [
+   {
+    "kind": "outlaw",
+    "count": 2,
+    "holds": "minecraft:stone_sword"
+   }
+  ]
+ },
+ "days_to_finish": 3,
+ "lines": {
+  "hook": "story.tensura_hearthwright.direwolf_pack_war.hook",
+  "offer": "story.tensura_hearthwright.direwolf_pack_war.offer",
+  "accept": "story.tensura_hearthwright.direwolf_pack_war.accept",
+  "decline": "story.tensura_hearthwright.direwolf_pack_war.decline",
+  "failed": "story.tensura_hearthwright.direwolf_pack_war.failed",
+  "hostile": "story.tensura_hearthwright.direwolf_pack_war.hostile",
+  "busy": "story.tensura_hearthwright.direwolf_pack_war.busy",
+  "poor": "story.tensura_hearthwright.direwolf_pack_war.poor"
+ },
+ "start": "search",
+ "steps": {
+  "search": {
+   "giver": "story.tensura_hearthwright.direwolf_pack_war.step.search.giver",
+   "goal": "found"
+  },
+  "parley": {
+   "giver": "story.tensura_hearthwright.direwolf_pack_war.step.search.giver",
+   "line": "story.tensura_hearthwright.direwolf_pack_war.step.parley.leader",
+   "choices": [
+    {
+     "id": "meat",
+     "label": "story.tensura_hearthwright.direwolf_pack_war.step.parley.meat",
+     "hint": "story.tensura_hearthwright.direwolf_pack_war.step.parley.meat.hint",
+     "price": {
+      "item": "minecraft:cooked_beef",
+      "count": 8
+     }
+    },
+    {
+     "id": "watch",
+     "label": "story.tensura_hearthwright.direwolf_pack_war.step.parley.watch",
+     "hint": "story.tensura_hearthwright.direwolf_pack_war.step.parley.watch.hint"
+    },
+    {
+     "id": "mark",
+     "label": "story.tensura_hearthwright.direwolf_pack_war.step.parley.mark",
+     "hint": "story.tensura_hearthwright.direwolf_pack_war.step.parley.mark.hint"
+    },
+    {
+     "id": "bounty",
+     "label": "story.tensura_hearthwright.direwolf_pack_war.step.parley.bounty",
+     "hint": "story.tensura_hearthwright.direwolf_pack_war.step.parley.bounty.hint"
+    },
+    {
+     "id": "force",
+     "label": "story.tensura_hearthwright.direwolf_pack_war.step.parley.force",
+     "hint": "story.tensura_hearthwright.direwolf_pack_war.step.parley.force.hint"
+    }
+   ]
+  },
+  "wardens": {
+   "giver": "story.tensura_hearthwright.direwolf_pack_war.step.search.giver",
+   "line": "story.tensura_hearthwright.direwolf_pack_war.step.wardens.leader",
+   "choices": [
+    {
+     "id": "fee",
+     "label": "story.tensura_hearthwright.direwolf_pack_war.step.wardens.fee",
+     "hint": "story.tensura_hearthwright.direwolf_pack_war.step.wardens.fee.hint",
+     "price": {
+      "item": "minecraft:emerald",
+      "count": 6
+     }
+    },
+    {
+     "id": "noterm",
+     "label": "story.tensura_hearthwright.direwolf_pack_war.step.wardens.noterm",
+     "hint": "story.tensura_hearthwright.direwolf_pack_war.step.wardens.noterm.hint"
+    }
+   ]
+  },
+  "fight": {
+   "giver": "story.tensura_hearthwright.direwolf_pack_war.step.fight.giver",
+   "goal": "leader_down",
+   "party": "fight"
+  },
+  "rations": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.direwolf_pack_war.end.rations.giver",
+   "close": "story.tensura_hearthwright.direwolf_pack_war.end.rations.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.direwolf_pack_war.end.rations.leader",
+   "truce_days": 8
+  },
+  "hired": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.direwolf_pack_war.end.hired.giver",
+   "close": "story.tensura_hearthwright.direwolf_pack_war.end.hired.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.direwolf_pack_war.end.hired.leader",
+   "truce_days": 8
+  },
+  "boundary": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.direwolf_pack_war.end.boundary.giver",
+   "close": "story.tensura_hearthwright.direwolf_pack_war.end.boundary.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.direwolf_pack_war.end.boundary.leader",
+   "truce_days": 8
+  },
+  "poached": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.direwolf_pack_war.end.poached.giver",
+   "close": "story.tensura_hearthwright.direwolf_pack_war.end.poached.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.direwolf_pack_war.end.poached.leader",
+   "spoils": [
+    {
+     "item": "minecraft:emerald",
+     "count": 5
+    },
+    {
+     "item": "minecraft:leather",
+     "count": 4
+    }
+   ],
+   "giver_hearts": -12
+  },
+  "force": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.direwolf_pack_war.end.force.giver",
+   "close": "story.tensura_hearthwright.direwolf_pack_war.end.force.close",
+   "party": "leave"
+  }
+ }
+}

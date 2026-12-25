@@ -1,0 +1,426 @@
+{
+ "format_version": 2,
+ "id": "tensura_hearthwright:orc_lord_famine_march",
+ "enabled": true,
+ "weight": 1,
+ "category": "story",
+ "difficulty": "hard",
+ "title": {
+  "translate": "story.tensura_hearthwright.orc_lord_famine_march.title"
+ },
+ "repeat": {
+  "type": "repeatable"
+ },
+ "giver": {
+  "adult_only": true,
+  "min_hearts": -20
+ },
+ "dialogue": {
+  "offer": {
+   "translate": "story.tensura_hearthwright.orc_lord_famine_march.offer",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "accept": {
+   "translate": "story.tensura_hearthwright.orc_lord_famine_march.accept"
+  },
+  "decline": {
+   "translate": "story.tensura_hearthwright.orc_lord_famine_march.decline"
+  },
+  "failed": {
+   "translate": "story.tensura_hearthwright.orc_lord_famine_march.failed"
+  },
+  "step.search": {
+   "translate": "story.tensura_hearthwright.orc_lord_famine_march.step.search.giver"
+  },
+  "step.parley": {
+   "translate": "story.tensura_hearthwright.orc_lord_famine_march.step.search.giver"
+  },
+  "step.coalition": {
+   "translate": "story.tensura_hearthwright.orc_lord_famine_march.step.search.giver"
+  },
+  "step.fight": {
+   "translate": "story.tensura_hearthwright.orc_lord_famine_march.step.fight.giver"
+  },
+  "step.agreed": {
+   "translate": "story.tensura_hearthwright.orc_lord_famine_march.end.agreed.giver"
+  },
+  "close.agreed": {
+   "translate": "story.tensura_hearthwright.orc_lord_famine_march.end.agreed.close"
+  },
+  "step.buffer": {
+   "translate": "story.tensura_hearthwright.orc_lord_famine_march.end.buffer.giver"
+  },
+  "close.buffer": {
+   "translate": "story.tensura_hearthwright.orc_lord_famine_march.end.buffer.close"
+  },
+  "step.food": {
+   "translate": "story.tensura_hearthwright.orc_lord_famine_march.end.food.giver"
+  },
+  "close.food": {
+   "translate": "story.tensura_hearthwright.orc_lord_famine_march.end.food.close"
+  },
+  "step.scapegoat": {
+   "translate": "story.tensura_hearthwright.orc_lord_famine_march.end.scapegoat.giver"
+  },
+  "close.scapegoat": {
+   "translate": "story.tensura_hearthwright.orc_lord_famine_march.end.scapegoat.close"
+  },
+  "step.force": {
+   "translate": "story.tensura_hearthwright.orc_lord_famine_march.end.force.giver"
+  },
+  "close.force": {
+   "translate": "story.tensura_hearthwright.orc_lord_famine_march.end.force.close"
+  },
+  "in_progress": {
+   "translate": "story.tensura_hearthwright.orc_lord_famine_march.step.search.giver"
+  },
+  "ready": {
+   "translate": "story.tensura_hearthwright.orc_lord_famine_march.end.agreed.giver"
+  },
+  "complete": {
+   "translate": "story.tensura_hearthwright.orc_lord_famine_march.end.agreed.close"
+  }
+ },
+ "objectives": [
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "orc_lord_famine_march",
+   "goal": "found",
+   "text": "story.tensura_hearthwright.orc_lord_famine_march.step.search.goal"
+  },
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "orc_lord_famine_march",
+   "goal": "leader_down",
+   "text": "story.tensura_hearthwright.orc_lord_famine_march.step.fight.goal"
+  }
+ ],
+ "rewards": [
+  {
+   "type": "mcaquests:xp",
+   "amount": 15
+  }
+ ],
+ "reputation": {
+  "complete": {
+   "delta": 0
+  }
+ },
+ "turn_in": {
+  "mode": "original_giver"
+ },
+ "failure": {
+  "deadline_ticks": 96000,
+  "fail_on_giver_death": true,
+  "failure_hearts": -3
+ },
+ "narrative": {
+  "archetype": "tensura_hearthwright:orc_lord_famine_march",
+  "circumstance_category": "conflict",
+  "lifestyle_tags": [
+   "story"
+  ],
+  "allow_random_direct_offer": false,
+  "allow_emergent_opportunity": true,
+  "ownership": "personal",
+  "discovery_channel": "conversation",
+  "graph": {
+   "entry": "search",
+   "allow_dynamic_substitution": false,
+   "nodes": [
+    {
+     "id": "search",
+     "objective_indices": [
+      0
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "orc_lord_famine_march",
+        "is": "hostile"
+       }
+      },
+      {
+       "target": "parley",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "orc_lord_famine_march",
+        "is": "found"
+       }
+      }
+     ]
+    },
+    {
+     "id": "parley",
+     "choices": [
+      {
+       "id": "coalition",
+       "label_key": "story.tensura_hearthwright.orc_lord_famine_march.step.parley.coalition",
+       "tooltip_key": "story.tensura_hearthwright.orc_lord_famine_march.step.parley.coalition.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "orc_lord_famine_march",
+        "choice": "coalition"
+       },
+       "next_node": "coalition"
+      },
+      {
+       "id": "land",
+       "label_key": "story.tensura_hearthwright.orc_lord_famine_march.step.parley.land",
+       "tooltip_key": "story.tensura_hearthwright.orc_lord_famine_march.step.parley.land.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "orc_lord_famine_march",
+        "choice": "land"
+       },
+       "next_node": "buffer"
+      },
+      {
+       "id": "grain",
+       "label_key": "story.tensura_hearthwright.orc_lord_famine_march.step.parley.grain",
+       "tooltip_key": "story.tensura_hearthwright.orc_lord_famine_march.step.parley.grain.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "orc_lord_famine_march",
+        "choice": "grain"
+       },
+       "next_node": "food"
+      },
+      {
+       "id": "betray",
+       "label_key": "story.tensura_hearthwright.orc_lord_famine_march.step.parley.betray",
+       "tooltip_key": "story.tensura_hearthwright.orc_lord_famine_march.step.parley.betray.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "orc_lord_famine_march",
+        "choice": "betray"
+       },
+       "next_node": "scapegoat"
+      },
+      {
+       "id": "fight",
+       "label_key": "story.tensura_hearthwright.orc_lord_famine_march.step.parley.fight",
+       "tooltip_key": "story.tensura_hearthwright.orc_lord_famine_march.step.parley.fight.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "orc_lord_famine_march",
+        "choice": "fight"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "orc_lord_famine_march",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "coalition",
+     "choices": [
+      {
+       "id": "supply",
+       "label_key": "story.tensura_hearthwright.orc_lord_famine_march.step.coalition.supply",
+       "tooltip_key": "story.tensura_hearthwright.orc_lord_famine_march.step.coalition.supply.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "orc_lord_famine_march",
+        "choice": "supply"
+       },
+       "next_node": "agreed"
+      },
+      {
+       "id": "less",
+       "label_key": "story.tensura_hearthwright.orc_lord_famine_march.step.coalition.less",
+       "tooltip_key": "story.tensura_hearthwright.orc_lord_famine_march.step.coalition.less.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "orc_lord_famine_march",
+        "choice": "less"
+       },
+       "next_node": "food"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "orc_lord_famine_march",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "fight",
+     "objective_indices": [
+      1
+     ],
+     "transitions": [
+      {
+       "target": "force",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "orc_lord_famine_march",
+        "is": "leader_down"
+       }
+      }
+     ]
+    },
+    {
+     "id": "agreed",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.agreed",
+     "consequences": [
+      {
+       "reputation_delta": 20,
+       "outcome_tag": "agreed"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 100
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 14
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "medium"
+      },
+      {
+       "type": "mcaquests:grant_title",
+       "title": "tensura_hearthwright:banner_keeper",
+       "scope": "village"
+      }
+     ]
+    },
+    {
+     "id": "buffer",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.buffer",
+     "consequences": [
+      {
+       "reputation_delta": 12,
+       "outcome_tag": "buffer"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 75
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 8
+      }
+     ]
+    },
+    {
+     "id": "food",
+     "terminal_outcome": "partial_success",
+     "complete_dialogue_key": "close.food",
+     "consequences": [
+      {
+       "reputation_delta": 14,
+       "outcome_tag": "food"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 60
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 10
+      }
+     ]
+    },
+    {
+     "id": "scapegoat",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.scapegoat",
+     "consequences": [
+      {
+       "reputation_delta": -20,
+       "outcome_tag": "scapegoat"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 50
+      }
+     ]
+    },
+    {
+     "id": "force",
+     "terminal_outcome": "partial_success",
+     "complete_dialogue_key": "close.force",
+     "consequences": [
+      {
+       "reputation_delta": 5,
+       "outcome_tag": "force"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 100
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 4
+      },
+      {
+       "type": "mcaquests:item_pool",
+       "entries": [
+        {
+         "item": "minecraft:iron_chestplate",
+         "weight": 6
+        },
+        {
+         "item": "minecraft:golden_apple",
+         "weight": 3
+        },
+        {
+         "item": "minecraft:diamond_axe",
+         "weight": 1
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

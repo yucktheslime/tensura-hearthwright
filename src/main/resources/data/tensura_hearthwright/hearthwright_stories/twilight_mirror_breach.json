@@ -1,0 +1,187 @@
+{
+ "schema": 1,
+ "id": "twilight_mirror_breach",
+ "quest": "tensura_hearthwright:twilight_mirror_breach",
+ "circumstance": "tensura_hearthwright:twilight_mirror_breach",
+ "category": "scholarship",
+ "title": "story.tensura_hearthwright.twilight_mirror_breach.title",
+ "when": {
+  "time": "night",
+  "weight": 3,
+  "rest_days": 16
+ },
+ "site": {
+  "near": 48,
+  "far": 96,
+  "fire": "minecraft:soul_campfire"
+ },
+ "party": {
+  "leader": {
+   "kind": "mourner",
+   "holds": "minecraft:amethyst_shard",
+   "health": 80,
+   "names": [
+    "Lyss Mirrorhand",
+    "Orren Glass",
+    "Siva Starless",
+    "Nox Fern",
+    "Tarin Hush",
+    "Vela Hollow",
+    "Erynn Ashglass",
+    "Iven Silverleaf"
+   ]
+  },
+  "others": [
+   {
+    "kind": "mourner",
+    "count": 3,
+    "holds": "minecraft:amethyst_shard"
+   },
+   {
+    "kind": "outlaw",
+    "count": 2,
+    "holds": "minecraft:wooden_sword"
+   }
+  ]
+ },
+ "days_to_finish": 3,
+ "lines": {
+  "hook": "story.tensura_hearthwright.twilight_mirror_breach.hook",
+  "offer": "story.tensura_hearthwright.twilight_mirror_breach.offer",
+  "accept": "story.tensura_hearthwright.twilight_mirror_breach.accept",
+  "decline": "story.tensura_hearthwright.twilight_mirror_breach.decline",
+  "failed": "story.tensura_hearthwright.twilight_mirror_breach.failed",
+  "hostile": "story.tensura_hearthwright.twilight_mirror_breach.hostile",
+  "busy": "story.tensura_hearthwright.twilight_mirror_breach.busy",
+  "poor": "story.tensura_hearthwright.twilight_mirror_breach.poor"
+ },
+ "start": "search",
+ "steps": {
+  "search": {
+   "giver": "story.tensura_hearthwright.twilight_mirror_breach.step.search.giver",
+   "goal": "found"
+  },
+  "parley": {
+   "giver": "story.tensura_hearthwright.twilight_mirror_breach.step.search.giver",
+   "line": "story.tensura_hearthwright.twilight_mirror_breach.step.parley.leader",
+   "choices": [
+    {
+     "id": "seal",
+     "label": "story.tensura_hearthwright.twilight_mirror_breach.step.parley.seal",
+     "hint": "story.tensura_hearthwright.twilight_mirror_breach.step.parley.seal.hint",
+     "price": {
+      "item": "minecraft:amethyst_shard",
+      "count": 6
+     }
+    },
+    {
+     "id": "accord",
+     "label": "story.tensura_hearthwright.twilight_mirror_breach.step.parley.accord",
+     "hint": "story.tensura_hearthwright.twilight_mirror_breach.step.parley.accord.hint"
+    },
+    {
+     "id": "buy",
+     "label": "story.tensura_hearthwright.twilight_mirror_breach.step.parley.buy",
+     "hint": "story.tensura_hearthwright.twilight_mirror_breach.step.parley.buy.hint",
+     "price": {
+      "item": "minecraft:emerald",
+      "count": 5
+     }
+    },
+    {
+     "id": "exploit",
+     "label": "story.tensura_hearthwright.twilight_mirror_breach.step.parley.exploit",
+     "hint": "story.tensura_hearthwright.twilight_mirror_breach.step.parley.exploit.hint"
+    },
+    {
+     "id": "fight",
+     "label": "story.tensura_hearthwright.twilight_mirror_breach.step.parley.fight",
+     "hint": "story.tensura_hearthwright.twilight_mirror_breach.step.parley.fight.hint"
+    }
+   ]
+  },
+  "accord": {
+   "giver": "story.tensura_hearthwright.twilight_mirror_breach.step.search.giver",
+   "line": "story.tensura_hearthwright.twilight_mirror_breach.step.accord.leader",
+   "choices": [
+    {
+     "id": "honest",
+     "label": "story.tensura_hearthwright.twilight_mirror_breach.step.accord.honest",
+     "hint": "story.tensura_hearthwright.twilight_mirror_breach.step.accord.honest.hint"
+    },
+    {
+     "id": "refuse",
+     "label": "story.tensura_hearthwright.twilight_mirror_breach.step.accord.refuse",
+     "hint": "story.tensura_hearthwright.twilight_mirror_breach.step.accord.refuse.hint",
+     "price": {
+      "item": "minecraft:amethyst_shard",
+      "count": 6
+     }
+    }
+   ]
+  },
+  "fight": {
+   "giver": "story.tensura_hearthwright.twilight_mirror_breach.step.fight.giver",
+   "goal": "leader_down",
+   "party": "fight"
+  },
+  "sealed": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.twilight_mirror_breach.end.sealed.giver",
+   "close": "story.tensura_hearthwright.twilight_mirror_breach.end.sealed.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.twilight_mirror_breach.end.sealed.leader",
+   "truce_days": 16
+  },
+  "shared": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.twilight_mirror_breach.end.shared.giver",
+   "close": "story.tensura_hearthwright.twilight_mirror_breach.end.shared.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.twilight_mirror_breach.end.shared.leader"
+  },
+  "bought": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.twilight_mirror_breach.end.bought.giver",
+   "close": "story.tensura_hearthwright.twilight_mirror_breach.end.bought.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.twilight_mirror_breach.end.bought.leader"
+  },
+  "exploit": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.twilight_mirror_breach.end.exploit.giver",
+   "close": "story.tensura_hearthwright.twilight_mirror_breach.end.exploit.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.twilight_mirror_breach.end.exploit.leader",
+   "spoils": [
+    {
+     "item": "minecraft:gold_ingot",
+     "count": 3
+    },
+    {
+     "item": "minecraft:emerald",
+     "count": 5
+    }
+   ],
+   "giver_hearts": -15
+  },
+  "force": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.twilight_mirror_breach.end.force.giver",
+   "close": "story.tensura_hearthwright.twilight_mirror_breach.end.force.close",
+   "party": "leave"
+  },
+  "dawn_missed": {
+   "ending": true,
+   "party": "leave"
+  },
+  "dawn_held": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.twilight_mirror_breach.end.dawn_held.giver",
+   "close": "story.tensura_hearthwright.twilight_mirror_breach.end.dawn_held.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.twilight_mirror_breach.end.dawn_held.leader",
+   "giver_hearts": 3
+  }
+ }
+}

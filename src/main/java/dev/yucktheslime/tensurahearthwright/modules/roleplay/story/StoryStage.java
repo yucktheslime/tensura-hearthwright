@@ -565,6 +565,10 @@ final class StoryStage {
 
     /** Nobody from the camp picks a fight by himself while there is talk, or on the way out. */
     static boolean mayAttack(Entity who, LivingEntity target) {
+        // The authored alliance survives untagging and the end of the story. Its owner is not an enemy.
+        if (target != null && who.getPersistentData().getBoolean(TensuraGoblinAccess.TAG_ALLIED)
+            && who.getPersistentData().hasUUID(TensuraGoblinAccess.TAG_OWNER)
+            && target.getUUID().equals(who.getPersistentData().getUUID(TensuraGoblinAccess.TAG_OWNER))) return false;
         StoryRecord r = target == null ? null : of(who);
         if (r == null) return true;
         return !r.resting && (r.party == Party.FIGHT || r.party == Party.DUEL && who.getUUID().equals(r.leader) && target.getUUID().equals(r.player));

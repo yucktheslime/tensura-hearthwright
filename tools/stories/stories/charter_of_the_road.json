@@ -1,0 +1,262 @@
+{
+  "id": "charter_of_the_road",
+  "event": 10,
+  "prose": "Family #10 Colony Charter Dispute; playable roadside claimant negotiation. Actual actors: adult MCA giver and temporary pillager delegates; MineColonies construction, claim and tax APIs not represented.",
+  "title": "The Charter of the Road",
+  "notice": "An armed survey party demands that the village sign a new border charter before it can use the road.",
+  "category": "politics",
+  "difficulty": "medium",
+  "when": {
+    "time": "day",
+    "weight": 8,
+    "rest_days": 8
+  },
+  "site": {
+    "near": 42,
+    "far": 76,
+    "fire": "minecraft:campfire"
+  },
+  "party": {
+    "leader": {
+      "kind": "outlaw",
+      "holds": "minecraft:crossbow",
+      "health": 66,
+      "names": [
+        "Clerk Harlowe",
+        "Surveyor Bram",
+        "Nessa Flint",
+        "Writkeeper Vale",
+        "Eamon Black-Ink",
+        "Tarin Stone",
+        "Reeve Mercer",
+        "Briar Tollis"
+      ]
+    },
+    "others": [
+      {
+        "kind": "outlaw",
+        "holds": "minecraft:crossbow",
+        "count": 3
+      }
+    ]
+  },
+  "days_to_finish": 3,
+  "giver": {
+    "hook": "Have you seen the stakes in the grass? Every one has someone else's seal.",
+    "offer": "A claimant called {leader_name} has posted armed surveyors to the {direction} of {settlement_name}. The workers need that road, and the claimant won't move until we answer a demand for tolls. Can you get the terms straight before somebody reaches for an axe?",
+    "accept": "They have a campfire. Go there first; let them show their papers before you agree to anything.",
+    "decline": "The workers can take the long way a bit longer. I'll keep the disputed road closed for now.",
+    "failed": "No agreement reached us in time. The surveyors moved on, but the stakes are still making neighbors argue."
+  },
+  "leader": {
+    "hostile": "The charter is written in bolts now. Take them!",
+    "busy": "One witness at a time. {player_name} is speaking.",
+    "poor": "Neither ink nor surveyors are free. Pay what you offered."
+  },
+  "start": "go_out",
+  "steps": {
+    "go_out": {
+      "giver": "Tell me exactly what their surveyor wants. We cannot sign a paper we have not heard.",
+      "goal": {
+        "is": "found",
+        "text": "Find the survey camp"
+      },
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        },
+        {
+          "if": "found",
+          "go": "parley"
+        }
+      ]
+    },
+    "parley": {
+      "leader": "I am {leader_name}, appointed to measure the boundary. My crew says this road owes a toll; your people say it is the village's birthright. I can accept a temporary accord, but I won't accept an empty threat.",
+      "choices": [
+        {
+          "id": "witness",
+          "say": "Read the old rights aloud.",
+          "hint": "Seek a binding stand-down witnessed on both sides.",
+          "go": "terms"
+        },
+        {
+          "id": "split",
+          "say": "What would a shared toll cost?",
+          "hint": "Negotiate a temporary resource contribution.",
+          "go": "terms"
+        },
+        {
+          "id": "autonomy",
+          "say": "Let each side keep its own road.",
+          "hint": "Seek autonomy without annexing anyone.",
+          "go": "free_proposal"
+        },
+        {
+          "id": "annex",
+          "say": "Your charter belongs to us now.",
+          "hint": "A strong or well-known player can intimidate the survey party.",
+          "go": "seized",
+          "needs": "stronger_or_known"
+        },
+        {
+          "id": "attack",
+          "say": "[Draw your weapon]",
+          "hint": "Settle the dispute by defeating the claimant.",
+          "go": "fight"
+        }
+      ],
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        }
+      ]
+    },
+    "terms": {
+      "leader": "The paper requires a concrete concession. Either both sides call off their collectors, or someone pays for my crew to pack the stakes and leave. Which promise should I carry?",
+      "choices": [
+        {
+          "id": "equal",
+          "say": "No collectors on this road.",
+          "hint": "Both sides gain a witnessed ceasefire.",
+          "go": "equal_access"
+        },
+        {
+          "id": "pay",
+          "say": "Take four emeralds; remove the stakes.",
+          "hint": "Pay four emeralds now.",
+          "go": "paid_access",
+          "price": {
+            "item": "minecraft:emerald",
+            "count": 4
+          }
+        },
+        {
+          "id": "attack",
+          "say": "No terms. Leave, or fight.",
+          "hint": "Challenge the claimant.",
+          "go": "fight"
+        }
+      ],
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        }
+      ]
+    },
+    "free_proposal": {
+      "leader": "An independent road, then. My employer will complain, but I can tell them no one here will let us set up a toll. Can you swear that the village won't hunt us on the way out?",
+      "choices": [
+        {
+          "id": "promise",
+          "say": "Leave in peace; no chase.",
+          "hint": "Both sides keep their distance.",
+          "go": "autonomy"
+        },
+        {
+          "id": "attack",
+          "say": "Not until these papers are destroyed.",
+          "hint": "Defeat the claimant instead.",
+          "go": "fight"
+        }
+      ],
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        }
+      ]
+    },
+    "fight": {
+      "party": "fight",
+      "giver": "The crew is trading bolts now. Keep the dispute beyond the fence.",
+      "goal": {
+        "is": "leader_down",
+        "text": "Defeat the claimant"
+      },
+      "then": [
+        {
+          "if": "leader_down",
+          "go": "survey_broken"
+        }
+      ]
+    }
+  },
+  "endings": {
+    "equal_access": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "Witnessed on both sides. No collectors until this matter can be heard properly.",
+      "giver": "Both crews called off the dispute? That's the first fair word I have heard today.",
+      "close": "Take this as recognition of the accord. You protected the road without deciding ownership.",
+      "standing": 17,
+      "hearts": 10,
+      "xp": 80,
+      "title": {
+        "id": "road_charter_witness",
+        "name": "Road-Charter Witness"
+      },
+      "audiences": {
+        "local_community": 6,
+        "royal_authority": 3
+      }
+    },
+    "paid_access": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "Four emeralds. Enough for my crew to march away. I'll call off the toll.",
+      "giver": "Four emeralds bought us some breathing room.",
+      "close": "A short peace still has value. Thank you for carrying the cost.",
+      "standing": 10,
+      "hearts": 6,
+      "xp": 45
+    },
+    "autonomy": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "Different roads, no pursuit. I can live with that.",
+      "giver": "So they left without demanding a new ruler.",
+      "close": "That is more than I expected. Let people work their fields again.",
+      "standing": 12,
+      "hearts": 8,
+      "xp": 55,
+      "audiences": {
+        "local_community": 4
+      }
+    },
+    "seized": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "Keep the seal. I'll tell them what kind of claimant you are.",
+      "giver": "You came back holding the disputed payment instead of returning it.",
+      "close": "Don't mistake fear for an agreement.",
+      "standing": -14,
+      "giver_hearts": -8,
+      "xp": 45,
+      "spoils": [
+        {
+          "item": "minecraft:emerald",
+          "count": 5
+        }
+      ],
+      "audiences": {
+        "criminal_underworld": 5,
+        "royal_authority": -6
+      }
+    },
+    "survey_broken": {
+      "outcome": "partial_success",
+      "party": "leave",
+      "leader": "Scatter! Leave the stakes behind!",
+      "giver": "No more armed collectors on the road. But no signatures either.",
+      "close": "The workers can pass for now. I hope the next claimant comes without weapons.",
+      "standing": 7,
+      "hearts": 4,
+      "xp": 75,
+      "money": "medium"
+    }
+  }
+}

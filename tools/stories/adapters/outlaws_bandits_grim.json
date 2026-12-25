@@ -1,0 +1,100 @@
+{
+  "schema": 1,
+  "adapter_pack": "outlaws_bandits_grim",
+  "base_branch": "rodwave/hearthwright-playable-rc",
+  "base_commit": "94dece4fcbf1fa1b2820fae973c76013049f6752",
+  "invariants": {
+    "fail_closed_on_absent_mod": true,
+    "preserves_entity_identity": true,
+    "replaces_entities": false,
+    "forces_spawns": false,
+    "forces_chunk_loads": false,
+    "second_reward_authority": false
+  },
+  "lanes": [
+    {
+      "lane_id": "mca_outlaws",
+      "display_name": "MCA Illagers to Outlaws",
+      "observed_pack_version": "0.3.1",
+      "mod_id": "mcaoutlaws",
+      "mod_id_verified": true,
+      "author": "Coding_Potato",
+      "source_url": "https://www.curseforge.com/minecraft/mc-mods/mca-illagers-to-outlaws",
+      "verified_entity_ids": [
+        "minecraft:pillager",
+        "minecraft:vindicator",
+        "minecraft:evoker",
+        "minecraft:illusioner"
+      ],
+      "non_surrendering_entity_ids": [
+        "minecraft:evoker"
+      ],
+      "notes": "Redraws vanilla illagers as MCA humans in matching uniforms without changing entity IDs. Unarmed spawn (default 10%), melee disarm (default 10%), anger duration (default 30s), redemption item (minecraft:emerald). Config: config/mcaoutlaws-common.toml.",
+      "verification_gaps": [
+        "Exact Java class/event API was not decompiled from mcaoutlaws-neoforge-1.21.1-0.3.1.jar."
+      ]
+    },
+    {
+      "lane_id": "grim_kingdoms",
+      "display_name": "Grim Kingdoms: Lost Structures & Ruins",
+      "observed_pack_version": "pack-installed (2 mods; exact JAR versions unverified)",
+      "structure_namespace": "grim_kingdoms",
+      "structure_namespace_verified": true,
+      "mod_id_verified": false,
+      "author": "HardWater",
+      "source_url": "https://www.curseforge.com/minecraft/mc-mods/grim-kingdoms-lost-structures-ruins",
+      "verified_entity_ids": [
+        "minecraft:pillager",
+        "minecraft:vindicator"
+      ],
+      "verified_example_structure_keys": [
+        "grim_kingdoms:blackridge_watch"
+      ],
+      "notes": "Vanilla Edition adds no new items or entities; populates castles/forts/ruins with vanilla mobs and spawners. Standard edition adds hidden unique items inside structures.",
+      "verification_gaps": [
+        "Exact JAR filenames, mod IDs in neoforge.mods.toml, and versions of the two installed Grim Kingdoms mods need local pack inspection."
+      ]
+    },
+    {
+      "lane_id": "bandits_notoriety",
+      "display_name": "Bandits: Notoriety",
+      "observed_pack_version": "1.0.0-beta.8",
+      "mod_id_candidate": "banditsnotoriety",
+      "mod_id_verified": false,
+      "author": "dukbagee",
+      "source_url": "https://www.curseforge.com/minecraft/mc-mods/bandits-notoriety",
+      "verified_entity_ids": [],
+      "notes": "Adds Tier 1-4 hostile bandit groups, unique leaders (plus optional compat leaders for Iron's Spells, Epic Knights, musket/Iron's Artifice), bandit camps, notorious raids after killing bandits and sleeping, and low-health fleeing Defectors.",
+      "verification_gaps": [
+        "Exact neoforge.mods.toml modId for 1.0.0-beta.8 is not publicly verified (banditsnotoriety is derived from jar filename prefix only).",
+        "Exact entity type registry IDs and Defector/Notoriety Java APIs are not publicly documented; adapter intentionally ships zero hardcoded banditsnotoriety:* entity IDs and queries BuiltInRegistries.ENTITY_TYPE at runtime only."
+      ]
+    }
+  ],
+  "hooks": [
+    {
+      "hook_id": "hearthwright:outlaw_parley_report",
+      "lane_id": "mca_outlaws",
+      "native_event_key": "outlaw_parley_sighting",
+      "authoritative_owner": "hearthwright_story_or_mca_quests"
+    },
+    {
+      "hook_id": "hearthwright:outlaw_bounty_followup",
+      "lane_id": "mca_outlaws",
+      "native_event_key": "outlaw_patrol_sighting",
+      "authoritative_owner": "hearthwright_story_or_mca_quests"
+    },
+    {
+      "hook_id": "hearthwright:grim_keep_recon",
+      "lane_id": "grim_kingdoms",
+      "native_event_key": "grim_keep_recon_sighting",
+      "authoritative_owner": "hearthwright_story_or_mca_quests"
+    },
+    {
+      "hook_id": "hearthwright:bandit_rumor_investigation",
+      "lane_id": "bandits_notoriety",
+      "native_event_key": "bandit_rumor_sighting",
+      "authoritative_owner": "hearthwright_story_or_mca_quests"
+    }
+  ]
+}

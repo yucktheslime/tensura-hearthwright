@@ -1,0 +1,34 @@
+{
+ "format_version": 2,
+ "id": "tensura_hearthwright:rival_warlord_challenge",
+ "enabled": true,
+ "category": "conflict",
+ "lifestyle_tags": [
+  "story"
+ ],
+ "trigger_circumstances": [
+  "tensura_hearthwright:rival_warlord_challenge"
+ ],
+ "participant_roles": [
+  {
+   "role": "primary",
+   "require_adult": true,
+   "allow_any_resident": true
+  }
+ ],
+ "location_mode": "settlement",
+ "base_weight": 20,
+ "opportunities": [
+  {
+   "approach": "rival_warlord_challenge",
+   "quest": "tensura_hearthwright:rival_warlord_challenge",
+   "ownership": "personal",
+   "discovery_channel": "conversation",
+   "giver_role": "primary",
+   "priority": 6,
+   "duration_ticks": 24000
+  }
+ ],
+ "cooldown_ticks": 240000,
+ "narrative_complexity_min": 1
+}

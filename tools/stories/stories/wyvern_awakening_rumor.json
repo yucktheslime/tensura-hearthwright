@@ -1,0 +1,223 @@
+{
+  "id": "wyvern_awakening_rumor",
+  "event": 3,
+  "prose": "Gemini (hw_evt_03_wyvern_awakening_rumor), PR #17 schema batch 4",
+  "title": "Wyvern Nesting Rumor",
+  "notice": "Trackers claim a rare wyvern is circling nearby crags, drawing hunters and scholars eager to claim the roost.",
+  "category": "exploration",
+  "difficulty": "medium",
+  "when": {
+    "time": "day",
+    "weight": 6,
+    "rest_days": 8
+  },
+  "site": {
+    "near": 40,
+    "far": 70,
+    "fire": "minecraft:campfire"
+  },
+  "party": {
+    "leader": {
+      "kind": "herald",
+      "holds": "minecraft:bow",
+      "health": 70,
+      "names": [
+        "Kestrel Ash-Track",
+        "Rowan Scale-Spot",
+        "Dora Cliff-Glass",
+        "Vane High-Snare",
+        "Nora Wind-Chart",
+        "Toby Char-Feather",
+        "Marn Ridge-Scout",
+        "Sera Ember-Lens"
+      ]
+    },
+    "others": [
+      {
+        "kind": "outlaw",
+        "count": 4,
+        "holds": "minecraft:iron_sword"
+      }
+    ]
+  },
+  "days_to_finish": 2,
+  "giver": {
+    "hook": "{player_name}, hunters are packing ropes near the gate\u2014word says a wyvern nested on the cliffs.",
+    "offer": "A scout named {leader_name} pitched camp to the {direction} of {settlement_name} with four blades ready to flush a nesting wyvern. Whether it needs protection, relocation, or a clean bounty mark, someone steady has to settle it.",
+    "accept": "Find {leader_name}'s camp to the {direction} before they provoke the whole roost into sweeping our fields.",
+    "decline": "Then hope their arrows fly straighter than their boasting.",
+    "failed": "The hunters spooked the roost and fled empty-handed. Now every shepherd in {settlement_name} keeps watch at the sky."
+  },
+  "leader": {
+    "hostile": "No interfering with our prize! Draw steel!",
+    "busy": "Hold your noise, {player_name}\u2014don't spook the sky while we track.",
+    "poor": "Not enough coin to buy off a whole hunting company."
+  },
+  "start": "go_out",
+  "steps": {
+    "go_out": {
+      "giver": "Look for the scout fire to the {direction}. Catch {leader_name} before the hunt starts.",
+      "goal": {
+        "is": "found",
+        "text": "Locate the wyvern-tracking camp"
+      },
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        },
+        {
+          "if": "found",
+          "go": "parley"
+        }
+      ]
+    },
+    "parley": {
+      "leader": "Quiet steps, {player_name}. {leader_name} spent three days reading scorch marks and shed scales. Tell me fast: are you buying our claim, warning us off, or sharing the prize?",
+      "choices": [
+        {
+          "id": "sponsor_preserve",
+          "say": "[Scholar] Pay them to chart, not kill.",
+          "hint": "Costs 4 emeralds. Protects the roost cleanly.",
+          "price": {
+            "item": "minecraft:emerald",
+            "count": 4
+          },
+          "go": "roost_charted"
+        },
+        {
+          "id": "bluff_reserve",
+          "say": "[Bluff] Royal foresters own these cliffs.",
+          "hint": "Needs greater strength or known standing.",
+          "needs": "stronger_or_known",
+          "go": "hunters_withdrawn"
+        },
+        {
+          "id": "buy_lore",
+          "say": "[Pragmatic] Trade notes, split share.",
+          "hint": "You get useful gear. Roost stays risky.",
+          "go": "notes_shared"
+        },
+        {
+          "id": "stop_hunt",
+          "say": "[Draw your weapon]",
+          "hint": "Drive the armed hunters off the crag.",
+          "go": "fight"
+        }
+      ],
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        }
+      ]
+    },
+    "fight": {
+      "party": "fight",
+      "giver": "Arrows on the slope! Break {leader_name}'s crew before they draw the wyvern here!",
+      "goal": {
+        "is": "leader_down",
+        "text": "Defeat the scout leader and stop the hunt"
+      },
+      "then": [
+        {
+          "if": "leader_down",
+          "go": "hunt_stopped"
+        }
+      ]
+    }
+  },
+  "endings": {
+    "roost_charted": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "Charting pays safer than bleeding. We'll leave the roost alone and hand your scholars our sightings.",
+      "giver": "Not a single spear went up the cliff, and the scholars got full maps of the nesting ridge!",
+      "close": "Clean work, quiet sky, and good lore preserved. Take this from the village chest.",
+      "standing": 16,
+      "hearts": 11,
+      "xp": 80,
+      "truce_days": 10,
+      "one_of": [
+        {
+          "item": "minecraft:book",
+          "count": 3
+        },
+        {
+          "item": "minecraft:emerald",
+          "count": 4
+        }
+      ],
+      "title": {
+        "id": "roost_keeper",
+        "name": "Roost-Keeper"
+      }
+    },
+    "hunters_withdrawn": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "...Not crossing royal foresters over one sighting. Pack the snares, lads.",
+      "giver": "The hunters rolled their tents and cleared the path before supper. Good thing you stepped in.",
+      "close": "Saved the ridge from a messy fight. Here's your pay and a few provisions.",
+      "standing": 15,
+      "hearts": 10,
+      "xp": 75,
+      "money": "easy",
+      "one_of": [
+        {
+          "item": "minecraft:golden_apple",
+          "count": 1
+        },
+        {
+          "item": "minecraft:diamond",
+          "count": 1
+        }
+      ]
+    },
+    "notes_shared": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "Fair trade\u2014take the spare supplies and our notes. We keep the trail quiet.",
+      "giver": "You brought back neat cliff maps, though the hunters are still poking around after dark. Keep an eye out.",
+      "close": "Useful haul, even if the risk isn't gone yet.",
+      "spoils": [
+        {
+          "item": "minecraft:emerald",
+          "count": 4
+        },
+        {
+          "item": "minecraft:iron_ingot",
+          "count": 5
+        }
+      ],
+      "standing": 2,
+      "giver_hearts": 2,
+      "xp": 60
+    },
+    "hunt_stopped": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "Fall back! Drop the snares!",
+      "giver": "The slope's quiet again and the town sleeps easy. You broke up the whole hunting band?",
+      "close": "Rough solution, sure\u2014at least nobody provoked a flying storm over our roofs.",
+      "standing": 14,
+      "hearts": 10,
+      "xp": 85,
+      "money": "medium",
+      "one_of": [
+        {
+          "item": "minecraft:diamond",
+          "count": 1
+        },
+        {
+          "item": "minecraft:emerald",
+          "count": 4
+        }
+      ],
+      "title": {
+        "id": "cliff_guardian",
+        "name": "Cliff-Guardian"
+      }
+    }
+  }
+}
