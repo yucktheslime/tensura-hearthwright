@@ -14,6 +14,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.BedBlock;
@@ -24,6 +25,7 @@ import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import java.util.ArrayList;
 import java.util.Set;
 import java.util.UUID;
 
@@ -61,17 +63,32 @@ public final class NativeStoryRoutingProbe {
     public static void actualNativeDeathOffersAuthoredStory(GameTestHelper h) {
         var level=h.getLevel();
         long priorDay=level.getDayTime();
+        // GameTest batches share an overworld and MCA merges nearby fixture buildings.
+        // Put this home's real resident/incident beyond all ordinary fixture villages so the
+        // production village cooldown is still meaningful and does not consume another test's claim.
+        var isolated=h.absolutePos(BlockPos.ZERO).offset(1024,0,1024);
+        var forced=new ArrayList<ChunkPos>();
+        Runnable release=()->{
+            for(var chunk:forced)level.setChunkForced(chunk.x,chunk.z,false);
+            forced.clear();
+        };
         try{
+            var homeChunk=new ChunkPos(isolated);
+            for(int x=-1;x<=1;x++)for(int z=-1;z<=1;z++){
+                var chunk=new ChunkPos(homeChunk.x+x,homeChunk.z+z);
+                if(level.setChunkForced(chunk.x,chunk.z,true))forced.add(chunk);
+                level.getChunk(chunk.x,chunk.z);
+            }
             // A genuine native MCA enclosed home and adult resident, as in the aftermath probe.
             for(int x=1;x<=7;x++)for(int z=1;z<=7;z++)for(int y=0;y<=4;y++){
                 if(y==0||y==4||x==1||x==7||z==1||z==7)
-                    level.setBlockAndUpdate(h.absolutePos(new BlockPos(x,y,z)),Blocks.OAK_PLANKS.defaultBlockState());
-                else level.setBlockAndUpdate(h.absolutePos(new BlockPos(x,y,z)),Blocks.AIR.defaultBlockState());
+                    level.setBlockAndUpdate(isolated.offset(x,y,z),Blocks.OAK_PLANKS.defaultBlockState());
+                else level.setBlockAndUpdate(isolated.offset(x,y,z),Blocks.AIR.defaultBlockState());
             }
-            var door=h.absolutePos(new BlockPos(4,1,1));
+            var door=isolated.offset(4,1,1);
             level.setBlockAndUpdate(door,Blocks.OAK_DOOR.defaultBlockState().setValue(DoorBlock.FACING,Direction.NORTH).setValue(DoorBlock.HALF,DoubleBlockHalf.LOWER));
             level.setBlockAndUpdate(door.above(),Blocks.OAK_DOOR.defaultBlockState().setValue(DoorBlock.FACING,Direction.NORTH).setValue(DoorBlock.HALF,DoubleBlockHalf.UPPER));
-            var bed=h.absolutePos(new BlockPos(3,1,4));
+            var bed=isolated.offset(3,1,4);
             level.setBlockAndUpdate(bed,Blocks.WHITE_BED.defaultBlockState().setValue(BedBlock.FACING,Direction.EAST).setValue(BedBlock.PART,BedPart.FOOT));
             level.setBlockAndUpdate(bed.east(),Blocks.WHITE_BED.defaultBlockState().setValue(BedBlock.FACING,Direction.EAST).setValue(BedBlock.PART,BedPart.HEAD));
             var cls=Class.forName("net.conczin.mca.server.world.data.VillageManager");
@@ -79,7 +96,7 @@ public final class NativeStoryRoutingProbe {
             cls.getMethod("processBuilding",BlockPos.class).invoke(manager,bed);
             var npc=(AgeableMob)BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse("mca:male_villager")).create(level);
             h.assertTrue(npc!=null,"MCA resident fixture missing");npc.setAge(0);
-            var pos=h.absolutePos(new BlockPos(4,1,3));
+            var pos=isolated.offset(4,1,3);
             npc.setPos(pos.getX()+.5,pos.getY(),pos.getZ()+.5);
             h.assertTrue(level.addFreshEntity(npc),"MCA resident could not be added");
             npc.getBrain().setMemory(MemoryModuleType.HOME,GlobalPos.of(level.dimension(),bed.east()));
@@ -87,6 +104,7 @@ public final class NativeStoryRoutingProbe {
             residency.getClass().getMethod("seekHome").invoke(residency);
             var home=(java.util.Optional<?>)residency.getClass().getMethod("getHomeVillage").invoke(residency);
             h.assertTrue(home.isPresent(),"Real village not recognized");
+            System.out.println("[NATIVE_STORY_PROBE] Isolated MCA settlement at "+pos+", village "+home.get().getClass().getMethod("getId").invoke(home.get()));
             var witness=new FakePlayer(level,new GameProfile(UUID.randomUUID(),"StoryWitness"));
             var wrong=new FakePlayer(level,new GameProfile(UUID.randomUUID(),"OtherWitness"));
             witness.setPos(npc.getX(),npc.getY(),npc.getZ()+1);wrong.setPos(witness.getX(),witness.getY(),witness.getZ());
@@ -132,10 +150,10 @@ public final class NativeStoryRoutingProbe {
                             System.out.println("[NATIVE_STORY_PROBE] Actual boss death -> exact family #35 -> real MCA native authored opportunity; generic duplicate refused");
                             h.succeed();
                         }catch(ReflectiveOperationException ex){throw new IllegalStateException(ex);}
-                        finally{level.setDayTime(priorDay);npc.discard();witness.discard();wrong.discard();}
+                        finally{level.setDayTime(priorDay);npc.discard();witness.discard();wrong.discard();release.run();}
                     });
-                }catch(RuntimeException ex){level.setDayTime(priorDay);npc.discard();witness.discard();wrong.discard();throw ex;}
+                }catch(RuntimeException ex){level.setDayTime(priorDay);npc.discard();witness.discard();wrong.discard();release.run();throw ex;}
             });
-        }catch(ReflectiveOperationException ex){level.setDayTime(priorDay);throw new IllegalStateException(ex);}
+        }catch(ReflectiveOperationException|RuntimeException ex){level.setDayTime(priorDay);release.run();throw new IllegalStateException(ex);}
     }
 }

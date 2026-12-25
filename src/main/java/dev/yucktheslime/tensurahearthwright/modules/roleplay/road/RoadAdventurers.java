@@ -47,6 +47,7 @@ public final class RoadAdventurers {
     private static final String ROUTE="hearthwright_road_journey";
     private static final String NEXT="hearthwright_road_next_attempt";
     private static final String BUSY="hearthwright_expedition_busy_until";
+    private static final String APPROACH_BUSY="hearthwright_approach_busy_until";
     private static final String RUIN="hearthwright_road_dungeon_arrived_until";
     private static final long JOURNEY_LIFE=72_000, RETRY=2_400, ARRIVAL_REST=12_000;
     private static final int MAX_TRAVELERS_PER_PULSE=4, MAX_CANDIDATES_PER_PULSE=32;
@@ -108,6 +109,52 @@ public final class RoadAdventurers {
         return currentDestination(entity).isPresent()&&entity.getPersistentData().getCompound(ROUTE).getBoolean("toDungeon");
     }
 
+    /** A separate scoped pause avoids boss-quest cleanup releasing an approach expedition (and vice versa). */
+    public static void setDungeonApproachBusy(Entity entity,boolean busy){
+        if(entity==null||!(entity.level() instanceof ServerLevel level))return;
+        if(busy&&isAdventurer(entity))entity.getPersistentData().putLong(APPROACH_BUSY,level.getGameTime()+JOURNEY_LIFE);
+        else if(!busy)entity.getPersistentData().remove(APPROACH_BUSY);
+    }
+    private record VerifiedApproach(RoadRoutePlanner.Route route,int index,RoadRoutePlanner.End target,BlockPos physical){}
+    /** Reconfirm the persisted itinerary against the actual cached AtariKafa endpoint, every time it matters.
+     * A stale flag, merely recent arrival, or absent/cold native road cache never creates a candidate. */
+    private static Optional<VerifiedApproach> approach(Entity entity,long minRemaining){
+        if(!(entity instanceof Mob mob)||!(mob.level() instanceof ServerLevel level)||!roadIntegrationAvailable()||!isOnDungeonRoute(mob))return Optional.empty();
+        CompoundTag trip=mob.getPersistentData().getCompound(ROUTE);
+        if(minRemaining<0||trip.getLong("expires")-level.getGameTime()<minRemaining)return Optional.empty();
+        BlockPos saved=currentDestination(mob).orElse(null);
+        if(saved==null)return Optional.empty();
+        var found=AtariRoads.nearest(level,mob.getBlockX(),mob.getBlockZ());
+        if(found.isEmpty())return Optional.empty();
+        var spot=found.get();var route=spot.route();
+        var origin=end(trip,"from");var target=end(trip,"to");
+        if(!target.dungeon()||origin.equals(target)||route.direction(origin)==0||route.direction(target)==0)return Optional.empty();
+        var sample=route.destination(target);
+        if(saved.getX()!=sample.x()||saved.getZ()!=sample.z()||saved.getY()!=sample.y()+1)return Optional.empty();
+        BlockPos physical=standing(level,sample);
+        if(physical==null)return Optional.empty();
+        return Optional.of(new VerifiedApproach(route,spot.index(),target,physical));
+    }
+    /** Verified loaded physical approach; the road tag is not evidence of an occupied/generated dungeon. */
+    public static Optional<BlockPos> verifiedDungeonApproach(Entity entity,long minRemaining){
+        return approach(entity,minRemaining).map(VerifiedApproach::physical);
+    }
+    /** Issue only a bounded real native MCA road waypoint; do not advance the saved itinerary or mark arrival. */
+    public static boolean guideDungeonApproach(Entity entity,BlockPos expected){
+        if(!(entity instanceof Mob mob)||!(mob.level() instanceof ServerLevel level)||!free(mob))return false;
+        var route=approach(entity,0);
+        if(route.isEmpty()||!route.get().physical().equals(expected))return false;
+        var verified=route.get();var next=RoadRoutePlanner.next(verified.route(),verified.index(),verified.target(),mob.getX(),mob.getZ());
+        if(next.isEmpty())return false;
+        BlockPos goal=standing(level,next.get().target());
+        if(goal==null||!loadedEnvelope(level,mob,goal))return false;
+        if(next.get().arrived())return mob.distanceToSqr(goal.getX()+0.5,goal.getY(),goal.getZ()+0.5)<=9;
+        try{
+            mob.getClass().getMethod("moveTowards",BlockPos.class,float.class,int.class).invoke(mob,goal,0.8F,1);
+            return true;
+        }catch(ReflectiveOperationException|RuntimeException|LinkageError ex){return false;}
+    }
+
     /** No call to MCA to remove a home, unlink family, abandon work, or overwrite an existing job. */
     private static boolean free(Mob mob){
         if(!mob.isAlive()||mob.isBaby()||mob.isSleeping()||mob.isPassenger()||mob.isVehicle()
@@ -155,7 +202,7 @@ public final class RoadAdventurers {
         return target.getClass().getMethod(method).invoke(target);
     }
     private static boolean empty(Object o){return o instanceof Optional<?> optional&&optional.isEmpty();}
-    private static boolean busy(Entity e,long now){return e.getPersistentData().getLong(BUSY)>now;}
+    private static boolean busy(Entity e,long now){return e.getPersistentData().getLong(BUSY)>now||e.getPersistentData().getLong(APPROACH_BUSY)>now;}
 
     @SubscribeEvent public static void tick(ServerTickEvent.Post event) {
         ServerLevel level=event.getServer().overworld();

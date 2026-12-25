@@ -157,7 +157,7 @@ jobs:
           import pathlib, re
           log = pathlib.Path('roleplay.log').read_text(errors='replace')
           counts = [int(n) for n in re.findall(r'All (\d+) required tests passed', log)]
-          assert counts and max(counts) >= 11, 'Expected at least eleven real roleplay tests'
+          assert counts and max(counts) >= 15, 'Expected at least fifteen real roleplay tests'
           assert 'BUILD SUCCESSFUL' in log, 'Missing successful Gradle result'
           assert 'RuntimeDistCleaner' not in log, 'Unexpected distribution cleaner error'
           P
