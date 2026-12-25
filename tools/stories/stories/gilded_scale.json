@@ -1,0 +1,116 @@
+{
+  "id": "gilded_scale",
+  "event": 13,
+  "prose": "Gemini (hw_evt_13_gilded_scale_exchange), staged and extended by Claude",
+  "title": "Sky-Silk and Painted Feathers",
+  "notice": "A velvet-cloaked trader is selling rare-beast silk and plumes outside the village. Half of it looks fake or poached.",
+  "category": "economy",
+  "difficulty": "medium",
+  "when": {"time": "day", "weight": 8, "rest_days": 8},
+  "site": {"near": 36, "far": 60, "fire": "minecraft:campfire"},
+  "party": {
+    "leader": {"kind": "trickster", "holds": "minecraft:bow", "health": 50,
+      "names": ["Velric Goldscale", "Corvane", "Sable Orrin", "Madrigal", "Jasko Finch", "Tamsin Vale", "Ferro the Fair", "Ysolde Quill", "Perrin Lace", "Doma Silver"]},
+    "others": [{"kind": "outlaw", "count": 2, "holds": "minecraft:crossbow"}]
+  },
+  "days_to_finish": 1,
+  "giver": {
+    "hook": "Psst, {player_name}. Keep your voice down. There's a trader outside town I don't like the smell of.",
+    "offer": "Keep your voice down, {player_name}. A velvet-cloaked trader has set up to the {direction}, peddling 'sky-silk' and rare-beast plumes. Half of it looks poached or forged, and {settlement_name}'s merchants are about to sink their savings into it. Can you check the lot before it's too late?",
+    "accept": "Good. There's a finder's purse in it for you, and goodwill at every stall if you keep us from buying painted feathers.",
+    "decline": "Understood. If the guild loses its shirt tonight, I'll remember I tried to warn them.",
+    "failed": "Too late—the trader packed up and slipped away with half the market's coin. We'll be scraping by for a week."
+  },
+  "leader": {
+    "hostile": "Guild hound! Cut them down and grab the strongbox!",
+    "busy": "One customer at a time, friend. I'm dealing with {player_name}.",
+    "poor": "That purse sounds awfully light."
+  },
+  "start": "find_trader",
+  "steps": {
+    "find_trader": {
+      "giver": "The auction bell rings soon. Have you confronted {leader_name} over those crates yet?",
+      "goal": {"is": "found", "text": "Find the velvet-cloaked trader outside the village"},
+      "then": [{"if": "hostile", "go": "fight"}, {"if": "found", "go": "parley"}]
+    },
+    "parley": {
+      "leader": "Easy there, sharp eyes. You've been staring at my crates like a taxman. {leader_name} doesn't cheat fools—I sell dreams at market rate. Are you here to bid, broker a cut, or ruin a profitable evening?",
+      "choices": [
+        {"id": "expose", "say": "[Heroic] These plumes are dyed. Leave.", "hint": "Call out the fakes in front of everybody.", "go": "pressure"},
+        {"id": "license", "say": "[Political] Get a charter, pay the tariff.", "hint": "The trader stays, but on the village's terms.", "go": "licensed"},
+        {"id": "quiet_cut", "say": "[Pragmatic] Drop the fakes, split the fee.", "hint": "Nobody loses face, and you both get paid.", "go": "quiet_cut"},
+        {"id": "extort", "say": "[Villainous] The strongbox, or I talk.", "hint": "Rob the trader.", "go": "extort"},
+        {"id": "attack", "say": "[Draw your weapon]", "hint": "Their guards will fight you.", "go": "fight"}
+      ],
+      "then": [{"if": "hostile", "go": "fight"}]
+    },
+    "pressure": {
+      "leader": "Tch—you actually know a real sky-beast feather from a dyed quill. Fine. I'm not dying over a wagon of silk, but you're making an enemy of my syndicate.",
+      "choices": [
+        {"id": "release", "say": "Leave the real stock and get off the road.", "hint": "Let them go.", "go": "exposed"},
+        {"id": "attack", "say": "You're not walking away either.", "hint": "Their guards will fight you.", "go": "fight"}
+      ],
+      "then": [{"if": "hostile", "go": "fight"}]
+    },
+    "extort": {
+      "leader": "Robbing a fence in broad daylight? You've got nerve, {player_name}—let's see if you've got the muscle to back it.",
+      "choices": [
+        {"id": "take_box", "say": "Pay up, before I call the watch.", "hint": "Works if you are clearly stronger, or well known in the village. If not, they attack.", "needs": "stronger_or_known", "go": "robbed"},
+        {"id": "attack", "say": "Then I'll take it off your body.", "hint": "Their guards will fight you.", "go": "fight_for_loot"}
+      ],
+      "then": [{"if": "hostile", "go": "fight_for_loot"}]
+    },
+    "fight": {
+      "party": "fight",
+      "giver": "I heard shouting down the road—tell me they didn't bolt with the purse!",
+      "goal": {"is": "leader_down", "text": "Defeat the crooked trader"},
+      "then": [{"if": "leader_down", "go": "exposed_by_force"}]
+    },
+    "fight_for_loot": {
+      "party": "fight",
+      "giver": "I heard steel and shouting down the road. What did you just start out there?",
+      "goal": {"is": "leader_down", "text": "Defeat the trader and take the strongbox"},
+      "then": [{"if": "leader_down", "go": "robbed"}]
+    }
+  },
+  "endings": {
+    "exposed": {
+      "outcome": "success", "party": "leave",
+      "leader": "Keep the good silk, then. And keep looking over your shoulder, {player_name}.",
+      "giver": "The auction's over and the crowd is buzzing. How did you settle things with {leader_name}?",
+      "close": "Painted feathers! Half the market would have been begging by spring. Take this, and our thanks.",
+      "standing": 12, "hearts": 8, "xp": 50, "money": "medium", "audiences": {"artisan_guild": 5, "criminal_underworld": -8},
+      "one_of": [{"item": "tensura:hell_moth_silk", "count": 3, "weight": 4}, {"item": "tensura:dragon_peacock_feather", "count": 2, "weight": 3}, {"item": "minecraft:white_wool", "count": 8, "weight": 1}]
+    },
+    "licensed": {
+      "outcome": "negotiated", "party": "leave",
+      "leader": "A license. On me. That's a fine joke—fine, then: real goods, real weights, and {settlement_name} takes its tariff.",
+      "giver": "The auction's over and the crowd is buzzing. How did you settle things with {leader_name}?",
+      "close": "A license? For {leader_name}? ...Well. A tariff is a tariff, and the market's calmer for it.",
+      "standing": 6, "hearts": 5, "xp": 45, "money": "easy", "audiences": {"artisan_guild": 6, "criminal_underworld": 4},
+      "one_of": [{"item": "tensura:hell_moth_silk", "count": 2, "weight": 3}, {"item": "minecraft:spyglass", "weight": 2}, {"item": "minecraft:name_tag", "weight": 2}, {"item": "minecraft:saddle", "weight": 1}]
+    },
+    "quiet_cut": {
+      "outcome": "negotiated", "party": "leave",
+      "leader": "A clever hand! The fakes go in the river, and here's your share. We never spoke.",
+      "giver": "The auction's over and the crowd is buzzing. How did you settle things with {leader_name}?",
+      "close": "The bad stock is gone and nobody lost face. I won't ask what you were paid.",
+      "spoils": [{"item": "tensura:silver_coin", "count": 5}, {"item": "tensura:hell_moth_silk", "count": 1}],
+      "standing": 0, "hearts": 2, "xp": 40
+    },
+    "exposed_by_force": {
+      "outcome": "success",
+      "giver": "The auction's over and the crowd is buzzing. How did you settle things with {leader_name}?",
+      "close": "You didn't have to spill it in the road... but the savings are safe. Thank you.",
+      "standing": 8, "hearts": 6, "xp": 75, "money": "medium", "audiences": {"criminal_underworld": -12}
+    },
+    "robbed": {
+      "outcome": "negotiated", "party": "leave",
+      "leader": "Take it! Take the box! There's a price on you now, {player_name}, and it isn't in coin.",
+      "giver": "The auction's off, the trader's gone, and that is their strongbox under your arm. Isn't it?",
+      "close": "I asked for an inspector and got a thief. No finder's purse for you. Go.",
+      "spoils": [{"item": "tensura:silver_coin", "count": 9}, {"item": "tensura:gehenna_moth_silk", "count": 2}, {"item": "minecraft:gold_ingot", "count": 4}],
+      "standing": -10, "giver_hearts": -8, "xp": 45, "audiences": {"criminal_underworld": -15}
+    }
+  }
+}

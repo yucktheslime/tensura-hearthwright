@@ -1,0 +1,93 @@
+{
+  "id": "midnight_wake",
+  "event": 35,
+  "prose": "Gemini (hw_evt_35_midnight_wake), staged and extended by Claude",
+  "title": "The Midnight Wake",
+  "notice": "The dead are walking toward the village with lanterns. It has to end one way or another before sunrise.",
+  "category": "safety",
+  "difficulty": "hard",
+  "when": {"time": "night", "weight": 8, "rest_days": 8, "likelier_after": {"death": 4.0}, "new_moon": 2.5},
+  "site": {"near": 36, "far": 60, "fire": "minecraft:soul_campfire"},
+  "party": {
+    "leader": {"kind": "herald", "holds": "minecraft:bell", "health": 80,
+      "names": ["Old Tolliver", "Marrow Jack", "The Lantern Widow", "Sister Cinder", "Bellman Crook", "Hollow Anselm", "Grey Perpetua", "Uncle Dirge"]},
+    "others": [{"kind": "mourner", "count": 5, "holds": "minecraft:soul_lantern"}]
+  },
+  "days_to_finish": 2,
+  "giver": {
+    "hook": "Do you hear the bells, {player_name}? Those aren't ours.",
+    "offer": "Hear those bells to the {direction}, {player_name}? The dead are throwing a midnight wake—{leader_name} is leading a lantern procession straight toward {settlement_name}. Go and meet the herald before the graves split open, or help me hold them off until sunrise.",
+    "accept": "Go with steel sheathed, before blood spills. They crave tribute, spectacle, or a worthy fight. Wait too long and they'll march right into the square.",
+    "decline": "Then shutter your windows and pray the iron bells pass us by.",
+    "failed": "The wake scattered at sunrise, but the outskirts took a beating while we scrambled. At least the sun's finally up."
+  },
+  "leader": {
+    "hostile": "The bells toll for YOU! Strike up the dirge!",
+    "busy": "Hush, warm one. {player_name} has the next dance.",
+    "poor": "The ferryman does not take promises."
+  },
+  "start": "go_out",
+  "steps": {
+    "go_out": {
+      "giver": "The mist is still thick around the headstones! Finish your business with {leader_name} before sunrise.",
+      "goal": {"is": "found", "text": "Meet the lantern procession before sunrise"},
+      "then": [{"if": "hostile", "go": "fight"}, {"if": "found", "go": "parley"}, {"if": "dawn", "go": "dawn_missed"}]
+    },
+    "parley": {
+      "leader": "Ah, a warm pulse in the cold mist! {leader_name} bids you welcome to the Midnight Wake! Will you dance with steel, pay the ferryman's toll, or let the living watch our parade?",
+      "choices": [
+        {"id": "ward", "say": "[Heroic] Turn back. I stand guard here.", "hint": "Defy the herald. It will come to a fight.", "go": "challenge"},
+        {"id": "toll", "say": "[Political] Take your toll, pass in peace.", "hint": "The ferryman wants 3 gold ingots.", "price": {"item": "minecraft:gold_ingot", "count": 3}, "go": "toll_paid"},
+        {"id": "relics", "say": "[Pragmatic] Relics for the old road.", "hint": "Send them around the village, and keep a keepsake.", "go": "steered_away"},
+        {"id": "harvest", "say": "[Villainous] Share the harvest with me.", "hint": "You put out the village's lanterns for them.", "go": "harvested"},
+        {"id": "attack", "say": "[Draw your weapon]", "hint": "The whole wake turns on you.", "go": "fight"}
+      ],
+      "then": [{"if": "hostile", "go": "fight"}, {"if": "dawn", "go": "dawn_missed"}]
+    },
+    "challenge": {
+      "leader": "Bold mortal! Then ring the bell and show the restless dead a fight worth remembering until dawn!",
+      "choices": [
+        {"id": "attack", "say": "Come on, then!", "hint": "Defeat the herald, or hold until sunrise.", "go": "fight"}
+      ],
+      "then": [{"if": "hostile", "go": "fight"}, {"if": "dawn", "go": "dawn_missed"}]
+    },
+    "fight": {
+      "party": "fight",
+      "giver": "Hold them! Just until the sun comes up!",
+      "goal": {"is": "leader_down", "text": "Defeat the herald, or hold until sunrise"},
+      "then": [{"if": "leader_down", "go": "warded"}, {"if": "dawn", "go": "warded"}]
+    }
+  },
+  "endings": {
+    "warded": {
+      "outcome": "success", "party": "leave",
+      "giver": "Listen... nothing. Not a single headstone overturned, and the bells are gone with the fog. {settlement_name} can breathe again.",
+      "close": "You stood out there with the dead and didn't step back once. From tonight you're one of the wardens, whether you like it or not.",
+      "standing": 18, "hearts": 12, "xp": 95, "money": "medium", "title": {"id": "dawn_warden", "name": "Dawn-Warden"}
+    },
+    "toll_paid": {
+      "outcome": "negotiated", "party": "leave",
+      "leader": "Gold, honestly given! The ferry sails, the bells fall quiet. Sleep well, little village.",
+      "giver": "The bells have stopped. All of them, at once. What did you give them?",
+      "close": "The ferryman's toll... the old songs were true. Thank you for paying it for all of us.",
+      "standing": 10, "hearts": 8, "xp": 50
+    },
+    "steered_away": {
+      "outcome": "negotiated", "party": "leave",
+      "leader": "The old road, then! It has better echoes. Here, a keepsake from the other side.",
+      "giver": "I watched their lanterns turn away at the last bend. What did you give them?",
+      "close": "The old road... empty since my father's time. Clever—and I see you didn't walk away empty-handed either.",
+      "spoils": [{"item": "tensura:magic_stone", "count": 1}, {"item": "minecraft:soul_lantern", "count": 2}],
+      "standing": 5, "hearts": 5, "xp": 45
+    },
+    "harvested": {
+      "outcome": "negotiated", "party": "leave",
+      "leader": "One lantern, two lanterns, dark! Oh, you will be lovely company one day, {player_name}.",
+      "giver": "You put out the lanterns on that side. The wake tore through the outer fences while you collected their sparks.",
+      "close": "Don't expect a warm hearth here.",
+      "spoils": [{"item": "tensura:daemon_essence", "count": 2}, {"item": "minecraft:experience_bottle", "count": 8}],
+      "standing": -18, "giver_hearts": -15, "village_hearts": -4, "xp": 50, "audiences": {"criminal_underworld": 6, "religious_institution": -8}
+    },
+    "dawn_missed": {"outcome": "failure", "party": "leave"}
+  }
+}

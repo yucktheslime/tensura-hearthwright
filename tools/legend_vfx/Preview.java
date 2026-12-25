@@ -6,31 +6,38 @@ import java.util.*;
 import javax.imageio.ImageIO;
 
 /**
- * Draws the real effect code (LegendVfxScenes) to pictures without Minecraft: same sheets, same blending, same 10% alpha cut-off.
+ * Draws the real effect code (LegendVfxScenes) to pictures without Minecraft: same sheet, same order, same depth, same 10% alpha cut-off.
  * Figures and ground are plain stand-ins. It shows the look, it does not prove that the game itself draws it.
- *   java -cp OUT Preview sheets DIR           one contact sheet per 8 powers
- *   java -cp OUT Preview frames DIR power..   numbered frames for a clip
+ *   java -cp OUT:gson.jar Preview sheets DIR           one contact sheet per 8 powers
+ *   java -cp OUT:gson.jar Preview shots DIR power@tick ...   chosen moments, large
+ *   java -cp OUT:gson.jar Preview frames DIR power..   numbered frames for a clip
  */
 public final class Preview {
     static int W = Integer.getInteger("w", 480), H = Integer.getInteger("h", 360);
     static float[] col, dep;
-    static int[][] tex = new int[64][]; static int[] tw = new int[64], th = new int[64];
+    static int[][] tex = new int[LegendVfxMesh.LISTS][]; static int[] tw = new int[LegendVfxMesh.LISTS], th = new int[LegendVfxMesh.LISTS], still = new int[LegendVfxMesh.LISTS];
     /** Tensura's pictures, read from a jar you own: -Dtensura=/path/to/tensura.jar. Without it you see the fallback drawings. */
     static boolean[] have = new boolean[LegendVfxMesh.LISTS - LegendVfxMesh.OWN];
     static double[] eye = new double[3], f = new double[3], r = new double[3], u = new double[3];
     static double focal;
     static boolean night;
+    /** -Dfirst=true: seen through the wielder's own eyes. */
+    static final boolean FIRST = Boolean.getBoolean("first");
 
     record Shot(LegendVfxCue cue, double x, double y, double z) {}
 
     public static void main(String[] a) throws Exception {
-        String t = "src/main/resources/assets/tensura_hearthwright/textures/vfx/";
-        for (int i = 0; i < 4; i++) { BufferedImage b = ImageIO.read(new File(t + ((i & 1) == 0 ? "legend_shapes" : "legend_emblems") + (i < 2 ? "_ink.png" : ".png"))); tw[i] = b.getWidth(); th[i] = b.getHeight(); tex[i] = b.getRGB(0, 0, tw[i], th[i], null, 0, tw[i]); }
+        String base = "src/main/resources/assets/tensura_hearthwright/textures/vfx/";
+        load(0, ImageIO.read(new File(base + "legend_pixels.png")), 1);
         if (System.getProperty("tensura") != null) try (var zip = new java.util.zip.ZipFile(System.getProperty("tensura"))) {
             for (int i = 0; i < have.length; i++) {
                 String p = "assets/tensura/textures/entity/" + LegendVfxMesh.artFile(i) + ".png"; var e = zip.getEntry(p); if (e == null) { System.out.println("missing " + p); continue; }
-                BufferedImage b = ImageIO.read(zip.getInputStream(e)); int h = zip.getEntry(p + ".mcmeta") != null ? b.getWidth() : b.getHeight(); // first frame of an animated picture
-                tw[4 + i] = b.getWidth(); th[4 + i] = h; tex[4 + i] = b.getRGB(0, 0, b.getWidth(), h, null, 0, b.getWidth()); have[i] = true;
+                BufferedImage b = ImageIO.read(zip.getInputStream(e)); boolean moves = zip.getEntry(p + ".mcmeta") != null;
+                load(1 + i, b, moves ? b.getHeight() / b.getWidth() : 1); have[i] = true;
+            }
+            for (int i = 0; i < models.length; i++) {
+                String n = LegendVfxModel.name(i); Object geo = json(zip, LegendVfxModel.geo(n)), move = json(zip, LegendVfxModel.animation(n));
+                models[i] = LegendVfxModel.read(geo, move);
             }
         }
         new File(a[1]).mkdirs();
@@ -48,6 +55,10 @@ public final class Preview {
                 ImageIO.write(out, "png", new File(a[1], "sheet" + s + ".png")); System.out.println("sheet" + s + " " + ids.subList(s * per, s * per + n));
             }
             System.out.println("most quads in one frame: " + most);
+        } else if (a[0].equals("shots")) { // shots DIR power@tick ...
+            int cols = Integer.getInteger("cols", 4), n = a.length - 2; BufferedImage out = new BufferedImage(cols * W, (n + cols - 1) / cols * H, 1);
+            for (int i = 0; i < n; i++) { String[] q = a[2 + i].split("@"); night = NIGHT.contains(q[0]); out.getGraphics().drawImage(frame(q[0], Float.parseFloat(q[1]) + 4), i % cols * W, i / cols * H, null); }
+            ImageIO.write(out, "png", new File(a[1], "shots.png"));
         } else {
             List<String> ids = a.length > 2 ? Arrays.asList(a).subList(2, a.length) : LegacyWeaponRules.MAJOR_IDS;
             night = false;
@@ -56,6 +67,11 @@ public final class Preview {
                 for (int i = 0; i < n * 3 / 2; i++) ImageIO.write(frame(id, i / 1.5f), "bmp", new File(d, String.format("%03d.bmp", i))); }
         }
     }
+    static final LegendVfxModel[] models = new LegendVfxModel[new LegendVfxMesh().models.length];
+    static Object json(java.util.zip.ZipFile zip, String path) throws Exception { try (var r = new java.io.InputStreamReader(zip.getInputStream(zip.getEntry(path)), "UTF-8")) { return new com.google.gson.Gson().fromJson(r, Object.class); } }
+    /** frames: how many pictures stand on top of each other in an animated file. */
+    static void load(int list, BufferedImage b, int frames) { tw[list] = b.getWidth(); th[list] = b.getHeight() / frames; still[list] = frames; tex[list] = b.getRGB(0, 0, b.getWidth(), b.getHeight(), null, 0, b.getWidth()); }
+    static int shown;
     static final Set<String> NIGHT = Set.of("all_seeing", "stormcaller", "death_ward", "shadow_step", "genocide", "starfall", "demon_lords_ambition", "thunder_chain", "plague_bearer", "spirit_bane", "void_rift", "mirage", "magicule_feedback", "death_sentence");
     static final Set<String> AURA = Set.of("sovereign_vitality", "skyfall", "sovereign_rally", "demon_lords_ambition", "all_seeing", "warlords_banner"), TWO = Set.of("death_sentence", "winters_grasp", "plague_bearer");
     static final Set<String> ALLIES = Set.of("sovereign_rally", "warlords_banner", "eternal_oath");
@@ -71,29 +87,30 @@ public final class Preview {
         for (int i = 0; i < 4; i++) { double[] o = other(id, i); p[i * 3] = o[0]; p[i * 3 + 1] = .95; p[i * 3 + 2] = o[2]; }
         if (id.equals("shadow_step")) p = new double[] {0, .9, 0, 4.1, .9, 0};
         if (Set.of("true_edge", "life_reaver", "abyssal_feast", "death_sentence", "glacial_prison", "storm_vortex", "inferno_eruption", "seismic_pulse", "tidal_cage", "echo_strike", "sovereign_vitality", "skyfall", "all_seeing").contains(id)) p = new double[0];
-        return new LegendVfxCue(id, phase, -1, 0, 0, 0, 1.8f, self ? 0 : 3, 0, 0, self ? 1.8f : 1.95f, .6f, radius(id), id.equals("shadow_step") ? 180 : 0, 4242, p);
+        return new LegendVfxCue(id, phase, -1, -1, 0, 0, 0, 1.8f, self ? 0 : 3, 0, 0, self ? 1.8f : 1.95f, .6f, radius(id), id.equals("shadow_step") ? 180 : 0, 4242, p);
     }
     static double[] other(String id, int i) { return ALLIES.contains(id) ? new double[][] {{-1.6, 0, -1.6}, {-1.9, 0, 1.4}, {.9, 0, -2.4}, {1.2, 0, 2.2}}[i] : OTHERS[i]; }
 
     static BufferedImage frame(String id, float tick) {
         float t = tick - 4;
-        boolean wide = Set.of("world_eaters_echo", "all_seeing").contains(id), self = AURA.contains(id) || Set.of("death_ward", "second_dawn", "blood_tempo", "mirage", "bulwark", "adaptive_aegis").contains(id);
-        double mx = self ? .3 : id.equals("shadow_step") ? 2 : 2.0, dist = wide ? 21 : id.equals("starfall") || id.equals("final_judgment") || id.equals("stormcaller") ? 12.5 : id.equals("second_dawn") ? 9.5 : self ? 6.4 : 8.6;
-        look(mx - dist * .72, 1.3 + dist * .27, dist * .62, mx, wide ? 1.4 : dist > 11 ? 2.1 : 1.15, 0);
-        focal = H * 1.25; col = new float[W * H * 3]; dep = new float[W * H]; Arrays.fill(dep, 1e9f);
+        boolean wide = id.equals("world_eaters_echo"), self = AURA.contains(id) || Set.of("death_ward", "second_dawn", "blood_tempo", "mirage", "bulwark", "adaptive_aegis").contains(id);
+        double mx = self ? .3 : id.equals("shadow_step") ? 2 : 2.0, dist = wide ? 21 : id.equals("starfall") || id.equals("final_judgment") || id.equals("stormcaller") ? 12.5 : id.equals("second_dawn") ? 9.5 : id.equals("all_seeing") ? 10 : self ? 6.4 : 8.6;
+        look(mx - dist * .72, 1.3 + dist * .27, dist * .62, mx, wide ? 1.4 : id.equals("starfall") ? 3.4 : dist > 11 ? 2.5 : 1.15, 0);
+        if (FIRST) look(.05, 1.62, 0, 3, 1.25, 0);
+        focal = H * (FIRST ? .72 : 1.25); col = new float[W * H * 3]; dep = new float[W * H]; Arrays.fill(dep, 1e9f);
         ground();
         boolean dead = tick > 4 && Set.of("genocide", "life_reaver", "abyssal_feast", "ashen_wake", "predators_gluttony", "world_eaters_echo").contains(id) || id.equals("death_sentence") && t > 44 + 6 || id.equals("final_judgment") && t > 10 || id.equals("winters_grasp") && t > 22 + 6 || id.equals("plague_bearer") && t > 22;
         boolean stepped = id.equals("shadow_step") && t > 2;
-        if (!(id.equals("mirage") && t > 1 && t < 30)) figure(stepped ? 4.1 : 0, 0, stepped ? -1 : 1, 0x3A5BA8, 0xE0B090, 0x2C3350);
+        if (!FIRST && !(id.equals("mirage") && t > 1 && t < 30)) figure(stepped ? 4.1 : 0, 0, stepped ? -1 : 1, 0x3A5BA8, 0xE0B090, 0x2C3350);
         if (!self && !dead) figure(3, 0, -1, 0x2F7F86, 0x5E9A4A, 0x343A78);
         if (cue(id, 0).points().length > 6) for (int i = 0; i < 4; i++) { double[] o = other(id, i); boolean gone = id.equals("genocide") && t > 13; if (!gone) figure(o[0], o[2], -1, ALLIES.contains(id) ? 0x9A7A30 : 0x2F7F86, ALLIES.contains(id) ? 0xD8A880 : 0x5E9A4A, 0x343A48); }
         if (t >= 0) {
-            LegendVfxMesh m = new LegendVfxMesh(); System.arraycopy(have, 0, m.have, 0, have.length); m.rx = (float) r[0]; m.ry = (float) r[1]; m.rz = (float) r[2]; m.ux = (float) u[0]; m.uy = (float) u[1]; m.uz = (float) u[2];
-            LegendVfxScenes s = new LegendVfxScenes(m); s.camera(eye[0], eye[1], eye[2]);
-            int first = LegendVfxCue.life(id, 0);
-            if (AURA.contains(id)) s.draw(cue(id, 2), t, 0, 0, 0); else { s.draw(cue(id, 0), t, 0, 0, 0); if (TWO.contains(id)) s.draw(cue(id, 1), t - first, 0, 0, 0); }
+            LegendVfxMesh m = new LegendVfxMesh(); System.arraycopy(have, 0, m.have, 0, have.length); System.arraycopy(models, 0, m.models, 0, models.length); m.rx = (float) r[0]; m.ry = (float) r[1]; m.rz = (float) r[2]; m.ux = (float) u[0]; m.uy = (float) u[1]; m.uz = (float) u[2];
+            LegendVfxScenes s = new LegendVfxScenes(m); s.camera(eye[0], eye[1], eye[2]); s.detail(1, false, FIRST);
+            int first = LegendVfxCue.life(id, 0); shown = (int) (t / 2);
+            if (AURA.contains(id)) s.draw(cue(id, 2), t, t, t, 0, 0, 0); else { s.draw(cue(id, 0), t, t, t, 0, 0, 0); if (TWO.contains(id)) s.draw(cue(id, 1), t - first, t - first, t - first, 0, 0, 0); }
             most = Math.max(most, m.total());
-            for (int l : LegendVfxMesh.ORDER) for (int q = 0; q < m.quads[l]; q++) { float[] p = m.xyzuv[l]; int[] c = m.argb[l]; tri(p, c, q, 0, 1, 2, l); tri(p, c, q, 0, 2, 3, l); }
+            for (int n = 1; n <= LegendVfxMesh.LISTS; n++) { int l = n % LegendVfxMesh.LISTS; long[] order = m.farToNear(l); for (int k = 0; k < m.quads[l]; k++) { int q = (int) order[k]; float[] p = m.xyzuv[l]; int[] c = m.argb[l]; tri(p, c, q, 0, 1, 2, l); tri(p, c, q, 0, 2, 3, l); } }
         }
         BufferedImage b = new BufferedImage(W, H, 1);
         for (int i = 0; i < W * H; i++) b.setRGB(i % W, i / W, (int) (Math.min(1, col[i * 3]) * 255) << 16 | (int) (Math.min(1, col[i * 3 + 1]) * 255) << 8 | (int) (Math.min(1, col[i * 3 + 2]) * 255));
@@ -135,7 +152,7 @@ public final class Preview {
         float[] p = new float[20]; double[][] v = {a, b, c, d}; for (int i = 0; i < 4; i++) for (int k = 0; k < 3; k++) p[i * 5 + k] = (float) (v[i][k] - eye[k]);
         int k = 0xFF000000 | (int) ((rgb >> 16 & 255) * s) << 16 | (int) ((rgb >> 8 & 255) * s) << 8 | (int) ((rgb & 255) * s); int[] cs = {k, k, k, k}; tri(p, cs, 0, 0, 1, 2, -1); tri(p, cs, 0, 0, 2, 3, -1);
     }
-    /** list -1 = solid with depth writing; even pairs = dark blending, odd pairs = added light. */
+    /** list -1 = the stand-in figures. Everything writes depth. */
     static void tri(float[] p, int[] c, int q, int i0, int i1, int i2, int list) {
         int[] ix = {i0, i1, i2}; List<double[]> in = new ArrayList<>(), poly = new ArrayList<>(); // x, y, z in view space, then u v a r g b
         for (int k = 0; k < 3; k++) { int o = q * 20 + ix[k] * 5, a = c[q * 4 + ix[k]]; double dx = p[o], dy = p[o + 1], dz = p[o + 2];
@@ -153,10 +170,9 @@ public final class Preview {
             double iz = w0 * Z[0] + w1 * Z[1] + w2 * Z[2], z = 1 / iz; int i = y * W + x; if (z > dep[i] + 1e-3) continue;
             double[] v = new double[6]; for (int k = 0; k < 6; k++) v[k] = (w0 * Z[0] * at[0][k] + w1 * Z[1] * at[1][k] + w2 * Z[2] * at[2][k]) * z;
             if (list < 0) { dep[i] = (float) z; col[i * 3] = (float) v[3]; col[i * 3 + 1] = (float) v[4]; col[i * 3 + 2] = (float) v[5]; continue; }
-            int s = list >= LegendVfxMesh.OWN ? 4 + list - LegendVfxMesh.OWN : list & 3, t = tex[s][Math.min(th[s] - 1, (int) (v[1] * th[s])) * tw[s] + Math.min(tw[s] - 1, (int) (v[0] * tw[s]))]; float a = (float) ((t >>> 24) / 255.0 * v[2]); if (a < .1f) continue;
-            float cr = (float) ((t >> 16 & 255) / 255.0 * v[3]), cg = (float) ((t >> 8 & 255) / 255.0 * v[4]), cb = (float) ((t & 255) / 255.0 * v[5]);
-            if (list >= LegendVfxMesh.OWN || (list >> 1 & 1) == 0) { col[i * 3] = col[i * 3] * (1 - a) + cr * a; col[i * 3 + 1] = col[i * 3 + 1] * (1 - a) + cg * a; col[i * 3 + 2] = col[i * 3 + 2] * (1 - a) + cb * a; }
-            else { col[i * 3] = Math.min(1, col[i * 3] + cr); col[i * 3 + 1] = Math.min(1, col[i * 3 + 1] + cg); col[i * 3 + 2] = Math.min(1, col[i * 3 + 2] + cb); }
+            int down = still[list] > 1 ? shown % still[list] * th[list] : 0, t = tex[list][(down + Math.min(th[list] - 1, (int) (v[1] * th[list]))) * tw[list] + Math.min(tw[list] - 1, (int) (v[0] * tw[list]))]; float a = (float) ((t >>> 24) / 255.0 * v[2]); if (a < .1f) continue;
+            float cr = (float) ((t >> 16 & 255) / 255.0 * v[3]), cg = (float) ((t >> 8 & 255) / 255.0 * v[4]), cb = (float) ((t & 255) / 255.0 * v[5]); dep[i] = (float) z;
+            col[i * 3] = col[i * 3] * (1 - a) + cr * a; col[i * 3 + 1] = col[i * 3 + 1] * (1 - a) + cg * a; col[i * 3 + 2] = col[i * 3 + 2] * (1 - a) + cb * a;
         }
     }
 }
