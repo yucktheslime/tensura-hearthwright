@@ -1,0 +1,52 @@
+name: Build the mod
+# Runs on GitHub's own machines whenever this branch changes. It uses the free minutes of the account and nothing else.
+on:
+  push:
+    branches: [claude/tonight]
+  workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/mods
+          key: gradle-${{ hashFiles('build.gradle', 'gradle.properties') }}-${{ github.run_id }}
+          restore-keys: gradle-
+      - name: Checks that need no Minecraft
+        run: |
+          export JAVA_HOME=$JAVA_HOME_21_X64 PATH=$JAVA_HOME_21_X64/bin:$PATH
+          mkdir -p ~/mods && [ -f ~/mods/gson.jar ] || curl -sSfL -o ~/mods/gson.jar https://repo1.maven.org/maven2/com/google/code/gson/gson/2.10/gson-2.10.jar
+          GSON=$HOME/mods/gson.jar tools/stories/test.sh 1 > stories.log 2>&1 || { python3 .github/build/report.py stories.log "Stories"; exit 1; }
+      - name: Fetch the two mods our code is written against
+        run: |
+          python3 .github/build/fetch_mods.py ~/mods/pinned mca-neoforge geckolib
+          mkdir -p ../jars && cp ~/mods/pinned/{mca-neoforge,geckolib}*.jar ../jars/
+      - name: Build
+        run: |
+          export JAVA_HOME=$JAVA_HOME_21_X64
+          chmod +x gradlew
+          ./gradlew build --no-daemon --console=plain > build.log 2>&1 || { python3 .github/build/report.py build.log "Build"; exit 1; }
+          ls -l build/libs
+          python3 - <<'P'
+          import glob, hashlib
+          for f in glob.glob('build/libs/*.jar'):
+              data = open(f, 'rb').read()
+              print(f'::notice title=Built::{f} {len(data)} bytes, sha256 {hashlib.sha256(data).hexdigest()}')
+          P
+      - uses: actions/upload-artifact@v6
+        if: success()
+        with:
+          name: hearthwright
+          path: build/libs/*.jar
+          retention-days: 14
