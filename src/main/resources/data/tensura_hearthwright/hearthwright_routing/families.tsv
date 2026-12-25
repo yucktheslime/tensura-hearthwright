@@ -1,0 +1,37 @@
+number	key	cooldown_days	scope	title
+1	goblin_naming_schism	6	SETTLEMENT	Goblin Naming Schism
+2	true_dragon_territory_pact	10	LINEAGE	True Dragon Sky-Shadow & Territory Pact
+3	wyvern_stage5_awakening	8	REGION	Wyvern Stage-5 Awakening Rumor
+4	church_inquisition	7	KINGDOM	Church Inquisition & Hidden Sympathizer
+5	calamity_relic_caravan	5	REGION	Calamity-Touched Relic Caravan
+6	apprentice_forbidden_grimoire	6	ACTOR	Apprentice's Forbidden Grimoire
+7	returned_widow_lost_legend	15	FAMILY	Returned Widow / Lost-Legend Carrier
+8	rival_warlord_challenge	7	ACTOR	Rival Warlord's Challenge (Nemesis Escalation)
+9	outer_boss_boundary_breach	14	REGION	Outer Boss Boundary Breach
+10	colony_charter_dispute	8	SETTLEMENT	Colony Charter Dispute
+11	emergency_conclave	20	WORLD	Council Decree / Emergency Conclave
+12	bloodline_vengeance	12	FAMILY	Bloodline Vengeance / Runaway Heir
+13	gilded_scale_exchange	6	REGION	Gilded Scale & Sky-Silk Exchange
+14	ironclad_river_blockade	7	SETTLEMENT	Ironclad Toll Bridge & River Blockade
+15	metal_slime_syndicate	9	REGION	Smuggled Metal-Slime Ingot Syndicate
+16	deep_forge_patent	10	REGION	Deep-Forge Patent & Ore Strike
+17	relic_commission	8	ACTOR	Relic Commission & Masterwork Forgery
+18	ant_queen_collapse	10	REGION	Ant-Queen Tunnel Collapse & Surface Spillover
+19	border_hostage_ransom	12	FACTION_PAIR	Border Hostage & Prisoner Ransom
+20	two_houses_marriage	14	KINGDOM	Two-Houses Marriage Pact & Secret Rival
+21	disgraced_captain_return	15	ACTOR	Disgraced Captain's Exile & Return
+22	elemental_spirit_covenant	12	ELEMENT	Elemental Spirit Covenant & Sanctuary Trial
+23	soul_spore_quarantine	10	SETTLEMENT	Soul-Spore & Dream-Miasma Quarantine
+24	academy_duels	8	ACTOR	Star-Touched Academy Duels & Thesis Theft
+25	otherworlder_arrival	25	WORLD	Otherworlder Arrival & Sanctuary Auction
+26	forbidden_grimoire_inquisition	9	KINGDOM	Forbidden Grimoire Inquisition & Underground Printing
+27	marshland_migration	8	REGION	Marshland Migration & Leech-Silt Famine
+28	silk_canopy_swarm	9	REGION	Silk-Canopy Swarm & Knight-Spider Brood
+29	direwolf_pack_war	8	REGION	Direwolf-Barghest Pack War & Hound Defection
+30	megalodon_charybdis	16	REGION	Megalodon Trench & Charybdis Sky-Wake
+31	demon_gate_contract	14	REGION	Demon-Gate Whisper & Arch-Daemon Contract
+32	orc_lord_famine_march	20	WORLD	Orc-Lord Famine March
+33	ancient_foundry_abyssal	18	STRUCTURE	Ancient Foundry & Abyssal Monolith Rumors
+34	sun_cult_frost_giant	10	REGION	Sun-Cult & Frost-Giant Territory Claims
+35	midnight_wake	7	SETTLEMENT	Midnight Wake & Undead Carnival
+36	twilight_mirror_breach	16	REGION	Twilight Mirror & Lich-Garden Breach
