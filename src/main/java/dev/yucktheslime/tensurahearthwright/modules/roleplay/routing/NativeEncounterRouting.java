@@ -42,17 +42,18 @@ public final class NativeEncounterRouting {
         "born_in_chaos_v1:lord_pumpkinhead","born_in_chaos_v1:krampus","born_in_chaos_v1:supreme_bonescaller","born_in_chaos_v1:fallen_chaos_knight",
         "tensura_neb:carrion","tensura_neb:luminous_valentine","tensura_neb:rimuru_ogre_fight","tensura_neb:veldora"
     );
+    public static boolean isBossEvidenceType(String id){
+        return CATALOG!=null&&BOSS_DEATHS.contains(id)&&CATALOG.lookup(id,NativeEncounterRouting::registered).status()==WorldEventRouting.Status.CANDIDATE;
+    }
     @SubscribeEvent(priority=EventPriority.LOWEST)
     public static void death(LivingDeathEvent event){
         if(CATALOG==null||!(event.getEntity().level() instanceof ServerLevel level)
             || !(event.getSource().getEntity() instanceof ServerPlayer player))return;
         var dead=event.getEntity();
         String id=BuiltInRegistries.ENTITY_TYPE.getKey(dead.getType()).toString();
-        if(!BOSS_DEATHS.contains(id))return;
-        var candidate=CATALOG.lookup(id,NativeEncounterRouting::registered);
-        if(candidate.status()!=WorldEventRouting.Status.CANDIDATE)return;
+        if(!isBossEvidenceType(id))return;
         EncounterEvidenceData.get(level).record(new EncounterEvidenceData.ObservedDeath(dead.getUUID(),player.getUUID(),
-            id,level.dimension().location().toString(),level.getServer().overworld().getGameTime()));
+            id,level.dimension().location().toString(),level.getServer().overworld().getGameTime(),dead.blockPosition().asLong()));
     }
     @SubscribeEvent public static void commands(RegisterCommandsEvent event){
         event.getDispatcher().register(Commands.literal("hearthwright_event_routes").requires(s->s.hasPermission(2))
@@ -67,7 +68,7 @@ public final class NativeEncounterRouting {
             })))
             .then(Commands.literal("recent").executes(ctx->{
                 var evidence=EncounterEvidenceData.get(ctx.getSource().getLevel()).recent();
-                ctx.getSource().sendSuccess(()->Component.literal("Recorded boss defeats: "+evidence.size()+" (evidence only)"),false);
+                ctx.getSource().sendSuccess(()->Component.literal("Recorded boss defeats: "+evidence.size()+" (actual evidence, not quest completion)"),false);
                 int printed=0;
                 for(var death:evidence.reversed()){
                     if(printed++>=8)break;
