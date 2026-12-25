@@ -84,37 +84,124 @@ public final class WeaponTraitHandler {
     private static boolean directMelee(DamageSource source,LivingEntity attacker){
         return source.getDirectEntity()==attacker&&(source.is(DamageTypes.PLAYER_ATTACK)||source.is(DamageTypes.MOB_ATTACK)||source.is(DamageTypes.MOB_ATTACK_NO_AGGRO));
     }
+    // Server-thread launch identity, not a guessed weapon at impact. Bounded references are
+    // cleared after deferred strike effects, on timeout or shutdown; no physical items are copied
+    // into inventories or registries by this proof system.
+    private static final int MAX_RANGED_USES=2048, MAX_LAUNCH_PROOFS=8192;
+    private static final long LAUNCH_TTL=12000L;
+    private record RangedUse(ServerLevel level,LivingEntity owner,ItemStack origin,UUID legendId,long expires){}
+    private record LaunchProof(ServerLevel level,net.minecraft.world.entity.projectile.Projectile projectile,
+                              LivingEntity owner,ItemStack origin,UUID legendId,boolean carried,long tick){}
+    private static final java.util.LinkedHashMap<UUID,RangedUse> RANGED_USES=new java.util.LinkedHashMap<>(128,.75f,true);
+    private static final java.util.LinkedHashMap<UUID,LaunchProof> LAUNCH_PROOFS=new java.util.LinkedHashMap<>(256,.75f,true);
+
+    /** The actual right-click/arrow-loose event provides the physical stack before vanilla snapshots it. */
+    static void noteRangedUse(ServerPlayer owner,ItemStack origin,boolean release){
+        if(!(owner.level() instanceof ServerLevel level)||!level.getServer().isSameThread()||origin!=owner.getMainHandItem())return;
+        var legend=origin.get(ModDataComponents.WEAPON_LEGEND.get());
+        if(legend==null||legend.legendId().equals(WeaponLegendComponent.ZERO_UUID))return;
+        long now=level.getServer().overworld().getGameTime();
+        RANGED_USES.put(owner.getUUID(),new RangedUse(level,owner,origin,legend.legendId(),now+(release?2L:LAUNCH_TTL)));
+        while(RANGED_USES.size()>MAX_RANGED_USES){var it=RANGED_USES.entrySet().iterator();it.next();it.remove();}
+    }
+    private static boolean matchesSnapshot(ItemStack fired,ItemStack origin){
+        if(fired==null||fired.getCount()!=1||origin==null||origin.getCount()!=1||!ItemStack.isSameItem(fired,origin)
+                ||!WeaponLegendComponent.isEligibleNamedWeapon(fired)||!WeaponLegendComponent.isEligibleNamedWeapon(origin))return false;
+        var shot=fired.get(ModDataComponents.WEAPON_LEGEND.get());var live=origin.get(ModDataComponents.WEAPON_LEGEND.get());
+        if(shot==null||live==null||shot.legendId().equals(WeaponLegendComponent.ZERO_UUID)
+                ||!shot.legendId().equals(live.legendId())||shot.awakened()!=live.awakened())return false;
+        if(!shot.awakened())return true;
+        // A power newly earned during flight is not granted retroactively; the live magicule
+        // balance can legitimately change between burst projectiles, so compare trait map only.
+        var oldTraits=fired.getOrDefault(ModDataComponents.WEAPON_TRAITS.get(),WeaponTraitsComponent.EMPTY);
+        var liveTraits=origin.getOrDefault(ModDataComponents.WEAPON_TRAITS.get(),WeaponTraitsComponent.EMPTY);
+        return oldTraits.traits().equals(liveTraits.traits());
+    }
+    /** Native projectiles expose the actual firing snapshot (arrow) or pickup origin (trident).
+     * Player shots must also agree with the real use/release hand reference, not a later clone. */
+    @SubscribeEvent(priority=EventPriority.LOWEST)
+    public static void onProjectileLaunch(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent event){
+        if(event.isCanceled()||event.loadedFromDisk()||!(event.getLevel() instanceof ServerLevel level)
+                ||!level.getServer().isSameThread()||!SuperPatchConfig.WEAPON_LEGENDS_ENABLED.get()
+                ||!(event.getEntity() instanceof net.minecraft.world.entity.projectile.Projectile projectile)
+                ||!(projectile.getOwner() instanceof LivingEntity owner)||!owner.isAlive()||owner.level()!=level)return;
+        ItemStack fired=projectile.getWeaponItem();
+        if(fired==null||fired.getCount()!=1||!WeaponLegendComponent.isEligibleNamedWeapon(fired))return;
+        boolean carried=projectile instanceof net.minecraft.world.entity.projectile.ThrownTrident trident
+            &&trident.pickup==net.minecraft.world.entity.projectile.AbstractArrow.Pickup.ALLOWED
+            &&fired.getItem() instanceof net.minecraft.world.item.TridentItem;
+        // Recoverable survival trident is the actual item that left inventory. A direct native
+        // NPC/test throw without a use event can initialize only that real contained item.
+        var shot=fired.get(ModDataComponents.WEAPON_LEGEND.get());
+        if(carried && (shot==null||!shot.awakened()&&shot.legendId().equals(WeaponLegendComponent.ZERO_UUID))){
+            if(shot==null)shot=WeaponLegendComponent.fresh(dev.yucktheslime.tensurahearthwright.modules.reawakening.ReawakeningHandler.stripTitlePrefix(owner.getDisplayName().getString()));
+            else shot=new WeaponLegendComponent(UUID.randomUUID(),shot.kills(),shot.bossKills(),false,shot.legendTitle(),shot.alignment(),shot.originalOwnerName(),shot.lastHolderName());
+            fired.set(ModDataComponents.WEAPON_LEGEND.get(),shot);
+        }
+        if(shot==null||shot.legendId().equals(WeaponLegendComponent.ZERO_UUID))return;
+        long now=level.getServer().overworld().getGameTime();
+        ItemStack origin=carried?fired:owner.getMainHandItem();
+        if(!carried){
+            if(!matchesSnapshot(fired,origin))return;
+            if(owner instanceof Player){
+                var use=RANGED_USES.get(owner.getUUID());
+                if(use==null||use.owner()!=owner||use.level()!=level||use.origin()!=origin
+                        ||!use.legendId().equals(shot.legendId())||now>use.expires())return;
+            }
+        }
+        var prior=LAUNCH_PROOFS.get(projectile.getUUID());
+        if(prior!=null&&prior.projectile()!=projectile){LAUNCH_PROOFS.remove(projectile.getUUID());return;}
+        LAUNCH_PROOFS.put(projectile.getUUID(),new LaunchProof(level,projectile,owner,origin,shot.legendId(),carried,now));
+        while(LAUNCH_PROOFS.size()>MAX_LAUNCH_PROOFS){var it=LAUNCH_PROOFS.entrySet().iterator();it.next();it.remove();}
+    }
+
     /**
-     * The stack that dealt this blow, or EMPTY when it was not a weapon hit. Swings count as before. So do the shots of a held bow,
-     * gun or staff, a thrown trident, and swings that a combat mod reports with its own physical damage type.
-     * A snowball thrown with a legendary sword in hand, a pet's bite or a summoned creature never count.
+     * Fail closed: vanilla melee has an actual direct actor. A ranged hit needs a real owned
+     * projectile plus actual launch identity, originating snapshot UUID and same physical item.
+     * No guessing from arbitrary damage namespace, physical tag, current held shooter or item name.
      */
     static ItemStack weaponOf(DamageSource source,LivingEntity attacker){
         ItemStack held=attacker.getMainHandItem();
-        if(directMelee(source,attacker))return held;
         if(source.getEntity()!=attacker)return ItemStack.EMPTY;
-        Entity direct=source.getDirectEntity();
-        boolean modded=source.typeHolder().unwrapKey().map(k->!"minecraft".equals(k.location().getNamespace())).orElse(false);
-        if(direct==null||direct==attacker)
-            return modded&&(LegendWeapons.shoots(held)||direct==attacker&&source.is(net.neoforged.neoforge.common.Tags.DamageTypes.IS_PHYSICAL))?held:ItemStack.EMPTY;
-        if(direct instanceof LivingEntity||!(modded||direct instanceof net.minecraft.world.entity.projectile.Projectile
-                ||source.is(net.minecraft.tags.DamageTypeTags.IS_PROJECTILE)))return ItemStack.EMPTY;
-        ItemStack fired=source.getWeaponItem();
-        if(fired==null||fired.isEmpty())return LegendWeapons.shoots(held)?held:ItemStack.EMPTY;
-        // A thrown trident carries the real stack; an arrow only carries a copy of the bow, so the bow must still be in hand.
-        if(direct instanceof net.minecraft.world.entity.projectile.ThrownTrident)return fired;
-        var shot=fired.get(ModDataComponents.WEAPON_LEGEND.get());var now=held.get(ModDataComponents.WEAPON_LEGEND.get());
-        if(shot!=null&&shot.awakened())return now!=null&&shot.legendId().equals(now.legendId())?held:ItemStack.EMPTY;
-        return ItemStack.isSameItem(fired,held)&&(now==null||!now.awakened())?held:ItemStack.EMPTY;
+        if(directMelee(source,attacker))return held.getCount()==1&&LegendWeapons.isWeapon(held)?held:ItemStack.EMPTY;
+        if(!(source.getDirectEntity() instanceof net.minecraft.world.entity.projectile.Projectile projectile)
+                ||projectile.getOwner()!=attacker||!attacker.isAlive()||!(attacker.level() instanceof ServerLevel level)
+                ||!level.getServer().isSameThread())return ItemStack.EMPTY;
+        var proof=LAUNCH_PROOFS.get(projectile.getUUID());long now=level.getServer().overworld().getGameTime();
+        if(proof==null||proof.projectile()!=projectile||proof.owner()!=attacker||proof.level()!=level
+                ||projectile.level()!=level||now<proof.tick()||now-proof.tick()>LAUNCH_TTL)return ItemStack.EMPTY;
+        ItemStack fired=source.getWeaponItem(),origin=proof.origin();
+        if(fired==null||fired.getCount()!=1)return ItemStack.EMPTY;
+        var shot=fired.get(ModDataComponents.WEAPON_LEGEND.get());
+        if(shot==null||!proof.legendId().equals(shot.legendId()))return ItemStack.EMPTY;
+        if(proof.carried())return fired==origin&&WeaponLegendComponent.isEligibleNamedWeapon(fired)?fired:ItemStack.EMPTY;
+        return held==origin&&matchesSnapshot(fired,origin)?origin:ItemStack.EMPTY;
     }
     static boolean isWeaponHit(DamageSource source,LivingEntity attacker){return !weaponOf(source,attacker).isEmpty();}
-    /** A shot has no falling critical hit. A fully drawn bow counts as one; anything else that flies gets a one in four chance. */
+    /** Native bow/crossbow arrows honor the real flag (partial draws are not critical). Proven
+     * nonbow projectiles use one stable custom quarter-critical result per actual projectile UUID. */
     static boolean criticalShot(DamageSource source,LivingEntity attacker){
         if(directMelee(source,attacker)||!isWeaponHit(source,attacker))return false;
-        Entity direct=source.getDirectEntity();
+        var direct=source.getDirectEntity();
         if(direct instanceof net.minecraft.world.entity.projectile.AbstractArrow arrow
-                &&!(direct instanceof net.minecraft.world.entity.projectile.ThrownTrident))return arrow.isCritArrow();
-        return attacker.getRandom().nextFloat()<.25f;
+                &&!(arrow instanceof net.minecraft.world.entity.projectile.ThrownTrident))return arrow.isCritArrow();
+        return direct instanceof net.minecraft.world.entity.projectile.Projectile p&&quarterCritical(p.getUUID());
+    }
+    static boolean quarterCritical(UUID projectileId){
+        long bits=projectileId.getMostSignificantBits()^Long.rotateLeft(projectileId.getLeastSignificantBits(),17);
+        bits^=bits>>>33;bits*=0xff51afd7ed558ccdL;bits^=bits>>>33;
+        return (bits&3L)==0;
+    }
+    private static void pruneRangedProofs(net.minecraft.server.MinecraftServer server){
+        long now=server.overworld().getGameTime();
+        RANGED_USES.entrySet().removeIf(e->{var u=e.getValue();return u.level().getServer()!=server||u.owner().isRemoved()
+            ||!u.owner().isAlive()||u.owner().level()!=u.level()||now>u.expires();});
+        LAUNCH_PROOFS.entrySet().removeIf(e->{var p=e.getValue();return p.level().getServer()!=server||p.projectile().isRemoved()
+            ||p.projectile().level()!=p.level()||!p.owner().isAlive()||now<p.tick()||now-p.tick()>LAUNCH_TTL;});
+    }
+    @SubscribeEvent
+    public static void onClearRangedProofs(net.neoforged.neoforge.event.server.ServerStoppedEvent event){
+        RANGED_USES.clear(); LAUNCH_PROOFS.clear();
     }
     static WeaponTraitsComponent active(ItemStack stack){
         WeaponLegendComponent l=stack.get(ModDataComponents.WEAPON_LEGEND.get());
@@ -272,6 +359,7 @@ public final class WeaponTraitHandler {
                     || victim.isAlive() || pending.holder().level()!=pending.level()) continue;
             executeGenocide(pending.level(),pending.holder(),victim);
         }
+        pruneRangedProofs(event.getServer());
     }
 
     /** Generic kill follows normal entity death instead of damage scaling and carries no player attack source.
