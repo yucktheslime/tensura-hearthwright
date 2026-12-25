@@ -1,0 +1,199 @@
+{
+ "schema": 1,
+ "id": "heir_at_the_crossroads",
+ "quest": "tensura_hearthwright:heir_at_the_crossroads",
+ "circumstance": "tensura_hearthwright:heir_at_the_crossroads",
+ "category": "family",
+ "title": "story.tensura_hearthwright.heir_at_the_crossroads.title",
+ "when": {
+  "time": "day",
+  "weight": 7,
+  "rest_days": 12,
+  "likelier_after": {
+   "death": 2
+  }
+ },
+ "site": {
+  "near": 42,
+  "far": 76,
+  "fire": "minecraft:campfire"
+ },
+ "party": {
+  "leader": {
+   "kind": "outlaw",
+   "holds": "minecraft:crossbow",
+   "health": 70,
+   "names": [
+    "Debtkeeper Asa",
+    "Vera Blackfen",
+    "Marl Flint",
+    "Harrow Dane",
+    "Sera Ash",
+    "Tolen Vetch",
+    "Bailiff Rune",
+    "Corvin Sable"
+   ]
+  },
+  "others": [
+   {
+    "kind": "outlaw",
+    "holds": "minecraft:crossbow",
+    "count": 3
+   }
+  ]
+ },
+ "days_to_finish": 3,
+ "lines": {
+  "hook": "story.tensura_hearthwright.heir_at_the_crossroads.hook",
+  "offer": "story.tensura_hearthwright.heir_at_the_crossroads.offer",
+  "accept": "story.tensura_hearthwright.heir_at_the_crossroads.accept",
+  "decline": "story.tensura_hearthwright.heir_at_the_crossroads.decline",
+  "failed": "story.tensura_hearthwright.heir_at_the_crossroads.failed",
+  "hostile": "story.tensura_hearthwright.heir_at_the_crossroads.hostile",
+  "busy": "story.tensura_hearthwright.heir_at_the_crossroads.busy",
+  "poor": "story.tensura_hearthwright.heir_at_the_crossroads.poor"
+ },
+ "start": "go_out",
+ "steps": {
+  "go_out": {
+   "giver": "story.tensura_hearthwright.heir_at_the_crossroads.step.go_out.giver",
+   "goal": "found"
+  },
+  "parley": {
+   "giver": "story.tensura_hearthwright.heir_at_the_crossroads.step.go_out.giver",
+   "line": "story.tensura_hearthwright.heir_at_the_crossroads.step.parley.leader",
+   "choices": [
+    {
+     "id": "reparation",
+     "label": "story.tensura_hearthwright.heir_at_the_crossroads.step.parley.reparation",
+     "hint": "story.tensura_hearthwright.heir_at_the_crossroads.step.parley.reparation.hint"
+    },
+    {
+     "id": "autonomy",
+     "label": "story.tensura_hearthwright.heir_at_the_crossroads.step.parley.autonomy",
+     "hint": "story.tensura_hearthwright.heir_at_the_crossroads.step.parley.autonomy.hint"
+    },
+    {
+     "id": "duel",
+     "label": "story.tensura_hearthwright.heir_at_the_crossroads.step.parley.duel",
+     "hint": "story.tensura_hearthwright.heir_at_the_crossroads.step.parley.duel.hint"
+    },
+    {
+     "id": "expose",
+     "label": "story.tensura_hearthwright.heir_at_the_crossroads.step.parley.expose",
+     "hint": "story.tensura_hearthwright.heir_at_the_crossroads.step.parley.expose.hint",
+     "price": {
+      "item": "minecraft:emerald",
+      "count": 5
+     }
+    },
+    {
+     "id": "attack",
+     "label": "story.tensura_hearthwright.heir_at_the_crossroads.step.parley.attack",
+     "hint": "story.tensura_hearthwright.heir_at_the_crossroads.step.parley.attack.hint"
+    }
+   ]
+  },
+  "reparation_terms": {
+   "giver": "story.tensura_hearthwright.heir_at_the_crossroads.step.go_out.giver",
+   "line": "story.tensura_hearthwright.heir_at_the_crossroads.step.reparation_terms.leader",
+   "choices": [
+    {
+     "id": "pay",
+     "label": "story.tensura_hearthwright.heir_at_the_crossroads.step.reparation_terms.pay",
+     "hint": "story.tensura_hearthwright.heir_at_the_crossroads.step.reparation_terms.pay.hint",
+     "price": {
+      "item": "minecraft:emerald",
+      "count": 6
+     }
+    },
+    {
+     "id": "witness",
+     "label": "story.tensura_hearthwright.heir_at_the_crossroads.step.reparation_terms.witness",
+     "hint": "story.tensura_hearthwright.heir_at_the_crossroads.step.reparation_terms.witness.hint",
+     "needs": "stronger_or_known"
+    },
+    {
+     "id": "attack",
+     "label": "story.tensura_hearthwright.heir_at_the_crossroads.step.reparation_terms.attack",
+     "hint": "story.tensura_hearthwright.heir_at_the_crossroads.step.reparation_terms.attack.hint"
+    }
+   ]
+  },
+  "protect_terms": {
+   "giver": "story.tensura_hearthwright.heir_at_the_crossroads.step.go_out.giver",
+   "line": "story.tensura_hearthwright.heir_at_the_crossroads.step.protect_terms.leader",
+   "choices": [
+    {
+     "id": "safe_exit",
+     "label": "story.tensura_hearthwright.heir_at_the_crossroads.step.protect_terms.safe_exit",
+     "hint": "story.tensura_hearthwright.heir_at_the_crossroads.step.protect_terms.safe_exit.hint"
+    },
+    {
+     "id": "attack",
+     "label": "story.tensura_hearthwright.heir_at_the_crossroads.step.protect_terms.attack",
+     "hint": "story.tensura_hearthwright.heir_at_the_crossroads.step.protect_terms.attack.hint"
+    }
+   ]
+  },
+  "honor_duel": {
+   "giver": "story.tensura_hearthwright.heir_at_the_crossroads.step.honor_duel.giver",
+   "goal": "leader_down",
+   "party": "duel"
+  },
+  "fight": {
+   "giver": "story.tensura_hearthwright.heir_at_the_crossroads.step.fight.giver",
+   "goal": "leader_down",
+   "party": "fight"
+  },
+  "heir_free": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.heir_at_the_crossroads.end.heir_free.giver",
+   "close": "story.tensura_hearthwright.heir_at_the_crossroads.end.heir_free.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.heir_at_the_crossroads.end.heir_free.leader"
+  },
+  "debt_paid": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.heir_at_the_crossroads.end.debt_paid.giver",
+   "close": "story.tensura_hearthwright.heir_at_the_crossroads.end.debt_paid.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.heir_at_the_crossroads.end.debt_paid.leader"
+  },
+  "claim_dropped": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.heir_at_the_crossroads.end.claim_dropped.giver",
+   "close": "story.tensura_hearthwright.heir_at_the_crossroads.end.claim_dropped.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.heir_at_the_crossroads.end.claim_dropped.leader"
+  },
+  "duel_paid": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.heir_at_the_crossroads.end.duel_paid.giver",
+   "close": "story.tensura_hearthwright.heir_at_the_crossroads.end.duel_paid.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.heir_at_the_crossroads.end.duel_paid.leader"
+  },
+  "bought_claim": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.heir_at_the_crossroads.end.bought_claim.giver",
+   "close": "story.tensura_hearthwright.heir_at_the_crossroads.end.bought_claim.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.heir_at_the_crossroads.end.bought_claim.leader",
+   "spoils": [
+    {
+     "item": "minecraft:gold_ingot",
+     "count": 5
+    }
+   ],
+   "giver_hearts": -12
+  },
+  "collectors_scattered": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.heir_at_the_crossroads.end.collectors_scattered.giver",
+   "close": "story.tensura_hearthwright.heir_at_the_crossroads.end.collectors_scattered.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.heir_at_the_crossroads.end.collectors_scattered.leader"
+  }
+ }
+}

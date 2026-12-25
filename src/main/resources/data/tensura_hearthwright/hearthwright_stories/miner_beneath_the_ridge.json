@@ -1,0 +1,198 @@
+{
+ "schema": 1,
+ "id": "miner_beneath_the_ridge",
+ "quest": "tensura_hearthwright:miner_beneath_the_ridge",
+ "circumstance": "tensura_hearthwright:miner_beneath_the_ridge",
+ "category": "infrastructure",
+ "title": "story.tensura_hearthwright.miner_beneath_the_ridge.title",
+ "when": {
+  "time": "day",
+  "weight": 7,
+  "rest_days": 10
+ },
+ "site": {
+  "near": 42,
+  "far": 76,
+  "fire": "minecraft:campfire"
+ },
+ "party": {
+  "leader": {
+   "kind": "outlaw",
+   "holds": "minecraft:crossbow",
+   "health": 86,
+   "names": [
+    "Salvager Ott",
+    "Hesta Copper",
+    "Reef Voss",
+    "Keeper Drann",
+    "Brun Gravel",
+    "Mara Pit-Lantern",
+    "Lark Ironcut",
+    "Tobin Silt"
+   ]
+  },
+  "others": [
+   {
+    "kind": "outlaw",
+    "holds": "minecraft:crossbow",
+    "count": 4
+   }
+  ]
+ },
+ "days_to_finish": 1,
+ "lines": {
+  "hook": "story.tensura_hearthwright.miner_beneath_the_ridge.hook",
+  "offer": "story.tensura_hearthwright.miner_beneath_the_ridge.offer",
+  "accept": "story.tensura_hearthwright.miner_beneath_the_ridge.accept",
+  "decline": "story.tensura_hearthwright.miner_beneath_the_ridge.decline",
+  "failed": "story.tensura_hearthwright.miner_beneath_the_ridge.failed",
+  "hostile": "story.tensura_hearthwright.miner_beneath_the_ridge.hostile",
+  "busy": "story.tensura_hearthwright.miner_beneath_the_ridge.busy",
+  "poor": "story.tensura_hearthwright.miner_beneath_the_ridge.poor",
+  "threat": "story.tensura_hearthwright.miner_beneath_the_ridge.threat"
+ },
+ "start": "go_out",
+ "steps": {
+  "go_out": {
+   "giver": "story.tensura_hearthwright.miner_beneath_the_ridge.step.go_out.giver",
+   "goal": "found"
+  },
+  "parley": {
+   "giver": "story.tensura_hearthwright.miner_beneath_the_ridge.step.go_out.giver",
+   "line": "story.tensura_hearthwright.miner_beneath_the_ridge.step.parley.leader",
+   "choices": [
+    {
+     "id": "rescue",
+     "label": "story.tensura_hearthwright.miner_beneath_the_ridge.step.parley.rescue",
+     "hint": "story.tensura_hearthwright.miner_beneath_the_ridge.step.parley.rescue.hint"
+    },
+    {
+     "id": "engineers",
+     "label": "story.tensura_hearthwright.miner_beneath_the_ridge.step.parley.engineers",
+     "hint": "story.tensura_hearthwright.miner_beneath_the_ridge.step.parley.engineers.hint"
+    },
+    {
+     "id": "trade",
+     "label": "story.tensura_hearthwright.miner_beneath_the_ridge.step.parley.trade",
+     "hint": "story.tensura_hearthwright.miner_beneath_the_ridge.step.parley.trade.hint"
+    },
+    {
+     "id": "loot",
+     "label": "story.tensura_hearthwright.miner_beneath_the_ridge.step.parley.loot",
+     "hint": "story.tensura_hearthwright.miner_beneath_the_ridge.step.parley.loot.hint"
+    },
+    {
+     "id": "attack",
+     "label": "story.tensura_hearthwright.miner_beneath_the_ridge.step.parley.attack",
+     "hint": "story.tensura_hearthwright.miner_beneath_the_ridge.step.parley.attack.hint"
+    }
+   ]
+  },
+  "release_terms": {
+   "giver": "story.tensura_hearthwright.miner_beneath_the_ridge.step.go_out.giver",
+   "line": "story.tensura_hearthwright.miner_beneath_the_ridge.step.release_terms.leader",
+   "choices": [
+    {
+     "id": "buy",
+     "label": "story.tensura_hearthwright.miner_beneath_the_ridge.step.release_terms.buy",
+     "hint": "story.tensura_hearthwright.miner_beneath_the_ridge.step.release_terms.buy.hint",
+     "price": {
+      "item": "minecraft:iron_ingot",
+      "count": 6
+     }
+    },
+    {
+     "id": "promise",
+     "label": "story.tensura_hearthwright.miner_beneath_the_ridge.step.release_terms.promise",
+     "hint": "story.tensura_hearthwright.miner_beneath_the_ridge.step.release_terms.promise.hint",
+     "needs": "stronger_or_known"
+    },
+    {
+     "id": "attack",
+     "label": "story.tensura_hearthwright.miner_beneath_the_ridge.step.release_terms.attack",
+     "hint": "story.tensura_hearthwright.miner_beneath_the_ridge.step.release_terms.attack.hint"
+    }
+   ]
+  },
+  "fight": {
+   "giver": "story.tensura_hearthwright.miner_beneath_the_ridge.step.fight.giver",
+   "goal": "leader_down",
+   "party": "fight"
+  },
+  "worker_released": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.miner_beneath_the_ridge.end.worker_released.giver",
+   "close": "story.tensura_hearthwright.miner_beneath_the_ridge.end.worker_released.close",
+   "party": "leave",
+   "captive": "free",
+   "line": "story.tensura_hearthwright.miner_beneath_the_ridge.end.worker_released.leader"
+  },
+  "worker_bought": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.miner_beneath_the_ridge.end.worker_bought.giver",
+   "close": "story.tensura_hearthwright.miner_beneath_the_ridge.end.worker_bought.close",
+   "party": "leave",
+   "captive": "free",
+   "line": "story.tensura_hearthwright.miner_beneath_the_ridge.end.worker_bought.leader"
+  },
+  "engineer_deal": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.miner_beneath_the_ridge.end.engineer_deal.giver",
+   "close": "story.tensura_hearthwright.miner_beneath_the_ridge.end.engineer_deal.close",
+   "party": "leave",
+   "captive": "free",
+   "line": "story.tensura_hearthwright.miner_beneath_the_ridge.end.engineer_deal.leader"
+  },
+  "salvage_taken": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.miner_beneath_the_ridge.end.salvage_taken.giver",
+   "close": "story.tensura_hearthwright.miner_beneath_the_ridge.end.salvage_taken.close",
+   "party": "leave",
+   "captive": "lost",
+   "line": "story.tensura_hearthwright.miner_beneath_the_ridge.end.salvage_taken.leader",
+   "spoils": [
+    {
+     "item": "minecraft:iron_ingot",
+     "count": 12
+    },
+    {
+     "item": "minecraft:gold_ingot",
+     "count": 3
+    }
+   ],
+   "giver_hearts": -16,
+   "village_hearts": -5
+  },
+  "worker_rescued": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.miner_beneath_the_ridge.end.worker_rescued.giver",
+   "close": "story.tensura_hearthwright.miner_beneath_the_ridge.end.worker_rescued.close",
+   "party": "leave",
+   "captive": "free",
+   "line": "story.tensura_hearthwright.miner_beneath_the_ridge.end.worker_rescued.leader"
+  },
+  "captive_lost": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.miner_beneath_the_ridge.end.captive_lost.giver",
+   "close": "story.tensura_hearthwright.miner_beneath_the_ridge.end.captive_lost.close",
+   "party": "leave",
+   "captive": "lost",
+   "line": "story.tensura_hearthwright.miner_beneath_the_ridge.end.captive_lost.leader",
+   "giver_hearts": -10
+  }
+ },
+ "captive": {
+  "names": [
+   "Edda",
+   "Mira",
+   "Selene",
+   "Ada",
+   "Irena",
+   "Tess",
+   "Nella",
+   "Faye"
+  ],
+  "held": "story.tensura_hearthwright.miner_beneath_the_ridge.captive.held",
+  "freed": "story.tensura_hearthwright.miner_beneath_the_ridge.captive.freed"
+ }
+}

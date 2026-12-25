@@ -1,0 +1,269 @@
+{
+  "id": "conclave_broken_seal",
+  "event": 11,
+  "prose": "Family #11 Council Decree/Emergency Conclave; temporary outlaw messenger parley at a petition camp. No real council-seat, treaty-vote or royal world-state mutation beyond displayed choices/standing/rewards.",
+  "title": "The Conclave's Broken Seal",
+  "notice": "A delegation is carrying a sealed emergency petition. Someone has promised them payment to suppress the village's voice.",
+  "category": "politics",
+  "difficulty": "hard",
+  "when": {
+    "time": "day",
+    "weight": 4,
+    "rest_days": 20
+  },
+  "site": {
+    "near": 42,
+    "far": 76,
+    "fire": "minecraft:campfire"
+  },
+  "party": {
+    "leader": {
+      "kind": "outlaw",
+      "holds": "minecraft:crossbow",
+      "health": 80,
+      "names": [
+        "Envoy Oren",
+        "Speaker Ardia",
+        "Counsel Pell",
+        "Seal-Bearer Vey",
+        "Merrit Glass",
+        "Writlord Sen",
+        "Envoy Tessa",
+        "Cairn Quill"
+      ]
+    },
+    "others": [
+      {
+        "kind": "outlaw",
+        "holds": "minecraft:crossbow",
+        "count": 4
+      }
+    ]
+  },
+  "days_to_finish": 3,
+  "giver": {
+    "hook": "The petition riders are outside again. If they leave with the wrong seal, nobody will hear us.",
+    "offer": "Messengers have gathered a petition for the next emergency council. Their escort, {leader_name}, waits by a fire to the {direction}. Word says the village's objections may be buried with some gold. Meet them before the riders leave.",
+    "accept": "Choose your words as carefully as your blade. Their delegation can accept an open petition, a bounty request or simple neutrality.",
+    "decline": "Then our petition goes with whatever words the escort decides to carry.",
+    "failed": "The riders left before we could send an answer. The next time we hear a decree, someone may call our silence consent."
+  },
+  "leader": {
+    "hostile": "Silence the witness! Recover the seal!",
+    "busy": "The petition can wait for one voice at a time.",
+    "poor": "The courier won't carry a private dispatch for promises."
+  },
+  "start": "go_out",
+  "steps": {
+    "go_out": {
+      "giver": "That camp's the only chance to present our position to the delegation.",
+      "goal": {
+        "is": "found",
+        "text": "Meet the emergency council delegation"
+      },
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        },
+        {
+          "if": "found",
+          "go": "parley"
+        }
+      ]
+    },
+    "parley": {
+      "leader": "The scroll is sealed, {player_name}. I can add one petition before the courier rides. The village may ask for mutual defense, a public bounty, or abstain. There is also an offer for keeping the village quiet.",
+      "choices": [
+        {
+          "id": "pact",
+          "say": "Petition for mutual defense.",
+          "hint": "Make the village's peaceful defense request public.",
+          "go": "public_terms"
+        },
+        {
+          "id": "bounty",
+          "say": "Request a bounty on proven raiders.",
+          "hint": "Demand accountable action rather than a blanket purge.",
+          "go": "public_terms"
+        },
+        {
+          "id": "abstain",
+          "say": "Record our neutrality.",
+          "hint": "Decline the political commitment without a fight.",
+          "go": "neutral"
+        },
+        {
+          "id": "silence",
+          "say": "Who pays for suppressing this?",
+          "hint": "Hear the escort's concealed bargain.",
+          "go": "sealed_bargain"
+        },
+        {
+          "id": "attack",
+          "say": "[Draw your weapon]",
+          "hint": "Stop the coercive delegation by force.",
+          "go": "fight"
+        }
+      ],
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        }
+      ]
+    },
+    "public_terms": {
+      "leader": "If the petition is public, the courier cannot keep every party pleased. Name the exact request: an agreement to help defend villages, or a request to pursue guilty raiders after evidence?",
+      "choices": [
+        {
+          "id": "defense",
+          "say": "Mutual defense, no expansion.",
+          "hint": "Record a defense petition and gain authority standing.",
+          "go": "defense_petition"
+        },
+        {
+          "id": "sanction",
+          "say": "Ask for evidence-backed sanctions.",
+          "hint": "Record a lawful bounty petition.",
+          "go": "sanction_petition"
+        },
+        {
+          "id": "attack",
+          "say": "The seal is forged. Fight me.",
+          "hint": "Stop the coercive courier.",
+          "go": "fight"
+        }
+      ],
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        }
+      ]
+    },
+    "sealed_bargain": {
+      "leader": "Two guilds each offered us coin for fewer signatures. Pay three gold ingots and I can give you the suppressed payment instead; otherwise they still want their silence.",
+      "choices": [
+        {
+          "id": "buy",
+          "say": "Buy the silence for my faction.",
+          "hint": "Costs three gold ingots; harms local and royal standing.",
+          "go": "silence_sold",
+          "price": {
+            "item": "minecraft:gold_ingot",
+            "count": 3
+          }
+        },
+        {
+          "id": "refuse",
+          "say": "No. Carry a public defense petition.",
+          "hint": "Refuse the bargain.",
+          "go": "defense_petition"
+        },
+        {
+          "id": "attack",
+          "say": "You'll answer for that offer.",
+          "hint": "Fight the coercive escort.",
+          "go": "fight"
+        }
+      ],
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        }
+      ]
+    },
+    "fight": {
+      "party": "fight",
+      "giver": "The messengers drew steel. If you cannot send an honest petition, at least stop the one bought with threats.",
+      "goal": {
+        "is": "leader_down",
+        "text": "Defeat the coercive envoy"
+      },
+      "then": [
+        {
+          "if": "leader_down",
+          "go": "seal_broken"
+        }
+      ]
+    }
+  },
+  "endings": {
+    "defense_petition": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "I'll put your defense request on the petition. Every seal can see it.",
+      "giver": "An open defense petition instead of a secret demand. Good.",
+      "close": "The council may decide differently, but our voice won't disappear. You earned our trust.",
+      "standing": 19,
+      "hearts": 12,
+      "xp": 90,
+      "title": {
+        "id": "open_council_voice",
+        "name": "Open-Council Voice"
+      },
+      "audiences": {
+        "royal_authority": 8,
+        "local_community": 5
+      }
+    },
+    "sanction_petition": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "A request for accountability, not a sentence. I'll carry it.",
+      "giver": "You put a lawful bounty request before the delegates, not a blank order to kill.",
+      "close": "That distinction matters. We can stand behind it.",
+      "standing": 13,
+      "hearts": 7,
+      "xp": 65,
+      "audiences": {
+        "royal_authority": 7,
+        "criminal_underworld": -4
+      }
+    },
+    "neutral": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "Neutral. No vote bought and no obligation assumed.",
+      "giver": "At least the silence now has a meaning we chose.",
+      "close": "Perhaps restraint is the smartest pledge today.",
+      "standing": 6,
+      "hearts": 5,
+      "xp": 40
+    },
+    "silence_sold": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "Here is the broker's payment. The seal says the village did not object.",
+      "giver": "You sold our objections for the escort's money.",
+      "close": "I won't pretend a purchased silence is a peaceful agreement.",
+      "standing": -23,
+      "giver_hearts": -15,
+      "village_hearts": -5,
+      "xp": 50,
+      "spoils": [
+        {
+          "item": "minecraft:emerald",
+          "count": 9
+        }
+      ],
+      "audiences": {
+        "criminal_underworld": 8,
+        "royal_authority": -10
+      }
+    },
+    "seal_broken": {
+      "outcome": "partial_success",
+      "party": "leave",
+      "leader": "The petition cannot move now! Back away!",
+      "giver": "No courier carrying a purchased seal got past your blade.",
+      "close": "The council won't get our petition either. But it will not get a coerced one.",
+      "standing": 8,
+      "hearts": 6,
+      "xp": 85,
+      "money": "medium"
+    }
+  }
+}

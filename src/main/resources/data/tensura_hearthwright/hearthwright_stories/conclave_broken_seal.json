@@ -1,0 +1,185 @@
+{
+ "schema": 1,
+ "id": "conclave_broken_seal",
+ "quest": "tensura_hearthwright:conclave_broken_seal",
+ "circumstance": "tensura_hearthwright:conclave_broken_seal",
+ "category": "politics",
+ "title": "story.tensura_hearthwright.conclave_broken_seal.title",
+ "when": {
+  "time": "day",
+  "weight": 4,
+  "rest_days": 20
+ },
+ "site": {
+  "near": 42,
+  "far": 76,
+  "fire": "minecraft:campfire"
+ },
+ "party": {
+  "leader": {
+   "kind": "outlaw",
+   "holds": "minecraft:crossbow",
+   "health": 80,
+   "names": [
+    "Envoy Oren",
+    "Speaker Ardia",
+    "Counsel Pell",
+    "Seal-Bearer Vey",
+    "Merrit Glass",
+    "Writlord Sen",
+    "Envoy Tessa",
+    "Cairn Quill"
+   ]
+  },
+  "others": [
+   {
+    "kind": "outlaw",
+    "holds": "minecraft:crossbow",
+    "count": 4
+   }
+  ]
+ },
+ "days_to_finish": 3,
+ "lines": {
+  "hook": "story.tensura_hearthwright.conclave_broken_seal.hook",
+  "offer": "story.tensura_hearthwright.conclave_broken_seal.offer",
+  "accept": "story.tensura_hearthwright.conclave_broken_seal.accept",
+  "decline": "story.tensura_hearthwright.conclave_broken_seal.decline",
+  "failed": "story.tensura_hearthwright.conclave_broken_seal.failed",
+  "hostile": "story.tensura_hearthwright.conclave_broken_seal.hostile",
+  "busy": "story.tensura_hearthwright.conclave_broken_seal.busy",
+  "poor": "story.tensura_hearthwright.conclave_broken_seal.poor"
+ },
+ "start": "go_out",
+ "steps": {
+  "go_out": {
+   "giver": "story.tensura_hearthwright.conclave_broken_seal.step.go_out.giver",
+   "goal": "found"
+  },
+  "parley": {
+   "giver": "story.tensura_hearthwright.conclave_broken_seal.step.go_out.giver",
+   "line": "story.tensura_hearthwright.conclave_broken_seal.step.parley.leader",
+   "choices": [
+    {
+     "id": "pact",
+     "label": "story.tensura_hearthwright.conclave_broken_seal.step.parley.pact",
+     "hint": "story.tensura_hearthwright.conclave_broken_seal.step.parley.pact.hint"
+    },
+    {
+     "id": "bounty",
+     "label": "story.tensura_hearthwright.conclave_broken_seal.step.parley.bounty",
+     "hint": "story.tensura_hearthwright.conclave_broken_seal.step.parley.bounty.hint"
+    },
+    {
+     "id": "abstain",
+     "label": "story.tensura_hearthwright.conclave_broken_seal.step.parley.abstain",
+     "hint": "story.tensura_hearthwright.conclave_broken_seal.step.parley.abstain.hint"
+    },
+    {
+     "id": "silence",
+     "label": "story.tensura_hearthwright.conclave_broken_seal.step.parley.silence",
+     "hint": "story.tensura_hearthwright.conclave_broken_seal.step.parley.silence.hint"
+    },
+    {
+     "id": "attack",
+     "label": "story.tensura_hearthwright.conclave_broken_seal.step.parley.attack",
+     "hint": "story.tensura_hearthwright.conclave_broken_seal.step.parley.attack.hint"
+    }
+   ]
+  },
+  "public_terms": {
+   "giver": "story.tensura_hearthwright.conclave_broken_seal.step.go_out.giver",
+   "line": "story.tensura_hearthwright.conclave_broken_seal.step.public_terms.leader",
+   "choices": [
+    {
+     "id": "defense",
+     "label": "story.tensura_hearthwright.conclave_broken_seal.step.public_terms.defense",
+     "hint": "story.tensura_hearthwright.conclave_broken_seal.step.public_terms.defense.hint"
+    },
+    {
+     "id": "sanction",
+     "label": "story.tensura_hearthwright.conclave_broken_seal.step.public_terms.sanction",
+     "hint": "story.tensura_hearthwright.conclave_broken_seal.step.public_terms.sanction.hint"
+    },
+    {
+     "id": "attack",
+     "label": "story.tensura_hearthwright.conclave_broken_seal.step.public_terms.attack",
+     "hint": "story.tensura_hearthwright.conclave_broken_seal.step.public_terms.attack.hint"
+    }
+   ]
+  },
+  "sealed_bargain": {
+   "giver": "story.tensura_hearthwright.conclave_broken_seal.step.go_out.giver",
+   "line": "story.tensura_hearthwright.conclave_broken_seal.step.sealed_bargain.leader",
+   "choices": [
+    {
+     "id": "buy",
+     "label": "story.tensura_hearthwright.conclave_broken_seal.step.sealed_bargain.buy",
+     "hint": "story.tensura_hearthwright.conclave_broken_seal.step.sealed_bargain.buy.hint",
+     "price": {
+      "item": "minecraft:gold_ingot",
+      "count": 3
+     }
+    },
+    {
+     "id": "refuse",
+     "label": "story.tensura_hearthwright.conclave_broken_seal.step.sealed_bargain.refuse",
+     "hint": "story.tensura_hearthwright.conclave_broken_seal.step.sealed_bargain.refuse.hint"
+    },
+    {
+     "id": "attack",
+     "label": "story.tensura_hearthwright.conclave_broken_seal.step.sealed_bargain.attack",
+     "hint": "story.tensura_hearthwright.conclave_broken_seal.step.sealed_bargain.attack.hint"
+    }
+   ]
+  },
+  "fight": {
+   "giver": "story.tensura_hearthwright.conclave_broken_seal.step.fight.giver",
+   "goal": "leader_down",
+   "party": "fight"
+  },
+  "defense_petition": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.conclave_broken_seal.end.defense_petition.giver",
+   "close": "story.tensura_hearthwright.conclave_broken_seal.end.defense_petition.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.conclave_broken_seal.end.defense_petition.leader"
+  },
+  "sanction_petition": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.conclave_broken_seal.end.sanction_petition.giver",
+   "close": "story.tensura_hearthwright.conclave_broken_seal.end.sanction_petition.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.conclave_broken_seal.end.sanction_petition.leader"
+  },
+  "neutral": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.conclave_broken_seal.end.neutral.giver",
+   "close": "story.tensura_hearthwright.conclave_broken_seal.end.neutral.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.conclave_broken_seal.end.neutral.leader"
+  },
+  "silence_sold": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.conclave_broken_seal.end.silence_sold.giver",
+   "close": "story.tensura_hearthwright.conclave_broken_seal.end.silence_sold.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.conclave_broken_seal.end.silence_sold.leader",
+   "spoils": [
+    {
+     "item": "minecraft:emerald",
+     "count": 9
+    }
+   ],
+   "giver_hearts": -15,
+   "village_hearts": -5
+  },
+  "seal_broken": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.conclave_broken_seal.end.seal_broken.giver",
+   "close": "story.tensura_hearthwright.conclave_broken_seal.end.seal_broken.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.conclave_broken_seal.end.seal_broken.leader"
+  }
+ }
+}

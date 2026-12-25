@@ -1,0 +1,18 @@
+{
+  "format_version": 2,
+  "id": "tensura_hearthwright:boss_aftermath",
+  "enabled": true,
+  "category": "safety",
+  "default_scope": "settlement",
+  "default_severity": 40,
+  "default_urgency": 40,
+  "default_duration_ticks": 72000,
+  "max_stage": 1,
+  "tags": [
+    "hearthwright",
+    "watch",
+    "boss_aftermath"
+  ],
+  "title_key": "hearthwright.roleplay.boss_aftermath.title",
+  "description_key": "hearthwright.roleplay.boss_aftermath.notice"
+}

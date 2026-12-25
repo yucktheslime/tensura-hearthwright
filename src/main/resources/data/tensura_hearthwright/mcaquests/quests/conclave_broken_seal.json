@@ -1,0 +1,503 @@
+{
+ "format_version": 2,
+ "id": "tensura_hearthwright:conclave_broken_seal",
+ "enabled": true,
+ "weight": 1,
+ "category": "story",
+ "difficulty": "hard",
+ "title": {
+  "translate": "story.tensura_hearthwright.conclave_broken_seal.title"
+ },
+ "repeat": {
+  "type": "repeatable"
+ },
+ "giver": {
+  "adult_only": true,
+  "min_hearts": -20
+ },
+ "dialogue": {
+  "offer": {
+   "translate": "story.tensura_hearthwright.conclave_broken_seal.offer",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "accept": {
+   "translate": "story.tensura_hearthwright.conclave_broken_seal.accept"
+  },
+  "decline": {
+   "translate": "story.tensura_hearthwright.conclave_broken_seal.decline"
+  },
+  "failed": {
+   "translate": "story.tensura_hearthwright.conclave_broken_seal.failed"
+  },
+  "step.go_out": {
+   "translate": "story.tensura_hearthwright.conclave_broken_seal.step.go_out.giver"
+  },
+  "step.parley": {
+   "translate": "story.tensura_hearthwright.conclave_broken_seal.step.go_out.giver"
+  },
+  "step.public_terms": {
+   "translate": "story.tensura_hearthwright.conclave_broken_seal.step.go_out.giver"
+  },
+  "step.sealed_bargain": {
+   "translate": "story.tensura_hearthwright.conclave_broken_seal.step.go_out.giver"
+  },
+  "step.fight": {
+   "translate": "story.tensura_hearthwright.conclave_broken_seal.step.fight.giver"
+  },
+  "step.defense_petition": {
+   "translate": "story.tensura_hearthwright.conclave_broken_seal.end.defense_petition.giver"
+  },
+  "close.defense_petition": {
+   "translate": "story.tensura_hearthwright.conclave_broken_seal.end.defense_petition.close"
+  },
+  "step.sanction_petition": {
+   "translate": "story.tensura_hearthwright.conclave_broken_seal.end.sanction_petition.giver"
+  },
+  "close.sanction_petition": {
+   "translate": "story.tensura_hearthwright.conclave_broken_seal.end.sanction_petition.close"
+  },
+  "step.neutral": {
+   "translate": "story.tensura_hearthwright.conclave_broken_seal.end.neutral.giver"
+  },
+  "close.neutral": {
+   "translate": "story.tensura_hearthwright.conclave_broken_seal.end.neutral.close"
+  },
+  "step.silence_sold": {
+   "translate": "story.tensura_hearthwright.conclave_broken_seal.end.silence_sold.giver"
+  },
+  "close.silence_sold": {
+   "translate": "story.tensura_hearthwright.conclave_broken_seal.end.silence_sold.close"
+  },
+  "step.seal_broken": {
+   "translate": "story.tensura_hearthwright.conclave_broken_seal.end.seal_broken.giver"
+  },
+  "close.seal_broken": {
+   "translate": "story.tensura_hearthwright.conclave_broken_seal.end.seal_broken.close"
+  },
+  "in_progress": {
+   "translate": "story.tensura_hearthwright.conclave_broken_seal.step.go_out.giver"
+  },
+  "ready": {
+   "translate": "story.tensura_hearthwright.conclave_broken_seal.end.defense_petition.giver"
+  },
+  "complete": {
+   "translate": "story.tensura_hearthwright.conclave_broken_seal.end.defense_petition.close"
+  }
+ },
+ "objectives": [
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "conclave_broken_seal",
+   "goal": "found",
+   "text": "story.tensura_hearthwright.conclave_broken_seal.step.go_out.goal"
+  },
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "conclave_broken_seal",
+   "goal": "leader_down",
+   "text": "story.tensura_hearthwright.conclave_broken_seal.step.fight.goal"
+  }
+ ],
+ "rewards": [
+  {
+   "type": "mcaquests:xp",
+   "amount": 15
+  }
+ ],
+ "reputation": {
+  "complete": {
+   "delta": 0
+  }
+ },
+ "turn_in": {
+  "mode": "original_giver"
+ },
+ "failure": {
+  "deadline_ticks": 72000,
+  "fail_on_giver_death": true,
+  "failure_hearts": -3
+ },
+ "narrative": {
+  "archetype": "tensura_hearthwright:conclave_broken_seal",
+  "circumstance_category": "politics",
+  "lifestyle_tags": [
+   "story"
+  ],
+  "allow_random_direct_offer": false,
+  "allow_emergent_opportunity": true,
+  "ownership": "personal",
+  "discovery_channel": "conversation",
+  "graph": {
+   "entry": "go_out",
+   "allow_dynamic_substitution": false,
+   "nodes": [
+    {
+     "id": "go_out",
+     "objective_indices": [
+      0
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "conclave_broken_seal",
+        "is": "hostile"
+       }
+      },
+      {
+       "target": "parley",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "conclave_broken_seal",
+        "is": "found"
+       }
+      }
+     ]
+    },
+    {
+     "id": "parley",
+     "choices": [
+      {
+       "id": "pact",
+       "label_key": "story.tensura_hearthwright.conclave_broken_seal.step.parley.pact",
+       "tooltip_key": "story.tensura_hearthwright.conclave_broken_seal.step.parley.pact.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "conclave_broken_seal",
+        "choice": "pact"
+       },
+       "next_node": "public_terms"
+      },
+      {
+       "id": "bounty",
+       "label_key": "story.tensura_hearthwright.conclave_broken_seal.step.parley.bounty",
+       "tooltip_key": "story.tensura_hearthwright.conclave_broken_seal.step.parley.bounty.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "conclave_broken_seal",
+        "choice": "bounty"
+       },
+       "next_node": "public_terms"
+      },
+      {
+       "id": "abstain",
+       "label_key": "story.tensura_hearthwright.conclave_broken_seal.step.parley.abstain",
+       "tooltip_key": "story.tensura_hearthwright.conclave_broken_seal.step.parley.abstain.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "conclave_broken_seal",
+        "choice": "abstain"
+       },
+       "next_node": "neutral"
+      },
+      {
+       "id": "silence",
+       "label_key": "story.tensura_hearthwright.conclave_broken_seal.step.parley.silence",
+       "tooltip_key": "story.tensura_hearthwright.conclave_broken_seal.step.parley.silence.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "conclave_broken_seal",
+        "choice": "silence"
+       },
+       "next_node": "sealed_bargain"
+      },
+      {
+       "id": "attack",
+       "label_key": "story.tensura_hearthwright.conclave_broken_seal.step.parley.attack",
+       "tooltip_key": "story.tensura_hearthwright.conclave_broken_seal.step.parley.attack.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "conclave_broken_seal",
+        "choice": "attack"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "conclave_broken_seal",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "public_terms",
+     "choices": [
+      {
+       "id": "defense",
+       "label_key": "story.tensura_hearthwright.conclave_broken_seal.step.public_terms.defense",
+       "tooltip_key": "story.tensura_hearthwright.conclave_broken_seal.step.public_terms.defense.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "conclave_broken_seal",
+        "choice": "defense"
+       },
+       "next_node": "defense_petition"
+      },
+      {
+       "id": "sanction",
+       "label_key": "story.tensura_hearthwright.conclave_broken_seal.step.public_terms.sanction",
+       "tooltip_key": "story.tensura_hearthwright.conclave_broken_seal.step.public_terms.sanction.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "conclave_broken_seal",
+        "choice": "sanction"
+       },
+       "next_node": "sanction_petition"
+      },
+      {
+       "id": "attack",
+       "label_key": "story.tensura_hearthwright.conclave_broken_seal.step.public_terms.attack",
+       "tooltip_key": "story.tensura_hearthwright.conclave_broken_seal.step.public_terms.attack.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "conclave_broken_seal",
+        "choice": "attack"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "conclave_broken_seal",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "sealed_bargain",
+     "choices": [
+      {
+       "id": "buy",
+       "label_key": "story.tensura_hearthwright.conclave_broken_seal.step.sealed_bargain.buy",
+       "tooltip_key": "story.tensura_hearthwright.conclave_broken_seal.step.sealed_bargain.buy.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "conclave_broken_seal",
+        "choice": "buy"
+       },
+       "next_node": "silence_sold"
+      },
+      {
+       "id": "refuse",
+       "label_key": "story.tensura_hearthwright.conclave_broken_seal.step.sealed_bargain.refuse",
+       "tooltip_key": "story.tensura_hearthwright.conclave_broken_seal.step.sealed_bargain.refuse.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "conclave_broken_seal",
+        "choice": "refuse"
+       },
+       "next_node": "defense_petition"
+      },
+      {
+       "id": "attack",
+       "label_key": "story.tensura_hearthwright.conclave_broken_seal.step.sealed_bargain.attack",
+       "tooltip_key": "story.tensura_hearthwright.conclave_broken_seal.step.sealed_bargain.attack.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "conclave_broken_seal",
+        "choice": "attack"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "conclave_broken_seal",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "fight",
+     "objective_indices": [
+      1
+     ],
+     "transitions": [
+      {
+       "target": "seal_broken",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "conclave_broken_seal",
+        "is": "leader_down"
+       }
+      }
+     ]
+    },
+    {
+     "id": "defense_petition",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.defense_petition",
+     "consequences": [
+      {
+       "reputation_delta": 19,
+       "outcome_tag": "defense_petition"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 90
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 12
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "royal_authority",
+       "delta": 8
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "local_community",
+       "delta": 5
+      },
+      {
+       "type": "mcaquests:grant_title",
+       "title": "tensura_hearthwright:open_council_voice",
+       "scope": "village"
+      }
+     ]
+    },
+    {
+     "id": "sanction_petition",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.sanction_petition",
+     "consequences": [
+      {
+       "reputation_delta": 13,
+       "outcome_tag": "sanction_petition"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 65
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 7
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "royal_authority",
+       "delta": 7
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "criminal_underworld",
+       "delta": -4
+      }
+     ]
+    },
+    {
+     "id": "neutral",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.neutral",
+     "consequences": [
+      {
+       "reputation_delta": 6,
+       "outcome_tag": "neutral"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 40
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 5
+      }
+     ]
+    },
+    {
+     "id": "silence_sold",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.silence_sold",
+     "consequences": [
+      {
+       "reputation_delta": -23,
+       "outcome_tag": "silence_sold"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 50
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "criminal_underworld",
+       "delta": 8
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "royal_authority",
+       "delta": -10
+      }
+     ]
+    },
+    {
+     "id": "seal_broken",
+     "terminal_outcome": "partial_success",
+     "complete_dialogue_key": "close.seal_broken",
+     "consequences": [
+      {
+       "reputation_delta": 8,
+       "outcome_tag": "seal_broken"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 85
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 6
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "medium"
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

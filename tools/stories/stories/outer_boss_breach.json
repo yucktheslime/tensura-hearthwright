@@ -1,0 +1,229 @@
+{
+  "id": "outer_boss_breach",
+  "event": 9,
+  "prose": "Gemini (hw_evt_09_outer_boss_breach), PR #17 schema batch 4",
+  "title": "Frontier Breach Watch",
+  "notice": "Refugee scouts lit an emergency fire outside the village, warning that something massive crossed the border ridge.",
+  "category": "safety",
+  "difficulty": "hard",
+  "when": {
+    "time": "any",
+    "weight": 5,
+    "rest_days": 10
+  },
+  "site": {
+    "near": 42,
+    "far": 72,
+    "fire": "minecraft:campfire"
+  },
+  "party": {
+    "leader": {
+      "kind": "outlaw",
+      "holds": "minecraft:diamond_axe",
+      "health": 85,
+      "names": [
+        "Garret Border-Watch",
+        "Hilda Ash-Horn",
+        "Marn Ditch-Guard",
+        "Caleb Mile-Post",
+        "Sera Trench-Line",
+        "Toby Flint-Spark",
+        "Oren Ridge-Call",
+        "Dora Gate-Latch"
+      ]
+    },
+    "others": [
+      {
+        "kind": "outlaw",
+        "count": 4,
+        "holds": "minecraft:crossbow"
+      }
+    ]
+  },
+  "days_to_finish": 2,
+  "giver": {
+    "hook": "{player_name}! Signal smoke's rising on the border—our forward scouts fell back in a hurry!",
+    "offer": "A frontier captain named {leader_name} rallied four guards to the {direction} of {settlement_name}. They're demanding emergency supplies to hold the ridge—either fund their line, check if they're running scared, or clear the pass yourself.",
+    "accept": "Get to {leader_name}'s signal fire before rumors trigger a full panic inside the walls.",
+    "decline": "Then hope the border fence holds longer than their nerve.",
+    "failed": "The forward watch abandoned the ridge at midnight. Nobody in {settlement_name} slept easy after that."
+  },
+  "leader": {
+    "hostile": "Deserter or spy—cut them down!",
+    "busy": "Hold steady, {player_name}—keep your eyes past the trees.",
+    "poor": "Not enough supplies to hold a single night watch."
+  },
+  "start": "go_out",
+  "steps": {
+    "go_out": {
+      "giver": "Signal smoke marks {leader_name}'s line to the {direction}. Check what's happening on the border.",
+      "goal": {
+        "is": "found",
+        "text": "Reach the frontier watch camp"
+      },
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        },
+        {
+          "if": "found",
+          "go": "parley"
+        }
+      ]
+    },
+    "parley": {
+      "leader": "Glad someone armed came out, {player_name}. {leader_name} and four tired crossbows can't hold a border breach on empty packs. Help us hold the line—or tell us to stand down.",
+      "choices": [
+        {
+          "id": "fund_line",
+          "say": "[Heroic] Supply the frontier watch line.",
+          "hint": "Costs 4 emeralds. Holds border cleanly.",
+          "price": {
+            "item": "minecraft:emerald",
+            "count": 4
+          },
+          "go": "line_held"
+        },
+        {
+          "id": "bluff_relief",
+          "say": "[Bluff] Royal relief arrives by dawn.",
+          "hint": "Needs greater strength or known standing.",
+          "needs": "stronger_or_known",
+          "go": "watch_steadied"
+        },
+        {
+          "id": "sell_pass",
+          "say": "[Villainous] Take their purse, drop line.",
+          "hint": "You profit. Village safety drops.",
+          "go": "pass_abandoned"
+        },
+        {
+          "id": "clear_camp",
+          "say": "[Draw your weapon]",
+          "hint": "Drive the panicked deserters away.",
+          "go": "fight"
+        }
+      ],
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        }
+      ]
+    },
+    "fight": {
+      "party": "fight",
+      "giver": "Crossbows on the ridge! Break {leader_name}'s crew if they won't hold steady!",
+      "goal": {
+        "is": "leader_down",
+        "text": "Defeat the captain and secure the ridge"
+      },
+      "then": [
+        {
+          "if": "leader_down",
+          "go": "pass_secured"
+        }
+      ]
+    }
+  },
+  "endings": {
+    "line_held": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "Iron rations and clean bows. We'll hold the ridge line until the breach settles. Tell {settlement_name} to rest easy.",
+      "giver": "The signal smoke burned steady and calm all night! You really got them back on watch?",
+      "close": "Solid coin spent in the right place. Take this diamond for standing by our borders.",
+      "standing": 22,
+      "hearts": 14,
+      "xp": 110,
+      "money": "medium",
+      "truce_days": 14,
+      "one_of": [
+        {
+          "item": "minecraft:diamond",
+          "count": 1
+        },
+        {
+          "item": "minecraft:golden_apple",
+          "count": 2
+        }
+      ],
+      "title": {
+        "id": "border_anchor",
+        "name": "Border-Anchor"
+      }
+    },
+    "watch_steadied": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "Relief at dawn? That changes everything. Hold formation, lads—we don't give an inch!",
+      "giver": "Nobody bolted, nobody panicked, and the border stayed quiet through dawn. Smart words out there.",
+      "close": "Steady voice beats a loud horn. Take your reward from the town chest.",
+      "standing": 18,
+      "hearts": 12,
+      "xp": 95,
+      "money": "easy",
+      "one_of": [
+        {
+          "item": "minecraft:golden_apple",
+          "count": 2
+        },
+        {
+          "item": "minecraft:emerald",
+          "count": 5
+        }
+      ]
+    },
+    "pass_abandoned": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "Fine—take the watch box and we're heading south. Good luck keeping the ridge alone.",
+      "giver": "The signal fire died before midnight and the road's wide open. You paid them to leave, didn't you?",
+      "close": "Heavy pouch, bare border. The town won't forget that.",
+      "spoils": [
+        {
+          "item": "minecraft:emerald",
+          "count": 6
+        },
+        {
+          "item": "minecraft:iron_ingot",
+          "count": 6
+        }
+      ],
+      "standing": -12,
+      "giver_hearts": -9,
+      "village_hearts": -4,
+      "xp": 50,
+      "audiences": {
+        "criminal_underworld": 5,
+        "royal_authority": -5
+      }
+    },
+    "pass_secured": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "Fall back off the pass!",
+      "giver": "The panicked crew's gone and our own watch took the ridge back. Clean work.",
+      "close": "Rough solution, safe border. Take this pay and a decent blade for the road.",
+      "standing": 16,
+      "hearts": 11,
+      "xp": 100,
+      "money": "medium",
+      "one_of": [
+        {
+          "item": "minecraft:diamond_axe",
+          "count": 1
+        },
+        {
+          "item": "minecraft:diamond",
+          "count": 1
+        }
+      ],
+      "title": {
+        "id": "ridge_cleaner",
+        "name": "Ridge-Cleaner"
+      }
+    }
+  }
+}

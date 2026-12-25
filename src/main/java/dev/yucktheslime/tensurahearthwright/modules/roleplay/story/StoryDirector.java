@@ -6,6 +6,11 @@ import dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig;
 import dev.yucktheslime.tensurahearthwright.modules.goblin.GoblinKidnappingService;
 import dev.yucktheslime.tensurahearthwright.modules.goblin.GoblinSocietySavedData;
 import dev.yucktheslime.tensurahearthwright.modules.goblin.MissingPersonData;
+import dev.yucktheslime.tensurahearthwright.modules.roleplay.routing.BossAftermathQuests;
+import dev.yucktheslime.tensurahearthwright.modules.roleplay.routing.EncounterEvidenceData;
+import dev.yucktheslime.tensurahearthwright.modules.roleplay.routing.NativeEncounterRouting;
+import dev.yucktheslime.tensurahearthwright.modules.roleplay.routing.NativeStoryRoutes;
+import dev.yucktheslime.tensurahearthwright.modules.roleplay.routing.WorldEventRouting;
 import dev.yucktheslime.tensurahearthwright.modules.roleplay.story.QuestsLink.Held;
 import dev.yucktheslime.tensurahearthwright.modules.roleplay.story.StoryRules.Phase;
 import dev.yucktheslime.tensurahearthwright.modules.roleplay.story.StoryScript.Fact;
@@ -28,10 +33,13 @@ import net.minecraft.world.entity.ai.behavior.EntityTracker;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.Comparator;
 import java.util.UUID;
 
 /**
@@ -249,10 +257,87 @@ public final class StoryDirector {
 
     // ---- how a story begins ----
 
+    public enum NativeOffer { NOT_ROUTED, WAIT, STARTED }
+    /**
+     * Consumes real, recent player-attributed native death evidence, never a fabricated boss.
+     * The resulting story is the separate authored village rumor/camp, not the fallen native entity,
+     * and has its own MCA-owned objectives. A single shared victim reservation excludes the generic patrol.
+     * Production calls come from the bounded aftermath ticker; test fixtures may use official FakePlayer.
+     */
+    public static NativeOffer offerNativeEncounter(ServerLevel level, EncounterEvidenceData ledger,
+            EncounterEvidenceData.ObservedDeath death, ServerPlayer witness, long now, boolean tryOpening) {
+        if(level!=level.getServer().overworld()||level.getDifficulty()==Difficulty.PEACEFUL
+            ||!setting(SuperPatchConfig.STORIES_ENABLED,false)||!QuestsLink.ready()
+            ||ledger.claimed(death.entity())||death.position()==null||!ledger.recent().contains(death)
+            ||!NativeStoryRoutes.recent(death.tick(),now)||!death.player().equals(witness.getUUID())
+            ||witness.serverLevel()!=level||!witness.isAlive()||witness.isSpectator())return NativeOffer.NOT_ROUTED;
+        var binding=NativeStoryRoutes.binding(death.entityType()).orElse(null);
+        if(binding==null)return NativeOffer.NOT_ROUTED;
+        // A local witness stays close to the incident; only explicit planar rumor families
+        // can use the same player's recent return from another supported dimension.
+        boolean local=death.dimension().equals(level.dimension().location().toString());
+        var incident=BlockPos.of(death.position());
+        if(local?witness.distanceToSqr(Vec3.atCenterOf(incident))>192.0*192.0:!binding.permitsReturnFrom(death.dimension()))
+            return NativeOffer.NOT_ROUTED;
+        StoryScript s=StoryCatalog.get(binding.story());
+        if(s==null||!StoryStage.known(s)||!BossAftermathQuests.definitionLoaded(s.quest()))return NativeOffer.NOT_ROUTED;
+        var candidate=NativeEncounterRouting.storyCandidate(death.entityType(),new WorldEventRouting.Evidence(
+            Set.of(binding.family()),Set.of(binding.family()),0,0,false)).orElse(null);
+        if(candidate==null)return NativeOffer.NOT_ROUTED;
+        if(candidate.family().scope()!=WorldEventRouting.Scope.SETTLEMENT&&!ledger.cooledForStory(death,candidate.family(),-1,now))return NativeOffer.NOT_ROUTED;
+        // Let a mapped story wait for its own time/window instead of losing every kill to the
+        // faster generic-patrol ticker. In the final minute of evidence life, an unavailable
+        // story can fall back to the existing local generic patrol.
+        NativeOffer pending=now-death.tick()>=NativeStoryRoutes.FALLBACK_AGE?NativeOffer.NOT_ROUTED:NativeOffer.WAIT;
+        StorySavedData data=StorySavedData.get(level);
+        if(!tryOpening||!StoryRules.mayStart(s.when().time(),level.getDayTime())
+            ||data.live().size()>=setting(SuperPatchConfig.STORY_MAX_AT_ONCE,2)
+            ||data.of(witness.getUUID(),s.id())!=null||QuestsLink.held(witness,s.quest())!=null||!safeWitness(level,witness))
+            return pending;
+        var residents=new ArrayList<>(level.getEntitiesOfClass(Mob.class,witness.getBoundingBox().inflate(40),
+            mob->mob.isAlive()&&McaBridge.isMcaVillagerAdult(mob)&&!StoryStage.tagged(mob)
+                &&!GoblinKidnappingService.isRestrainedCaptive(mob)&&mob.getTarget()==null&&!recentlyHurt(mob)
+                &&BossAftermathQuests.residentWelcomes(mob,witness)));
+        residents.sort(Comparator.comparingDouble(mob->mob.distanceToSqr(witness)));
+        int checked=0;
+        for(Mob giver:residents){
+            if(++checked>8)break;
+            McaHome home=McaHome.of(giver);
+            if(home==null||!giver.blockPosition().closerThan(home.center(),64)
+                ||local&&!home.center().closerThan(incident,192)
+                ||data.busy(home.id())||data.resting(home.id(),s.id(),now)||!ledger.cooledForStory(death,candidate.family(),home.id(),now))continue;
+            var match=NativeEncounterRouting.storyCandidate(death.entityType(),new WorldEventRouting.Evidence(
+                Set.of(binding.family()),Set.of(binding.family()),data.live().size(),0,false)).orElse(null);
+            if(match==null||!ledger.reserveStory(death,home.id(),now,2,match.family()))continue;
+            try{
+                String failure=start(level,data,s,giver,death.entity());
+                if(failure!=null){ledger.rejected(death.entity());return pending;}
+                var opened=data.live().stream().filter(r->r.village==home.id()&&r.story.equals(s.id())&&r.giver.equals(giver.getUUID())).findFirst();
+                opened.ifPresent(r->ledger.published(death.entity(),r.circumstance));
+                TensuraHearthwrightMod.LOGGER.info("[Stories] native family {} ({}) from real {} defeat; no native entity replaced",match.family().number(),s.id(),death.entityType());
+                return NativeOffer.STARTED;
+            }catch(RuntimeException|LinkageError ex){
+                // Unknown native outcome: retain the reservation, and do not offer a second quest.
+                TensuraHearthwrightMod.LOGGER.warn("[Stories] native encounter outcome uncertain for {}: {}",death.entity(),ex.toString());
+                return NativeOffer.WAIT;
+            }
+        }
+        return pending;
+    }
+
+    private static boolean recentlyHurt(LivingEntity e){
+        return e.getLastHurtByMob()!=null&&e.tickCount-e.getLastHurtByMobTimestamp()<200;
+    }
+    private static boolean safeWitness(ServerLevel level,ServerPlayer p){
+        return !recentlyHurt(p)&&level.getEntitiesOfClass(Mob.class,p.getBoundingBox().inflate(32),
+            mob->mob.isAlive()&&p.equals(mob.getTarget())).isEmpty();
+    }
+
+
     private static void maybeStart(ServerLevel level, StorySavedData data) {
         if (!setting(SuperPatchConfig.STORIES_ENABLED, true) || !QuestsLink.ready() || data.live().size() >= setting(SuperPatchConfig.STORY_MAX_AT_ONCE, 2)) return;
         for (ServerPlayer p : level.players()) {
-            if (p.isSpectator() || !owed && level.random.nextDouble() >= setting(SuperPatchConfig.STORY_CHANCE_PER_MINUTE, 0.04)) continue;
+            if (p.isSpectator() || !safeWitness(level,p) || !owed && level.random.nextDouble() >= setting(SuperPatchConfig.STORY_CHANCE_PER_MINUTE, 0.04)) continue;
             Mob giver = giverNear(level, data, p, 40);
             McaHome home = giver == null ? null : McaHome.of(giver);
             if (home == null) continue;
@@ -273,7 +358,7 @@ public final class StoryDirector {
     /** A grown-up of a village where nothing is going on, or null. */
     static Mob giverNear(ServerLevel level, StorySavedData data, ServerPlayer p, double range) {
         List<Mob> people = level.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(range), m -> m.isAlive() && McaBridge.isMcaVillagerAdult(m)
-            && !GoblinKidnappingService.isRestrainedCaptive(m) && !StoryStage.tagged(m));
+            && !GoblinKidnappingService.isRestrainedCaptive(m) && !StoryStage.tagged(m) && m.getTarget()==null && !recentlyHurt(m));
         while (!people.isEmpty()) {
             Mob m = people.remove(level.random.nextInt(people.size()));
             McaHome home = McaHome.of(m);
@@ -284,6 +369,9 @@ public final class StoryDirector {
 
     /** Null when the story has begun, otherwise why not. */
     static String start(ServerLevel level, StorySavedData data, StoryScript s, Mob giver) {
+        return start(level,data,s,giver,null);
+    }
+    private static String start(ServerLevel level, StorySavedData data, StoryScript s, Mob giver, UUID nativeVictim) {
         McaHome home = McaHome.of(giver);
         if (!QuestsLink.ready()) return "MCA: Quests 2.0.6 is not there, see the server log";
         if (home == null) return "this villager has no home village";
@@ -299,7 +387,7 @@ public final class StoryDirector {
             missing != null ? missing.name() : s.captive() == null ? "" : one(s.captive().names(), dice), missing == null ? "" : missing.villagerUuid());
         r.step = s.start();
         r.late = level.getGameTime() + StoryRules.DAY;
-        r.circumstance = QuestsLink.open(level, s.circumstance(), s.category(), r.village, r.giver, (s.daysToFinish() + 3L) * StoryRules.DAY, "story/" + r.id);
+        r.circumstance = QuestsLink.open(level, s.circumstance(), s.category(), r.village, r.giver, (s.daysToFinish() + 3L) * StoryRules.DAY, nativeVictim==null?"story/"+r.id:"story/native/"+nativeVictim);
         if (r.circumstance == null) return "MCA: Quests did not take it; emergent stories may be off, or too much is going on already";
         data.add(r);
         TensuraHearthwrightMod.LOGGER.info("[Stories] {} begins in {}: {} asks, the camp is at {}", s.id(), r.villageName, r.giverName, camp);
@@ -320,11 +408,11 @@ public final class StoryDirector {
             r.calling = 0;
         }
         Mob giver = StoryStage.mob(level, r.giver);
-        if (giver == null) return;
+        if (giver == null || giver.getTarget()!=null || recentlyHurt(giver)) return;
         ServerPlayer next = null;
         for (ServerPlayer p : level.players()) {
             if (p.isSpectator() || r.told.contains(p.getUUID()) || p.distanceToSqr(giver) > CALL * CALL) continue;
-            if (McaBridge.getHearts(giver, p) < -20 || data.of(p.getUUID(), r.story) != null) continue;
+            if (McaBridge.getHearts(giver, p) < -20 || data.of(p.getUUID(), r.story) != null || !safeWitness(level,p)) continue;
             if (next == null || p.distanceToSqr(giver) < next.distanceToSqr(giver)) next = p;
         }
         if (next == null) return;
@@ -348,7 +436,7 @@ public final class StoryDirector {
             p.displayClientMessage(StoryText.ours("too_late"), true);
             return false;
         }
-        if (p.distanceToSqr(giver) > 64 || !QuestsLink.showOffer(p, giver, s.quest())) {
+        if (p.distanceToSqr(giver) > 64 || !safeWitness(p.serverLevel(),p) || giver.getTarget()!=null || recentlyHurt(giver) || !QuestsLink.showOffer(p, giver, s.quest())) {
             p.displayClientMessage(StoryText.ours("too_far", r.giverName), true);
             return false;
         }

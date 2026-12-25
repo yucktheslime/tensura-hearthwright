@@ -1,0 +1,166 @@
+{
+ "schema": 1,
+ "id": "ancient_foundry_abyssal",
+ "quest": "tensura_hearthwright:ancient_foundry_abyssal",
+ "circumstance": "tensura_hearthwright:ancient_foundry_abyssal",
+ "category": "scholarship",
+ "title": "story.tensura_hearthwright.ancient_foundry_abyssal.title",
+ "when": {
+  "time": "day",
+  "weight": 3,
+  "rest_days": 18
+ },
+ "site": {
+  "near": 52,
+  "far": 100,
+  "fire": "minecraft:campfire"
+ },
+ "party": {
+  "leader": {
+   "kind": "trickster",
+   "holds": "minecraft:compass",
+   "health": 75,
+   "names": [
+    "Neris Quill",
+    "Alem Chartmaker",
+    "Sable Reed",
+    "Korr Needle",
+    "Thalia Slate",
+    "Dain Rivet",
+    "Jessa Flint",
+    "Merek Copper"
+   ]
+  },
+  "others": [
+   {
+    "kind": "outlaw",
+    "count": 3,
+    "holds": "minecraft:stone_sword"
+   }
+  ]
+ },
+ "days_to_finish": 4,
+ "lines": {
+  "hook": "story.tensura_hearthwright.ancient_foundry_abyssal.hook",
+  "offer": "story.tensura_hearthwright.ancient_foundry_abyssal.offer",
+  "accept": "story.tensura_hearthwright.ancient_foundry_abyssal.accept",
+  "decline": "story.tensura_hearthwright.ancient_foundry_abyssal.decline",
+  "failed": "story.tensura_hearthwright.ancient_foundry_abyssal.failed",
+  "hostile": "story.tensura_hearthwright.ancient_foundry_abyssal.hostile",
+  "busy": "story.tensura_hearthwright.ancient_foundry_abyssal.busy",
+  "poor": "story.tensura_hearthwright.ancient_foundry_abyssal.poor"
+ },
+ "start": "search",
+ "steps": {
+  "search": {
+   "giver": "story.tensura_hearthwright.ancient_foundry_abyssal.step.search.giver",
+   "goal": "found"
+  },
+  "parley": {
+   "giver": "story.tensura_hearthwright.ancient_foundry_abyssal.step.search.giver",
+   "line": "story.tensura_hearthwright.ancient_foundry_abyssal.step.parley.leader",
+   "choices": [
+    {
+     "id": "archive",
+     "label": "story.tensura_hearthwright.ancient_foundry_abyssal.step.parley.archive",
+     "hint": "story.tensura_hearthwright.ancient_foundry_abyssal.step.parley.archive.hint"
+    },
+    {
+     "id": "council",
+     "label": "story.tensura_hearthwright.ancient_foundry_abyssal.step.parley.council",
+     "hint": "story.tensura_hearthwright.ancient_foundry_abyssal.step.parley.council.hint"
+    },
+    {
+     "id": "buy",
+     "label": "story.tensura_hearthwright.ancient_foundry_abyssal.step.parley.buy",
+     "hint": "story.tensura_hearthwright.ancient_foundry_abyssal.step.parley.buy.hint",
+     "price": {
+      "item": "minecraft:emerald",
+      "count": 5
+     }
+    },
+    {
+     "id": "rival",
+     "label": "story.tensura_hearthwright.ancient_foundry_abyssal.step.parley.rival",
+     "hint": "story.tensura_hearthwright.ancient_foundry_abyssal.step.parley.rival.hint"
+    },
+    {
+     "id": "force",
+     "label": "story.tensura_hearthwright.ancient_foundry_abyssal.step.parley.force",
+     "hint": "story.tensura_hearthwright.ancient_foundry_abyssal.step.parley.force.hint"
+    }
+   ]
+  },
+  "archive": {
+   "giver": "story.tensura_hearthwright.ancient_foundry_abyssal.step.search.giver",
+   "line": "story.tensura_hearthwright.ancient_foundry_abyssal.step.archive.leader",
+   "choices": [
+    {
+     "id": "paper",
+     "label": "story.tensura_hearthwright.ancient_foundry_abyssal.step.archive.paper",
+     "hint": "story.tensura_hearthwright.ancient_foundry_abyssal.step.archive.paper.hint",
+     "price": {
+      "item": "minecraft:paper",
+      "count": 8
+     }
+    },
+    {
+     "id": "other",
+     "label": "story.tensura_hearthwright.ancient_foundry_abyssal.step.archive.other",
+     "hint": "story.tensura_hearthwright.ancient_foundry_abyssal.step.archive.other.hint"
+    }
+   ]
+  },
+  "fight": {
+   "giver": "story.tensura_hearthwright.ancient_foundry_abyssal.step.fight.giver",
+   "goal": "leader_down",
+   "party": "fight"
+  },
+  "returned": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.ancient_foundry_abyssal.end.returned.giver",
+   "close": "story.tensura_hearthwright.ancient_foundry_abyssal.end.returned.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.ancient_foundry_abyssal.end.returned.leader"
+  },
+  "council": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.ancient_foundry_abyssal.end.council.giver",
+   "close": "story.tensura_hearthwright.ancient_foundry_abyssal.end.council.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.ancient_foundry_abyssal.end.council.leader",
+   "truce_days": 18
+  },
+  "bought": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.ancient_foundry_abyssal.end.bought.giver",
+   "close": "story.tensura_hearthwright.ancient_foundry_abyssal.end.bought.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.ancient_foundry_abyssal.end.bought.leader"
+  },
+  "fraud": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.ancient_foundry_abyssal.end.fraud.giver",
+   "close": "story.tensura_hearthwright.ancient_foundry_abyssal.end.fraud.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.ancient_foundry_abyssal.end.fraud.leader",
+   "spoils": [
+    {
+     "item": "minecraft:emerald",
+     "count": 7
+    },
+    {
+     "item": "minecraft:gold_ingot",
+     "count": 2
+    }
+   ],
+   "giver_hearts": -15
+  },
+  "force": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.ancient_foundry_abyssal.end.force.giver",
+   "close": "story.tensura_hearthwright.ancient_foundry_abyssal.end.force.close",
+   "party": "leave"
+  }
+ }
+}
