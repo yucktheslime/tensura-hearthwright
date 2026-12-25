@@ -314,6 +314,17 @@ public final class Sim {
         for (Entity e : level.entities.values()) check(!SimAccess.tagged(e), "somebody was left behind: " + e);
         check((!fresh || level.blocks.isEmpty() != ally) && SimAccess.embers(level) == 0, "the fire: " + level.blocks.size());
         check(level.entities.values().stream().filter(e -> e.getPersistentData().getBoolean(TensuraGoblinAccess.TAG_ALLIED)).count() == (ally ? 1 + s.others().stream().mapToInt(Group::count).sum() : 0) || !fresh, "allies");
+        // Recruited, untagged allies must remain friendly to their actual owner after story completion.
+        // Another player is not automatically protected by the owner's bond.
+        if (ally && fresh) for (Entity e : level.entities.values()) {
+            if (e instanceof Mob m && e.getPersistentData().getBoolean(TensuraGoblinAccess.TAG_ALLIED)) {
+                m.setTarget(hero);
+                check(m.getTarget() == null, "former story ally attacks its owner");
+                m.setTarget(buddy);
+                check(m.getTarget() == buddy, "owner bond wrongly blocks unrelated targets");
+                m.setTarget(null);
+            }
+        }
         check(!fresh || SimAccess.truce(level) == (!failed && last.truceDays() > 0), "truce");
         if (!failed) {
             check(McaBridge.hearts.getOrDefault(giver.getUUID(), 0) == last.giverHearts() && McaBridge.village == last.villageHearts(), "hearts " + McaBridge.hearts + " " + McaBridge.village);

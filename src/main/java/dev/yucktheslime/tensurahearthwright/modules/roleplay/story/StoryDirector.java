@@ -337,7 +337,7 @@ public final class StoryDirector {
     private static void maybeStart(ServerLevel level, StorySavedData data) {
         if (!setting(SuperPatchConfig.STORIES_ENABLED, true) || !QuestsLink.ready() || data.live().size() >= setting(SuperPatchConfig.STORY_MAX_AT_ONCE, 2)) return;
         for (ServerPlayer p : level.players()) {
-            if (p.isSpectator() || !owed && level.random.nextDouble() >= setting(SuperPatchConfig.STORY_CHANCE_PER_MINUTE, 0.04)) continue;
+            if (p.isSpectator() || !safeWitness(level,p) || !owed && level.random.nextDouble() >= setting(SuperPatchConfig.STORY_CHANCE_PER_MINUTE, 0.04)) continue;
             Mob giver = giverNear(level, data, p, 40);
             McaHome home = giver == null ? null : McaHome.of(giver);
             if (home == null) continue;
@@ -358,7 +358,7 @@ public final class StoryDirector {
     /** A grown-up of a village where nothing is going on, or null. */
     static Mob giverNear(ServerLevel level, StorySavedData data, ServerPlayer p, double range) {
         List<Mob> people = level.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(range), m -> m.isAlive() && McaBridge.isMcaVillagerAdult(m)
-            && !GoblinKidnappingService.isRestrainedCaptive(m) && !StoryStage.tagged(m));
+            && !GoblinKidnappingService.isRestrainedCaptive(m) && !StoryStage.tagged(m) && m.getTarget()==null && !recentlyHurt(m));
         while (!people.isEmpty()) {
             Mob m = people.remove(level.random.nextInt(people.size()));
             McaHome home = McaHome.of(m);
@@ -412,10 +412,10 @@ public final class StoryDirector {
         ServerPlayer next = null;
         for (ServerPlayer p : level.players()) {
             if (p.isSpectator() || r.told.contains(p.getUUID()) || p.distanceToSqr(giver) > CALL * CALL) continue;
-            if (McaBridge.getHearts(giver, p) < -20 || data.of(p.getUUID(), r.story) != null) continue;
+            if (McaBridge.getHearts(giver, p) < -20 || data.of(p.getUUID(), r.story) != null || !safeWitness(level,p)) continue;
             if (next == null || p.distanceToSqr(giver) < next.distanceToSqr(giver)) next = p;
         }
-        if (next == null || !safeWitness(level,next)) return;
+        if (next == null) return;
         if (giver.isSleeping()) giver.stopSleeping();
         giver.getBrain().setMemory(MemoryModuleType.LOOK_TARGET, new EntityTracker(next, true));
         giver.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(new EntityTracker(next, false), 0.8f, 2));
@@ -436,7 +436,7 @@ public final class StoryDirector {
             p.displayClientMessage(StoryText.ours("too_late"), true);
             return false;
         }
-        if (p.distanceToSqr(giver) > 64 || !safeWitness(p.serverLevel(),p) || giver.getTarget()!=null || !QuestsLink.showOffer(p, giver, s.quest())) {
+        if (p.distanceToSqr(giver) > 64 || !safeWitness(p.serverLevel(),p) || giver.getTarget()!=null || recentlyHurt(giver) || !QuestsLink.showOffer(p, giver, s.quest())) {
             p.displayClientMessage(StoryText.ours("too_far", r.giverName), true);
             return false;
         }
