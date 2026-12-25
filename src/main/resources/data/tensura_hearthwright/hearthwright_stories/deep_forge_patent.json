@@ -1,0 +1,166 @@
+{
+ "schema": 1,
+ "id": "deep_forge_patent",
+ "quest": "tensura_hearthwright:deep_forge_patent",
+ "circumstance": "tensura_hearthwright:deep_forge_patent",
+ "category": "resource_shortage",
+ "title": "story.tensura_hearthwright.deep_forge_patent.title",
+ "when": {
+  "time": "day",
+  "weight": 7,
+  "rest_days": 8,
+  "likelier_after": {
+   "goblin_raid": 1.2
+  }
+ },
+ "site": {
+  "near": 42,
+  "far": 72,
+  "fire": "minecraft:campfire"
+ },
+ "party": {
+  "leader": {
+   "kind": "hobgoblin",
+   "holds": "minecraft:iron_pickaxe",
+   "health": 85,
+   "named": "forge_named",
+   "names": [
+    "Krag Anvil-Back",
+    "Bram Soot-Thumb",
+    "Dorg Cinder-Tooth",
+    "Hesk Iron-Vein",
+    "Tarn Slag-Hand",
+    "Vorr Hammer-Low",
+    "Gelt Ore-Claim",
+    "Nok Deep-Delve"
+   ]
+  },
+  "others": [
+   {
+    "kind": "outlaw",
+    "count": 4,
+    "holds": "minecraft:iron_axe"
+   }
+  ]
+ },
+ "days_to_finish": 2,
+ "lines": {
+  "hook": "story.tensura_hearthwright.deep_forge_patent.hook",
+  "offer": "story.tensura_hearthwright.deep_forge_patent.offer",
+  "accept": "story.tensura_hearthwright.deep_forge_patent.accept",
+  "decline": "story.tensura_hearthwright.deep_forge_patent.decline",
+  "failed": "story.tensura_hearthwright.deep_forge_patent.failed",
+  "hostile": "story.tensura_hearthwright.deep_forge_patent.hostile",
+  "busy": "story.tensura_hearthwright.deep_forge_patent.busy",
+  "poor": "story.tensura_hearthwright.deep_forge_patent.poor"
+ },
+ "start": "go_out",
+ "steps": {
+  "go_out": {
+   "giver": "story.tensura_hearthwright.deep_forge_patent.step.go_out.giver",
+   "goal": "found"
+  },
+  "parley": {
+   "giver": "story.tensura_hearthwright.deep_forge_patent.step.go_out.giver",
+   "line": "story.tensura_hearthwright.deep_forge_patent.step.parley.leader",
+   "choices": [
+    {
+     "id": "buy_patent",
+     "label": "story.tensura_hearthwright.deep_forge_patent.step.parley.buy_patent",
+     "hint": "story.tensura_hearthwright.deep_forge_patent.step.parley.buy_patent.hint",
+     "price": {
+      "item": "minecraft:emerald",
+      "count": 5
+     }
+    },
+    {
+     "id": "bluff_survey",
+     "label": "story.tensura_hearthwright.deep_forge_patent.step.parley.bluff_survey",
+     "hint": "story.tensura_hearthwright.deep_forge_patent.step.parley.bluff_survey.hint",
+     "needs": "stronger_or_known"
+    },
+    {
+     "id": "duel_foreman",
+     "label": "story.tensura_hearthwright.deep_forge_patent.step.parley.duel_foreman",
+     "hint": "story.tensura_hearthwright.deep_forge_patent.step.parley.duel_foreman.hint"
+    },
+    {
+     "id": "skimmed_ore",
+     "label": "story.tensura_hearthwright.deep_forge_patent.step.parley.skimmed_ore",
+     "hint": "story.tensura_hearthwright.deep_forge_patent.step.parley.skimmed_ore.hint"
+    },
+    {
+     "id": "break_camp",
+     "label": "story.tensura_hearthwright.deep_forge_patent.step.parley.break_camp",
+     "hint": "story.tensura_hearthwright.deep_forge_patent.step.parley.break_camp.hint"
+    }
+   ]
+  },
+  "duel_step": {
+   "giver": "story.tensura_hearthwright.deep_forge_patent.step.duel_step.giver",
+   "goal": "leader_down",
+   "party": "duel"
+  },
+  "fight": {
+   "giver": "story.tensura_hearthwright.deep_forge_patent.step.fight.giver",
+   "goal": "leader_down",
+   "party": "fight"
+  },
+  "forge_named": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.deep_forge_patent.end.forge_named.giver",
+   "close": "story.tensura_hearthwright.deep_forge_patent.end.forge_named.close",
+   "party": "ally",
+   "line": "story.tensura_hearthwright.deep_forge_patent.end.forge_named.leader",
+   "truce_days": 14
+  },
+  "joint_patent": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.deep_forge_patent.end.joint_patent.giver",
+   "close": "story.tensura_hearthwright.deep_forge_patent.end.joint_patent.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.deep_forge_patent.end.joint_patent.leader",
+   "truce_days": 10
+  },
+  "claim_ceded": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.deep_forge_patent.end.claim_ceded.giver",
+   "close": "story.tensura_hearthwright.deep_forge_patent.end.claim_ceded.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.deep_forge_patent.end.claim_ceded.leader"
+  },
+  "duel_won": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.deep_forge_patent.end.duel_won.giver",
+   "close": "story.tensura_hearthwright.deep_forge_patent.end.duel_won.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.deep_forge_patent.end.duel_won.leader"
+  },
+  "secret_lease": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.deep_forge_patent.end.secret_lease.giver",
+   "close": "story.tensura_hearthwright.deep_forge_patent.end.secret_lease.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.deep_forge_patent.end.secret_lease.leader",
+   "spoils": [
+    {
+     "item": "minecraft:iron_ingot",
+     "count": 8
+    },
+    {
+     "item": "minecraft:emerald",
+     "count": 3
+    }
+   ],
+   "giver_hearts": -8,
+   "village_hearts": -4
+  },
+  "claim_cleared": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.deep_forge_patent.end.claim_cleared.giver",
+   "close": "story.tensura_hearthwright.deep_forge_patent.end.claim_cleared.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.deep_forge_patent.end.claim_cleared.leader"
+  }
+ }
+}

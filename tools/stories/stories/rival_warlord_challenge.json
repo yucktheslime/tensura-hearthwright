@@ -1,0 +1,254 @@
+{
+  "id": "rival_warlord_challenge",
+  "event": 8,
+  "prose": "Gemini (hw_evt_08_rival_warlord_challenge), PR #17 schema batch 4",
+  "title": "The Rival Warlord's Banner",
+  "notice": "A scarred hobgoblin captain planted a challenge fire outside town, calling out the village's strongest fighter.",
+  "category": "conflict",
+  "difficulty": "hard",
+  "when": {
+    "time": "day",
+    "weight": 6,
+    "rest_days": 9,
+    "likelier_after": {
+      "goblin_raid": 1.5
+    }
+  },
+  "site": {
+    "near": 42,
+    "far": 72,
+    "fire": "minecraft:campfire"
+  },
+  "party": {
+    "leader": {
+      "kind": "hobgoblin",
+      "holds": "minecraft:netherite_sword",
+      "health": 95,
+      "named": "warlord_named",
+      "names": [
+        "Gorr Scar-Banner",
+        "Krag Iron-Tusk",
+        "Durn Broken-Shield",
+        "Vexis Red-Ridge",
+        "Torg War-Drum",
+        "Hesk Ash-Jaw",
+        "Bram Bone-Helm",
+        "Solk Gate-Breaker"
+      ]
+    },
+    "others": [
+      {
+        "kind": "outlaw",
+        "count": 4,
+        "holds": "minecraft:iron_axe"
+      }
+    ]
+  },
+  "days_to_finish": 2,
+  "giver": {
+    "hook": "{player_name}! A war-banner went up past the ridge and they're shouting for a champion!",
+    "offer": "A hobgoblin warlord named {leader_name} camped to the {direction} of {settlement_name} with four axes behind them. They want a duel, heavy tribute, or a name strong enough to bend their knee.",
+    "accept": "Meet {leader_name} before they stop shouting and start marching on the gate.",
+    "decline": "Then we bar the timber and count every arrow we've got.",
+    "failed": "They jeered outside our fence till dusk and marched off swearing they'd bring ten times the axes next time."
+  },
+  "leader": {
+    "hostile": "No talking—show me your steel!",
+    "busy": "Wait your turn, {player_name}. I only fight one challenger at a time.",
+    "poor": "Not enough coin to buy off a war-banner!"
+  },
+  "start": "go_out",
+  "steps": {
+    "go_out": {
+      "giver": "{leader_name}'s banner burns to the {direction}. Answer the challenge before they move on town.",
+      "goal": {
+        "is": "found",
+        "text": "Reach the warlord's challenge fire"
+      },
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        },
+        {
+          "if": "found",
+          "go": "parley"
+        }
+      ]
+    },
+    "parley": {
+      "leader": "So {settlement_name} sends {player_name}. Good—no trembling elders. {leader_name} came for a real fight, a fair toll, or a master worth serving. Pick one.",
+      "choices": [
+        {
+          "id": "buy_truce",
+          "say": "[Political] Pay steel-tribute for peace.",
+          "hint": "Costs 5 emeralds. Warlord leaves town alone.",
+          "price": {
+            "item": "minecraft:emerald",
+            "count": 5
+          },
+          "go": "truce_bought"
+        },
+        {
+          "id": "bluff_army",
+          "say": "[Bluff] Bigger force awaits behind gate.",
+          "hint": "Needs greater strength or known standing.",
+          "needs": "stronger_or_known",
+          "go": "warlord_backed_off"
+        },
+        {
+          "id": "duel_warlord",
+          "say": "[Heroic] Duel me—winner holds this road.",
+          "hint": "One-on-one duel against the warlord.",
+          "go": "duel_step"
+        },
+        {
+          "id": "break_banner",
+          "say": "[Draw your weapon]",
+          "hint": "Crush the entire war-band by force.",
+          "go": "fight"
+        }
+      ],
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        }
+      ]
+    },
+    "duel_step": {
+      "party": "duel",
+      "giver": "A straight duel against {leader_name}? Watch that heavy swing!",
+      "goal": {
+        "is": "leader_down",
+        "text": "Defeat the rival warlord in a duel"
+      },
+      "then": [
+        {
+          "if": "leader_down",
+          "go": "duel_crowned"
+        }
+      ]
+    },
+    "fight": {
+      "party": "fight",
+      "giver": "Axes up on the ridge! Break that banner before they rush town!",
+      "goal": {
+        "is": "leader_down",
+        "text": "Defeat the warlord and break the camp"
+      },
+      "then": [
+        {
+          "if": "leader_down",
+          "go": "banner_shattered"
+        }
+      ]
+    }
+  },
+  "endings": {
+    "truce_bought": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "Honest weight. Pull the banner, lads—this village pays smart and saves its blood.",
+      "giver": "The war-drum went quiet and the ridge is empty. Did you buy us a truce?",
+      "close": "Costly peace beats a burned gate. Thanks for keeping our roofs standing.",
+      "standing": 14,
+      "hearts": 10,
+      "xp": 75,
+      "truce_days": 12
+    },
+    "warlord_backed_off": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "...No profit marching into a trap. Another day, {player_name}. Fall back!",
+      "giver": "They didn't even swing once—just pulled their stakes and retreated! How'd you sell that?",
+      "close": "Pure nerve won the ridge. Take this reward from the watch box.",
+      "standing": 18,
+      "hearts": 12,
+      "xp": 95,
+      "money": "medium",
+      "one_of": [
+        {
+          "item": "minecraft:diamond",
+          "count": 1
+        },
+        {
+          "item": "minecraft:golden_apple",
+          "count": 2
+        }
+      ]
+    },
+    "warlord_named": {
+      "outcome": "success",
+      "party": "ally",
+      "leader": "A true Name... heavy as iron, clear as thunder. Drop the banner, crew! {leader_name} answers to {player_name} now.",
+      "giver": "The warlord just knelt outside our gate and asked where to stand guard! What power did you spend out there?",
+      "close": "You turned our fiercest challenger into a sworn shield. Nobody in {settlement_name} will ever forget today.",
+      "standing": 26,
+      "hearts": 16,
+      "xp": 140,
+      "money": "hard",
+      "truce_days": 18,
+      "one_of": [
+        {
+          "item": "minecraft:diamond_sword",
+          "count": 1
+        },
+        {
+          "item": "minecraft:diamond",
+          "count": 2
+        }
+      ],
+      "title": {
+        "id": "warlord_namer",
+        "name": "Warlord-Namer"
+      }
+    },
+    "duel_crowned": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "Yield! My shield arm's done. You're the real steel, {player_name}. This road's yours.",
+      "giver": "The scouts saw every blow! You beat {leader_name} fair while four axes watched!",
+      "close": "That single fight bought us a whole season of peace. Take this bounty.",
+      "standing": 24,
+      "hearts": 15,
+      "xp": 125,
+      "money": "hard",
+      "one_of": [
+        {
+          "item": "minecraft:diamond_sword",
+          "count": 1
+        },
+        {
+          "item": "minecraft:diamond",
+          "count": 2
+        }
+      ],
+      "title": {
+        "id": "banner_breaker",
+        "name": "Banner-Breaker"
+      }
+    },
+    "banner_shattered": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "Fall back! Drop the banner!",
+      "giver": "Smoke's dead on the ridge and the road's ours again. You scattered the whole war-band?",
+      "close": "Bloody work, clean road. Take the guild's best pay.",
+      "standing": 18,
+      "hearts": 12,
+      "xp": 110,
+      "money": "medium",
+      "one_of": [
+        {
+          "item": "minecraft:diamond",
+          "count": 2
+        },
+        {
+          "item": "minecraft:golden_apple",
+          "count": 2
+        }
+      ]
+    }
+  }
+}

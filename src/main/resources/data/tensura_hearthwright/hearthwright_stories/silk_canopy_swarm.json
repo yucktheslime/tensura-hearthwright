@@ -1,0 +1,197 @@
+{
+ "schema": 1,
+ "id": "silk_canopy_swarm",
+ "quest": "tensura_hearthwright:silk_canopy_swarm",
+ "circumstance": "tensura_hearthwright:silk_canopy_swarm",
+ "category": "resource_shortage",
+ "title": "story.tensura_hearthwright.silk_canopy_swarm.title",
+ "when": {
+  "time": "any",
+  "weight": 6,
+  "rest_days": 9
+ },
+ "site": {
+  "near": 52,
+  "far": 88,
+  "fire": "minecraft:campfire"
+ },
+ "party": {
+  "leader": {
+   "kind": "trickster",
+   "holds": "minecraft:shears",
+   "health": 65,
+   "names": [
+    "Mira Threadwell",
+    "Rook Blackbough",
+    "Cress Tallow",
+    "Aven Silverspool",
+    "Nera Vetch",
+    "Kellan Briar",
+    "Sora Moth",
+    "Venn Tanner"
+   ]
+  },
+  "others": [
+   {
+    "kind": "outlaw",
+    "count": 3,
+    "holds": "minecraft:wooden_sword"
+   }
+  ]
+ },
+ "days_to_finish": 1,
+ "lines": {
+  "hook": "story.tensura_hearthwright.silk_canopy_swarm.hook",
+  "offer": "story.tensura_hearthwright.silk_canopy_swarm.offer",
+  "accept": "story.tensura_hearthwright.silk_canopy_swarm.accept",
+  "decline": "story.tensura_hearthwright.silk_canopy_swarm.decline",
+  "failed": "story.tensura_hearthwright.silk_canopy_swarm.failed",
+  "hostile": "story.tensura_hearthwright.silk_canopy_swarm.hostile",
+  "busy": "story.tensura_hearthwright.silk_canopy_swarm.busy",
+  "poor": "story.tensura_hearthwright.silk_canopy_swarm.poor",
+  "threat": "story.tensura_hearthwright.silk_canopy_swarm.threat"
+ },
+ "start": "search",
+ "steps": {
+  "search": {
+   "giver": "story.tensura_hearthwright.silk_canopy_swarm.step.search.giver",
+   "goal": "found"
+  },
+  "parley": {
+   "giver": "story.tensura_hearthwright.silk_canopy_swarm.step.search.giver",
+   "line": "story.tensura_hearthwright.silk_canopy_swarm.step.parley.leader",
+   "choices": [
+    {
+     "id": "release",
+     "label": "story.tensura_hearthwright.silk_canopy_swarm.step.parley.release",
+     "hint": "story.tensura_hearthwright.silk_canopy_swarm.step.parley.release.hint",
+     "price": {
+      "item": "minecraft:string",
+      "count": 12
+     }
+    },
+    {
+     "id": "buffer",
+     "label": "story.tensura_hearthwright.silk_canopy_swarm.step.parley.buffer",
+     "hint": "story.tensura_hearthwright.silk_canopy_swarm.step.parley.buffer.hint"
+    },
+    {
+     "id": "trade",
+     "label": "story.tensura_hearthwright.silk_canopy_swarm.step.parley.trade",
+     "hint": "story.tensura_hearthwright.silk_canopy_swarm.step.parley.trade.hint",
+     "price": {
+      "item": "minecraft:emerald",
+      "count": 5
+     }
+    },
+    {
+     "id": "ransom",
+     "label": "story.tensura_hearthwright.silk_canopy_swarm.step.parley.ransom",
+     "hint": "story.tensura_hearthwright.silk_canopy_swarm.step.parley.ransom.hint"
+    },
+    {
+     "id": "fight",
+     "label": "story.tensura_hearthwright.silk_canopy_swarm.step.parley.fight",
+     "hint": "story.tensura_hearthwright.silk_canopy_swarm.step.parley.fight.hint"
+    }
+   ]
+  },
+  "buffer": {
+   "giver": "story.tensura_hearthwright.silk_canopy_swarm.step.search.giver",
+   "line": "story.tensura_hearthwright.silk_canopy_swarm.step.buffer.leader",
+   "choices": [
+    {
+     "id": "seal",
+     "label": "story.tensura_hearthwright.silk_canopy_swarm.step.buffer.seal",
+     "hint": "story.tensura_hearthwright.silk_canopy_swarm.step.buffer.seal.hint",
+     "price": {
+      "item": "minecraft:white_wool",
+      "count": 8
+     }
+    },
+    {
+     "id": "no",
+     "label": "story.tensura_hearthwright.silk_canopy_swarm.step.buffer.no",
+     "hint": "story.tensura_hearthwright.silk_canopy_swarm.step.buffer.no.hint"
+    }
+   ]
+  },
+  "fight": {
+   "giver": "story.tensura_hearthwright.silk_canopy_swarm.step.fight.giver",
+   "goal": "leader_down",
+   "party": "fight"
+  },
+  "rescued": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.silk_canopy_swarm.end.rescued.giver",
+   "close": "story.tensura_hearthwright.silk_canopy_swarm.end.rescued.close",
+   "party": "leave",
+   "captive": "free",
+   "line": "story.tensura_hearthwright.silk_canopy_swarm.end.rescued.leader"
+  },
+  "boundary": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.silk_canopy_swarm.end.boundary.giver",
+   "close": "story.tensura_hearthwright.silk_canopy_swarm.end.boundary.close",
+   "party": "leave",
+   "captive": "free",
+   "line": "story.tensura_hearthwright.silk_canopy_swarm.end.boundary.leader",
+   "truce_days": 9
+  },
+  "contract": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.silk_canopy_swarm.end.contract.giver",
+   "close": "story.tensura_hearthwright.silk_canopy_swarm.end.contract.close",
+   "party": "leave",
+   "captive": "free",
+   "line": "story.tensura_hearthwright.silk_canopy_swarm.end.contract.leader"
+  },
+  "sold": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.silk_canopy_swarm.end.sold.giver",
+   "close": "story.tensura_hearthwright.silk_canopy_swarm.end.sold.close",
+   "party": "leave",
+   "captive": "lost",
+   "line": "story.tensura_hearthwright.silk_canopy_swarm.end.sold.leader",
+   "spoils": [
+    {
+     "item": "minecraft:string",
+     "count": 24
+    },
+    {
+     "item": "minecraft:gold_ingot",
+     "count": 2
+    }
+   ],
+   "giver_hearts": -22
+  },
+  "force": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.silk_canopy_swarm.end.force.giver",
+   "close": "story.tensura_hearthwright.silk_canopy_swarm.end.force.close",
+   "party": "leave",
+   "captive": "free"
+  },
+  "captive_lost": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.silk_canopy_swarm.end.captive_lost.giver",
+   "close": "story.tensura_hearthwright.silk_canopy_swarm.end.captive_lost.close",
+   "party": "leave",
+   "captive": "lost"
+  }
+ },
+ "captive": {
+  "names": [
+   "Perran",
+   "Moss",
+   "Lysa",
+   "Anwen",
+   "Tamsin",
+   "Renn",
+   "Fara",
+   "Hale"
+  ],
+  "held": "story.tensura_hearthwright.silk_canopy_swarm.captive.held",
+  "freed": "story.tensura_hearthwright.silk_canopy_swarm.captive.freed"
+ }
+}

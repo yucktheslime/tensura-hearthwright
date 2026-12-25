@@ -1,0 +1,62 @@
+{
+  "format_version": 1,
+  "id": "tensura_hearthwright:boss_aftermath",
+  "enabled": true,
+  "weight": 1,
+  "category": "combat",
+  "difficulty": "easy",
+  "repeat": {
+    "type": "once"
+  },
+  "giver": {
+    "adult_only": true
+  },
+  "title": {
+    "translate": "hearthwright.roleplay.boss_aftermath.title"
+  },
+  "dialogue": {
+    "offer": {
+      "translate": "hearthwright.roleplay.boss_aftermath.offer"
+    },
+    "accept": {
+      "translate": "hearthwright.roleplay.boss_aftermath.accept"
+    },
+    "decline": {
+      "translate": "hearthwright.roleplay.boss_aftermath.decline"
+    },
+    "in_progress": {
+      "translate": "hearthwright.roleplay.boss_aftermath.progress"
+    },
+    "ready": {
+      "translate": "hearthwright.roleplay.boss_aftermath.ready"
+    },
+    "complete": {
+      "translate": "hearthwright.roleplay.boss_aftermath.complete"
+    }
+  },
+  "objectives": [
+    {
+      "type": "mcaquests:kill_entity",
+      "entity": "minecraft:zombie",
+      "count": 3
+    }
+  ],
+  "rewards": [
+    {
+      "type": "mcaquests:xp",
+      "amount": 25
+    },
+    {
+      "type": "mcaquests:hearts",
+      "amount": 6
+    }
+  ],
+  "narrative": {
+    "archetype": "tensura_hearthwright:boss_aftermath",
+    "circumstance_category": "safety",
+    "allow_random_direct_offer": false,
+    "allow_emergent_opportunity": true,
+    "ownership": "personal",
+    "discovery_channel": "conversation"
+  }
+}

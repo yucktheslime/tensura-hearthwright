@@ -1,0 +1,16 @@
+{
+  "mods": [
+    {
+      "fileId": 9712095,
+      "fileName": "atarikafa-roads-1.0.1-mc1.21.1-neoforge.jar",
+      "sha256": "7cd63cd9ea2165dcf5ec79b015894116fdc494d6ffa06be8b4834c2fbe3be4e4",
+      "bytes": 879833
+    },
+    {
+      "fileId": 9711861,
+      "fileName": "atarikafa-core-1.0.1-mc1.21-mc1.21.1-neoforge.jar",
+      "sha256": "c6e3cb63761eee808c3836da30820b3d311615621a9e873b8418bb18a5690148",
+      "bytes": 19099
+    }
+  ]
+}

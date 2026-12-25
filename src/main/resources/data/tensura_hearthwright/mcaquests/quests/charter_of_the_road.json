@@ -1,0 +1,487 @@
+{
+ "format_version": 2,
+ "id": "tensura_hearthwright:charter_of_the_road",
+ "enabled": true,
+ "weight": 1,
+ "category": "story",
+ "difficulty": "medium",
+ "title": {
+  "translate": "story.tensura_hearthwright.charter_of_the_road.title"
+ },
+ "repeat": {
+  "type": "repeatable"
+ },
+ "giver": {
+  "adult_only": true,
+  "min_hearts": -20
+ },
+ "dialogue": {
+  "offer": {
+   "translate": "story.tensura_hearthwright.charter_of_the_road.offer",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "accept": {
+   "translate": "story.tensura_hearthwright.charter_of_the_road.accept"
+  },
+  "decline": {
+   "translate": "story.tensura_hearthwright.charter_of_the_road.decline"
+  },
+  "failed": {
+   "translate": "story.tensura_hearthwright.charter_of_the_road.failed"
+  },
+  "step.go_out": {
+   "translate": "story.tensura_hearthwright.charter_of_the_road.step.go_out.giver"
+  },
+  "step.parley": {
+   "translate": "story.tensura_hearthwright.charter_of_the_road.step.go_out.giver"
+  },
+  "step.terms": {
+   "translate": "story.tensura_hearthwright.charter_of_the_road.step.go_out.giver"
+  },
+  "step.free_proposal": {
+   "translate": "story.tensura_hearthwright.charter_of_the_road.step.go_out.giver"
+  },
+  "step.fight": {
+   "translate": "story.tensura_hearthwright.charter_of_the_road.step.fight.giver"
+  },
+  "step.equal_access": {
+   "translate": "story.tensura_hearthwright.charter_of_the_road.end.equal_access.giver"
+  },
+  "close.equal_access": {
+   "translate": "story.tensura_hearthwright.charter_of_the_road.end.equal_access.close"
+  },
+  "step.paid_access": {
+   "translate": "story.tensura_hearthwright.charter_of_the_road.end.paid_access.giver"
+  },
+  "close.paid_access": {
+   "translate": "story.tensura_hearthwright.charter_of_the_road.end.paid_access.close"
+  },
+  "step.autonomy": {
+   "translate": "story.tensura_hearthwright.charter_of_the_road.end.autonomy.giver"
+  },
+  "close.autonomy": {
+   "translate": "story.tensura_hearthwright.charter_of_the_road.end.autonomy.close"
+  },
+  "step.seized": {
+   "translate": "story.tensura_hearthwright.charter_of_the_road.end.seized.giver"
+  },
+  "close.seized": {
+   "translate": "story.tensura_hearthwright.charter_of_the_road.end.seized.close"
+  },
+  "step.survey_broken": {
+   "translate": "story.tensura_hearthwright.charter_of_the_road.end.survey_broken.giver"
+  },
+  "close.survey_broken": {
+   "translate": "story.tensura_hearthwright.charter_of_the_road.end.survey_broken.close"
+  },
+  "in_progress": {
+   "translate": "story.tensura_hearthwright.charter_of_the_road.step.go_out.giver"
+  },
+  "ready": {
+   "translate": "story.tensura_hearthwright.charter_of_the_road.end.equal_access.giver"
+  },
+  "complete": {
+   "translate": "story.tensura_hearthwright.charter_of_the_road.end.equal_access.close"
+  }
+ },
+ "objectives": [
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "charter_of_the_road",
+   "goal": "found",
+   "text": "story.tensura_hearthwright.charter_of_the_road.step.go_out.goal"
+  },
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "charter_of_the_road",
+   "goal": "leader_down",
+   "text": "story.tensura_hearthwright.charter_of_the_road.step.fight.goal"
+  }
+ ],
+ "rewards": [
+  {
+   "type": "mcaquests:xp",
+   "amount": 15
+  }
+ ],
+ "reputation": {
+  "complete": {
+   "delta": 0
+  }
+ },
+ "turn_in": {
+  "mode": "original_giver"
+ },
+ "failure": {
+  "deadline_ticks": 72000,
+  "fail_on_giver_death": true,
+  "failure_hearts": -3
+ },
+ "narrative": {
+  "archetype": "tensura_hearthwright:charter_of_the_road",
+  "circumstance_category": "politics",
+  "lifestyle_tags": [
+   "story"
+  ],
+  "allow_random_direct_offer": false,
+  "allow_emergent_opportunity": true,
+  "ownership": "personal",
+  "discovery_channel": "conversation",
+  "graph": {
+   "entry": "go_out",
+   "allow_dynamic_substitution": false,
+   "nodes": [
+    {
+     "id": "go_out",
+     "objective_indices": [
+      0
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "charter_of_the_road",
+        "is": "hostile"
+       }
+      },
+      {
+       "target": "parley",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "charter_of_the_road",
+        "is": "found"
+       }
+      }
+     ]
+    },
+    {
+     "id": "parley",
+     "choices": [
+      {
+       "id": "witness",
+       "label_key": "story.tensura_hearthwright.charter_of_the_road.step.parley.witness",
+       "tooltip_key": "story.tensura_hearthwright.charter_of_the_road.step.parley.witness.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "charter_of_the_road",
+        "choice": "witness"
+       },
+       "next_node": "terms"
+      },
+      {
+       "id": "split",
+       "label_key": "story.tensura_hearthwright.charter_of_the_road.step.parley.split",
+       "tooltip_key": "story.tensura_hearthwright.charter_of_the_road.step.parley.split.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "charter_of_the_road",
+        "choice": "split"
+       },
+       "next_node": "terms"
+      },
+      {
+       "id": "autonomy",
+       "label_key": "story.tensura_hearthwright.charter_of_the_road.step.parley.autonomy",
+       "tooltip_key": "story.tensura_hearthwright.charter_of_the_road.step.parley.autonomy.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "charter_of_the_road",
+        "choice": "autonomy"
+       },
+       "next_node": "free_proposal"
+      },
+      {
+       "id": "annex",
+       "label_key": "story.tensura_hearthwright.charter_of_the_road.step.parley.annex",
+       "tooltip_key": "story.tensura_hearthwright.charter_of_the_road.step.parley.annex.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "charter_of_the_road",
+        "choice": "annex"
+       },
+       "next_node": "seized"
+      },
+      {
+       "id": "attack",
+       "label_key": "story.tensura_hearthwright.charter_of_the_road.step.parley.attack",
+       "tooltip_key": "story.tensura_hearthwright.charter_of_the_road.step.parley.attack.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "charter_of_the_road",
+        "choice": "attack"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "charter_of_the_road",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "terms",
+     "choices": [
+      {
+       "id": "equal",
+       "label_key": "story.tensura_hearthwright.charter_of_the_road.step.terms.equal",
+       "tooltip_key": "story.tensura_hearthwright.charter_of_the_road.step.terms.equal.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "charter_of_the_road",
+        "choice": "equal"
+       },
+       "next_node": "equal_access"
+      },
+      {
+       "id": "pay",
+       "label_key": "story.tensura_hearthwright.charter_of_the_road.step.terms.pay",
+       "tooltip_key": "story.tensura_hearthwright.charter_of_the_road.step.terms.pay.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "charter_of_the_road",
+        "choice": "pay"
+       },
+       "next_node": "paid_access"
+      },
+      {
+       "id": "attack",
+       "label_key": "story.tensura_hearthwright.charter_of_the_road.step.terms.attack",
+       "tooltip_key": "story.tensura_hearthwright.charter_of_the_road.step.terms.attack.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "charter_of_the_road",
+        "choice": "attack"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "charter_of_the_road",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "free_proposal",
+     "choices": [
+      {
+       "id": "promise",
+       "label_key": "story.tensura_hearthwright.charter_of_the_road.step.free_proposal.promise",
+       "tooltip_key": "story.tensura_hearthwright.charter_of_the_road.step.free_proposal.promise.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "charter_of_the_road",
+        "choice": "promise"
+       },
+       "next_node": "autonomy"
+      },
+      {
+       "id": "attack",
+       "label_key": "story.tensura_hearthwright.charter_of_the_road.step.free_proposal.attack",
+       "tooltip_key": "story.tensura_hearthwright.charter_of_the_road.step.free_proposal.attack.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "charter_of_the_road",
+        "choice": "attack"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "charter_of_the_road",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "fight",
+     "objective_indices": [
+      1
+     ],
+     "transitions": [
+      {
+       "target": "survey_broken",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "charter_of_the_road",
+        "is": "leader_down"
+       }
+      }
+     ]
+    },
+    {
+     "id": "equal_access",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.equal_access",
+     "consequences": [
+      {
+       "reputation_delta": 17,
+       "outcome_tag": "equal_access"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 80
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 10
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "local_community",
+       "delta": 6
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "royal_authority",
+       "delta": 3
+      },
+      {
+       "type": "mcaquests:grant_title",
+       "title": "tensura_hearthwright:road_charter_witness",
+       "scope": "village"
+      }
+     ]
+    },
+    {
+     "id": "paid_access",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.paid_access",
+     "consequences": [
+      {
+       "reputation_delta": 10,
+       "outcome_tag": "paid_access"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 45
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 6
+      }
+     ]
+    },
+    {
+     "id": "autonomy",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.autonomy",
+     "consequences": [
+      {
+       "reputation_delta": 12,
+       "outcome_tag": "autonomy"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 55
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 8
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "local_community",
+       "delta": 4
+      }
+     ]
+    },
+    {
+     "id": "seized",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.seized",
+     "consequences": [
+      {
+       "reputation_delta": -14,
+       "outcome_tag": "seized"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 45
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "criminal_underworld",
+       "delta": 5
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "royal_authority",
+       "delta": -6
+      }
+     ]
+    },
+    {
+     "id": "survey_broken",
+     "terminal_outcome": "partial_success",
+     "complete_dialogue_key": "close.survey_broken",
+     "consequences": [
+      {
+       "reputation_delta": 7,
+       "outcome_tag": "survey_broken"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 75
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 4
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "medium"
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

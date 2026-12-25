@@ -10,7 +10,7 @@ neoForge {
     runs {
         gameTestServer {
             type='gameTestServer'
-            gameDirectory=file('game-test-run')
+            gameDirectory=file(providers.gradleProperty('probeRunDir').getOrElse('game-test-run'))
             systemProperty 'neoforge.enabledGameTestNamespaces', 'hearthwright_runtime_probe'
             jvmArguments.addAll '-Xmx3G'
         }

@@ -1,0 +1,272 @@
+{
+  "id": "deep_forge_patent",
+  "event": 16,
+  "prose": "Gemini (hw_evt_16_deep_forge_patent), PR #17 schema batch 3",
+  "title": "Deep-Forge Patent & Ore Strike",
+  "notice": "A rival smithing crew staked a claim over the village's richest iron vein and refuses to share ore without a patent.",
+  "category": "resource_shortage",
+  "difficulty": "medium",
+  "when": {
+    "time": "day",
+    "weight": 7,
+    "rest_days": 8,
+    "likelier_after": {
+      "goblin_raid": 1.2
+    }
+  },
+  "site": {
+    "near": 42,
+    "far": 72,
+    "fire": "minecraft:campfire"
+  },
+  "party": {
+    "leader": {
+      "kind": "hobgoblin",
+      "holds": "minecraft:iron_pickaxe",
+      "health": 85,
+      "named": "forge_named",
+      "names": [
+        "Krag Anvil-Back",
+        "Bram Soot-Thumb",
+        "Dorg Cinder-Tooth",
+        "Hesk Iron-Vein",
+        "Tarn Slag-Hand",
+        "Vorr Hammer-Low",
+        "Gelt Ore-Claim",
+        "Nok Deep-Delve"
+      ]
+    },
+    "others": [
+      {
+        "kind": "outlaw",
+        "count": 4,
+        "holds": "minecraft:iron_axe"
+      }
+    ]
+  },
+  "days_to_finish": 2,
+  "giver": {
+    "hook": "{player_name}, the smithy's running cold. Someone beat our miners to the ridge seam.",
+    "offer": "A hobgoblin foreman named {leader_name} dug a camp fire to the {direction} of {settlement_name} and staked claim markers across our iron vein. They won't let a pickaxe near the rock without a charter or a fight.",
+    "accept": "Follow the ash smell to the {direction}. Get us ore rights cleanly if you can—our plows can't wait all month.",
+    "decline": "Then we patch horseshoes with scrap until winter bites.",
+    "failed": "The ridge vein's been hauled dry by strangers. Every nail in {settlement_name} costs double now."
+  },
+  "leader": {
+    "hostile": "Hands off my seam! Swing, lads!",
+    "busy": "Wait your turn, {player_name}. Ore waits for no fool.",
+    "poor": "Not enough coin to buy a single shovel of slag. Walk away."
+  },
+  "start": "go_out",
+  "steps": {
+    "go_out": {
+      "giver": "{leader_name}'s crew is camped to the {direction}. Settle that ore claim before our furnace goes dark.",
+      "goal": {
+        "is": "found",
+        "text": "Find the rival mining camp"
+      },
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        },
+        {
+          "if": "found",
+          "go": "parley"
+        }
+      ]
+    },
+    "parley": {
+      "leader": "Easy, {player_name}. We found the seam first, marked it with iron, and hauled the stone myself. {leader_name} doesn't yield ore to empty words.",
+      "choices": [
+        {
+          "id": "buy_patent",
+          "say": "[Guild] Buy a joint smelting patent.",
+          "hint": "Costs 5 emeralds. Shares the vein fairly.",
+          "price": {
+            "item": "minecraft:emerald",
+            "count": 5
+          },
+          "go": "joint_patent"
+        },
+        {
+          "id": "bluff_survey",
+          "say": "[Bluff] The crown already claimed it.",
+          "hint": "Needs greater strength or known standing.",
+          "needs": "stronger_or_known",
+          "go": "claim_ceded"
+        },
+        {
+          "id": "duel_foreman",
+          "say": "[Heroic] Duel me for the claim stake.",
+          "hint": "One-on-one fight against the foreman.",
+          "go": "duel_step"
+        },
+        {
+          "id": "skimmed_ore",
+          "say": "[Pragmatic] Sell them rights, take a cut.",
+          "hint": "Quick ingots for you. Village forge suffers.",
+          "go": "secret_lease"
+        },
+        {
+          "id": "break_camp",
+          "say": "[Draw your weapon]",
+          "hint": "Take the ridge seam by force.",
+          "go": "fight"
+        }
+      ],
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        }
+      ]
+    },
+    "duel_step": {
+      "party": "duel",
+      "giver": "A pickaxe duel on open rock? Keep your footing, {player_name}!",
+      "goal": {
+        "is": "leader_down",
+        "text": "Defeat the mining foreman in a duel"
+      },
+      "then": [
+        {
+          "if": "leader_down",
+          "go": "duel_won"
+        }
+      ]
+    },
+    "fight": {
+      "party": "fight",
+      "giver": "Steel's ringing on the ridge! Clear those claim-jumpers out!",
+      "goal": {
+        "is": "leader_down",
+        "text": "Defeat the foreman and break the camp"
+      },
+      "then": [
+        {
+          "if": "leader_down",
+          "go": "claim_cleared"
+        }
+      ]
+    }
+  },
+  "endings": {
+    "forge_named": {
+      "outcome": "success",
+      "party": "ally",
+      "leader": "A true Name... steady as quenched steel. Pull the markers, lads! {leader_name} mines for {player_name} and {settlement_name} now.",
+      "giver": "A hobgoblin crew just stacked raw iron outside the forge and bowed to our master smith. What did you speak out there?",
+      "close": "You named their foreman and turned a claim dispute into a foundry crew. Our anvils won't go cold this year.",
+      "standing": 22,
+      "hearts": 14,
+      "xp": 115,
+      "money": "medium",
+      "truce_days": 14,
+      "title": {
+        "id": "forge_namer",
+        "name": "Forge-Namer"
+      }
+    },
+    "joint_patent": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "Fair emerald, fair share. Your wagons haul half the vein from dawn tomorrow.",
+      "giver": "The first cart of iron ore just creaked in. Did {leader_name} sign the joint patent?",
+      "close": "Cost you coin up front, but the guild respects a clean contract. Our smithy's lit again.",
+      "standing": 14,
+      "hearts": 10,
+      "xp": 70,
+      "truce_days": 10,
+      "audiences": {
+        "artisan_guild": 5
+      }
+    },
+    "claim_ceded": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "...If the crown already stamped the rock, I'm not bleeding for bad dirt. Pack up, crew.",
+      "giver": "They pulled every stake and left before dusk without a single bruise. How'd you manage that?",
+      "close": "One steady bluff and the whole ridge is ours again. Take this for keeping the peace.",
+      "standing": 16,
+      "hearts": 10,
+      "xp": 80,
+      "money": "easy",
+      "title": {
+        "id": "seam_warden",
+        "name": "Seam-Warden"
+      }
+    },
+    "duel_won": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "Yield! My wrists are done. Take the stake, {player_name}—the vein's yours.",
+      "giver": "Word beat you down the trail—you beat {leader_name} fair while four axes stood watching!",
+      "close": "Clean victory and a full ore vein. Every apprentice in {settlement_name} is talking about that fight.",
+      "standing": 18,
+      "hearts": 12,
+      "xp": 95,
+      "money": "medium",
+      "one_of": [
+        {
+          "item": "minecraft:raw_iron",
+          "count": 8
+        },
+        {
+          "item": "minecraft:iron_ingot",
+          "count": 6
+        }
+      ],
+      "title": {
+        "id": "iron_claimant",
+        "name": "Iron-Claimant"
+      }
+    },
+    "secret_lease": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "Smart bargain. Take your share of the smelted bars and tell the smith we're gone.",
+      "giver": "Our miners went up the ridge and found half the iron already carted off. You leased it out behind our backs, didn't you?",
+      "close": "You lined your pack while our anvil cooled. The smiths won't forget that trade.",
+      "spoils": [
+        {
+          "item": "minecraft:iron_ingot",
+          "count": 8
+        },
+        {
+          "item": "minecraft:emerald",
+          "count": 3
+        }
+      ],
+      "standing": -10,
+      "giver_hearts": -8,
+      "village_hearts": -4,
+      "xp": 50,
+      "audiences": {
+        "criminal_underworld": 4,
+        "artisan_guild": -6
+      }
+    },
+    "claim_cleared": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "Fall back! Drop the sacks!",
+      "giver": "The ridge is quiet and the stakes are snapped. Did you drive {leader_name} off the iron?",
+      "close": "Rough work, but our furnace stays hot. Take your pay from the guild box.",
+      "standing": 15,
+      "hearts": 10,
+      "xp": 85,
+      "money": "medium",
+      "one_of": [
+        {
+          "item": "minecraft:iron_ingot",
+          "count": 5
+        },
+        {
+          "item": "minecraft:emerald",
+          "count": 3
+        }
+      ]
+    }
+  }
+}

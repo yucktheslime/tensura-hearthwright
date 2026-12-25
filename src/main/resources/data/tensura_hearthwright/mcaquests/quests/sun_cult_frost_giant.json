@@ -1,0 +1,426 @@
+{
+ "format_version": 2,
+ "id": "tensura_hearthwright:sun_cult_frost_giant",
+ "enabled": true,
+ "weight": 1,
+ "category": "story",
+ "difficulty": "hard",
+ "title": {
+  "translate": "story.tensura_hearthwright.sun_cult_frost_giant.title"
+ },
+ "repeat": {
+  "type": "repeatable"
+ },
+ "giver": {
+  "adult_only": true,
+  "min_hearts": -20
+ },
+ "dialogue": {
+  "offer": {
+   "translate": "story.tensura_hearthwright.sun_cult_frost_giant.offer",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "accept": {
+   "translate": "story.tensura_hearthwright.sun_cult_frost_giant.accept"
+  },
+  "decline": {
+   "translate": "story.tensura_hearthwright.sun_cult_frost_giant.decline"
+  },
+  "failed": {
+   "translate": "story.tensura_hearthwright.sun_cult_frost_giant.failed"
+  },
+  "step.search": {
+   "translate": "story.tensura_hearthwright.sun_cult_frost_giant.step.search.giver"
+  },
+  "step.parley": {
+   "translate": "story.tensura_hearthwright.sun_cult_frost_giant.step.search.giver"
+  },
+  "step.boundary": {
+   "translate": "story.tensura_hearthwright.sun_cult_frost_giant.step.search.giver"
+  },
+  "step.fight": {
+   "translate": "story.tensura_hearthwright.sun_cult_frost_giant.step.fight.giver"
+  },
+  "step.accord": {
+   "translate": "story.tensura_hearthwright.sun_cult_frost_giant.end.accord.giver"
+  },
+  "close.accord": {
+   "translate": "story.tensura_hearthwright.sun_cult_frost_giant.end.accord.close"
+  },
+  "step.trade": {
+   "translate": "story.tensura_hearthwright.sun_cult_frost_giant.end.trade.giver"
+  },
+  "close.trade": {
+   "translate": "story.tensura_hearthwright.sun_cult_frost_giant.end.trade.close"
+  },
+  "step.safewatch": {
+   "translate": "story.tensura_hearthwright.sun_cult_frost_giant.end.safewatch.giver"
+  },
+  "close.safewatch": {
+   "translate": "story.tensura_hearthwright.sun_cult_frost_giant.end.safewatch.close"
+  },
+  "step.plunder": {
+   "translate": "story.tensura_hearthwright.sun_cult_frost_giant.end.plunder.giver"
+  },
+  "close.plunder": {
+   "translate": "story.tensura_hearthwright.sun_cult_frost_giant.end.plunder.close"
+  },
+  "step.force": {
+   "translate": "story.tensura_hearthwright.sun_cult_frost_giant.end.force.giver"
+  },
+  "close.force": {
+   "translate": "story.tensura_hearthwright.sun_cult_frost_giant.end.force.close"
+  },
+  "in_progress": {
+   "translate": "story.tensura_hearthwright.sun_cult_frost_giant.step.search.giver"
+  },
+  "ready": {
+   "translate": "story.tensura_hearthwright.sun_cult_frost_giant.end.accord.giver"
+  },
+  "complete": {
+   "translate": "story.tensura_hearthwright.sun_cult_frost_giant.end.accord.close"
+  }
+ },
+ "objectives": [
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "sun_cult_frost_giant",
+   "goal": "found",
+   "text": "story.tensura_hearthwright.sun_cult_frost_giant.step.search.goal"
+  },
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "sun_cult_frost_giant",
+   "goal": "leader_down",
+   "text": "story.tensura_hearthwright.sun_cult_frost_giant.step.fight.goal"
+  }
+ ],
+ "rewards": [
+  {
+   "type": "mcaquests:xp",
+   "amount": 15
+  }
+ ],
+ "reputation": {
+  "complete": {
+   "delta": 0
+  }
+ },
+ "turn_in": {
+  "mode": "original_giver"
+ },
+ "failure": {
+  "deadline_ticks": 72000,
+  "fail_on_giver_death": true,
+  "failure_hearts": -3
+ },
+ "narrative": {
+  "archetype": "tensura_hearthwright:sun_cult_frost_giant",
+  "circumstance_category": "politics",
+  "lifestyle_tags": [
+   "story"
+  ],
+  "allow_random_direct_offer": false,
+  "allow_emergent_opportunity": true,
+  "ownership": "personal",
+  "discovery_channel": "conversation",
+  "graph": {
+   "entry": "search",
+   "allow_dynamic_substitution": false,
+   "nodes": [
+    {
+     "id": "search",
+     "objective_indices": [
+      0
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "sun_cult_frost_giant",
+        "is": "hostile"
+       }
+      },
+      {
+       "target": "parley",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "sun_cult_frost_giant",
+        "is": "found"
+       }
+      }
+     ]
+    },
+    {
+     "id": "parley",
+     "choices": [
+      {
+       "id": "respect",
+       "label_key": "story.tensura_hearthwright.sun_cult_frost_giant.step.parley.respect",
+       "tooltip_key": "story.tensura_hearthwright.sun_cult_frost_giant.step.parley.respect.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "sun_cult_frost_giant",
+        "choice": "respect"
+       },
+       "next_node": "boundary"
+      },
+      {
+       "id": "trade",
+       "label_key": "story.tensura_hearthwright.sun_cult_frost_giant.step.parley.trade",
+       "tooltip_key": "story.tensura_hearthwright.sun_cult_frost_giant.step.parley.trade.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "sun_cult_frost_giant",
+        "choice": "trade"
+       },
+       "next_node": "trade"
+      },
+      {
+       "id": "guard",
+       "label_key": "story.tensura_hearthwright.sun_cult_frost_giant.step.parley.guard",
+       "tooltip_key": "story.tensura_hearthwright.sun_cult_frost_giant.step.parley.guard.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "sun_cult_frost_giant",
+        "choice": "guard"
+       },
+       "next_node": "safewatch"
+      },
+      {
+       "id": "plunder",
+       "label_key": "story.tensura_hearthwright.sun_cult_frost_giant.step.parley.plunder",
+       "tooltip_key": "story.tensura_hearthwright.sun_cult_frost_giant.step.parley.plunder.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "sun_cult_frost_giant",
+        "choice": "plunder"
+       },
+       "next_node": "plunder"
+      },
+      {
+       "id": "force",
+       "label_key": "story.tensura_hearthwright.sun_cult_frost_giant.step.parley.force",
+       "tooltip_key": "story.tensura_hearthwright.sun_cult_frost_giant.step.parley.force.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "sun_cult_frost_giant",
+        "choice": "force"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "sun_cult_frost_giant",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "boundary",
+     "choices": [
+      {
+       "id": "same",
+       "label_key": "story.tensura_hearthwright.sun_cult_frost_giant.step.boundary.same",
+       "tooltip_key": "story.tensura_hearthwright.sun_cult_frost_giant.step.boundary.same.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "sun_cult_frost_giant",
+        "choice": "same"
+       },
+       "next_node": "accord"
+      },
+      {
+       "id": "different",
+       "label_key": "story.tensura_hearthwright.sun_cult_frost_giant.step.boundary.different",
+       "tooltip_key": "story.tensura_hearthwright.sun_cult_frost_giant.step.boundary.different.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "sun_cult_frost_giant",
+        "choice": "different"
+       },
+       "next_node": "trade"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "sun_cult_frost_giant",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "fight",
+     "objective_indices": [
+      1
+     ],
+     "transitions": [
+      {
+       "target": "force",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "sun_cult_frost_giant",
+        "is": "leader_down"
+       }
+      }
+     ]
+    },
+    {
+     "id": "accord",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.accord",
+     "consequences": [
+      {
+       "reputation_delta": 17,
+       "outcome_tag": "accord"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 85
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 12
+      },
+      {
+       "type": "mcaquests:grant_title",
+       "title": "tensura_hearthwright:border_listener",
+       "scope": "village"
+      }
+     ]
+    },
+    {
+     "id": "trade",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.trade",
+     "consequences": [
+      {
+       "reputation_delta": 9,
+       "outcome_tag": "trade"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 65
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 7
+      }
+     ]
+    },
+    {
+     "id": "safewatch",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.safewatch",
+     "consequences": [
+      {
+       "reputation_delta": 11,
+       "outcome_tag": "safewatch"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 70
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 9
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "medium"
+      }
+     ]
+    },
+    {
+     "id": "plunder",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.plunder",
+     "consequences": [
+      {
+       "reputation_delta": -20,
+       "outcome_tag": "plunder"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 45
+      }
+     ]
+    },
+    {
+     "id": "force",
+     "terminal_outcome": "partial_success",
+     "complete_dialogue_key": "close.force",
+     "consequences": [
+      {
+       "reputation_delta": 9,
+       "outcome_tag": "force"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 95
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 7
+      },
+      {
+       "type": "mcaquests:item_pool",
+       "entries": [
+        {
+         "item": "minecraft:shield",
+         "weight": 6
+        },
+        {
+         "item": "minecraft:iron_chestplate",
+         "weight": 4
+        },
+        {
+         "item": "minecraft:diamond",
+         "weight": 1
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ }
+}
