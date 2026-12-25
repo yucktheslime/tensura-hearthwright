@@ -1,0 +1,146 @@
+package local.hearthwright.probe;
+
+import dev.yucktheslime.tensurahearthwright.modules.roleplay.road.RoadAdventurers;
+import dev.yucktheslime.tensurahearthwright.modules.roleplay.road.RoadRoutePlanner;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.level.block.Blocks;
+import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.lang.reflect.Method;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+@GameTestHolder("hearthwright_runtime_probe")
+@PrefixGameTestTemplate(false)
+public final class RoadProbe {
+    @GameTest(template="floor",timeoutTicks=120,batch="road_probe")
+    public static void actualNativeAdventurerRole(GameTestHelper h){
+        var level=h.getLevel();
+        var entity=BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse("mca:male_villager")).create(level);
+        h.assertTrue(entity instanceof AgeableMob,"Native MCA adult fixture missing");
+        var npc=(AgeableMob)entity;
+        try {
+            npc.setAge(0);
+            BlockPos pos=h.absolutePos(new BlockPos(4,1,4));
+            npc.setPos(pos.getX()+0.5,pos.getY(),pos.getZ()+0.5);
+            h.assertTrue(level.addFreshEntity(npc),"MCA fixture could not enter world");
+            npc.setCustomName(Component.literal("Road Test Adventurer"));
+            var uuid=npc.getUUID();
+            String name=npc.getDisplayName().getString();
+            var profession=npc.getClass().getMethod("getProfessionId").invoke(npc);
+            var residence=npc.getClass().getMethod("getResidency").invoke(npc);
+            var home=residence.getClass().getMethod("getHomeVillage");
+            var originalHome=(Optional<?>)home.invoke(residence);
+            // A real home-less adult, no fake persistence tag or artificial conversion.
+            h.assertTrue(originalHome.isEmpty(),"Isolated MCA test adult already received a home");
+            h.assertTrue(RoadAdventurers.tryAssignAdventurer(npc),"Native free MCA adult could not become Adventurer");
+            h.assertTrue(RoadAdventurers.isAdventurer(npc),"Persistent road role not observable");
+            h.assertTrue(npc.getUUID().equals(uuid)&&level.getEntity(uuid)==npc,"Adventurer replaced native MCA entity");
+            h.assertTrue(npc.getDisplayName().getString().equals(name),"Native name was altered");
+            h.assertTrue(profession.equals(npc.getClass().getMethod("getProfessionId").invoke(npc)),"Native profession was overwritten");
+            h.assertTrue(originalHome.equals(home.invoke(residence)),"Native home registration was altered");
+            CompoundTag saved=npc.saveWithoutId(new CompoundTag());
+            h.assertTrue(saved.toString().contains("hearthwright_road_adventurer"),"Actual entity NBT omitted role");
+            h.assertTrue(RoadAdventurers.expeditionEligible(npc),"Assigned native MCA NPC not eligible");
+            RoadAdventurers.setExpeditionBusy(npc,true);
+            h.assertTrue(!RoadAdventurers.expeditionEligible(npc)&&RoadAdventurers.isAdventurer(npc),"Busy expedition erased role or didn't pause");
+            RoadAdventurers.setExpeditionBusy(npc,false);
+            h.assertTrue(RoadAdventurers.expeditionEligible(npc),"Expedition release failed");
+            h.assertTrue(RoadAdventurers.currentDestination(npc).isEmpty(),"Assignment fabricated route");
+            boolean installed=ModList.get().isLoaded("atarikafa_roads");
+            h.assertTrue(RoadAdventurers.roadIntegrationAvailable()==installed,"Exact optional road binding did not match installed stack");
+            h.succeed();
+        }catch(ReflectiveOperationException ex){throw new IllegalStateException(ex);}
+        finally{npc.discard();}
+    }
+
+    @GameTest(template="floor",timeoutTicks=120,batch="road_cache_probe")
+    public static void actualRoadApiCachedPath(GameTestHelper h){
+        var level=h.getLevel();
+        boolean installed=ModList.get().isLoaded("atarikafa_roads");
+        if(!installed){
+            h.assertTrue(!RoadAdventurers.roadIntegrationAvailable(),"Absent optional road API must remain dormant");
+            h.succeed();return;
+        }
+        h.assertTrue(RoadAdventurers.roadIntegrationAvailable(),"Exact 1.0.1 road binding unavailable");
+        try {
+            Class<?> impl=Class.forName("com.sinanisler.atarikafaroads.world.Roads");
+            Class<?> node=Class.forName(impl.getName()+"$Node"),road=Class.forName(impl.getName()+"$Road");
+            var running=impl.getDeclaredField("running");running.setAccessible(true);
+            h.assertTrue(running.get(null)==level.getServer(),"Native AtariKafa world/server not initialized");
+            var cacheField=impl.getDeclaredField("REGIONS");cacheField.setAccessible(true);
+            @SuppressWarnings("unchecked") Map<Object,Object> cache=(Map<Object,Object>)cacheField.get(null);
+            var pack=impl.getDeclaredMethod("pack",int.class,int.class);pack.setAccessible(true);
+            var makeNode=node.getDeclaredConstructor(int.class,int.class,boolean.class,String.class);makeNode.setAccessible(true);
+            var makeRoad=road.getDeclaredConstructor(int[].class,int[].class,int[].class,boolean[].class,byte[].class,node,node);
+            makeRoad.setAccessible(true);
+            Class<?> adapter=Class.forName("dev.yucktheslime.tensurahearthwright.modules.roleplay.road.AtariRoads");
+            var nearest=adapter.getDeclaredMethod("nearest",ServerLevel.class,int.class,int.class);nearest.setAccessible(true);
+            var physical=RoadAdventurers.class.getDeclaredMethod("standing",ServerLevel.class,RoadRoutePlanner.Sample.class);
+            physical.setAccessible(true);
+            BlockPos anchor=h.absolutePos(new BlockPos(4,1,4));
+            int x=anchor.getX(),y=anchor.getY()-1,z=anchor.getZ();
+            Object key=pack.invoke(null,Math.floorDiv(x,128),Math.floorDiv(z,128));
+            Object old=cache.remove(key); // deterministic fixture: restored in finally, test worlds only.
+            try {
+                // Real adapter must NOT call native planner when this region has no cached roads.
+                h.assertTrue(((Optional<?>)nearest.invoke(null,level,x,z)).isEmpty(),"Cold-region adapter fabricated a road");
+                h.assertTrue(!cache.containsKey(key),"Cold-region call started planning/populated cache");
+                int[] xs=new int[7],ys=new int[7],zs=new int[7];
+                for(int i=0;i<7;i++){xs[i]=x+i-3;ys[i]=y;zs[i]=z;
+                    BlockPos surface=new BlockPos(xs[i],ys[i],zs[i]);
+                    h.assertTrue(level.isLoaded(surface),"fixture surface not already loaded");
+                    level.setBlockAndUpdate(surface,Blocks.COBBLESTONE.defaultBlockState());
+                }
+                // Populate the ACTUAL Roads 1.0.1 cached Road record, not a replacement fake road API.
+                Object from=makeNode.newInstance(xs[0],z,false,"Road Fixture A");
+                Object to=makeNode.newInstance(xs[6],z,false,"Road Fixture B");
+                Object nativeRoad=makeRoad.newInstance(xs,zs,ys,new boolean[7],new byte[7],from,to);
+                cache.put(key,List.of(nativeRoad));
+                Optional<?> hit=(Optional<?>)nearest.invoke(null,level,x,z);
+                h.assertTrue(hit.isPresent(),"Actual cached RoadNetwork.nearest did not supply fixture");
+                Object spot=hit.orElseThrow();
+                Method routeMethod=spot.getClass().getDeclaredMethod("route"),indexMethod=spot.getClass().getDeclaredMethod("index");
+                routeMethod.setAccessible(true);indexMethod.setAccessible(true);
+                var route=(RoadRoutePlanner.Route)routeMethod.invoke(spot);int index=(int)indexMethod.invoke(spot);
+                h.assertTrue(index==3&&route.size()==7&&route.from().x()==xs[0]&&route.to().x()==xs[6],
+                    "Actual API sample/endpoint metadata lost");
+                var waypoint=RoadRoutePlanner.next(route,index,route.to(),x+0.5,z+0.5).orElseThrow();
+                h.assertTrue(!waypoint.arrived()&&waypoint.target().x()>x,"Forward waypoint not present");
+                // Physical production standing gate reads actual loaded placed blocks.
+                BlockPos destination=(BlockPos)physical.invoke(null,level,waypoint.target());
+                h.assertTrue(destination!=null&&level.isLoaded(destination)&&destination.getY()==y+1,
+                    "Loaded physical actual road stepping cell was not found");
+                var e=BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse("mca:male_villager")).create(level);
+                h.assertTrue(e instanceof AgeableMob,"MCA native walk target fixture missing");
+                var npc=(AgeableMob)e;
+                npc.setAge(0);npc.setPos(x+0.5,y+1,z+0.5);
+                h.assertTrue(level.addFreshEntity(npc),"Native road walker could not enter world");
+                try {
+                    var uuid=npc.getUUID();
+                    // Exact same native MCA walk-target method as production, not a manual move/teleport.
+                    npc.getClass().getMethod("moveTowards",BlockPos.class,float.class,int.class).invoke(npc,destination,0.8F,1);
+                    var brain=(net.minecraft.world.entity.ai.Brain<?>)npc.getClass().getMethod("getMCABrain").invoke(npc);
+                    var walk=brain.getMemory(MemoryModuleType.WALK_TARGET);
+                    h.assertTrue(walk.isPresent()&&walk.get().getTarget().currentBlockPosition().equals(destination),
+                        "Native MCA did not store real road navigation waypoint");
+                    h.assertTrue(npc.getUUID().equals(uuid)&&level.getEntity(uuid)==npc,"Native road walker identity lost");
+                    // Target memory was tested; intentionally do NOT claim a completed natural journey.
+                    h.succeed();
+                }finally{npc.discard();}
+            }finally{if(old==null)cache.remove(key);else cache.put(key,old);}
+        }catch(ReflectiveOperationException ex){throw new IllegalStateException(ex);}
+    }
+}
