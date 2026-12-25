@@ -1,0 +1,177 @@
+{
+ "schema": 1,
+ "id": "orc_lord_famine_march",
+ "quest": "tensura_hearthwright:orc_lord_famine_march",
+ "circumstance": "tensura_hearthwright:orc_lord_famine_march",
+ "category": "conflict",
+ "title": "story.tensura_hearthwright.orc_lord_famine_march.title",
+ "when": {
+  "time": "day",
+  "weight": 3,
+  "rest_days": 20
+ },
+ "site": {
+  "near": 64,
+  "far": 108,
+  "fire": "minecraft:campfire"
+ },
+ "party": {
+  "leader": {
+   "kind": "hobgoblin",
+   "holds": "minecraft:stone_axe",
+   "health": 90,
+   "names": [
+    "Rokka Grainhand",
+    "Karg Stonejaw",
+    "Nura Ashrib",
+    "Borro Claytooth",
+    "Varka Hillspear",
+    "Mogrim Root",
+    "Garra Dustcloak",
+    "Jakk Tallow"
+   ]
+  },
+  "others": [
+   {
+    "kind": "goblin",
+    "count": 4,
+    "holds": "minecraft:wooden_sword"
+   },
+   {
+    "kind": "outlaw",
+    "count": 2,
+    "holds": "minecraft:stone_sword"
+   }
+  ]
+ },
+ "days_to_finish": 4,
+ "lines": {
+  "hook": "story.tensura_hearthwright.orc_lord_famine_march.hook",
+  "offer": "story.tensura_hearthwright.orc_lord_famine_march.offer",
+  "accept": "story.tensura_hearthwright.orc_lord_famine_march.accept",
+  "decline": "story.tensura_hearthwright.orc_lord_famine_march.decline",
+  "failed": "story.tensura_hearthwright.orc_lord_famine_march.failed",
+  "hostile": "story.tensura_hearthwright.orc_lord_famine_march.hostile",
+  "busy": "story.tensura_hearthwright.orc_lord_famine_march.busy",
+  "poor": "story.tensura_hearthwright.orc_lord_famine_march.poor"
+ },
+ "start": "search",
+ "steps": {
+  "search": {
+   "giver": "story.tensura_hearthwright.orc_lord_famine_march.step.search.giver",
+   "goal": "found"
+  },
+  "parley": {
+   "giver": "story.tensura_hearthwright.orc_lord_famine_march.step.search.giver",
+   "line": "story.tensura_hearthwright.orc_lord_famine_march.step.parley.leader",
+   "choices": [
+    {
+     "id": "coalition",
+     "label": "story.tensura_hearthwright.orc_lord_famine_march.step.parley.coalition",
+     "hint": "story.tensura_hearthwright.orc_lord_famine_march.step.parley.coalition.hint"
+    },
+    {
+     "id": "land",
+     "label": "story.tensura_hearthwright.orc_lord_famine_march.step.parley.land",
+     "hint": "story.tensura_hearthwright.orc_lord_famine_march.step.parley.land.hint"
+    },
+    {
+     "id": "grain",
+     "label": "story.tensura_hearthwright.orc_lord_famine_march.step.parley.grain",
+     "hint": "story.tensura_hearthwright.orc_lord_famine_march.step.parley.grain.hint",
+     "price": {
+      "item": "minecraft:wheat",
+      "count": 16
+     }
+    },
+    {
+     "id": "betray",
+     "label": "story.tensura_hearthwright.orc_lord_famine_march.step.parley.betray",
+     "hint": "story.tensura_hearthwright.orc_lord_famine_march.step.parley.betray.hint"
+    },
+    {
+     "id": "fight",
+     "label": "story.tensura_hearthwright.orc_lord_famine_march.step.parley.fight",
+     "hint": "story.tensura_hearthwright.orc_lord_famine_march.step.parley.fight.hint"
+    }
+   ]
+  },
+  "coalition": {
+   "giver": "story.tensura_hearthwright.orc_lord_famine_march.step.search.giver",
+   "line": "story.tensura_hearthwright.orc_lord_famine_march.step.coalition.leader",
+   "choices": [
+    {
+     "id": "supply",
+     "label": "story.tensura_hearthwright.orc_lord_famine_march.step.coalition.supply",
+     "hint": "story.tensura_hearthwright.orc_lord_famine_march.step.coalition.supply.hint",
+     "price": {
+      "item": "minecraft:shield",
+      "count": 2
+     }
+    },
+    {
+     "id": "less",
+     "label": "story.tensura_hearthwright.orc_lord_famine_march.step.coalition.less",
+     "hint": "story.tensura_hearthwright.orc_lord_famine_march.step.coalition.less.hint",
+     "price": {
+      "item": "minecraft:wheat",
+      "count": 16
+     }
+    }
+   ]
+  },
+  "fight": {
+   "giver": "story.tensura_hearthwright.orc_lord_famine_march.step.fight.giver",
+   "goal": "leader_down",
+   "party": "fight"
+  },
+  "agreed": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.orc_lord_famine_march.end.agreed.giver",
+   "close": "story.tensura_hearthwright.orc_lord_famine_march.end.agreed.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.orc_lord_famine_march.end.agreed.leader",
+   "truce_days": 20
+  },
+  "buffer": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.orc_lord_famine_march.end.buffer.giver",
+   "close": "story.tensura_hearthwright.orc_lord_famine_march.end.buffer.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.orc_lord_famine_march.end.buffer.leader",
+   "truce_days": 20
+  },
+  "food": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.orc_lord_famine_march.end.food.giver",
+   "close": "story.tensura_hearthwright.orc_lord_famine_march.end.food.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.orc_lord_famine_march.end.food.leader",
+   "truce_days": 10
+  },
+  "scapegoat": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.orc_lord_famine_march.end.scapegoat.giver",
+   "close": "story.tensura_hearthwright.orc_lord_famine_march.end.scapegoat.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.orc_lord_famine_march.end.scapegoat.leader",
+   "spoils": [
+    {
+     "item": "minecraft:emerald",
+     "count": 6
+    },
+    {
+     "item": "minecraft:gold_ingot",
+     "count": 3
+    }
+   ],
+   "giver_hearts": -18
+  },
+  "force": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.orc_lord_famine_march.end.force.giver",
+   "close": "story.tensura_hearthwright.orc_lord_famine_march.end.force.close",
+   "party": "leave"
+  }
+ }
+}

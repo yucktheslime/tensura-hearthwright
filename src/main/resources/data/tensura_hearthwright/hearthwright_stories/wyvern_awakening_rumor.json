@@ -1,0 +1,136 @@
+{
+ "schema": 1,
+ "id": "wyvern_awakening_rumor",
+ "quest": "tensura_hearthwright:wyvern_awakening_rumor",
+ "circumstance": "tensura_hearthwright:wyvern_awakening_rumor",
+ "category": "exploration",
+ "title": "story.tensura_hearthwright.wyvern_awakening_rumor.title",
+ "when": {
+  "time": "day",
+  "weight": 6,
+  "rest_days": 8
+ },
+ "site": {
+  "near": 40,
+  "far": 70,
+  "fire": "minecraft:campfire"
+ },
+ "party": {
+  "leader": {
+   "kind": "herald",
+   "holds": "minecraft:bow",
+   "health": 70,
+   "names": [
+    "Kestrel Ash-Track",
+    "Rowan Scale-Spot",
+    "Dora Cliff-Glass",
+    "Vane High-Snare",
+    "Nora Wind-Chart",
+    "Toby Char-Feather",
+    "Marn Ridge-Scout",
+    "Sera Ember-Lens"
+   ]
+  },
+  "others": [
+   {
+    "kind": "outlaw",
+    "count": 4,
+    "holds": "minecraft:iron_sword"
+   }
+  ]
+ },
+ "days_to_finish": 2,
+ "lines": {
+  "hook": "story.tensura_hearthwright.wyvern_awakening_rumor.hook",
+  "offer": "story.tensura_hearthwright.wyvern_awakening_rumor.offer",
+  "accept": "story.tensura_hearthwright.wyvern_awakening_rumor.accept",
+  "decline": "story.tensura_hearthwright.wyvern_awakening_rumor.decline",
+  "failed": "story.tensura_hearthwright.wyvern_awakening_rumor.failed",
+  "hostile": "story.tensura_hearthwright.wyvern_awakening_rumor.hostile",
+  "busy": "story.tensura_hearthwright.wyvern_awakening_rumor.busy",
+  "poor": "story.tensura_hearthwright.wyvern_awakening_rumor.poor"
+ },
+ "start": "go_out",
+ "steps": {
+  "go_out": {
+   "giver": "story.tensura_hearthwright.wyvern_awakening_rumor.step.go_out.giver",
+   "goal": "found"
+  },
+  "parley": {
+   "giver": "story.tensura_hearthwright.wyvern_awakening_rumor.step.go_out.giver",
+   "line": "story.tensura_hearthwright.wyvern_awakening_rumor.step.parley.leader",
+   "choices": [
+    {
+     "id": "sponsor_preserve",
+     "label": "story.tensura_hearthwright.wyvern_awakening_rumor.step.parley.sponsor_preserve",
+     "hint": "story.tensura_hearthwright.wyvern_awakening_rumor.step.parley.sponsor_preserve.hint",
+     "price": {
+      "item": "minecraft:emerald",
+      "count": 4
+     }
+    },
+    {
+     "id": "bluff_reserve",
+     "label": "story.tensura_hearthwright.wyvern_awakening_rumor.step.parley.bluff_reserve",
+     "hint": "story.tensura_hearthwright.wyvern_awakening_rumor.step.parley.bluff_reserve.hint",
+     "needs": "stronger_or_known"
+    },
+    {
+     "id": "buy_lore",
+     "label": "story.tensura_hearthwright.wyvern_awakening_rumor.step.parley.buy_lore",
+     "hint": "story.tensura_hearthwright.wyvern_awakening_rumor.step.parley.buy_lore.hint"
+    },
+    {
+     "id": "stop_hunt",
+     "label": "story.tensura_hearthwright.wyvern_awakening_rumor.step.parley.stop_hunt",
+     "hint": "story.tensura_hearthwright.wyvern_awakening_rumor.step.parley.stop_hunt.hint"
+    }
+   ]
+  },
+  "fight": {
+   "giver": "story.tensura_hearthwright.wyvern_awakening_rumor.step.fight.giver",
+   "goal": "leader_down",
+   "party": "fight"
+  },
+  "roost_charted": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.wyvern_awakening_rumor.end.roost_charted.giver",
+   "close": "story.tensura_hearthwright.wyvern_awakening_rumor.end.roost_charted.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.wyvern_awakening_rumor.end.roost_charted.leader",
+   "truce_days": 10
+  },
+  "hunters_withdrawn": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.wyvern_awakening_rumor.end.hunters_withdrawn.giver",
+   "close": "story.tensura_hearthwright.wyvern_awakening_rumor.end.hunters_withdrawn.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.wyvern_awakening_rumor.end.hunters_withdrawn.leader"
+  },
+  "notes_shared": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.wyvern_awakening_rumor.end.notes_shared.giver",
+   "close": "story.tensura_hearthwright.wyvern_awakening_rumor.end.notes_shared.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.wyvern_awakening_rumor.end.notes_shared.leader",
+   "spoils": [
+    {
+     "item": "minecraft:emerald",
+     "count": 4
+    },
+    {
+     "item": "minecraft:iron_ingot",
+     "count": 5
+    }
+   ],
+   "giver_hearts": 2
+  },
+  "hunt_stopped": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.wyvern_awakening_rumor.end.hunt_stopped.giver",
+   "close": "story.tensura_hearthwright.wyvern_awakening_rumor.end.hunt_stopped.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.wyvern_awakening_rumor.end.hunt_stopped.leader"
+  }
+ }
+}

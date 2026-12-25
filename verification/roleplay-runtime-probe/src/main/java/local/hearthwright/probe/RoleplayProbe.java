@@ -35,8 +35,8 @@ public final class RoleplayProbe {
     @GameTest(template="floor",timeoutTicks=120)
     public static void nativeStoryResourcesAndCommands(GameTestHelper helper){
         helper.assertTrue(QuestsLink.ready(),"MCA Quests native story adapter not registered");
-        helper.assertTrue(StoryCatalog.all().size()==7,"Expected 7 runtime story scripts");
-        for(String id:new String[]{"goblin_names","gilded_scale","border_ransom","midnight_wake","captains_return","ironclad_toll_bridge","metal_slime_smugglers"}){
+        helper.assertTrue(StoryCatalog.all().size()==36,"Expected exactly 36 runtime story scripts");
+        for(String id:new String[]{"ancient_foundry_abyssal","apprentice_forbidden_grimoire","border_ransom","calamity_relic_caravan","captains_return","charter_of_the_road","church_inquisition","conclave_broken_seal","covenant_of_the_four_lamps","daemon_gate_contract","deep_forge_patent","direwolf_pack_war","forbidden_press","gilded_scale","goblin_names","heir_at_the_crossroads","ironclad_toll_bridge","marshland_migration","megalodon_charybdis","metal_slime_smugglers","midnight_wake","miner_beneath_the_ridge","orc_lord_famine_march","outer_boss_breach","relic_commission","returned_widow_legend","rival_warlord_challenge","silk_canopy_swarm","sky_shadow_pact","soul_spore_quarantine","stars_on_stolen_paper","sun_cult_frost_giant","twilight_mirror_breach","two_houses_one_letter","wanderer_without_a_price","wyvern_awakening_rumor"}){
             helper.assertTrue(StoryCatalog.get(id)!=null,"Story missing "+id);
             try {
                 var cls=Class.forName("dev.otectus.mcaquests.quest.situation.QuestDefinitions");
@@ -153,6 +153,109 @@ public final class RoleplayProbe {
             });
         }catch(ReflectiveOperationException ex){throw new IllegalStateException(ex);}
     }
+    @GameTest(template="floor",timeoutTicks=800,batch="boss_aftermath_probe")
+    public static void actualBossAftermathOpportunity(GameTestHelper helper){
+        var level=helper.getLevel();
+        try{
+            // Real in-world enclosed home, not just a villager spawned in a field.
+            for(int x=1;x<=7;x++)for(int z=1;z<=7;z++)for(int y=0;y<=4;y++){
+                if(y==0||y==4||x==1||x==7||z==1||z==7)
+                    level.setBlockAndUpdate(helper.absolutePos(new BlockPos(x,y,z)),Blocks.OAK_PLANKS.defaultBlockState());
+                else level.setBlockAndUpdate(helper.absolutePos(new BlockPos(x,y,z)),Blocks.AIR.defaultBlockState());
+            }
+            var door=helper.absolutePos(new BlockPos(4,1,1));
+            level.setBlockAndUpdate(door,Blocks.OAK_DOOR.defaultBlockState().setValue(DoorBlock.FACING,Direction.NORTH).setValue(DoorBlock.HALF,DoubleBlockHalf.LOWER));
+            level.setBlockAndUpdate(door.above(),Blocks.OAK_DOOR.defaultBlockState().setValue(DoorBlock.FACING,Direction.NORTH).setValue(DoorBlock.HALF,DoubleBlockHalf.UPPER));
+            var bed=helper.absolutePos(new BlockPos(3,1,4));
+            level.setBlockAndUpdate(bed,Blocks.WHITE_BED.defaultBlockState().setValue(BedBlock.FACING,Direction.EAST).setValue(BedBlock.PART,BedPart.FOOT));
+            level.setBlockAndUpdate(bed.east(),Blocks.WHITE_BED.defaultBlockState().setValue(BedBlock.FACING,Direction.EAST).setValue(BedBlock.PART,BedPart.HEAD));
+            var cls=Class.forName("net.conczin.mca.server.world.data.VillageManager");
+            var manager=cls.getMethod("get",net.minecraft.server.level.ServerLevel.class).invoke(null,level);
+            var result=cls.getMethod("processBuilding",BlockPos.class).invoke(manager,bed);
+            System.out.println("[ROLEPLAY_VILLAGE_TEST] native building scan: "+result);
+            var entity=BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse("mca:male_villager")).create(level);
+            helper.assertTrue(entity instanceof AgeableMob,"MCA resident fixture missing");
+            var npc=(AgeableMob)entity;
+            npc.setAge(0);
+            var pos=helper.absolutePos(new BlockPos(4,1,3));npc.setPos(pos.getX()+0.5,pos.getY(),pos.getZ()+0.5);
+            helper.assertTrue(level.addFreshEntity(npc),"MCA resident could not be added");
+            npc.getBrain().setMemory(MemoryModuleType.HOME,GlobalPos.of(level.dimension(),bed.east()));
+            var residency=npc.getClass().getMethod("getResidency").invoke(npc);
+            residency.getClass().getMethod("seekHome").invoke(residency);
+            var home=(java.util.Optional<?>)residency.getClass().getMethod("getHomeVillage").invoke(residency);
+            helper.assertTrue(home.isPresent(),"Native fixture did not create recognized MCA home village");
+            var player=new FakePlayer(level,new GameProfile(UUID.randomUUID(),"AftermathProbe"));
+            var stranger=new FakePlayer(level,new GameProfile(UUID.randomUUID(),"WrongKillerProbe"));
+            player.setPos(npc.getX(),npc.getY(),npc.getZ()+1);
+            stranger.setPos(player.getX(),player.getY(),player.getZ());
+            var bossId=ResourceLocation.parse("born_in_chaos_v1:fallen_chaos_knight");
+            helper.assertTrue(BuiltInRegistries.ENTITY_TYPE.containsKey(bossId),"Pinned boss missing");
+            var boss=(LivingEntity)BuiltInRegistries.ENTITY_TYPE.get(bossId).create(level);
+            if(boss instanceof Mob mob)mob.setNoAi(true);
+            boss.setPos(player.getX()+2,player.getY(),player.getZ());
+            helper.assertTrue(level.addFreshEntity(boss),"Failed to add actual boss");
+            boss.hurt(level.damageSources().playerAttack(player),100000f);
+            helper.assertTrue(!boss.isAlive(),"Actual boss death failed");
+            var evidence=EncounterEvidenceData.get(level);
+            var death=evidence.recent().stream().filter(d->d.entity().equals(boss.getUUID())).findFirst().orElseThrow();
+            helper.assertTrue(death.position()!=null&&death.player().equals(player.getUUID()),"Witnessed boss location and killer not retained");
+            var publish=BossAftermathQuests.class.getDeclaredMethod("offerFor",net.minecraft.server.level.ServerLevel.class,EncounterEvidenceData.class,
+                EncounterEvidenceData.ObservedDeath.class,net.minecraft.server.level.ServerPlayer.class,long.class);
+            publish.setAccessible(true);
+            helper.assertTrue(publish.invoke(null,level,evidence,death,player,level.getGameTime())==null,"Immediate combat spawned an offer");
+            boss.discard();
+            helper.runAfterDelay(220,()->{
+                try{
+                    helper.assertTrue(publish.invoke(null,level,evidence,death,stranger,level.getGameTime())==null,"Wrong killer got the offer");
+                    double oldX=player.getX(),oldY=player.getY(),oldZ=player.getZ();
+                    player.setPos(oldX+300,oldY,oldZ);
+                    helper.assertTrue(publish.invoke(null,level,evidence,death,player,level.getGameTime())==null,"Remote incident offered beyond region");
+                    player.setPos(oldX,oldY,oldZ);
+                    UUID circumstance=(UUID)publish.invoke(null,level,evidence,death,player,level.getGameTime());
+                    helper.assertTrue(circumstance!=null,"No native boss aftermath circumstance from verified death");
+                    helper.assertTrue(evidence.claimed(death.entity()),"Publication was not reserved");
+                    helper.assertTrue(publish.invoke(null,level,evidence,death,player,level.getGameTime())==null,"Duplicate victim produced another offer");
+                    var restored=EncounterEvidenceData.load(evidence.save(new CompoundTag(),level.registryAccess()),level.registryAccess());
+                    helper.assertTrue(restored.claimed(death.entity()),"Claim lost on NBT reload");
+                    helper.assertTrue(publish.invoke(null,level,restored,death,player,level.getGameTime())==null,"Duplicate victim produced another offer after NBT reload");
+                    helper.runAfterDelay(220,()->{
+                        try{
+                            var api=Class.forName("dev.otectus.mcaquests.api.narrative.NarrativeApi");
+                            var all=(java.util.List<?>)api.getMethod("availableOpportunities",net.minecraft.server.MinecraftServer.class).invoke(null,level.getServer());
+                            Object found=null;
+                            for(Object row:all)if(circumstance.equals(row.getClass().getMethod("circumstanceId").invoke(row))
+                                &&BossAftermathQuests.QUEST.equals(row.getClass().getMethod("questDefinitionId").invoke(row).toString())
+                                &&npc.getUUID().equals(row.getClass().getMethod("giverNpcUuid").invoke(row)))found=row;
+                            helper.assertTrue(found!=null,"Native aftermath opportunity missing for actual resident");
+                            var opportunity=(UUID)found.getClass().getMethod("opportunityId").invoke(found);
+                            var managerType=Class.forName("dev.otectus.mcaquests.quest.QuestManager");
+                            var playerType=net.minecraft.server.level.ServerPlayer.class;
+                            helper.assertTrue(Boolean.TRUE.equals(managerType.getMethod("acceptOpportunity",playerType,UUID.class).invoke(null,player,opportunity)),"Native aftermath acceptance failed");
+                            var questId=ResourceLocation.parse(BossAftermathQuests.QUEST);
+                            var turnIn=managerType.getMethod("turnIn",playerType,net.minecraft.world.entity.Entity.class,ResourceLocation.class);
+                            int before=player.totalExperience;
+                            helper.assertTrue(!Boolean.TRUE.equals(turnIn.invoke(null,player,npc,questId)),"Prior boss kill falsely completed new quest");
+                            for(int i=0;i<3;i++){
+                                var zombie=helper.spawn(EntityType.ZOMBIE,new BlockPos(8,1,4));
+                                zombie.setNoAi(true);
+                                zombie.hurt(level.damageSources().playerAttack(player),100000f);
+                                helper.assertTrue(!zombie.isAlive(),"Actual new patrol kill failed");
+                                zombie.discard();
+                            }
+                            managerType.getMethod("settleProgress",playerType).invoke(null,player);
+                            helper.assertTrue(Boolean.TRUE.equals(turnIn.invoke(null,player,npc,questId)),"Native aftermath turn-in failed");
+                            helper.assertTrue(player.totalExperience-before==25,"Expected one exact 25 XP payout");
+                            helper.assertTrue(!Boolean.TRUE.equals(turnIn.invoke(null,player,npc,questId)),"Duplicate aftermath payout accepted");
+                            helper.assertTrue(player.totalExperience-before==25,"Duplicate XP payout");
+                            System.out.println("[BOSS_AFTERMATH_PROBE] actual boss defeat -> real native local resident opportunity -> three NEW kills -> one exact 25 XP reward");
+                            helper.succeed();
+                        }catch(ReflectiveOperationException ex){throw new IllegalStateException(ex);}
+                        finally{npc.discard();player.discard();stranger.discard();}
+                    });
+                }catch(ReflectiveOperationException ex){throw new IllegalStateException(ex);}
+            });
+        }catch(ReflectiveOperationException ex){throw new IllegalStateException(ex);}
+    }
     @GameTest(template="floor",timeoutTicks=120)
     public static void actualNbtRoundTripAndBound(GameTestHelper helper){
         var level=helper.getLevel();
@@ -168,6 +271,22 @@ public final class RoleplayProbe {
         for(int i=0;i<129;i++)restored.record(new EncounterEvidenceData.ObservedDeath(UUID.randomUUID(),player,"cataclysm:ignis","minecraft:overworld",i+2));
         helper.assertTrue(restored.recent().size()==128,"Evidence cap violated");
         helper.assertTrue(restored.recent().stream().noneMatch(x->x.entity().equals(victim)),"Oldest record not compacted");
+        var fresh=new EncounterEvidenceData.ObservedDeath(UUID.randomUUID(),player,"cataclysm:ignis","minecraft:overworld",100L,new BlockPos(10,64,10).asLong());
+        helper.assertTrue(data.record(fresh),"Location evidence not recorded");
+        helper.assertTrue(!data.reserve(initial,7,400L,2),"Legacy locationless evidence reserved an offer");
+        helper.assertTrue(data.reserve(fresh,7,400L,2),"Fresh record failed reservation");
+        var second=new EncounterEvidenceData.ObservedDeath(UUID.randomUUID(),player,"cataclysm:ignis","minecraft:overworld",101L,new BlockPos(10,64,10).asLong());
+        data.record(second);
+        helper.assertTrue(!data.reserve(second,7,401L,2),"Same village cooldown failed");
+        var third=new EncounterEvidenceData.ObservedDeath(UUID.randomUUID(),player,"cataclysm:ignis","minecraft:overworld",102L,new BlockPos(20,64,20).asLong());
+        data.record(third);
+        helper.assertTrue(data.reserve(second,8,401L,2),"Second available village incorrectly blocked");
+        helper.assertTrue(!data.reserve(third,9,402L,2),"Global active cap failed");
+        data.rejected(second.entity());
+        helper.assertTrue(data.reserve(third,9,403L,2),"Explicit native rejection did not release capacity");
+        var reopened=EncounterEvidenceData.load(data.save(new CompoundTag(),level.registryAccess()),level.registryAccess());
+        helper.assertTrue(reopened.claimed(fresh.entity())&&reopened.claimed(third.entity()),"Reserved claims did not survive actual NBT");
+        helper.assertTrue(reopened.recent().stream().anyMatch(d->d.equals(fresh)),"Location did not survive actual NBT");
         helper.assertTrue(EncounterEvidenceData.get(level)==EncounterEvidenceData.get(level.getServer().overworld()),"World ledger not shared through overworld");
         helper.succeed();
     }

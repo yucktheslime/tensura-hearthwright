@@ -1,0 +1,22 @@
+{
+  "mods": [
+    {
+      "fileId": 8268280,
+      "fileName": "born_in_chaos_[Neoforge]_1.21.1_1.7.6.jar",
+      "sha256": "a0271a24db8622434d9573c5e789d451a05c9211173885049284e1911e2499c7",
+      "bytes": 11842184
+    },
+    {
+      "fileId": 10561989,
+      "fileName": "mcaconversations-neoforge-2.1.3-1.21.1.jar",
+      "sha256": "cba4b9ccf9851eab10681a2322f662dad017f054f8903a5ad4e4f5dfed9611ba",
+      "bytes": 11818652
+    },
+    {
+      "fileId": 10559309,
+      "fileName": "mcaquests-2.0.6.jar",
+      "sha256": "9a615b4e4816feb1ca75380a8d9dff2e0f9420486e029610f49ed60086067ac5",
+      "bytes": 6066531
+    }
+  ]
+}

@@ -1,0 +1,444 @@
+{
+ "format_version": 2,
+ "id": "tensura_hearthwright:direwolf_pack_war",
+ "enabled": true,
+ "weight": 1,
+ "category": "story",
+ "difficulty": "hard",
+ "title": {
+  "translate": "story.tensura_hearthwright.direwolf_pack_war.title"
+ },
+ "repeat": {
+  "type": "repeatable"
+ },
+ "giver": {
+  "adult_only": true,
+  "min_hearts": -20
+ },
+ "dialogue": {
+  "offer": {
+   "translate": "story.tensura_hearthwright.direwolf_pack_war.offer",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "accept": {
+   "translate": "story.tensura_hearthwright.direwolf_pack_war.accept"
+  },
+  "decline": {
+   "translate": "story.tensura_hearthwright.direwolf_pack_war.decline"
+  },
+  "failed": {
+   "translate": "story.tensura_hearthwright.direwolf_pack_war.failed"
+  },
+  "step.search": {
+   "translate": "story.tensura_hearthwright.direwolf_pack_war.step.search.giver"
+  },
+  "step.parley": {
+   "translate": "story.tensura_hearthwright.direwolf_pack_war.step.search.giver"
+  },
+  "step.wardens": {
+   "translate": "story.tensura_hearthwright.direwolf_pack_war.step.search.giver"
+  },
+  "step.fight": {
+   "translate": "story.tensura_hearthwright.direwolf_pack_war.step.fight.giver"
+  },
+  "step.rations": {
+   "translate": "story.tensura_hearthwright.direwolf_pack_war.end.rations.giver"
+  },
+  "close.rations": {
+   "translate": "story.tensura_hearthwright.direwolf_pack_war.end.rations.close"
+  },
+  "step.hired": {
+   "translate": "story.tensura_hearthwright.direwolf_pack_war.end.hired.giver"
+  },
+  "close.hired": {
+   "translate": "story.tensura_hearthwright.direwolf_pack_war.end.hired.close"
+  },
+  "step.boundary": {
+   "translate": "story.tensura_hearthwright.direwolf_pack_war.end.boundary.giver"
+  },
+  "close.boundary": {
+   "translate": "story.tensura_hearthwright.direwolf_pack_war.end.boundary.close"
+  },
+  "step.poached": {
+   "translate": "story.tensura_hearthwright.direwolf_pack_war.end.poached.giver"
+  },
+  "close.poached": {
+   "translate": "story.tensura_hearthwright.direwolf_pack_war.end.poached.close"
+  },
+  "step.force": {
+   "translate": "story.tensura_hearthwright.direwolf_pack_war.end.force.giver"
+  },
+  "close.force": {
+   "translate": "story.tensura_hearthwright.direwolf_pack_war.end.force.close"
+  },
+  "in_progress": {
+   "translate": "story.tensura_hearthwright.direwolf_pack_war.step.search.giver"
+  },
+  "ready": {
+   "translate": "story.tensura_hearthwright.direwolf_pack_war.end.rations.giver"
+  },
+  "complete": {
+   "translate": "story.tensura_hearthwright.direwolf_pack_war.end.rations.close"
+  }
+ },
+ "objectives": [
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "direwolf_pack_war",
+   "goal": "found",
+   "text": "story.tensura_hearthwright.direwolf_pack_war.step.search.goal"
+  },
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "direwolf_pack_war",
+   "goal": "leader_down",
+   "text": "story.tensura_hearthwright.direwolf_pack_war.step.fight.goal"
+  }
+ ],
+ "rewards": [
+  {
+   "type": "mcaquests:xp",
+   "amount": 15
+  }
+ ],
+ "reputation": {
+  "complete": {
+   "delta": 0
+  }
+ },
+ "turn_in": {
+  "mode": "original_giver"
+ },
+ "failure": {
+  "deadline_ticks": 72000,
+  "fail_on_giver_death": true,
+  "failure_hearts": -3
+ },
+ "narrative": {
+  "archetype": "tensura_hearthwright:direwolf_pack_war",
+  "circumstance_category": "conflict",
+  "lifestyle_tags": [
+   "story"
+  ],
+  "allow_random_direct_offer": false,
+  "allow_emergent_opportunity": true,
+  "ownership": "personal",
+  "discovery_channel": "conversation",
+  "graph": {
+   "entry": "search",
+   "allow_dynamic_substitution": false,
+   "nodes": [
+    {
+     "id": "search",
+     "objective_indices": [
+      0
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "direwolf_pack_war",
+        "is": "hostile"
+       }
+      },
+      {
+       "target": "parley",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "direwolf_pack_war",
+        "is": "found"
+       }
+      }
+     ]
+    },
+    {
+     "id": "parley",
+     "choices": [
+      {
+       "id": "meat",
+       "label_key": "story.tensura_hearthwright.direwolf_pack_war.step.parley.meat",
+       "tooltip_key": "story.tensura_hearthwright.direwolf_pack_war.step.parley.meat.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "direwolf_pack_war",
+        "choice": "meat"
+       },
+       "next_node": "rations"
+      },
+      {
+       "id": "watch",
+       "label_key": "story.tensura_hearthwright.direwolf_pack_war.step.parley.watch",
+       "tooltip_key": "story.tensura_hearthwright.direwolf_pack_war.step.parley.watch.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "direwolf_pack_war",
+        "choice": "watch"
+       },
+       "next_node": "wardens"
+      },
+      {
+       "id": "mark",
+       "label_key": "story.tensura_hearthwright.direwolf_pack_war.step.parley.mark",
+       "tooltip_key": "story.tensura_hearthwright.direwolf_pack_war.step.parley.mark.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "direwolf_pack_war",
+        "choice": "mark"
+       },
+       "next_node": "boundary"
+      },
+      {
+       "id": "bounty",
+       "label_key": "story.tensura_hearthwright.direwolf_pack_war.step.parley.bounty",
+       "tooltip_key": "story.tensura_hearthwright.direwolf_pack_war.step.parley.bounty.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "direwolf_pack_war",
+        "choice": "bounty"
+       },
+       "next_node": "poached"
+      },
+      {
+       "id": "force",
+       "label_key": "story.tensura_hearthwright.direwolf_pack_war.step.parley.force",
+       "tooltip_key": "story.tensura_hearthwright.direwolf_pack_war.step.parley.force.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "direwolf_pack_war",
+        "choice": "force"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "direwolf_pack_war",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "wardens",
+     "choices": [
+      {
+       "id": "fee",
+       "label_key": "story.tensura_hearthwright.direwolf_pack_war.step.wardens.fee",
+       "tooltip_key": "story.tensura_hearthwright.direwolf_pack_war.step.wardens.fee.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "direwolf_pack_war",
+        "choice": "fee"
+       },
+       "next_node": "hired"
+      },
+      {
+       "id": "noterm",
+       "label_key": "story.tensura_hearthwright.direwolf_pack_war.step.wardens.noterm",
+       "tooltip_key": "story.tensura_hearthwright.direwolf_pack_war.step.wardens.noterm.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "direwolf_pack_war",
+        "choice": "noterm"
+       },
+       "next_node": "boundary"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "direwolf_pack_war",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "fight",
+     "objective_indices": [
+      1
+     ],
+     "transitions": [
+      {
+       "target": "force",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "direwolf_pack_war",
+        "is": "leader_down"
+       }
+      }
+     ]
+    },
+    {
+     "id": "rations",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.rations",
+     "consequences": [
+      {
+       "reputation_delta": 15,
+       "outcome_tag": "rations"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 70
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 11
+      },
+      {
+       "type": "mcaquests:grant_title",
+       "title": "tensura_hearthwright:pack_peacemaker",
+       "scope": "village"
+      }
+     ]
+    },
+    {
+     "id": "hired",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.hired",
+     "consequences": [
+      {
+       "reputation_delta": 9,
+       "outcome_tag": "hired"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 50
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 7
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "medium"
+      }
+     ]
+    },
+    {
+     "id": "boundary",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.boundary",
+     "consequences": [
+      {
+       "reputation_delta": 11,
+       "outcome_tag": "boundary"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 60
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 7
+      },
+      {
+       "type": "mcaquests:item_pool",
+       "entries": [
+        {
+         "item": "minecraft:lead",
+         "weight": 6,
+         "count": 2
+        },
+        {
+         "item": "minecraft:name_tag",
+         "weight": 2
+        },
+        {
+         "item": "minecraft:golden_apple",
+         "weight": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "poached",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.poached",
+     "consequences": [
+      {
+       "reputation_delta": -14,
+       "outcome_tag": "poached"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 45
+      }
+     ]
+    },
+    {
+     "id": "force",
+     "terminal_outcome": "partial_success",
+     "complete_dialogue_key": "close.force",
+     "consequences": [
+      {
+       "reputation_delta": 5,
+       "outcome_tag": "force"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 80
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 3
+      },
+      {
+       "type": "mcaquests:item_pool",
+       "entries": [
+        {
+         "item": "minecraft:iron_sword",
+         "weight": 5
+        },
+        {
+         "item": "minecraft:shield",
+         "weight": 3
+        },
+        {
+         "item": "minecraft:diamond_sword",
+         "weight": 1
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ }
+}
