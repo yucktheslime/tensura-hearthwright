@@ -1,0 +1,646 @@
+{
+ "format_version": 2,
+ "id": "tensura_hearthwright:gilded_scale",
+ "enabled": true,
+ "weight": 1,
+ "category": "story",
+ "difficulty": "medium",
+ "title": {
+  "translate": "story.tensura_hearthwright.gilded_scale.title"
+ },
+ "repeat": {
+  "type": "repeatable"
+ },
+ "giver": {
+  "adult_only": true,
+  "min_hearts": -20
+ },
+ "dialogue": {
+  "offer": {
+   "translate": "story.tensura_hearthwright.gilded_scale.offer",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "accept": {
+   "translate": "story.tensura_hearthwright.gilded_scale.accept"
+  },
+  "decline": {
+   "translate": "story.tensura_hearthwright.gilded_scale.decline"
+  },
+  "failed": {
+   "translate": "story.tensura_hearthwright.gilded_scale.failed"
+  },
+  "step.find_trader": {
+   "translate": "story.tensura_hearthwright.gilded_scale.step.find_trader.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.parley": {
+   "translate": "story.tensura_hearthwright.gilded_scale.step.find_trader.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.pressure": {
+   "translate": "story.tensura_hearthwright.gilded_scale.step.find_trader.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.extort": {
+   "translate": "story.tensura_hearthwright.gilded_scale.step.find_trader.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.fight": {
+   "translate": "story.tensura_hearthwright.gilded_scale.step.fight.giver"
+  },
+  "step.fight_for_loot": {
+   "translate": "story.tensura_hearthwright.gilded_scale.step.fight_for_loot.giver"
+  },
+  "step.exposed": {
+   "translate": "story.tensura_hearthwright.gilded_scale.end.exposed.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "close.exposed": {
+   "translate": "story.tensura_hearthwright.gilded_scale.end.exposed.close"
+  },
+  "step.licensed": {
+   "translate": "story.tensura_hearthwright.gilded_scale.end.licensed.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "close.licensed": {
+   "translate": "story.tensura_hearthwright.gilded_scale.end.licensed.close",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.quiet_cut": {
+   "translate": "story.tensura_hearthwright.gilded_scale.end.quiet_cut.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "close.quiet_cut": {
+   "translate": "story.tensura_hearthwright.gilded_scale.end.quiet_cut.close"
+  },
+  "step.exposed_by_force": {
+   "translate": "story.tensura_hearthwright.gilded_scale.end.exposed_by_force.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "close.exposed_by_force": {
+   "translate": "story.tensura_hearthwright.gilded_scale.end.exposed_by_force.close"
+  },
+  "step.robbed": {
+   "translate": "story.tensura_hearthwright.gilded_scale.end.robbed.giver"
+  },
+  "close.robbed": {
+   "translate": "story.tensura_hearthwright.gilded_scale.end.robbed.close"
+  },
+  "in_progress": {
+   "translate": "story.tensura_hearthwright.gilded_scale.step.find_trader.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "ready": {
+   "translate": "story.tensura_hearthwright.gilded_scale.end.exposed.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "complete": {
+   "translate": "story.tensura_hearthwright.gilded_scale.end.exposed.close"
+  }
+ },
+ "objectives": [
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "gilded_scale",
+   "goal": "found",
+   "text": "story.tensura_hearthwright.gilded_scale.step.find_trader.goal"
+  },
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "gilded_scale",
+   "goal": "leader_down",
+   "text": "story.tensura_hearthwright.gilded_scale.step.fight.goal"
+  },
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "gilded_scale",
+   "goal": "leader_down",
+   "text": "story.tensura_hearthwright.gilded_scale.step.fight_for_loot.goal"
+  }
+ ],
+ "rewards": [
+  {
+   "type": "mcaquests:xp",
+   "amount": 15
+  }
+ ],
+ "reputation": {
+  "complete": {
+   "delta": 0
+  }
+ },
+ "turn_in": {
+  "mode": "original_giver"
+ },
+ "failure": {
+  "deadline_ticks": 24000,
+  "fail_on_giver_death": true,
+  "failure_hearts": -3
+ },
+ "narrative": {
+  "archetype": "tensura_hearthwright:gilded_scale",
+  "circumstance_category": "economy",
+  "lifestyle_tags": [
+   "story"
+  ],
+  "allow_random_direct_offer": false,
+  "allow_emergent_opportunity": true,
+  "ownership": "personal",
+  "discovery_channel": "conversation",
+  "graph": {
+   "entry": "find_trader",
+   "allow_dynamic_substitution": false,
+   "nodes": [
+    {
+     "id": "find_trader",
+     "objective_indices": [
+      0
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "gilded_scale",
+        "is": "hostile"
+       }
+      },
+      {
+       "target": "parley",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "gilded_scale",
+        "is": "found"
+       }
+      }
+     ]
+    },
+    {
+     "id": "parley",
+     "choices": [
+      {
+       "id": "expose",
+       "label_key": "story.tensura_hearthwright.gilded_scale.step.parley.expose",
+       "tooltip_key": "story.tensura_hearthwright.gilded_scale.step.parley.expose.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "gilded_scale",
+        "choice": "expose"
+       },
+       "next_node": "pressure"
+      },
+      {
+       "id": "license",
+       "label_key": "story.tensura_hearthwright.gilded_scale.step.parley.license",
+       "tooltip_key": "story.tensura_hearthwright.gilded_scale.step.parley.license.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "gilded_scale",
+        "choice": "license"
+       },
+       "next_node": "licensed"
+      },
+      {
+       "id": "quiet_cut",
+       "label_key": "story.tensura_hearthwright.gilded_scale.step.parley.quiet_cut",
+       "tooltip_key": "story.tensura_hearthwright.gilded_scale.step.parley.quiet_cut.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "gilded_scale",
+        "choice": "quiet_cut"
+       },
+       "next_node": "quiet_cut"
+      },
+      {
+       "id": "extort",
+       "label_key": "story.tensura_hearthwright.gilded_scale.step.parley.extort",
+       "tooltip_key": "story.tensura_hearthwright.gilded_scale.step.parley.extort.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "gilded_scale",
+        "choice": "extort"
+       },
+       "next_node": "extort"
+      },
+      {
+       "id": "attack",
+       "label_key": "story.tensura_hearthwright.gilded_scale.step.parley.attack",
+       "tooltip_key": "story.tensura_hearthwright.gilded_scale.step.parley.attack.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "gilded_scale",
+        "choice": "attack"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "gilded_scale",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "pressure",
+     "choices": [
+      {
+       "id": "release",
+       "label_key": "story.tensura_hearthwright.gilded_scale.step.pressure.release",
+       "tooltip_key": "story.tensura_hearthwright.gilded_scale.step.pressure.release.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "gilded_scale",
+        "choice": "release"
+       },
+       "next_node": "exposed"
+      },
+      {
+       "id": "attack",
+       "label_key": "story.tensura_hearthwright.gilded_scale.step.pressure.attack",
+       "tooltip_key": "story.tensura_hearthwright.gilded_scale.step.pressure.attack.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "gilded_scale",
+        "choice": "attack"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "gilded_scale",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "extort",
+     "choices": [
+      {
+       "id": "take_box",
+       "label_key": "story.tensura_hearthwright.gilded_scale.step.extort.take_box",
+       "tooltip_key": "story.tensura_hearthwright.gilded_scale.step.extort.take_box.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "gilded_scale",
+        "choice": "take_box"
+       },
+       "next_node": "robbed"
+      },
+      {
+       "id": "attack",
+       "label_key": "story.tensura_hearthwright.gilded_scale.step.extort.attack",
+       "tooltip_key": "story.tensura_hearthwright.gilded_scale.step.extort.attack.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "gilded_scale",
+        "choice": "attack"
+       },
+       "next_node": "fight_for_loot"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "fight_for_loot",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "gilded_scale",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "fight",
+     "objective_indices": [
+      1
+     ],
+     "transitions": [
+      {
+       "target": "exposed_by_force",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "gilded_scale",
+        "is": "leader_down"
+       }
+      }
+     ]
+    },
+    {
+     "id": "fight_for_loot",
+     "objective_indices": [
+      2
+     ],
+     "transitions": [
+      {
+       "target": "robbed",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "gilded_scale",
+        "is": "leader_down"
+       }
+      }
+     ]
+    },
+    {
+     "id": "exposed",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.exposed",
+     "consequences": [
+      {
+       "reputation_delta": 12,
+       "outcome_tag": "exposed"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 50
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 8
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "medium"
+      },
+      {
+       "type": "mcaquests:item_pool",
+       "entries": [
+        {
+         "item": "tensura:hell_moth_silk",
+         "count": 3,
+         "weight": 4
+        },
+        {
+         "item": "tensura:dragon_peacock_feather",
+         "count": 2,
+         "weight": 3
+        },
+        {
+         "item": "minecraft:white_wool",
+         "count": 8,
+         "weight": 1
+        }
+       ]
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "artisan_guild",
+       "delta": 5
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "criminal_underworld",
+       "delta": -8
+      }
+     ]
+    },
+    {
+     "id": "licensed",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.licensed",
+     "consequences": [
+      {
+       "reputation_delta": 6,
+       "outcome_tag": "licensed"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 45
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 5
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "easy"
+      },
+      {
+       "type": "mcaquests:item_pool",
+       "entries": [
+        {
+         "item": "tensura:hell_moth_silk",
+         "count": 2,
+         "weight": 3
+        },
+        {
+         "item": "minecraft:spyglass",
+         "weight": 2
+        },
+        {
+         "item": "minecraft:name_tag",
+         "weight": 2
+        },
+        {
+         "item": "minecraft:saddle",
+         "weight": 1
+        }
+       ]
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "artisan_guild",
+       "delta": 6
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "criminal_underworld",
+       "delta": 4
+      }
+     ]
+    },
+    {
+     "id": "quiet_cut",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.quiet_cut",
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 40
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 2
+      }
+     ]
+    },
+    {
+     "id": "exposed_by_force",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.exposed_by_force",
+     "consequences": [
+      {
+       "reputation_delta": 8,
+       "outcome_tag": "exposed_by_force"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 75
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 6
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "medium"
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "criminal_underworld",
+       "delta": -12
+      }
+     ]
+    },
+    {
+     "id": "robbed",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.robbed",
+     "consequences": [
+      {
+       "reputation_delta": -10,
+       "outcome_tag": "robbed"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 45
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "criminal_underworld",
+       "delta": -15
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

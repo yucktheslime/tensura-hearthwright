@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hearthwright stories</title>
+<meta name="claude:search" content="A small story game with pixel scenes: four branching quests from a fantasy Minecraft mod, played in the browser. Pick a story, listen to the villager, then talk, pay, bluff, duel or fight your way through a camp and collect all the endings. Also an interactive story, a dialogue tree or a visual novel.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Pixelify+Sans:wght@500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#1f3a2c;--deep:#142619;--hi:#ffd15c;--ink:#f6eedf;--soft:#c3cbb6;--line:#4b6a55}
+[data-s=gilded_scale]{--bg:#3b2350;--deep:#271536;--hi:#5fe0cd;--soft:#cdbfd8;--line:#6b4d86}
+[data-s=border_ransom]{--bg:#4a2229;--deep:#30141a;--hi:#ff9d5c;--soft:#dcbfb4;--line:#80454a}
+[data-s=midnight_wake]{--bg:#12303b;--deep:#0a1d26;--hi:#7be9ee;--soft:#aac7cd;--line:#2f5c69}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.who{font-family:"Pixelify Sans","Atkinson Hyperlegible",sans-serif;font-weight:600;line-height:1.05;margin:0}
+.wrap{max-width:1120px;margin:auto;padding-inline:max(4vw,16px)}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-s="goblin_names">
+<style>
+header{padding-block:clamp(18px,3vw,34px) 16px;display:flex;flex-wrap:wrap;gap:8px 32px;align-items:end;justify-content:space-between}
+header h1{font-size:clamp(32px,5vw,48px)}header p{margin:0;max-width:46ch;color:var(--soft)}
+#tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#tabs button{background:var(--deep);border:0;min-height:58px;padding:8px 12px;text-align:left;line-height:1.2}
+#tabs button[aria-pressed=true]{background:var(--ink);color:#1a1512}
+#tabs small{display:block;opacity:.8;font-size:14px;margin-top:2px}
+@media(max-width:720px){#tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<header class="wrap"><h1>Four stories to play</h1><p>Click through them the way a player would. In the game the same words come from a villager and from the leader of a real camp outside the village.</p></header>
+<nav class="wrap" id="tabs" aria-label="Stories"></nav>
+<style>
+main{padding-block:10px 30px}
+#pic{display:block;width:100%;aspect-ratio:320/132;image-rendering:pixelated;background:#000}
+.talk{display:grid;grid-template-columns:112px minmax(0,1fr);gap:18px;background:#141018;box-shadow:0 0 0 2px #e8b64c;padding:14px;position:relative;margin:-34px clamp(8px,4vw,48px) 0}
+#face{width:112px;height:131px;image-rendering:pixelated;background:#241c2a}
+.who{color:#e8b64c;font-size:22px;min-height:24px}
+#line{margin:6px 0 14px;max-width:68ch;min-height:3em;color:#f0ead8}
+#line p{margin:0 0 8px}#line b{color:#e8b64c;font-weight:700}
+#line ul{margin:10px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px 8px}
+#line li{background:#2a2230;padding:4px 10px;font-size:15px}#line li.good{background:#23452c}#line li.bad{background:#5a2222}
+#answers{display:grid;gap:8px}
+#answers button{background:#2a2230;border:0;min-height:46px;padding:7px 14px;text-align:left}
+#answers button:hover{background:#3a3042}
+#answers small{display:block;color:#b9ac9b;font-size:14px;line-height:1.3}
+.Heroic{color:#ffc93c}.Political{color:#6fe3ea}.Pragmatic{color:#8fe07a}.Villainous{color:#ff7b6b}
+#answers form{display:flex;flex-wrap:wrap;gap:8px}#answers input{flex:1 1 180px;min-height:46px;background:#000;border:0;box-shadow:inset 0 0 0 2px #e8b64c;padding:0 12px;font-size:17px}
+.opts{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding-top:18px;color:var(--soft)}
+.opts label{display:flex;align-items:center;gap:8px;min-height:44px}
+.opts input[type=text]{width:9em;min-height:44px;background:var(--deep);border:0;padding:0 12px}
+.opts input[type=checkbox]{width:22px;height:22px;accent-color:var(--hi)}
+.opts button{background:none;border:0;box-shadow:inset 0 0 0 2px var(--line);min-height:44px;padding:0 16px;color:var(--ink)}
+.opts button:disabled{opacity:.4;cursor:default}
+@media(max-width:620px){.talk{grid-template-columns:64px minmax(0,1fr);gap:12px;margin:-12px 0 0;padding:12px}#face{width:64px;height:75px}#answers{grid-column:1/-1}.words{display:contents}#line{grid-column:1/-1;margin:0 0 4px}.who{align-self:center;font-size:24px}}
+</style>
+<main class="wrap">
+  <canvas id="pic" width="320" height="132" role="img" aria-label="Pixel scene of the story"></canvas>
+  <section class="talk" aria-live="polite"><canvas id="face" width="18" height="21" aria-hidden="true"></canvas><div class="words"><div class="who" id="who"></div><div id="line"></div><div id="answers"></div></div></section>
+  <div class="opts">
+    <button id="back" type="button">Back one step</button><button id="again" type="button">Start over</button>
+    <label>Your name <input id="me" type="text" maxlength="24" value="Hero" autocomplete="off"></label>
+    <label><input id="strong" type="checkbox"> Much stronger than him</label>
+    <label><input id="bag" type="checkbox" checked> Money to pay with</label>
+  </div>
+</main>
+<style>
+.ends{background:var(--deep);padding-block:clamp(26px,4vw,48px)}
+.ends h2{font-size:clamp(26px,3.6vw,36px)}
+.ends>div>p{max-width:64ch;color:var(--soft);margin:8px 0 18px}
+#list{margin-top:22px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:22px 26px}
+#list h3{font-size:22px;font-weight:500}#list .got{color:var(--hi)}
+#list p{margin:4px 0;font-size:16px}#list .how{color:var(--soft);font-size:15px}
+#show{background:var(--ink);color:#1a1512;border:0;min-height:46px;padding:0 20px;font-weight:700}
+.note{padding-block:clamp(26px,4vw,44px)}.note h2{font-size:clamp(24px,3vw,30px);margin-bottom:12px}
+.note ul{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px 32px}
+.note code{overflow-wrap:anywhere;color:var(--hi)}
+</style>
+<section class="ends"><div class="wrap"><h2 id="count">Endings</h2><p id="hint">You find them by playing. Or look at all of them, and at how to get there.</p><button id="show" type="button" aria-expanded="false">Show every ending of this story</button><div id="list"></div></div></section>
+<section class="note"><div class="wrap"><h2>How it works in the game</h2><ul>
+<li>Stories begin by themselves while you are in an MCA village, about once in 25 minutes. After one, that village has two quiet days.</li>
+<li>The camp really stands out there: smoke you can see from the village, a leader with a name, his people around the fire.</li>
+<li>If goblins really carried a villager off, she is the one in the cage. If you bring her home, she is home.</li>
+<li>Friends can help in a fight. Only the one who took the quest can talk, duel, or give the chief a name.</li>
+<li>A name is Tensura's own naming and costs magicules. The chief takes one from somebody a hundred times stronger, or when he is down to a quarter of his health.</li>
+<li>If you die, they sit down and heal, and you can ride out again. Every story has a time limit.</li>
+<li>To start one at once, an operator types <code>/hearthwright_story start goblin_names</code> in a village.</li>
+<li>Nobody has seen this inside Minecraft yet. It still has to be built and tested, so fights and camps can look different there.</li>
+</ul></div></section>
+<script type="application/json" id="data">/*DATA*/</script>
+<script>
+{
+const D=JSON.parse(document.getElementById('data').textContent),IDS=Object.keys(D),$=i=>document.getElementById(i),pick=a=>a[Math.floor(Math.random()*a.length)];
+const KEEP='hearthwright-stories';let found={};
+const load=()=>{try{const k=JSON.parse(localStorage.getItem(KEEP)||'{}');found=k.found||{};if(k.me)$('me').value=k.me;$('strong').checked=!!k.strong;$('bag').checked=k.bag!==false}catch{}};
+const keep=()=>{try{localStorage.setItem(KEEP,JSON.stringify({found,me:$('me').value,strong:$('strong').checked,bag:$('bag').checked}))}catch{}};
+const me=()=>$('me').value.trim()||'Hero',nice=s=>{s=s.replace(/^\w+:/,'').replace(/_/g,' ');return s[0].toUpperCase()+s.slice(1)};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+
+// ---- the story ----
+let S,past=[];
+const story=()=>D[S.id],step=()=>story().steps[S.step],end=()=>story().endings[S.end];
+const say=t=>esc(t).replace(/\{(\w+)\}/g,(m,n)=>esc({player_name:me(),leader_name:S.leader,settlement_name:S.town,captive_name:S.captive,price:story().price||'',direction:S.wind,giver_name:S.giver}[n]??m));
+function begin(id){const s=D[id];past=[];S={id,at:'call',step:null,end:null,leader:pick(s.party.leader.names),town:pick(['Ferndale','Oakhollow','Brindlewick','Marrowmere','Applegate']),giver:pick(['Elena','Marta','Joss','Bren','Tilda','Osric']),captive:s.captive?pick(s.captive.names):'',wind:pick(['north','north-east','east','south-east','south','south-west','west','north-west']),named:false};document.body.dataset.s=id;shown=false;draw()}
+function to(change){past.push(JSON.stringify(S));Object.assign(S,change);draw();}
+function enter(name,more={}){const s=story(),e=s.endings[name];
+  if(!e)return to({step:name,at:['fight','duel'].includes(s.steps[name].party)?'fight':'talk',...more});
+  (found[S.id]??=[]).includes(name)||found[S.id].push(name);keep();
+  to({end:name,at:e.outcome==='failure'?'failed':'last',...more})}
+const turnTo=fact=>(step().then||[]).find(t=>t.if===fact)?.go;
+function answer(c){if(c.needs&&!$('strong').checked)return enter(turnTo('hostile'),{bluff:true});if(c.price&&!$('bag').checked)return to({at:'poor'});enter(c.go)}
+function result(e){const o=[],add=(t,k='')=>o.push(`<li class="${k}">${esc(t)}</li>`),n=x=>(x.count>1?x.count+' ':'')+nice(x.item);
+  if(e.title)add('Title: '+e.title.name,'good');
+  if(e.standing)add(`${S.town} ${e.standing>0?'+':''}${e.standing}`,e.standing>0?'good':'bad');
+  if(e.hearts)add(`${S.giver}: +${e.hearts} hearts`,'good');
+  if(e.giver_hearts)add(`${S.giver}: ${e.giver_hearts} hearts`,'bad');
+  if(e.village_hearts)add(`Everybody here: ${e.village_hearts} hearts`,'bad');
+  if(e.party==='ally')add('The pack stays with you','good');
+  if(e.truce_days)add(`No goblin raids for ${e.truce_days} days`,'good');
+  add(e.xp+' experience');if(e.money)add('A purse of coins');
+  if(e.one_of)add('One of: '+e.one_of.map(n).join(', '));
+  if(e.spoils)add('You carry home: '+e.spoils.map(n).join(', '));
+  for(const[a,v]of Object.entries(e.audiences||{}))add(`${nice(a)} ${v>0?'+':''}${v}`,v>0?'':'bad');
+  return`<ul>${o.join('')}</ul>`}
+function now(){const s=story(),g=s.giver,L=S.leader,chief=s.party.leader.named,next=IDS[(IDS.indexOf(S.id)+1)%IDS.length];
+  const nameIt=t=>chief?[[t,`Tensura's own naming. It costs magicules.`,()=>to({at:'name'})]]:[];
+  switch(S.at){
+  case'call':return{who:'giver',scene:'village',text:g.hook,b:[['Hear them out','',()=>to({at:'offer'})]]};
+  case'offer':return{who:'giver',scene:'village',text:g.offer,b:[["I'll go.",'',()=>to({at:'accept'})],['Not today.','',()=>to({at:'no'})]]};
+  case'no':return{who:'giver',scene:'village',text:g.decline,b:[['Think it over again','',()=>to({at:'offer'})]]};
+  case'accept':return{who:'giver',scene:'village',text:g.accept,b:[['Ride out','Follow the smoke.',()=>to({at:'ride',step:s.start})]]};
+  case'ride':return{who:'',scene:'far',text:step().goal.text+'. The smoke stands to the {direction}.',b:[['Walk up to them','',()=>enter(turnTo('found'))],['Strike first','No talk, just steel.',()=>enter(turnTo('hostile'))],...(turnTo('dawn')?[['Stay home until sunrise','',()=>enter(turnTo('dawn'))]]:[])]};
+  case'talk':return{who:'leader',scene:'camp',text:step().leader,b:[...(step().choices||[]).map(c=>[c.say,c.hint,()=>answer(c)]),...($('strong').checked?nameIt('Give him a true name'):[])]};
+  case'poor':return{who:'leader',scene:'camp',text:s.leader.poor,b:[['Think of something else','',()=>to({at:'talk'})]]};
+  case'fight':{const duel=step().party==='duel',f=[];
+    if(turnTo('leader_down'))f.push([`Beat ${L}`,duel?'He yields before you kill him.':'',()=>enter(turnTo('leader_down'),{fallen:!duel})]);
+    f.push(...nameIt('Get him close to defeat, then give him a true name'));
+    if(turnTo('dawn'))f.push(['Hold until sunrise','',()=>enter(turnTo('dawn'))]);
+    if(turnTo('captive_dead')&&!duel)f.push(['Let it drag on','After half a minute they turn on the prisoner.',()=>to({at:'slow'})]);
+    f.push(['Get knocked out','',()=>to({at:'down'})]);
+    return{who:'leader',scene:duel?'duel':'fight',text:duel?step().leader:s.leader.hostile,extra:S.bluff?`<p>${esc(L)} calls your bluff. You are not strong enough for that threat.</p>`:'',b:f}}
+  case'slow':return{who:'leader',scene:'fight',text:s.leader.threat,b:[[`Get to ${S.captive}!`,'Too late.',()=>enter(turnTo('captive_dead'))],[`Beat ${L} first`,'Just in time.',()=>enter(turnTo('leader_down'),{fallen:true})]]};
+  case'down':return{who:'',scene:'village',text:`You wake up in ${S.town}. Out there they have sat down again and healed. They won't talk any more.`,b:[['Ride back','',()=>to({at:'fight',bluff:false})]]};
+  case'name':return{who:'leader',scene:'kneel',text:'...',form:true,b:[]};
+  case'last':{const e=end(),free=e.captive==='free'&&s.captive?`<p><b>${esc(S.captive)}:</b> ${say(s.captive.freed)}</p>`:'';
+    return{who:e.leader?'leader':'',scene:S.named?'kneel':S.fallen?'won':'camp',text:e.leader||(S.end==='fallen'?'{captive_name} is dead. The raiders pull out, and nobody stops them.':'{leader_name} falls, and the others run.'),extra:free,b:[[`Back to ${S.giver}`,'',()=>to({at:'home'})]]}}
+  case'home':return{who:'giver',scene:'home',text:end().giver,b:[['Tell the story','',()=>to({at:'close'})]]};
+  case'close':return{who:'giver',scene:'home',text:end().close,extra:result(end()),b:[['Play it again','Another ending?',()=>begin(S.id)],[D[next].title,'The next story.',()=>begin(next)]]};
+  case'failed':return{who:'giver',scene:'home',text:g.failed,b:[['Play it again','',()=>begin(S.id)],[D[next].title,'The next story.',()=>begin(next)]]};
+  }}
+let scene='village',shown=false;
+function draw(){const v=now(),s=story();scene=v.scene;
+  $('who').textContent=v.who==='giver'?S.giver:v.who==='leader'?S.leader:'';
+  $('line').innerHTML=`<p>${say(v.text)}</p>${v.extra||''}`;
+  const box=$('answers');box.replaceChildren();
+  v.b.forEach(([t,h,f])=>{const b=document.createElement('button');b.type='button';const k=/^\[(Heroic|Political|Pragmatic|Villainous)\]/.exec(t);b.innerHTML=`<span class="${k?k[1]:''}">${say(t)}</span>${h?`<small>${say(h)}</small>`:''}`;b.onclick=f;box.append(b)});
+  if(v.form){box.innerHTML='<form><input id="name" aria-label="His true name" maxlength="20" value="Gobu"><button>Give him this name</button></form>';box.firstChild.onsubmit=e=>{e.preventDefault();const n=$('name').value.trim()||'Gobu';enter(s.party.leader.named,{leader:n,named:true,fallen:false})}}
+  $('back').disabled=!past.length;
+  $('tabs').innerHTML=IDS.map(i=>`<button type="button" data-i="${i}" aria-pressed="${i===S.id}">${esc(D[i].title)}<small>${(found[i]||[]).length} of ${Object.keys(D[i].endings).length} endings</small></button>`).join('');
+  $('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>begin(b.dataset.i));
+  endings();picture()}
+function ways(s){const out={},look=[[s.start,[]]];const word={hostile:'strike first',found:null,leader_down:'win the fight',captive_dead:'let the prisoner die',dawn:'hold until sunrise'};
+  while(look.length){const[n,way]=look.shift();if(s.endings[n]){out[n]??=way;continue}
+    const st=s.steps[n];for(const c of st.choices||[])look.push([c.go,[...way,`“${c.say.replace(/^\[\w+\] /,'')}”`]]);
+    for(const t of st.then||[]){if(t.if==='hostile'&&(st.choices||[]).some(c=>c.go===t.go))continue;const w=t.if==='dawn'&&st.party!=='fight'?'wait too long':word[t.if];look.push([t.go,w?[...way,w]:way])}}
+  if(s.party.leader.named)out[s.party.leader.named]=['give the chief a true name'];return out}
+function endings(){const s=story(),got=found[S.id]||[],all=Object.entries(s.endings);
+  $('count').textContent=`${got.length} of ${all.length} endings found`;$('show').hidden=shown;$('hint').hidden=shown;$('show').setAttribute('aria-expanded',shown);
+  const how=shown?ways(s):{};
+  $('list').innerHTML=all.filter(([n])=>shown||got.includes(n)).map(([n,e])=>`<div><h3 class="${got.includes(n)?'got':''}">${esc(nice(n))}</h3>${shown?`<p class="how">${say(how[n].join(', then '))}</p>`:''}<p>${say(e.close||s.giver.failed)}</p></div>`).join('')}
+
+// ---- the picture ----
+const cv=$('pic'),face=$('face');let g=cv.getContext('2d'),T=0;
+const px=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))};
+const mix=(c,k)=>'#'+[1,3,5].map(i=>Math.max(0,Math.min(255,Math.round(parseInt(c.slice(i,i+2),16)*k))).toString(16).padStart(2,'0')).join('');
+const F=102; // where the feet are
+let X0=0,Y0=0;
+const frame=(w,x)=>{const h=Math.round(w*132/320);if(cv.width!==w){cv.width=w;cv.height=h}X0=x;Y0=w<320?F+18-h:0;g.setTransform(1,0,0,1,-X0,-Y0)};
+const LAND={
+goblin_names:{sky:['#6fc0dd','#93d2e6','#bfe6ea','#e2f4e6'],sun:['#fff6cf',262,20,9],far:'#9accb4',hill:'#6fae86',grass:'#74b356',dark:'#579544',deep:'#3e6f33',leaf:'#3c7f45',fire:['#ffe27a','#ff9a35','#e4501f']},
+gilded_scale:{sky:['#f2a27c','#f6bf90','#fad8a8','#fdebc8'],sun:['#fff1c0',58,30,11],far:'#d49ab8',hill:'#a86a9c',grass:'#b3a94f',dark:'#938a41',deep:'#6c6432',leaf:'#7c8a3c',fire:['#ffe27a','#ff9a35','#e4501f']},
+border_ransom:{sky:['#4b2350','#8c3353','#d3574a','#f6a05a'],sun:['#ffd79a',74,58,13],far:'#7c3650',hill:'#4f2540',grass:'#7b6a3c',dark:'#62542f',deep:'#453a22',leaf:'#4b4a2c',fire:['#ffe27a','#ff9a35','#e4501f']},
+midnight_wake:{sky:['#060d17','#0b1a28','#12303f','#1f4c59'],sun:['#1b3444',250,24,10],night:1,far:'#17333f',hill:'#10262f',grass:'#2f5244',dark:'#264238',deep:'#192d28',leaf:'#1b3a34',fire:['#eaffff','#6fecf2','#1c9fb4']}};
+LAND.dawn={...LAND.gilded_scale,far:'#9ab6b0',hill:'#5f8f86',grass:'#6b9a5a',dark:'#527a47',deep:'#3a5936',leaf:'#3a6b48'};
+const HERO={skin:'#e8b48c',hair:'#5a3521',cloth:'#2f6fae',legs:'#3b3440',cape:'#b8362f',hold:'sword'};
+const LOOK={
+goblin:{skin:'#8fbf56',hair:'#4a3a22',cloth:'#7a5636',legs:'#54402c',ears:1,small:1,hold:'club'},
+hobgoblin:{skin:'#79a850',hair:'#2e2420',cloth:'#8c3f2e',legs:'#43332a',ears:1,big:1,hold:'axe',fur:'#d6c09a'},
+trickster:{skin:'#e3b08a',hair:'#2c2035',cloth:'#6b2f8f',legs:'#3b2150',hat:'#8a45b5',plume:'#3fd6c4',cape:'#4c2170',hold:'bag',war:'bow'},
+outlaw:{skin:'#cf9a75',hair:'#30241f',cloth:'#4b4a50',legs:'#312f36',hood:'#3b3a42',hold:'crossbow'},
+herald:{skin:'#c9d2cf',hair:'#c9d2cf',cloth:'#23272f',legs:'#171a20',hat:'#101318',bone:1,big:1,cape:'#15323c',hold:'bell'},
+mourner:{skin:'#b7c4bd',hair:'#b7c4bd',cloth:'#3c4a4a',legs:'#2b3636',bone:1,hold:'lantern'},
+rot:{skin:'#6f9a72',hair:'#34473a',cloth:'#4a5d63',legs:'#333f45',hold:'lantern'},
+giver:{skin:'#e6b28b',hair:'#8a4b2a',cloth:'#c98b3a',legs:'#6b4a35',apron:'#efe2c4'},
+captive:{skin:'#eabb96',hair:'#c98a3a',cloth:'#5f8a6a',legs:'#4a5a48',apron:'#e8ddc0'}};
+function tool(k,x,y,d,up){const m='#cfd6da',w='#7a5230';
+  if(k==='sword'){up?(px(m,x+d*1,y-14,2,12),px(w,x-1+d,y-2,4,2)):(px(m,x+d*2,y-2,d*10,2),px(w,x+d,y-3,2,4))}
+  if(k==='axe'){const t=y-(up?13:10);px(w,x+d,t,2,up?15:15);const e=d>0?x+d+2:x+d-4;px(m,e,t+1,4,5);px('#eef2f4',d>0?e+4:e-1,t,1,7)}
+  if(k==='club'){px(w,x+d,y-(up?10:4),2,up?10:8);px('#94683f',x+d-1,y-(up?12:6),4,4)}
+  if(k==='crossbow'){px(w,x+(d>0?1:-8),y-1,8,2);px(m,x+d*7,y-4,1,8)}
+  if(k==='bow'){const e=x+d*4;px(w,e,y-8,2,16);px(w,e-d*2,y-9,2,2);px(w,e-d*2,y+7,2,2);px('#efe8de',e-d*3,y-7,1,14);px(m,d>0?x:e-1,y,6,1)}
+  if(k==='bag'){px('#caa04a',x+d,y-1,5,6);px('#8c6a2c',x+d+1,y-2,3,1)}
+  if(k==='bell'){px('#d9b24c',x+d-1,y-2,6,5);px('#f3d98a',x+d,y-4,4,2);px('#7a5b1f',x+d+1,y+3,2,2)}
+  if(k==='lantern'){px('#27343a',x+d-1,y,5,6);px('#8ff3f5',x+d,y+1,3,4)}}
+function man(x,y,o,d=1,pose=''){ // x middle, y feet, d looks right or left
+  const s=o.small,b=o.big,hw=s?8:b?10:8,hh=s?7:8,bw=s?7:b?11:8,bh=s?6:b?11:9,lh=s?5:b?9:8,low=pose==='kneel'?lh-3:0,angry=pose==='up'||pose==='war',held=angry&&o.war||o.hold,up=pose==='up'&&/sword|axe|club/.test(held);
+  const top=y-lh-bh-hh+low+(pose==='idle'&&T%8<4?0:pose==='idle'?1:0),sh=top+hh,l=x-Math.floor(bw/2);
+  if(o.cape)px(o.cape,l-(d>0?2:-2),sh,bw,bh+lh-low-2);
+  px(o.legs,l+(b?1:0),y-lh+low,Math.floor(bw/2)-1,lh-low);px(mix(o.legs,.75),l+Math.ceil(bw/2),y-lh+low,Math.floor(bw/2)-1,lh-low);
+  px(o.cloth,l,sh,bw,bh);px(mix(o.cloth,.75),d>0?l:l+bw-2,sh,2,bh);if(o.apron)px(o.apron,l+2,sh+3,bw-4,bh-2);if(o.fur){px(o.fur,l-1,sh-1,bw+2,3)}
+  px('#2a2018',l,sh+bh-3,bw,1);
+  const hx=x-Math.floor(hw/2)+(pose==='kneel'?d*2:0),hy=top+(pose==='kneel'?3:0);
+  px(o.skin,hx,hy,hw,hh);px(mix(o.skin,.82),d>0?hx:hx+hw-2,hy+2,2,hh-2);
+  if(!o.bone)px(o.hair,hx,hy,hw,2),px(o.hair,d>0?hx:hx+hw-2,hy,2,o.ears?3:6);
+  if(o.ears)px(o.skin,hx-3,hy+2,3,2),px(o.skin,hx+hw,hy+2,3,2),px(mix(o.skin,.8),hx-3,hy+3,2,1);
+  if(o.hood)px(o.hood,hx-1,hy-1,hw+2,3),px(o.hood,d>0?hx-1:hx+hw-2,hy,3,hh);
+  if(o.hat)px(o.hat,hx-2,hy-1,hw+4,2),px(mix(o.hat,1.2),hx+1,hy-5,hw-2,4);
+  if(o.plume)px(o.plume,hx+(d>0?-1:hw-1),hy-9,2,6),px(mix(o.plume,1.25),hx+(d>0?-3:hw+1),hy-10,2,4);
+  const ex=d>0?hx+hw-5:hx+1,ink=o.bone?'#101a1e':'#241812';
+  px(ink,ex,hy+3,1,2);px(ink,ex+3,hy+3,1,2);if(o.bone){px(ink,ex-1,hy+3,2,2);px(ink,ex+3,hy+3,2,2);px(ink,ex,hy+6,4,1)}else if(s||b){px('#fff',ex+1,hy+hh-2,1,1)}
+  const ax=d>0?l+bw-1:l-1,ay=sh+(up?-3:2);px(mix(o.cloth,.9),d>0?l+bw-2:l,ay,2,up?6:5);px(o.skin,ax-(d>0?0:1),up?ay-2:ay+4,3,3);
+  if(held&&pose!=='kneel'&&pose!=='bare')tool(held,ax+(d>0?1:0),up?ay-1:ay+5,d,up)}
+function tree(x,h,E){px('#5a4030',x-2,F-h*.35,4,h*.35);[[0,.55,1],[.2,.8,.92],[.45,1,.8]].forEach(([a,w,k],i)=>px(mix(E.leaf,1.15-i*.12),x-h*.32*w,F-h+h*a,h*.64*w,h*.3))}
+function tent(x,w,h,c){for(let i=0;i<h;i+=2){const k=(i+2)/h*w;px(i%6?c:mix(c,.88),x-k/2,F-h+i,k,2);px(mix(c,.7),x+k*.1,F-h+i,k*.4,2)}px('#1c1410',x-w*.1,F-h*.45,w*.16,h*.45);px('#5a4030',x-1,F-h-4,2,5)}
+function house(x,w,h,wall,roof,E){px(wall,x,F-h,w,h);px(mix(wall,.8),x+w-5,F-h,5,h);px('#6a4a33',x,F-h,2,h);px('#6a4a33',x+w-2,F-h,2,h);px('#6a4a33',x,F-h+h*.45,w,2);
+  for(let i=0;i<14;i+=2)px(i%4?roof:mix(roof,.86),x-6+i*.7,F-h-i-2,w+12-i*1.4,2);
+  const lit=E.night?'#ffd98a':'#ffe9b0';px('#3f2c20',x+6,F-15,8,15);px(lit,x+w-15,F-h+7,8,7);px('#6a4a33',x+w-12,F-h+7,1,7);px(lit,x+w-15,F-14,8,7)}
+function fire(x,E,out){px('#d9b24a',x-6,F-6,12,6);px('#b98f33',x-6,F-4,12,1);px('#6b4a2f',x-6,F-8,12,2);
+  for(let i=0;i<16;i++){const a=(T*1.5+i*7)%112,k=1-a/112;g.globalAlpha=(E.night?.35:.5)*k;px(E.night?'#a9c4cc':i%2?'#e9e4dc':'#cfc8bd',x-3+Math.sin((a+i*3)/12)*3+a*.12,F-12-a,5+a/18,5+a/22);g.globalAlpha=1}
+  if(out)return;const f=[0,2,1,3][T%4];px(E.fire[2],x-5,F-12-f,10,5+f);px(E.fire[1],x-3,F-15-f,7,6+f);px(E.fire[0],x-1,F-13-(f>1?2:0),3,5)}
+function cage(x,who){if(who)man(x,F,LOOK.captive,-1,'idle');px('#4b5157',x-10,F-31,21,2);px('#4b5157',x-10,F-1,21,2);for(let i=-10;i<=10;i+=4)px(i%8?'#7e868c':'#959da3',x+i,F-30,1,30)}
+function land(E){const h=[0,26,48,68];E.sky.forEach((c,i)=>px(c,0,h[i],320,40));
+  if(E.night)for(let i=0;i<46;i++)px((i+T/6|0)%9?'#9fc3cc':'#ffffff',(i*71)%320,Y0+(i*37)%62,1,1);
+  let[c,x,y,r]=E.sun;if(Y0){x=X0+cv.width*(x>160?.8:.16);y=Y0+15}for(let i=-r;i<=r;i++){const w=Math.round(Math.sqrt(r*r-i*i));px(c,x-w,y+i,w*2,1)}if(E.night){for(let i=-r;i<=r;i++){const w=Math.round(Math.sqrt(r*r-i*i));px('#7fb4bf',x+w-1,y+i,1,1)}}
+  for(let i=0;i<320;i+=4){px(E.far,i,72-Math.sin(i/38)*9-Math.sin(i/15)*3,4,40);px(E.hill,i,86-Math.sin(i/27+2)*7-Math.sin(i/11)*2,4,30)}
+  px(E.grass,0,F-4,320,40);px(E.dark,0,F+8,320,30);px(E.deep,0,F+20,320,20);
+  for(let i=0;i<70;i++)px(i%3?E.dark:mix(E.grass,1.14),(i*53)%320,F-2+(i*17)%12,2,1);for(let i=0;i<50;i++)px(i%2?E.deep:mix(E.dark,1.12),(i*67)%320,F+9+(i*23)%18,3,1)}
+const crewOf=s=>s.party.others.flatMap(o=>Array.from({length:o.count},(_,i)=>o.kind==='mourner'&&i%2?'rot':o.kind));
+function picture(){if(!S)return;g=cv.getContext('2d');const s=story(),home=scene==='home',late=home&&S.id==='midnight_wake',E=late?LAND.dawn:LAND[S.id],lead=LOOK[s.party.leader.kind],crew=crewOf(s),duel=scene==='duel';
+  if(scene==='village'||home)frame(240,62);else if(scene==='far')frame(320,0);else frame(224,96);
+  land(E);
+  if(scene==='village'||home){
+    tree(18,56,E);house(40,56,38,'#d9c39a','#a5533a',E);house(206,62,42,'#cdb489','#7b4a3a',E);tree(296,64,E);
+    if(!home){for(let i=0;i<14;i++){g.globalAlpha=.5*(1-i/16);px(E.night?'#7fd6dc':'#efe8de',286+Math.sin((i+T/5)/2)*2+i*.8,70-i*5,4+i/3,5)}g.globalAlpha=1}
+    if(home&&S.end&&s.endings[S.end].party==='ally')crew.slice(0,3).forEach((k,i)=>man(262+i*14,F+1,LOOK[k],-1,'bare')),man(246,F+1,lead,-1,'bare');
+    const free=home&&S.end&&s.endings[S.end].captive==='free';if(free)man(178,F+2,LOOK.captive,-1,'idle');
+    man(160,F+3,LOOK.giver,-1,'idle');man(130,F+3,HERO,1,'');
+    return portrait()}
+  const gone=scene==='won',far=scene==='far',off=far?34:0;
+  tree(14,60,E);if(S.id==='midnight_wake')[[56,9],[84,12],[104,8]].forEach(([x,h])=>{px('#5a6b70',x,F-h,8,h);px('#78898d',x+1,F-h-1,6,1)});else tree(52,44,E);
+  if(S.id==='gilded_scale'){px('#7a5230',232+off,F-16,46,9);px('#4a3322',238+off,F-8,9,9);px('#4a3322',262+off,F-8,9,9);['#7a45b5','#3fd6c4','#e0557f','#f0c24b','#5a8de0'].forEach((c,i)=>{px(c,234+off+i*8,F-24+(i%2)*2,7,8);px(mix(c,1.2),234+off+i*8,F-24+(i%2)*2,7,2)});px('#6b2f8f',228+off,F-44,54,4);px('#8a45b5',228+off,F-40,54,5);px('#5a4030',230+off,F-36,2,22);px('#5a4030',278+off,F-36,2,22)}
+  else if(S.id!=='midnight_wake'){tent(248+off,38,30,'#a87b4c');tent(292+off,34,26,'#8f6840');px('#5a4030',222+off,F-40,2,40);px(S.id==='border_ransom'?'#a02c2c':'#c9572f',224+off,F-40,12,12+T%4/2)}
+  const fight=scene==='fight'||duel,kneel=scene==='kneel';
+  if(s.captive&&!(S.end&&s.endings[S.end].captive==='free'))cage(306,S.end!=='fallen');
+  if(s.captive&&S.end&&s.endings[S.end].captive==='free'&&!far)man(150,F+4,LOOK.captive,-1,'idle');
+  fire(206+off,E,false);
+  if(!gone){crew.forEach((k,i)=>{const n=crew.length,x=fight&&!duel?176+i*13+(T+i*3)%4:222+off+i*(74/n);man(x,F+(i%2?6:3),LOOK[k],-1,kneel?'kneel':fight&&!duel&&(T+i)%6<3?'up':fight&&!duel?'war':'idle')});
+    man(fight?150+(T%6<3?-3:0):176+off,F+4,lead,-1,kneel?'kneel':fight?T%6<3?'up':'war':'idle')}
+  man(far?38:fight?124+(T%6<3?0:3):122,F+4,HERO,1,fight&&T%6>2?'up':kneel?'up':'');
+  if(fight&&T%6===3){px('#fff8d8',135,F-22,8,2);px('#fff8d8',138,F-25,2,8)}
+  if(kneel)for(let i=0;i<14;i++)px(i%2?'#ffe27a':'#fff8d8',164+(i*29)%80,F-8-((T*2+i*11)%44),2,2);
+  if(S.id==='midnight_wake'){g.globalAlpha=.16;for(let i=0;i<5;i++)px('#bfe9ee',((T*.7+i*90)%420)-90,F-10+i*5,110,4);g.globalAlpha=1}
+  portrait()}
+function portrait(){const v=now(),s=story(),o=v.who==='giver'?LOOK.giver:v.who==='leader'?LOOK[s.party.leader.kind]:HERO;const c=face.getContext('2d');c.clearRect(0,0,18,21);const old=g;g=c;const t=T;T=0;
+  man(9,(o.big?32:29)+(o.plume?6:o.hat?2:0),o,v.who?-1:1,'bare');T=t;g=old}
+load();
+$('back').onclick=()=>{if(past.length){S=JSON.parse(past.pop());draw()}};$('again').onclick=()=>begin(S.id);
+$('show').onclick=()=>{shown=true;endings()};
+for(const i of['me','strong','bag'])$(i).oninput=()=>{keep();if(S.at!=='name')draw()};
+addEventListener('keydown',e=>{if(/INPUT|TEXTAREA/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;const b=$('answers').querySelectorAll('button')[e.key-1];if(b){e.preventDefault();b.click()}});
+begin(IDS[0]);
+const hot=window.claude?.hot; // a new version of the page keeps the place in the story
+hot?.snapshot?.(()=>({S,past,shown}));
+const resume=d=>{if(d?.S&&D[d.S.id]){S=d.S;past=d.past||[];shown=!!d.shown;document.body.dataset.s=S.id;draw()}};
+hot?.ready?hot.ready(resume):resume(hot?.data);
+if(!matchMedia('(prefers-reduced-motion:reduce)').matches)setInterval(()=>{T++;if(!document.hidden)picture()},130);
+}
+</script>
+</body>
+</html>

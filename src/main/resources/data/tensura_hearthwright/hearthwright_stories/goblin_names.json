@@ -1,0 +1,207 @@
+{
+ "schema": 1,
+ "id": "goblin_names",
+ "quest": "tensura_hearthwright:goblin_names",
+ "circumstance": "tensura_hearthwright:goblin_names",
+ "category": "politics",
+ "title": "story.tensura_hearthwright.goblin_names.title",
+ "when": {
+  "time": "day",
+  "weight": 10,
+  "rest_days": 6,
+  "likelier_after": {
+   "goblin_raid": 3.0
+  }
+ },
+ "site": {
+  "near": 44,
+  "far": 72,
+  "fire": "minecraft:campfire"
+ },
+ "party": {
+  "leader": {
+   "kind": "hobgoblin",
+   "holds": "minecraft:iron_axe",
+   "health": 70,
+   "names": [
+    "Grushka",
+    "Varrok",
+    "Skarn",
+    "Dugmaz",
+    "Hrogar",
+    "Brakkul",
+    "Urzhen",
+    "Tolgrim",
+    "Mokka",
+    "Zarduk",
+    "Orrik",
+    "Velgash"
+   ],
+   "named": "true_name"
+  },
+  "others": [
+   {
+    "kind": "goblin",
+    "count": 4,
+    "holds": "minecraft:wooden_sword"
+   }
+  ]
+ },
+ "days_to_finish": 2,
+ "lines": {
+  "hook": "story.tensura_hearthwright.goblin_names.hook",
+  "offer": "story.tensura_hearthwright.goblin_names.offer",
+  "accept": "story.tensura_hearthwright.goblin_names.accept",
+  "decline": "story.tensura_hearthwright.goblin_names.decline",
+  "failed": "story.tensura_hearthwright.goblin_names.failed",
+  "hostile": "story.tensura_hearthwright.goblin_names.hostile",
+  "busy": "story.tensura_hearthwright.goblin_names.busy",
+  "poor": "story.tensura_hearthwright.goblin_names.poor"
+ },
+ "start": "ride_out",
+ "steps": {
+  "ride_out": {
+   "giver": "story.tensura_hearthwright.goblin_names.step.ride_out.giver",
+   "goal": "found"
+  },
+  "parley": {
+   "giver": "story.tensura_hearthwright.goblin_names.step.parley.giver",
+   "line": "story.tensura_hearthwright.goblin_names.step.parley.leader",
+   "choices": [
+    {
+     "id": "charter",
+     "label": "story.tensura_hearthwright.goblin_names.step.parley.charter",
+     "hint": "story.tensura_hearthwright.goblin_names.step.parley.charter.hint"
+    },
+    {
+     "id": "truce",
+     "label": "story.tensura_hearthwright.goblin_names.step.parley.truce",
+     "hint": "story.tensura_hearthwright.goblin_names.step.parley.truce.hint"
+    },
+    {
+     "id": "patrol",
+     "label": "story.tensura_hearthwright.goblin_names.step.parley.patrol",
+     "hint": "story.tensura_hearthwright.goblin_names.step.parley.patrol.hint"
+    },
+    {
+     "id": "submit",
+     "label": "story.tensura_hearthwright.goblin_names.step.parley.submit",
+     "hint": "story.tensura_hearthwright.goblin_names.step.parley.submit.hint"
+    },
+    {
+     "id": "attack",
+     "label": "story.tensura_hearthwright.goblin_names.step.parley.attack",
+     "hint": "story.tensura_hearthwright.goblin_names.step.parley.attack.hint"
+    }
+   ]
+  },
+  "terms": {
+   "giver": "story.tensura_hearthwright.goblin_names.step.parley.giver",
+   "line": "story.tensura_hearthwright.goblin_names.step.terms.leader",
+   "choices": [
+    {
+     "id": "seal_charter",
+     "label": "story.tensura_hearthwright.goblin_names.step.terms.seal_charter",
+     "hint": "story.tensura_hearthwright.goblin_names.step.terms.seal_charter.hint"
+    },
+    {
+     "id": "seal_truce",
+     "label": "story.tensura_hearthwright.goblin_names.step.terms.seal_truce",
+     "hint": "story.tensura_hearthwright.goblin_names.step.terms.seal_truce.hint"
+    },
+    {
+     "id": "seal_patrol",
+     "label": "story.tensura_hearthwright.goblin_names.step.terms.seal_patrol",
+     "hint": "story.tensura_hearthwright.goblin_names.step.terms.seal_patrol.hint",
+     "price": {
+      "item": "minecraft:emerald",
+      "count": 6
+     }
+    },
+    {
+     "id": "attack",
+     "label": "story.tensura_hearthwright.goblin_names.step.terms.attack",
+     "hint": "story.tensura_hearthwright.goblin_names.step.terms.attack.hint"
+    }
+   ]
+  },
+  "threat": {
+   "giver": "story.tensura_hearthwright.goblin_names.step.parley.giver",
+   "line": "story.tensura_hearthwright.goblin_names.step.threat.leader",
+   "choices": [
+    {
+     "id": "crush",
+     "label": "story.tensura_hearthwright.goblin_names.step.threat.crush",
+     "hint": "story.tensura_hearthwright.goblin_names.step.threat.crush.hint",
+     "needs": "stronger"
+    },
+    {
+     "id": "attack",
+     "label": "story.tensura_hearthwright.goblin_names.step.threat.attack",
+     "hint": "story.tensura_hearthwright.goblin_names.step.threat.attack.hint"
+    }
+   ]
+  },
+  "fight": {
+   "giver": "story.tensura_hearthwright.goblin_names.step.fight.giver",
+   "goal": "leader_down",
+   "party": "fight"
+  },
+  "true_name": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.goblin_names.end.true_name.giver",
+   "close": "story.tensura_hearthwright.goblin_names.end.true_name.close",
+   "party": "ally",
+   "line": "story.tensura_hearthwright.goblin_names.end.true_name.leader",
+   "truce_days": 30
+  },
+  "charter_sworn": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.goblin_names.end.charter_sworn.giver",
+   "close": "story.tensura_hearthwright.goblin_names.end.charter_sworn.close",
+   "party": "ally",
+   "line": "story.tensura_hearthwright.goblin_names.end.charter_sworn.leader",
+   "truce_days": 30
+  },
+  "truce_sealed": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.goblin_names.end.truce_sealed.giver",
+   "close": "story.tensura_hearthwright.goblin_names.end.truce_sealed.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.goblin_names.end.truce_sealed.leader",
+   "truce_days": 14
+  },
+  "wardens_hired": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.goblin_names.end.wardens_hired.giver",
+   "close": "story.tensura_hearthwright.goblin_names.end.wardens_hired.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.goblin_names.end.wardens_hired.leader",
+   "truce_days": 10
+  },
+  "tribute_taken": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.goblin_names.end.tribute_taken.giver",
+   "close": "story.tensura_hearthwright.goblin_names.end.tribute_taken.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.goblin_names.end.tribute_taken.leader",
+   "spoils": [
+    {
+     "item": "tensura:silver_coin",
+     "count": 6
+    },
+    {
+     "item": "minecraft:leather",
+     "count": 8
+    }
+   ],
+   "truce_days": 10,
+   "giver_hearts": -6
+  },
+  "camp_broken": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.goblin_names.end.camp_broken.giver",
+   "close": "story.tensura_hearthwright.goblin_names.end.camp_broken.close"
+  }
+ }
+}

@@ -62,6 +62,7 @@ public final class TensuraHearthwrightMod {
         // Phase 1-3 Server/Common Gameplay Modules (zero entity replacement)
         NeoForge.EVENT_BUS.register(HeirloomBladeAuraHandler.class);
         NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.roleplay.RoleplayEvents.class);
+        NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.roleplay.story.StoryEvents.class);
         NeoForge.EVENT_BUS.register(DescendantCombatHandler.class);
         NeoForge.EVENT_BUS.register(PvpGuardDefenseHandler.class);
         NeoForge.EVENT_BUS.register(DescendantReputationHandler.class);
@@ -187,6 +188,8 @@ public final class TensuraHearthwrightMod {
     private void onCommonSetup(FMLCommonSetupEvent event) {
         event.enqueueWork(() -> {
             ModItems.registerDispenserBehaviors();
+            // Before any quest file is read, on servers and clients: MCA: Quests learns the words our stories use.
+            dev.yucktheslime.tensurahearthwright.modules.roleplay.story.StoryQuestTypes.register();
             HearthwrightEditorCategories.validate();
             LOGGER.info("[Tensura Hearthwright] Loaded NeoForge 1.21.1 Super Patch v{}. Core stack: tensura={}, mca={}, toi={}, minecolonies={}, irons_spellbooks={}, kubejs={}, ftbquests={}",
                 this.modVersion,

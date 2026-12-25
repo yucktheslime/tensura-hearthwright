@@ -55,6 +55,21 @@ versionRange="*"
 ordering="AFTER"
 side="BOTH"
 
+# The stories register their own goals and conditions with MCA: Quests, so it has to be there first.
+[[dependencies.${mod_id}]]
+modId="mcaquests"
+type="optional"
+versionRange="*"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="mcaconversations"
+type="optional"
+versionRange="*"
+ordering="AFTER"
+side="BOTH"
+
 [[dependencies.${mod_id}]]
 modId="irons_spellbooks"
 type="optional"
