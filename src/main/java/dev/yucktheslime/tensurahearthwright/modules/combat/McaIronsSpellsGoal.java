@@ -10,14 +10,13 @@ import dev.yucktheslime.tensurahearthwright.compat.learned.SpellLearningEvents;
 import dev.yucktheslime.tensurahearthwright.compat.learned.SpellLearningConfig;
 import dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig;
 import dev.yucktheslime.tensurahearthwright.modules.pvp.PvpGuardDefenseHandler;
-import dev.yucktheslime.tensurahearthwright.modules.social.HumanoidSocialGate;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.player.Player;
 import java.util.List;
 
-/** Only genuine adult MCA villagers with concrete acquired spells; no random global spell grants. */
+/** Only adult MCA/social-adapter students with concrete acquired spells; no random global spell grants. */
 public final class McaIronsSpellsGoal extends Goal {
     private final Mob mob;
     private long nextCast;
@@ -28,14 +27,14 @@ public final class McaIronsSpellsGoal extends Goal {
     }
     @Override public boolean canUse(){
         if (!SpellLearningConfig.get(SpellLearningConfig.ENABLED) || !SuperPatchConfig.IRONS_SPELLS_MCA_BRIDGE_ENABLED.get() || !ModCompat.isIronsSpellbooksLoaded()
-            || !mob.isAlive() || mob.level().isClientSide || !McaBridge.isMcaVillagerAdult(mob)
-            || !HumanoidSocialGate.canUseHumanoidSocial(mob) || mob.level().getGameTime()<nextCast
+            || !mob.isAlive() || mob.level().isClientSide || !SpellLearningEvents.isEligibleSocialStudent(mob)
+            || mob.level().getGameTime()<nextCast
             || !IronsSpellsBridge.isAvailable() || SpellLearningLedger.getLearnedSpellIds(mob).stream().noneMatch(IronsSpellsBridge::isVillagerSpellAllowed)) return false;
-        return inRange(McaBridge.getCurrentAttackTarget(mob));
+        return inRange(attackTarget());
     }
     @Override public boolean canContinueToUse(){return false;}
     @Override public void start(){
-        LivingEntity target=McaBridge.getCurrentAttackTarget(mob);
+        LivingEntity target=attackTarget();
         // Consume attempt cooldown even if another goal just invalidated its target.
         int min=SuperPatchConfig.IRONS_SPELLS_COOLDOWN_TICKS.get();
         nextCast=mob.level().getGameTime()+Math.max(40,min/2);
@@ -51,6 +50,11 @@ public final class McaIronsSpellsGoal extends Goal {
                 nextCast=mob.level().getGameTime()+Math.max(20,min);return;
             }
         }
+    }
+    private LivingEntity attackTarget(){
+        // Real MCA brain target where present, or the existing native promoted Mob's own target.
+        // Never fabricate a target or invoke MCA reflection on a non-MCA entity.
+        return McaBridge.isMcaVillager(mob)?McaBridge.getCurrentAttackTarget(mob):mob.getTarget();
     }
     private boolean inRange(LivingEntity target){
         if(!isValidHostileTarget(target))return false;

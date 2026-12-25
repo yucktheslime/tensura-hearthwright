@@ -1,0 +1,10 @@
+Changed-source actual NeoForge compile — PASS
+Compiler: OpenJDK 21.0.2, javac --release 21 -proc:none -encoding UTF-8
+Classpath: exact baseline Hearthwright JAR SHA 4e7772e5cac5ea6aa9933f70b8138b40a0739430185feb60a3cfe0e08b022c41, actual NeoForm-built NeoForge 21.1.211 mapped Minecraft JAR SHA 14d433891fe78fdb257bd53a81a4f77bbb3270eba826b0eee8ba97c2ac705926, resolved 111 artifact paths from NeoForm Gradle manifest.
+Inputs: all six Java sources in this archive's src directory. Output: 11 .class files.
+javac stdout/stderr: empty, exit status 0.
+javap -v constant-pool check across all 11 class files: no Class/Methodref/InterfaceMethodref/Fieldref static references to io/redspace, io/github/manasmods, net/conczin, net/minecraft/client, com/iafenvoy.
+No optional upstream jars or compiled mod shipped in this archive. Reflection API signatures inspected separately against exact public installed versions.
+Patch dry-run on exact base: 6 files checked, clean.
+Controlled tests: 41 pure policy + 45 actual backend entry checks = 86 pass. Not a live Minecraft execution.
+No UI/social code in this patch; full game acceptance still requires Claude callback/interaction integration.
