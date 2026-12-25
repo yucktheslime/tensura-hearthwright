@@ -80,6 +80,7 @@ public final class WeaponLegendHandler {
         boolean isBoss = WeaponTraitHandler.boss(victim) || victim.getMaxHealth() >= 100.0f;
         boolean killedInnocent = McaBridge.isMcaVillager(victim);
         boolean crit=WeaponTraitHandler.consumeCriticalKill(attacker, victim, weapon, event.getSource());
+        LegendarySignaturePowers.queueKill(level,attacker,weapon,event);
         recordWeaponKill(level, attacker, weapon, isBoss, killedInnocent, victim, WeaponTraitHandler.isDirectMelee(event.getSource(),attacker));
         if (crit) WeaponTraitHandler.queueGenocide(level,attacker,event);
     }
@@ -135,8 +136,13 @@ public final class WeaponLegendHandler {
             String selected=requestedPower.isEmpty()?LegacyWeaponRules.select(current.legendId(),WeaponTraitConfig.get(WeaponTraitConfig.EXPANDED_POWERS)):requestedPower;
             if (WeaponTraitHandler.grantMajor(holder,weapon,current,selected)) power=selected;
         }
-        String title=LegacyWeaponRules.title(WeaponLegendComponent.defaultTitleFor(current.alignment()),power,
-            WeaponTraitHandler.legacyVictimName(victim),admin);
+        // Exact Claude lore vocabulary; the victim contributes only the inscription, never the weighted roll.
+        String type=victim==null?"":WeaponTraitHandler.exactType(victim);
+        String variant=victim==null?"":WeaponTraitHandler.exactVariant(victim);
+        String personal=victim!=null&&(victim instanceof net.minecraft.world.entity.player.Player||WeaponTraitHandler.dragon(victim))
+            &&victim.hasCustomName()?victim.getCustomName().getString():"";
+        if(personal.length()>64)personal=personal.substring(0,64);
+        String title=LegendTitles.of(current.legendId(),type,variant,WeaponTraitHandler.legacyVictimName(victim),personal,power,current.alignment(),admin);
         WeaponLegendComponent awakened=current.awaken(title);
         // Modify only Hearthwright's own legend/traits and the vanilla unbreakable marker.
         if (!weapon.has(DataComponents.UNBREAKABLE)) weapon.set(DataComponents.UNBREAKABLE,new Unbreakable(true));
@@ -154,7 +160,7 @@ public final class WeaponLegendHandler {
         TensuraHearthwrightMod.LOGGER.debug("[WeaponLegends] Awakened {} ({}) at {} real kills",weapon.getHoverName().getString(),awakened.legendId(),awakened.kills());
     }
 
-    private static boolean persistLegend(ServerLevel level, LivingEntity holder, ItemStack weapon, WeaponLegendComponent legend) {
+    static boolean persistLegend(ServerLevel level, LivingEntity holder, ItemStack weapon, WeaponLegendComponent legend) {
         boolean heldByNemesis = !(holder instanceof ServerPlayer) && holder.getData(ModAttachments.NEMESIS_DATA.get()).isBetrayed();
         Optional<CompoundTag> snap = NemesisHandler.TagHelper.saveStack(level, weapon);
         if (snap.isEmpty()) {
@@ -178,6 +184,11 @@ public final class WeaponLegendHandler {
                     .then(Commands.argument("power",StringArgumentType.word())
                         .suggests((ctx,builder)->SharedSuggestionProvider.suggest(LegacyWeaponRules.MAJOR_IDS,builder))
                         .executes(ctx->commandAwaken(ctx.getSource(),StringArgumentType.getString(ctx,"power")))))
+                .then(Commands.literal("ascend").requires(src->src.hasPermission(2))
+                    .executes(ctx->commandAscend(ctx.getSource(),""))
+                    .then(Commands.argument("power",StringArgumentType.word())
+                        .suggests((ctx,builder)->SharedSuggestionProvider.suggest(LegacyWeaponRules.MAJOR_IDS,builder))
+                        .executes(ctx->commandAscend(ctx.getSource(),StringArgumentType.getString(ctx,"power")))))
                 .then(Commands.literal("forge")
                     .executes(ctx->commandForge(ctx.getSource(),false))
                     .then(Commands.literal("confirm").executes(ctx->commandForge(ctx.getSource(),true))))));
@@ -248,6 +259,34 @@ public final class WeaponLegendHandler {
         player.setItemSlot(EquipmentSlot.MAINHAND,candidate);
         announceAwakening(level,player,candidate,result);
         source.sendSuccess(()->Component.literal("Forge succeeded; "+(long)cost+" native magicules sacrificed. Real kills: "+result.kills()),false);
+        return 1;
+    }
+
+    /** Operator fixture for a real additional major slot. Never fabricates history, deletes an old trait, or changes title/UUID. */
+    private static int commandAscend(CommandSourceStack source,String requested){
+        if(!source.hasPermission(2)||!(source.getEntity() instanceof ServerPlayer player)||!WeaponTraitHandler.majorEnabled()
+                ||!WeaponTraitConfig.get(WeaponTraitConfig.TIERED_POWERS)){
+            source.sendFailure(Component.literal("Use this OP-only tier test with legendary tiers enabled."));return 0;
+        }
+        ItemStack held=player.getMainHandItem();
+        var legend=held.get(ModDataComponents.WEAPON_LEGEND.get());
+        var traits=WeaponTraitHandler.active(held);
+        if(legend==null||traits==null){
+            source.sendFailure(Component.literal("Hold a single awakened legendary weapon."));return 0;
+        }
+        String power=requested.isEmpty()?LegacyWeaponRules.selectNext(legend.legendId(),LegacyWeaponRules.majorCount(traits.traits())+1,
+            traits.traits(),WeaponTraitConfig.get(WeaponTraitConfig.EXPANDED_POWERS)):requested;
+        if(!LegacyWeaponRules.canGrant(traits.traits(),power)){
+            source.sendFailure(Component.literal("No free compatible major slot; existing traits and identity remain intact."));return 0;
+        }
+        ItemStack candidate=held.copy();
+        if(!WeaponTraitHandler.grantAdditionalMajor(candidate,power)||!persistLegend(player.serverLevel(),player,candidate,legend)){
+            source.sendFailure(Component.literal("Could not save the new tier. Existing weapon unchanged."));return 0;
+        }
+        player.setItemSlot(EquipmentSlot.MAINHAND,candidate);
+        var updated=candidate.get(ModDataComponents.WEAPON_TRAITS.get());
+        source.sendSuccess(()->Component.literal("Added "+LegacyWeaponRules.displayName(power)+". "+LegacyWeaponRules.tier(updated.traits())
+            +" tier; real kills/bosses "+legend.kills()+"/"+legend.bossKills()+". Original title and UUID preserved."),true);
         return 1;
     }
 

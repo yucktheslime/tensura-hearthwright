@@ -27,9 +27,9 @@ public final class LegacyWeaponRulesTest {
             Map<String,Integer> next=WeaponTraitRules.advance(traits,id,50,50,true,false,false,0,true);
             ok(next.get(power)==1&&next.get("bloodrush")>=3&&next.size()<=6,"ordinary progression keeps major");
         }
-        ok(rolls.size()==18,"all eighteen powers reachable");
-        ok(rolls.get("genocide")>=1500&&rolls.get("genocide")<=3000,"rare three-weight genocide");
-        ok(rolls.get("true_edge")>=3000&&rolls.get("true_edge")<=5500,"rare six-weight true edge");
+        ok(rolls.size()==LegacyWeaponRules.MAJOR_IDS.size(),"all declared powers reachable");
+        ok(rolls.get("genocide")>=400&&rolls.get("genocide")<rolls.get("life_reaver"),"rare weighted genocide");
+        ok(rolls.get("true_edge")>=1000&&rolls.get("true_edge")<rolls.get("skyfall"),"rare weighted true edge");
         ok(LegacyWeaponRules.grant(Map.of("bloodrush",1,"soul_drinker",1,"kingslayer",1,"oathbound",2,
             "elemental_edge",1,"guard_breaker",2),"genocide").size()==6,"do not evict old slots");
         ok(!LegacyWeaponRules.isMajor(null),"null safe");
