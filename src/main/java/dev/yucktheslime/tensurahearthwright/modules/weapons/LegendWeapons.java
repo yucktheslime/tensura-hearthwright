@@ -29,9 +29,11 @@ public final class LegendWeapons {
     public static boolean isWeapon(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return false;
         Item item = stack.getItem();
-        if (stack.getMaxDamage() > 0 || item instanceof SwordItem || item instanceof AxeItem || item instanceof TridentItem || item instanceof ProjectileWeaponItem) return true;
-        if (item instanceof ArmorItem || stack.getMaxStackSize() > 1 && !stack.is(WEAPONS)) return false;
-        return stack.is(WEAPONS) || shoots(stack) || addsDamage(stack);
+        if(item instanceof ArmorItem)return false;
+        if(stack.is(WEAPONS))return true; // explicit compatible pack tag, including intentional stackable weapons
+        if(stack.getMaxStackSize()>1)return false;
+        return item instanceof SwordItem||item instanceof AxeItem||item instanceof DiggerItem
+            ||item instanceof TridentItem||item instanceof ProjectileWeaponItem||shoots(stack)||addsDamage(stack);
     }
     /** Many modded weapons have no durability but do raise attack damage. */
     private static boolean addsDamage(ItemStack stack) {
@@ -47,7 +49,7 @@ public final class LegendWeapons {
         Item item = stack.getItem();
         if (item instanceof TridentItem) return false; // its throw is recognised by the trident itself
         if (item instanceof ProjectileWeaponItem || stack.is(SHOOTERS)) return true;
-        if (item instanceof SwordItem || item instanceof DiggerItem || item instanceof ArmorItem || stack.getMaxStackSize() > 1) return false;
-        return LegacyWeaponRules.shooterName(BuiltInRegistries.ITEM.getKey(item).getPath());
+        // Unknown guns/staves join through a verified pack tag; name matching is not proof.
+        return false;
     }
 }
