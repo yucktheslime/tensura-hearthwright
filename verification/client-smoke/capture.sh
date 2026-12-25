@@ -60,6 +60,8 @@ window_capture(){
 }
 marker='[HEARTHWRIGHT_CLIENT_SMOKE] TITLE_SCREEN_RENDERED'
 screen_marker='[HEARTHWRIGHT_CLIENT_SMOKE] SCREEN_RENDERED class='
+tick_marker='[HEARTHWRIGHT_CLIENT_SMOKE] CLIENT_TICK '
+current_state(){ grep -F "$tick_marker" "$REPORT/client.log" | tail -1 || true; }
 start=$SECONDS
 last_live=-20
 last_screen=''
@@ -70,21 +72,35 @@ while (( SECONDS-start < 560 )); do
     break
   fi
   if grep -Fq "$marker" "$REPORT/client.log"; then
-    if window_capture "$REPORT/title.png"; then
-      identify "$REPORT/title.png" >"$REPORT/image-info.txt"
-      printf 'Title screen rendered; actual live Xvfb Minecraft window captured.\n' >"$REPORT/status.txt"
-      exit 0
+    # Do not capture a later changed screen under a stale title marker. Check the
+    # current native tick state both before and after the X capture.
+    title_state="$(current_state)"
+    if [[ "$title_state" == *'screen=net.minecraft.client.gui.screens.TitleScreen overlay=none'* ]] && \
+       window_capture "$REPORT/title.png"; then
+      if [[ "$(current_state)" == "$title_state" ]]; then
+        identify "$REPORT/title.png" >"$REPORT/image-info.txt"
+        printf 'Title screen rendered; actual live Xvfb Minecraft window captured.\n' >"$REPORT/status.txt"
+        exit 0
+      fi
+      rm -f "$REPORT/title.png"
     fi
-    # Don't label a blank image as title; keep trying while the actual window lives.
+    # Don't label a blank or changed image as title; keep trying while window lives.
   fi
   # Independent real screen class marker, e.g. AccessibilityOnboardingScreen.
   # This is never called “title.png” and never by itself returns success.
   screen="$(grep -F "$screen_marker" "$REPORT/client.log" | tail -1 || true)"
   if [[ -n "$screen" && "$screen" != "$last_screen" ]]; then
-    if window_capture "$REPORT/rendered-screen.png"; then
-      printf '%s\n' "$screen" > "$REPORT/screen-marker.txt"
-      printf 'Real rendered screen capture; exact last marker above. Not verified as Minecraft title.\n' > "$REPORT/screen-evidence.txt"
-      last_screen="$screen"
+    class="${screen#*class=}"
+    class="${class%% *}"
+    state="$(current_state)"
+    if [[ "$state" == *"screen=$class overlay=none"* ]] && window_capture "$REPORT/rendered-screen.png"; then
+      if [[ "$(current_state)" == "$state" ]]; then
+        printf '%s\n' "$screen" > "$REPORT/screen-marker.txt"
+        printf 'Real rendered screen capture; exact native class above. Not verified as Minecraft title.\n' > "$REPORT/screen-evidence.txt"
+        last_screen="$screen"
+      else
+        rm -f "$REPORT/rendered-screen.png" "$REPORT/screen-marker.txt" "$REPORT/screen-evidence.txt"
+      fi
     fi
   fi
   elapsed=$((SECONDS-start))
