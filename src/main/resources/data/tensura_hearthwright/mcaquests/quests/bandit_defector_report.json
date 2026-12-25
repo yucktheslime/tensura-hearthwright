@@ -1,0 +1,41 @@
+{
+  "format_version": 1,
+  "id": "tensura_hearthwright:bandit_defector_report",
+  "enabled": true,
+  "weight": 1,
+  "category": "safety",
+  "difficulty": "easy",
+  "repeat": {
+    "type": "once"
+  },
+  "giver": {
+    "adult_only": true
+  },
+  "title": "A Bandit Defector",
+  "dialogue": {
+    "offer": "A bandit turned away from their crew near our roads. Check in with me once you know whether they mean to keep the peace.",
+    "accept": "Stay cautious and do not provoke them. Let me know what you learn.",
+    "decline": "Understood. The village watch will keep noting sightings.",
+    "in_progress": "Have you heard anything more about that defector?",
+    "ready": "Good to see you back. Let us file the report.",
+    "complete": "Thank you. Knowing who walked away helps keep everyone alert."
+  },
+  "objectives": [
+    {
+      "type": "talk",
+      "text": "Report back to the villager about the bandit defector"
+    }
+  ],
+  "rewards": {
+    "emeralds": 2,
+    "hearts": 3
+  },
+  "narrative": {
+    "archetype": "tensura_hearthwright:bandit_defector_report",
+    "circumstance_category": "safety",
+    "allow_random_direct_offer": false,
+    "allow_emergent_opportunity": true,
+    "ownership": "personal",
+    "discovery_channel": "conversation"
+  }
+}
