@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "id": "watch_patrol",
+  "start": "offer",
+  "progress": "progress",
+  "ready": "ready",
+  "objective": {"kind": "kill", "entity": "minecraft:zombie", "count": 3},
+  "nodes": [
+    {"id":"offer","line":"The watch has seen the dead walking near our roads. Will you help us make the next night safer?","choices":[
+      {"id":"accept","label":"I'll put three of them down.","action":"ACCEPT","next":"progress","phases":["OFFERED"]},
+      {"id":"ask","label":"Why not send the guards?","action":"NONE","next":"explain","phases":["OFFERED"]},
+      {"id":"decline","label":"Not my fight.","action":"DECLINE","next":"declined","phases":["OFFERED"]},
+      {"id":"leave","label":"Let me think.","action":"LEAVE","phases":["OFFERED"]}
+    ]},
+    {"id":"explain","line":"Our guards are protecting the gates. The roads are too long for them to cover alone.","choices":[
+      {"id":"accept","label":"I'll help the watch.","action":"ACCEPT","next":"progress","phases":["OFFERED"]},
+      {"id":"back","label":"Let's discuss the request.","action":"NONE","next":"offer","phases":["OFFERED"]}
+    ]},
+    {"id":"progress","line":"The watch has confirmed {kills} of {required} kills. Come back when the roads are safer.","choices":[
+      {"id":"continue","label":"I'll return soon.","action":"LEAVE","phases":["ACTIVE"]},
+      {"id":"fail","label":"I can't finish the patrol.","action":"FAIL","next":"failed","phases":["ACTIVE"]}
+    ]},
+    {"id":"ready","line":"Three of the dead down. The watch can breathe a little easier tonight.","choices":[
+      {"id":"complete","label":"The patrol is finished.","action":"COMPLETE","next":"completed","phases":["READY"]},
+      {"id":"later","label":"I'll come back later.","action":"LEAVE","phases":["READY"]}
+    ]},
+    {"id":"completed","line":"I'll remember what you did for the village.","choices":[
+      {"id":"leave","label":"Stay safe.","action":"LEAVE","phases":["COMPLETED"]}
+    ]},
+    {"id":"declined","line":"Then we'll have to manage without you.","choices":[
+      {"id":"leave","label":"Good luck.","action":"LEAVE","phases":["DECLINED"]}
+    ]},
+    {"id":"failed","line":"I'll ask the watch to find someone else. Stay out of trouble.","choices":[
+      {"id":"leave","label":"Understood.","action":"LEAVE","phases":["FAILED"]}
+    ]}
+  ]
+}

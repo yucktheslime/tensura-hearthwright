@@ -61,6 +61,7 @@ public final class TensuraHearthwrightMod {
 
         // Phase 1-3 Server/Common Gameplay Modules (zero entity replacement)
         NeoForge.EVENT_BUS.register(HeirloomBladeAuraHandler.class);
+        NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.roleplay.RoleplayEvents.class);
         NeoForge.EVENT_BUS.register(DescendantCombatHandler.class);
         NeoForge.EVENT_BUS.register(PvpGuardDefenseHandler.class);
         NeoForge.EVENT_BUS.register(DescendantReputationHandler.class);
