@@ -183,4 +183,123 @@ public final class RoadProbe {
             }finally{if(old==null)cache.remove(key);else cache.put(key,old);}
         }catch(ReflectiveOperationException ex){throw new IllegalStateException(ex);}
     }
+
+    /**
+     * A physical native AI walk on the actual optional road cache. This test seeds a
+     * selected itinerary, not a fictitious native village; actual town discovery is
+     * covered separately by the village probe. No entity position is set after spawn.
+     */
+    @GameTest(template="floor",timeoutTicks=240,batch="road_natural_walk")
+    public static void actualNativeRoadWalking(GameTestHelper h){
+        if(!ModList.get().isLoaded("atarikafa_roads")){
+            h.assertTrue(!RoadAdventurers.roadIntegrationAvailable(),"Absent road integration should stay dormant");
+            h.succeed();return;
+        }
+        try{
+            var level=h.getLevel();
+            Class<?> impl=Class.forName("com.sinanisler.atarikafaroads.world.Roads");
+            Class<?> node=Class.forName(impl.getName()+"$Node"),road=Class.forName(impl.getName()+"$Road");
+            var cacheField=impl.getDeclaredField("REGIONS");cacheField.setAccessible(true);
+            @SuppressWarnings("unchecked") Map<Object,Object> cache=(Map<Object,Object>)cacheField.get(null);
+            var pack=impl.getDeclaredMethod("pack",int.class,int.class);pack.setAccessible(true);
+            var makeNode=node.getDeclaredConstructor(int.class,int.class,boolean.class,String.class);makeNode.setAccessible(true);
+            var makeRoad=road.getDeclaredConstructor(int[].class,int[].class,int[].class,boolean[].class,byte[].class,node,node);
+            makeRoad.setAccessible(true);
+            var advance=RoadAdventurers.class.getDeclaredMethod("advance",ServerLevel.class,net.minecraft.world.entity.Mob.class,long.class);
+            advance.setAccessible(true);
+            var envelope=RoadAdventurers.class.getDeclaredMethod("loadedEnvelope",ServerLevel.class,net.minecraft.world.entity.Mob.class,BlockPos.class);
+            envelope.setAccessible(true);
+            BlockPos anchor=h.absolutePos(new BlockPos(4,1,4));
+            int x=anchor.getX(),y=anchor.getY()-1,z=anchor.getZ();
+            int start=x-3,end=x+3;
+            // Actual physical 7x5 flat road, no random obstruction or fake collision result.
+            for(int ix=start;ix<=end;ix++)for(int iz=z-2;iz<=z+2;iz++){
+                BlockPos surface=new BlockPos(ix,y,iz);
+                level.getChunk(Math.floorDiv(ix,16),Math.floorDiv(iz,16));
+                level.setBlockAndUpdate(surface,Blocks.COBBLESTONE.defaultBlockState());
+                level.setBlockAndUpdate(surface.above(),Blocks.AIR.defaultBlockState());
+                level.setBlockAndUpdate(surface.above(2),Blocks.AIR.defaultBlockState());
+            }
+            int[] xs=new int[7],ys=new int[7],zs=new int[7];
+            for(int i=0;i<7;i++){xs[i]=start+i;ys[i]=y;zs[i]=z;}
+            Object from=makeNode.newInstance(start,z,false,"Walk test A");
+            Object to=makeNode.newInstance(end,z,false,"Walk test B");
+            Object nativeRoad=makeRoad.newInstance(xs,zs,ys,new boolean[7],new byte[7],from,to);
+            Map<Object,Object> old=new java.util.HashMap<>();
+            for(int ix=start;ix<=end;ix++){
+                Object key=pack.invoke(null,Math.floorDiv(ix,128),Math.floorDiv(z,128));
+                if(!old.containsKey(key)){old.put(key,cache.get(key));cache.put(key,List.of(nativeRoad));}
+            }
+            var entity=BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse("mca:male_villager")).create(level);
+            h.assertTrue(entity instanceof AgeableMob,"Road test native MCA actor unavailable");
+            var npc=(AgeableMob)entity;
+            npc.setAge(0);
+            npc.setPos(start+0.5,y+1,z+0.5); // the ONLY position setter in this test
+            Runnable cleanup=()->{npc.discard();old.forEach((k,v)->{
+                if(v==null)cache.remove(k);else cache.put(k,v);
+            });};
+            try{
+                h.assertTrue(level.addFreshEntity(npc),"Native MCA road actor could not enter world");
+                npc.getClass().getMethod("setProfession",VillagerProfession.class).invoke(npc,VillagerProfession.NONE);
+                h.assertTrue(RoadAdventurers.tryAssignAdventurer(npc),"Native road actor was not eligible");
+                h.assertTrue(RoadAdventurers.usesNativeAdventurerJob(npc),"Actual native Adventurer job absent");
+                var uuid=npc.getUUID();
+                var residence=npc.getClass().getMethod("getResidency").invoke(npc);
+                h.assertTrue(((Optional<?>)residence.getClass().getMethod("getHomeVillage").invoke(residence)).isEmpty(),"Fixture already has native home");
+                BlockPos target=new BlockPos(end,y+1,z);
+                CompoundTag trip=new CompoundTag();
+                trip.putInt("fromX",start);trip.putInt("fromZ",z);trip.putBoolean("fromDungeon",false);
+                trip.putInt("toX",end);trip.putInt("toZ",z);trip.putBoolean("toDungeon",false);
+                trip.putInt("home",-1);trip.putBoolean("returning",false);
+                trip.putString("dimension",level.dimension().location().toString());
+                trip.putLong("destination",target.asLong());
+                trip.putLong("expires",level.getGameTime()+72000);
+                npc.getPersistentData().put("hearthwright_road_journey",trip);
+                h.assertTrue(RoadAdventurers.currentDestination(npc).orElseThrow().equals(target),"Real production itinerary missing");
+                // Prepare only fixture chunks; game code still requires the entire loaded envelope.
+                // A GameTest has no observing real player, so call the very same native advance
+                // entry point on its normal 40-tick cadence instead of fabricating player presence.
+                var maxProgress=new double[]{0};
+                var reached=new boolean[]{false};
+                var requests=new int[]{0};
+                Runnable advanceReal=()->{
+                    try{
+                        double range=npc.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.FOLLOW_RANGE);
+                        int radius=Math.max(32,(int)Math.ceil(range)+16);
+                        int minX=Math.floorDiv(Math.min(npc.getBlockX(),target.getX())-radius,16);
+                        int maxX=Math.floorDiv(Math.max(npc.getBlockX(),target.getX())+radius,16);
+                        int minZ=Math.floorDiv(Math.min(npc.getBlockZ(),target.getZ())-radius,16);
+                        int maxZ=Math.floorDiv(Math.max(npc.getBlockZ(),target.getZ())+radius,16);
+                        for(int cx=minX;cx<=maxX;cx++)for(int cz=minZ;cz<=maxZ;cz++)
+                            if(!level.isLoaded(new BlockPos(cx*16+8,y+1,cz*16+8)))level.getChunk(cx,cz);
+                        h.assertTrue(Boolean.TRUE.equals(envelope.invoke(null,level,npc,target)),"GameTest could not prepare production loaded pathfinding envelope");
+                        advance.invoke(null,level,npc,level.getGameTime());
+                        requests[0]++;
+                    }catch(ReflectiveOperationException ex){throw new IllegalStateException(ex);}
+                    catch(RuntimeException ex){cleanup.run();throw ex;}
+                };
+                advanceReal.run();
+                // Every ten actual server ticks inspect position. Never drive movement ourselves.
+                for(int i=10;i<=180;i+=10){
+                    final int tick=i;
+                    h.runAtTickTime(i,()->{
+                        if(reached[0])return;
+                        try{
+                            h.assertTrue(npc.isAlive()&&npc.getUUID().equals(uuid)&&level.getEntity(uuid)==npc,"Native route actor identity lost");
+                            maxProgress[0]=Math.max(maxProgress[0],npc.getX()-(start+0.5));
+                            if(npc.distanceToSqr(target.getX()+0.5,target.getY(),target.getZ()+0.5)<=2.25){
+                                reached[0]=true;
+                                System.out.println("[ROAD_NATURAL_WALK] native MCA Adventurer reached physical road endpoint after "+tick+" real ticks; movement="+maxProgress[0]+", requests="+requests[0]);
+                                cleanup.run();h.succeed();return;
+                            }
+                            if(tick==180){
+                                h.assertTrue(false,"Native MCA did not walk to actual road endpoint: progress="+maxProgress[0]+", npc="+npc.position()+", expected="+target+", advance requests="+requests[0]+", trip="+RoadAdventurers.currentDestination(npc));
+                            }
+                            if(tick%40==0)advanceReal.run();
+                        }catch(RuntimeException ex){cleanup.run();throw ex;}
+                    });
+                }
+            }catch(ReflectiveOperationException|RuntimeException ex){cleanup.run();throw ex;}
+        }catch(ReflectiveOperationException ex){throw new IllegalStateException(ex);}
+    }
 }
