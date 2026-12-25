@@ -1,18 +1,23 @@
 package dev.yucktheslime.tensurahearthwright.modules.social;
 
 import com.mojang.logging.LogUtils;
+import dev.yucktheslime.tensurahearthwright.compat.McaBridge;
 import dev.yucktheslime.tensurahearthwright.compat.ModCompat;
+import dev.yucktheslime.tensurahearthwright.compat.learned.SpellLearningEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.slf4j.Logger;
 
@@ -109,13 +114,38 @@ public final class TensuraSocialCallbackBridge {
             if (!n.who().isAlive() || !(n.who().level() instanceof ServerLevel level)) continue;
             Bond after = bond(n.who());
             if (!committed(n.before(), after, text(n.candidate()), n.player())) continue;
-            // Tensura has more monsters than our lists know. Without this, naming one of those would be forgotten right away.
-            if (!HumanoidSocialGate.canUseHumanoidSocial(n.who())) HumanoidSocialGate.markMonsterOrigin(n.who());
-            HumanoidSocialGate.recordSubordination(n.who(), true);
-            HumanoidSocialGate.recordMagicalNaming(n.who(), after.name());
+            remember(n.who(), after);
             thank(level, n.who(), n.player(), after.name());
             if (level.getServer().getPlayerList().getPlayer(n.player()) instanceof ServerPlayer master) NamedEvolution.named(level, n.who(), master);
         }
+    }
+
+    /** Writes the bond down everywhere it counts: for social things and for learning spells. */
+    private static void remember(LivingEntity who, Bond bond) {
+        // Tensura has more monsters than our lists know. Without this, naming one of those would be forgotten right away.
+        if (!HumanoidSocialGate.canUseHumanoidSocial(who)) HumanoidSocialGate.markMonsterOrigin(who);
+        HumanoidSocialGate.recordSubordination(who, true);
+        HumanoidSocialGate.recordMagicalNaming(who, bond.name());
+        SpellLearningEvents.recordMagicalNamer(who, bond.name(), bond.owner());
+        ready(who);
+    }
+
+    /** Monsters can study once they are grown up. MCA villagers are handled by the spell side itself. */
+    private static void ready(LivingEntity who) {
+        if (!McaBridge.isMcaVillager(who)) SpellLearningEvents.recordNativeSocialReady(who, !who.isBaby() && HumanoidSocialGate.canUseHumanoidSocial(who));
+    }
+
+    /**
+     * Catches up on everyone Tensura already has a name and a master for: those named before this worked, and babies that have grown up since.
+     * It covers all of Tensura's monsters and all MCA villagers, whatever their race.
+     */
+    @SubscribeEvent
+    public static void onEntityTick(EntityTickEvent.Post event) {
+        if (!(event.getEntity() instanceof Mob who) || (who.tickCount + who.getId()) % 200 != 0 || who.level().isClientSide || !ModCompat.isTensuraLoaded() || !who.isAlive()) return;
+        if (!McaBridge.isMcaVillager(who) && !BuiltInRegistries.ENTITY_TYPE.getKey(who.getType()).getNamespace().equals("tensura")) return;
+        if (SpellLearningEvents.rememberedNamerOf(who) != null) { ready(who); return; }
+        Bond bond = bond(who);
+        if (bond != null && bond.owner() != null && bond.by(bond.owner())) remember(who, bond);
     }
 
     /** It knows who named it, says so, and from now on takes part like other people do. */

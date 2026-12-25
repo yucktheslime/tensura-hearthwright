@@ -17,7 +17,9 @@ Base: zip `52d4a445` plus Rod Wave's backend patch (`e73ac054`). Not compiled ag
 - **Villages of other races.** `NaturalRaces`: about half of the new villages belong to goblins, orcs, slimes, dwarves, elves, beastfolk, ogres or lizardmen, by biome. Villagers that already exist never change.
 - **True damage.** `TrueDamage`, damage type `tensura_hearthwright:true_dragon`: in the last phase the narrow breath ray and the ultimate roar ignore armor, and take 5% of full health on top.
 - **Scarred land.** `ScarredLand`: breath, slam and ultimate burn, freeze or tear up natural ground (`bossAi.fightsScarTheLand` and mobGriefing). Not near villages, not by bonded dragons, not on built blocks. Dirt, sand and grass a player placed look like natural ground, so those can change.
-- **Scrolls.** `SpellTeachingTalk` catches the click before MCA's menu does.
+- **Scrolls.** `SpellTeachingTalk` catches the click before MCA's menu does and uses Rod Wave's `teachFromScroll`. Works on every monster you named, not only on villagers.
+- **Named before this fix.** `TensuraSocialCallbackBridge.onEntityTick` catches up on every monster and villager Tensura already has a name and master for, within 10 seconds.
+- **Combined.** This branch holds Claude's work plus Rod Wave's `spell-learning-review` and `legendary-weapons-review`.
 - **Lost gear.** `CorpseRescueHandler` only takes an item if it can be saved and read back exactly. A villager that hates you can still steal your best item; that is on purpose, and may be what happened to Hellfinger.
 
 # What changed since tensura_hearthwright-0.6.7-rodwave-learning
