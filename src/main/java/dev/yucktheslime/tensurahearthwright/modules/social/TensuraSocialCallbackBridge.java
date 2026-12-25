@@ -3,6 +3,7 @@ package dev.yucktheslime.tensurahearthwright.modules.social;
 import com.mojang.logging.LogUtils;
 import dev.yucktheslime.tensurahearthwright.compat.McaBridge;
 import dev.yucktheslime.tensurahearthwright.compat.ModCompat;
+import dev.yucktheslime.tensurahearthwright.compat.TensuraBridge;
 import dev.yucktheslime.tensurahearthwright.compat.learned.SpellLearningEvents;
 import dev.yucktheslime.tensurahearthwright.compat.learned.SpellTeachingTalk;
 import net.minecraft.ChatFormatting;
@@ -46,7 +47,7 @@ public final class TensuraSocialCallbackBridge {
         boolean by(UUID player) { return name != null && !name.isBlank() && player.equals(owner); }
     }
 
-    private record Naming(LivingEntity who, UUID player, Bond before, Object candidate) {}
+    private record Naming(LivingEntity who, UUID player, Bond before, Object candidate, double namerPower, double targetPower) {}
 
     private static final Queue<Naming> WAITING = new ArrayDeque<>();
 
@@ -91,7 +92,8 @@ public final class TensuraSocialCallbackBridge {
     /** name(LivingEntity, Player, Changeable, Changeable, Changeable, Changeable of the name) */
     private static void onNaming(Object[] args) {
         if (args == null || args.length < 3 || !(args[0] instanceof LivingEntity who) || !(args[1] instanceof Player player) || who.level().isClientSide) return;
-        synchronized (WAITING) { WAITING.add(new Naming(who, player.getUUID(), bond(who), args[args.length - 1])); }
+        synchronized (WAITING) { WAITING.add(new Naming(who, player.getUUID(), bond(who), args[args.length - 1],
+            TensuraBridge.getMaxMagicules(player).orElse(0), TensuraBridge.getMaxMagicules(who).orElse(0))); }
     }
 
     private static void onTamed(Object[] args) {
@@ -118,7 +120,7 @@ public final class TensuraSocialCallbackBridge {
             if (!committed(n.before(), after, text(n.candidate()), n.player())) continue;
             remember(n.who(), after);
             thank(level, n.who(), n.player(), after.name());
-            if (level.getServer().getPlayerList().getPlayer(n.player()) instanceof ServerPlayer master) NamedEvolution.named(level, n.who(), master);
+            if (level.getServer().getPlayerList().getPlayer(n.player()) instanceof ServerPlayer master) NamedEvolution.named(level, n.who(), master, n.namerPower(), n.targetPower());
         }
     }
 

@@ -1,7 +1,6 @@
 package dev.yucktheslime.tensurahearthwright.modules.social;
 
 import dev.yucktheslime.tensurahearthwright.compat.McaBridge;
-import dev.yucktheslime.tensurahearthwright.compat.TensuraBridge;
 import dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig;
 import dev.yucktheslime.tensurahearthwright.mcaeditor.VillagerRaceChange;
 import net.minecraft.ChatFormatting;
@@ -53,13 +52,17 @@ public final class NamedEvolution {
         if (a != null && a.getModifier(id) == null) a.addPermanentModifier(new AttributeModifier(id, share, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
     }
 
-    static void named(ServerLevel level, LivingEntity who, ServerPlayer master) {
+    /** Both strengths are their full magicules, measured before Tensura took its price for the name. */
+    static boolean strongEnough(double namer, double target, double times) {
+        return Double.isFinite(namer) && Double.isFinite(target) && namer > 0 && namer >= Math.max(0, target) * times;
+    }
+
+    static void named(ServerLevel level, LivingEntity who, ServerPlayer master, double namer, double target) {
         if (!McaBridge.isMcaVillager(who)) return;
         McaBridge.modHearts(who, master, 30); // it remembers who gave it a name
         String next = next(VillagerRaceChange.current(who));
         if (!SuperPatchConfig.NAMED_EVOLUTION.get()) return;
-        double strength = TensuraBridge.getMaxMagicules(master).orElse(0), need = SuperPatchConfig.NAMED_EVOLUTION_MAGICULES.get();
-        if (strength < need) {
+        if (!strongEnough(namer, target, SuperPatchConfig.NAMED_EVOLUTION_TIMES.get())) {
             master.displayClientMessage(Component.translatable("naming.tensura_hearthwright.too_weak", who.getDisplayName()).withStyle(ChatFormatting.GRAY), true);
             return;
         }
