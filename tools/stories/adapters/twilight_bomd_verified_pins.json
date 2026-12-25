@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "minecraft_version": "1.21.1",
+  "loader": "neoforge",
+  "source_base_ref": "rodwave/hearthwright-native-rc@741496f9e899b31728a0899c54be9adaee4fa285",
+  "verified_at_utc": "2026-12-25T20:29:00Z",
+  "note": "Exact binary hashes and lengths recomputed on official authorized downloads; runtime status not yet verified. The checked jars are not redistributed in this repository.",
+  "mods": [
+    {
+      "mod_id": "twilightforest",
+      "display_name": "The Twilight Forest",
+      "version": "4.8.3345",
+      "filename": "twilightforest-1.21.1-4.8.3345-universal.jar",
+      "curseforge": {
+        "project_id": 227639,
+        "file_id": 7797302,
+        "url": "https://www.curseforge.com/minecraft/mc-mods/the-twilight-forest/files/7797302",
+        "uploaded_date": "2026-03-22",
+        "display_size": "25.9 MB",
+        "notes": "Requires NeoForge 21.1.209+; no required mod dependencies."
+      },
+      "modrinth": {
+        "status": "UNVERIFIED_OFFLINE",
+        "notes": "Official TeamTwilight release is published on CurseForge only; Modrinth results are unofficial ports/addons."
+      },
+      "size_bytes": 27154121,
+      "sha1": "UNVERIFIED_OFFLINE",
+      "sha512": "UNVERIFIED_OFFLINE",
+      "sha256": "493da16d10210f9f53a3c33b3d8fcb4ae9b14016ee420d753c894562bd9aba35",
+      "required_dependencies": [],
+      "native_story_route": {
+        "family_number": 36,
+        "story_id": "twilight_mirror_breach",
+        "quest_id": "tensura_hearthwright:twilight_mirror_breach",
+        "return_dimensions": [
+          "twilightforest:twilight_forest",
+          "minecraft:the_nether",
+          "minecraft:the_end"
+        ],
+        "safe_fixture_boss_id": "twilightforest:naga",
+        "existing_entity_ids_in_NativeStoryRoutes": [
+          "twilightforest:naga",
+          "twilightforest:lich",
+          "twilightforest:minoshroom",
+          "twilightforest:hydra",
+          "twilightforest:knight_phantom",
+          "twilightforest:ur_ghast",
+          "twilightforest:alpha_yeti",
+          "twilightforest:snow_queen"
+        ]
+      }
+    },
+    {
+      "mod_id": "bosses_of_mass_destruction",
+      "display_name": "Bosses of Mass Destruction [Forge | NeoForge]",
+      "version": "1.3.3",
+      "filename": "BOMD-NeoForge-1.21-1.3.3.jar",
+      "curseforge": {
+        "project_id": 941573,
+        "file_id": 8448640,
+        "url": "https://www.curseforge.com/minecraft/mc-mods/bosses-of-mass-destruction-forge/files/8448640",
+        "uploaded_date": "2026-07-17",
+        "display_size": "1.9 MB"
+      },
+      "modrinth": {
+        "project_id": "hFUzfDsn",
+        "version_id": "snhDYBxP",
+        "date_published": "2026-07-17T02:42:45.975374Z",
+        "download_url": "https://cdn.modrinth.com/data/hFUzfDsn/versions/snhDYBxP/BOMD-NeoForge-1.21-1.3.3.jar",
+        "size_bytes": 1952017,
+        "sha1": "446ff63afb858ad49149d24b72541739de83d38d",
+        "sha512": "29a35ed7ce6d0832614b526295f33c3b92a136c1c235ccea3ce0312543e05ee7353d22e4814cbad884824e4381d32a7835e73d72d06c0fed53a9f5fc6b275951"
+      },
+      "sha256": "93da8753a00229e41c5ed399e6cf849737e7bd9b4109d5d8e4ad3a20136deb82",
+      "required_dependencies": [
+        {
+          "modrinth_project_id": "8BmcQJ2H",
+          "slug": "geckolib",
+          "title": "Geckolib",
+          "minimum_native_version": "4.5.8"
+        },
+        {
+          "modrinth_project_id": "9s6osm5g",
+          "slug": "cloth-config",
+          "title": "Cloth Config API",
+          "minimum_native_version": "15.0.140",
+          "verified_download": {
+            "url": "https://cdn.modrinth.com/data/9s6osm5g/versions/hKRoaPL6/cloth-config-15.0.166-neoforge.jar",
+            "bytes": 1164704,
+            "sha256": "a9e5a11956b9e1600a7a11565987e2903cf20ef1208554c2daf8e6bba73c130f"
+          }
+        },
+        {
+          "modrinth_project_id": "GkIc6rRo",
+          "slug": "cerbons-api",
+          "title": "CERBON's API",
+          "minimum_native_version": "1.2.0",
+          "verified_download": {
+            "url": "https://cdn.modrinth.com/data/GkIc6rRo/versions/5wbxkBQ1/CerbonsAPI-NeoForge-1.21-1.3.0.jar",
+            "bytes": 250545,
+            "sha256": "5c750762b31ab79127df6f455351fe79793d8c2b41e1a0f94b335a5a1123534d"
+          }
+        }
+      ],
+      "native_story_route": {
+        "family_number": 36,
+        "story_id": "twilight_mirror_breach",
+        "quest_id": "tensura_hearthwright:twilight_mirror_breach",
+        "return_dimensions": [
+          "twilightforest:twilight_forest",
+          "minecraft:the_nether",
+          "minecraft:the_end"
+        ],
+        "safe_fixture_boss_id": "bosses_of_mass_destruction:lich",
+        "existing_entity_ids_in_NativeStoryRoutes": [
+          "bosses_of_mass_destruction:lich",
+          "bosses_of_mass_destruction:obsidilith",
+          "bosses_of_mass_destruction:gauntlet",
+          "bosses_of_mass_destruction:void_blossom"
+        ]
+      }
+    }
+  ]
+}

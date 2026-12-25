@@ -1,0 +1,90 @@
+name: Native optional boss quest verification
+on:
+  push:
+    branches: [rodwave/quest-web-boss-qa]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: optional-boss-qa
+  cancel-in-progress: false
+jobs:
+  boss:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {mod: cataclysm, namespace: hearthwright_cataclysm_probe, count: 1}
+          - {mod: mowziesmobs, namespace: hearthwright_mowzie_probe, count: 1}
+          - {mod: twilightforest, namespace: hearthwright_twilight_probe, count: 2}
+          - {mod: bosses_of_mass_destruction, namespace: hearthwright_bomd_probe, count: 2}
+    name: Native ${{ matrix.mod }} quest
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/mods
+          key: optional-boss-${{ matrix.mod }}-${{ github.run_id }}
+          restore-keys: |
+            roleplay-
+            server-
+            gradle-
+      - uses: actions/download-artifact@v7
+        with:
+          name: hearthwright
+          path: candidate
+          github-token: ${{ github.token }}
+          run-id: '51855057607'
+      - name: Pin delivered binary and exact official boss dependencies
+        env:
+          BOSS: ${{ matrix.mod }}
+        run: |
+          mkdir -p boss-deps
+          python3 - <<'P'
+          import pathlib, hashlib
+          jars = list(pathlib.Path('candidate').glob('*.jar'))
+          assert len(jars)==1 and hashlib.sha256(jars[0].read_bytes()).hexdigest()=='eeb804b4e19f8d7a22afa137a4e1bf53a8da54af8ab8ad1c4ccc86af855685c1', 'Wrong candidate binary'
+          P
+          python3 .github/scripts/fetch_mods.py ~/mods/pinned all
+          cp ~/mods/pinned/*.jar boss-deps/
+          HEARTHWRIGHT_STAGED_MODS=verification/roleplay-runtime-probe/staged_mods.json python3 .github/scripts/fetch_mods.py ~/mods/pinned-roleplay all
+          cp ~/mods/pinned-roleplay/*.jar boss-deps/
+          export HEARTHWRIGHT_STAGED_MODS=verification/roleplay-runtime-probe/staged_optional_bosses.json
+          case "$BOSS" in
+            cataclysm) python3 .github/scripts/fetch_mods.py boss-deps L_Ender lionfishapi ;;
+            mowziesmobs) python3 .github/scripts/fetch_mods.py boss-deps mowziesmobs ;;
+            twilightforest) python3 .github/scripts/fetch_mods.py boss-deps twilightforest ;;
+            bosses_of_mass_destruction) python3 .github/scripts/fetch_mods.py boss-deps BOMD CerbonsAPI ;;
+            *) exit 1 ;;
+          esac
+      - name: Run only the selected native boss fixture on a fresh Minecraft server
+        env:
+          BOSS: ${{ matrix.mod }}
+          NAMESPACE: ${{ matrix.namespace }}
+          COUNT: ${{ matrix.count }}
+        run: |
+          export JAVA_HOME=$JAVA_HOME_21_X64
+          chmod +x gradlew
+          CANDIDATE=$(find "$PWD/candidate" -maxdepth 1 -type f -name '*.jar' | head -1)
+          ./gradlew -p verification/roleplay-runtime-probe runGameTestServer           "-PhearthwrightProbeJar=$CANDIDATE" "-PprobeDependencies=$PWD/boss-deps"           "-PprobeNamespace=$NAMESPACE" "-PprobeRequiredBoss=$BOSS" "-PprobeRunDir=game-test-$BOSS"           --no-daemon --console=plain > optional-boss.log 2>&1 && RESULT=0 || RESULT=$?
+          python3 .github/scripts/server_report.py optional-boss.log "$BOSS"
+          test "$RESULT" = 0
+          python3 - <<'P'
+          import os,pathlib,re
+          s=pathlib.Path('optional-boss.log').read_text(errors='replace')
+          matches=[int(x) for x in re.findall(r'All (\d+) required tests passed',s)]
+          assert matches and max(matches)==int(os.environ['COUNT']), 'Incorrect native test namespace/count'
+          assert ('[CROSSMOD_BOSS_PROBE]' in s and 'genuine native final blow' in s) or ('[MIRROR_BREACH_PROBE] actual ' in s and 'one native MCA authored offer' in s), 'Missing actual native boss quest evidence'
+          P
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: native-boss-${{ matrix.mod }}-log
+          path: optional-boss.log
+          if-no-files-found: warn
+          retention-days: 3

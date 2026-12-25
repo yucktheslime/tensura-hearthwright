@@ -1,0 +1,40 @@
+{
+  "mods": [
+    {
+      "fileId": 8931182,
+      "fileName": "L_Ender's Cataclysm 1.21.1-3.33.jar",
+      "bytes": 73375667,
+      "sha256": "371956d0c2e3b56729ee93b955e936875d210e372fe734cdb74326d89ef79875"
+    },
+    {
+      "fileId": 8345326,
+      "fileName": "lionfishapi-3.1.jar",
+      "bytes": 91596,
+      "sha256": "aeebf0692650afbbc78259c0d4e3d5b7edf037707e8ae5d56045066d83a19cf6"
+    },
+    {
+      "fileId": 7760267,
+      "fileName": "mowziesmobs-1.21.1-1.8.2.jar",
+      "bytes": 36042925,
+      "sha256": "b8e7e39fb6430326de7fbb193db56588ee8bd04d0054527924fe588f37131e4f"
+    },
+    {
+      "fileId": 7797302,
+      "fileName": "twilightforest-1.21.1-4.8.3345-universal.jar",
+      "bytes": 27154121,
+      "sha256": "493da16d10210f9f53a3c33b3d8fcb4ae9b14016ee420d753c894562bd9aba35"
+    },
+    {
+      "fileId": 8448640,
+      "fileName": "BOMD-NeoForge-1.21-1.3.3.jar",
+      "bytes": 1952017,
+      "sha256": "93da8753a00229e41c5ed399e6cf849737e7bd9b4109d5d8e4ad3a20136deb82"
+    },
+    {
+      "fileId": 6483943,
+      "fileName": "CerbonsAPI-NeoForge-1.21-1.3.0.jar",
+      "bytes": 250545,
+      "sha256": "5c750762b31ab79127df6f455351fe79793d8c2b41e1a0f94b335a5a1123534d"
+    }
+  ]
+}

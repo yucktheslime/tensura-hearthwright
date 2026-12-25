@@ -11,7 +11,8 @@ neoForge {
         gameTestServer {
             type='gameTestServer'
             gameDirectory=file(providers.gradleProperty('probeRunDir').getOrElse('game-test-run'))
-            systemProperty 'neoforge.enabledGameTestNamespaces', 'hearthwright_runtime_probe'
+            systemProperty 'neoforge.enabledGameTestNamespaces', providers.gradleProperty('probeNamespace').getOrElse('hearthwright_runtime_probe')
+            systemProperty 'hearthwright.requiredCrossmodBoss', providers.gradleProperty('probeRequiredBoss').getOrElse('')
             jvmArguments.addAll '-Xmx3G'
         }
     }
