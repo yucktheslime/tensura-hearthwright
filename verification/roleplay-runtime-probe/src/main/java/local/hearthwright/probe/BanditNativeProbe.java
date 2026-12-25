@@ -3,6 +3,12 @@ package local.hearthwright.probe;
 import com.mojang.authlib.GameProfile;
 import dev.yucktheslime.tensurahearthwright.modules.roleplay.bandits.*;
 import dev.yucktheslime.tensurahearthwright.modules.roleplay.outlaws.BanditsNotorietyNativeBridge;
+import dev.yucktheslime.tensurahearthwright.compat.McaBridge;
+import dev.yucktheslime.tensurahearthwright.modules.goblin.GoblinKidnappingService;
+import dev.yucktheslime.tensurahearthwright.modules.roleplay.story.QuestsLink;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
@@ -101,10 +107,13 @@ public final class BanditNativeProbe {
             var id=ResourceLocation.parse("banditsnotoriety:bandit");
             h.assertTrue(BuiltInRegistries.ENTITY_TYPE.containsKey(id),"Pinned Bandits actor missing");
             var bandit=(Mob)BuiltInRegistries.ENTITY_TYPE.get(id).create(level);
-            h.assertTrue(bandit!=null,"Native bandit entity missing");bandit.setNoAi(true);
+            h.assertTrue(bandit!=null,"Native bandit entity missing");bandit.setNoAi(true);bandit.setPersistenceRequired();
             bandit.setPos(witness.getX()+2,witness.getY(),witness.getZ());
             h.assertTrue(level.addFreshEntity(bandit),"Could not add native Bandits fixture");
             var original=bandit.getUUID();
+            h.runAfterDelay(220,()->{
+            try{
+            witness.setPos(npc.getX(),npc.getY(),npc.getZ()+1);
             var beforeState=BanditsNotorietyNativeBridge.read(bandit);
             h.assertTrue(beforeState.apiAvailable()&&!beforeState.defector(),"Native non-defector not recognized: "+beforeState);
             var ledger=BanditDefectorData.get(level);long now=level.getGameTime();
@@ -113,13 +122,14 @@ public final class BanditNativeProbe {
             Class.forName("com.bandit.BanditEntity").getMethod("becomeDefector").invoke(bandit);
             var state=BanditsNotorietyNativeBridge.read(bandit);
             h.assertTrue(state.apiAvailable()&&state.defector(),"Actual native beta.8 defection not recognized: "+state);
+            assertRealReady(h,level,bandit,witness,npc,ledger);
             h.assertTrue(bandit.isAlive()&&level.getEntity(original)==bandit,"Native defection replaced fixture identity");
             witness.setPos(npc.getX()+300,npc.getY(),npc.getZ());
             h.assertTrue(BanditDefectorTrigger.offerFor(level,ledger,bandit,witness,now)==null,"Remote witness published native offer");
             witness.setPos(npc.getX(),npc.getY(),npc.getZ()+1);
             h.assertTrue(BanditDefectorTrigger.offerFor(level,ledger,bandit,null,now)==null,"Missing witness published native offer");
             UUID circumstance=BanditDefectorTrigger.offerFor(level,ledger,bandit,witness,now);
-            h.assertTrue(circumstance!=null,"Real native defector did not publish native report");
+            h.assertTrue(circumstance!=null,"All real observer gates passed but native report rejected; ledger claim="+ledger.claimFor(original)+", claims="+ledger.size());
             h.assertTrue(BanditDefectorTrigger.offerFor(level,ledger,bandit,witness,now)==null,"Same live bandit UUID produced duplicate circumstance");
             h.assertTrue(ledger.claimFor(original).leader()==state.leader(),"Published leader classification did not retain actual native flag");
             h.assertTrue(bandit.isAlive()&&level.getEntity(original)==bandit,"Live bandit identity changed");
@@ -151,6 +161,45 @@ public final class BanditNativeProbe {
                 }catch(ReflectiveOperationException ex){throw new IllegalStateException(ex);}
                 finally{bandit.discard();npc.discard();witness.discard();release.run();}
             });
+            }catch(ReflectiveOperationException|RuntimeException ex){bandit.discard();npc.discard();witness.discard();release.run();throw new IllegalStateException(ex);}
+            });
         }catch(ReflectiveOperationException|RuntimeException ex){release.run();throw new IllegalStateException(ex);}
     }
+    /** Assert actual production gate inputs with names; no synthetic native claims or bypass. */
+    private static void assertRealReady(GameTestHelper h,ServerLevel level,Mob bandit,ServerPlayer witness,Mob npc,BanditDefectorData ledger)
+            throws ReflectiveOperationException {
+        var trigger=BanditDefectorTrigger.class;
+        var enabled=trigger.getDeclaredMethod("enabled");enabled.setAccessible(true);
+        var safe=trigger.getDeclaredMethod("safeWitness",ServerLevel.class,ServerPlayer.class);safe.setAccessible(true);
+        var welcome=trigger.getDeclaredMethod("welcomes",Mob.class,ServerPlayer.class);welcome.setAccessible(true);
+        var hurt=trigger.getDeclaredMethod("recentlyHurt",LivingEntity.class);hurt.setAccessible(true);
+        var state=BanditsNotorietyNativeBridge.read(bandit);
+        boolean loaded=bandit.level()==level&&level.isLoaded(bandit.blockPosition())&&level.getEntity(bandit.getUUID())==bandit;
+        boolean witnessSafe=Boolean.TRUE.equals(safe.invoke(null,level,witness));
+        boolean nativeCalm=bandit.getTarget()==null&&!bandit.isAggressive()&&!Boolean.TRUE.equals(hurt.invoke(null,bandit));
+        boolean residentCalm=npc.getTarget()==null&&!Boolean.TRUE.equals(hurt.invoke(null,npc));
+        boolean residentVisible=level.getEntitiesOfClass(Mob.class,witness.getBoundingBox().inflate(BanditDefectorTrigger.RESIDENT_RANGE),
+            e->e.getUUID().equals(npc.getUUID())).contains(npc);
+        boolean residentAdult=npc.isAlive()&&!npc.isBaby()&&McaBridge.isMcaVillagerAdult(npc)&&!GoblinKidnappingService.isRestrainedCaptive(npc);
+        boolean residentWelcomes=Boolean.TRUE.equals(welcome.invoke(null,npc,witness));
+        var residence=npc.getClass().getMethod("getResidency").invoke(npc);
+        var home=(java.util.Optional<?>)residence.getClass().getMethod("getHomeVillage").invoke(residence);
+        h.assertTrue(home.isPresent(),"Observer gate: actual home missing after entity initialization");
+        var village=home.get();int villageId=(int)village.getClass().getMethod("getId").invoke(village);
+        var center=new BlockPos((net.minecraft.core.Vec3i)village.getClass().getMethod("getCenter").invoke(village));
+        boolean nearHome=villageId>=0&&center.closerThan(bandit.blockPosition(),BanditDefectorTrigger.VILLAGE_RADIUS)&&npc.blockPosition().closerThan(center,64);
+        boolean nearWitness=bandit.distanceToSqr(witness)<=BanditDefectorTrigger.BANDIT_RANGE*BanditDefectorTrigger.BANDIT_RANGE;
+        System.out.println("[BANDIT_PROBE_GATES] now="+level.getGameTime()+", actorLoaded="+loaded+", witnessSafe="+witnessSafe
+            +", nativeCalm="+nativeCalm+", nativeState="+state+", visibleResident="+residentVisible+", adultResident="+residentAdult
+            +", residentCalm="+residentCalm+", welcomes="+residentWelcomes+", home="+villageId+", center="+center
+            +", nearHome="+nearHome+", nearWitness="+nearWitness+", existingClaims="+ledger.size());
+        h.assertTrue(Boolean.TRUE.equals(enabled.invoke(null))&&QuestsLink.ready()&&BanditDefectorQuestBridge.isDefinitionLoaded(BanditDefectorTrigger.QUEST),"Observer gate: stories or native quest API/definition unavailable");
+        h.assertTrue(loaded,"Observer gate: native actor not registered as loaded in its own level");
+        h.assertTrue(nearWitness&&witness.serverLevel()==level&&witnessSafe,"Observer gate: unsafe/distant witness");
+        h.assertTrue(nativeCalm&&state.apiAvailable()&&state.defector(),"Observer gate: native actor is not actually calm/defected: "+state);
+        h.assertTrue(residentVisible&&residentAdult&&residentCalm&&residentWelcomes&&nearHome,"Observer gate: real MCA adult/residency/relationship qualification failed");
+        h.assertTrue(!ledger.claimed(bandit.getUUID()),"Observer gate: unexpected preexisting actor claim");
+    }
+
+
 }
