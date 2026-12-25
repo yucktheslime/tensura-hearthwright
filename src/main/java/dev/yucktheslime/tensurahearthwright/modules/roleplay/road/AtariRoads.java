@@ -57,6 +57,7 @@ final class AtariRoads {
             return null;
         }
     }
+    static boolean available(){ return binding()!=null; }
     static Optional<Spot> nearest(ServerLevel level,int x,int z) {
         Binding b=binding();
         if(b==null||level!=level.getServer().overworld()) return Optional.empty();
