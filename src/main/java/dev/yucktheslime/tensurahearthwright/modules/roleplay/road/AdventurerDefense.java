@@ -25,6 +25,7 @@ public final class AdventurerDefense {
     public static void damaged(LivingDamageEvent.Post event){
         if(!(event.getEntity() instanceof PathfinderMob mob)||!(mob.level() instanceof ServerLevel level)
             ||!mob.isAlive()||!RoadAdventurers.isAdventurer(mob)||McaBridge.isGuard(mob)
+            ||McaAdventurerCareer.nativeCareer(mob) // built-in Adventurer already has native self-defense
             ||!Float.isFinite(event.getNewDamage())||event.getNewDamage()<=0
             ||!(event.getSource().getEntity() instanceof LivingEntity attacker)||!(attacker instanceof Enemy)
             ||!attacker.isAlive()||mob.isAlliedTo(attacker)||attacker.isAlliedTo(mob)
@@ -48,7 +49,7 @@ public final class AdventurerDefense {
             boolean same=target!=null&&t.attacker.equals(target.getUUID());
             if(!same){THREATS.remove(mob);return false;}
             if(!(mob.level() instanceof ServerLevel level)||level.getGameTime()>t.until
-                ||!RoadAdventurers.isAdventurer(mob)||!target.isAlive()||!(target instanceof Enemy)
+                ||!RoadAdventurers.isAdventurer(mob)||McaAdventurerCareer.nativeCareer(mob)||!target.isAlive()||!(target instanceof Enemy)
                 ||mob.distanceToSqr(target)>144||mob.isAlliedTo(target)||target.isAlliedTo(mob)){
                 THREATS.remove(mob);
                 if(t.weAssigned)McaBridge.clearAttackTargetIfMatches(mob,t.attacker);return false;
