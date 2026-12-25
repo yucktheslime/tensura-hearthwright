@@ -1,0 +1,12099 @@
+{
+ "title": "elemental_earth (sharpened v0.4.0)",
+ "palette": {
+  "scale": "#60584B",
+  "armor": "#99846C",
+  "shadow": "#383732",
+  "belly": "#C1A987",
+  "membrane": "#6F6756",
+  "horn": "#B09A71",
+  "claw": "#E2D6B4",
+  "glow": "#F3CF74",
+  "mouth": "#302C28",
+  "crystal": "#B09A71",
+  "teeth": "#EEEAD6"
+ },
+ "coordinate_note": "center_blockbench/rotation_blockbench are Blockbench coordinates (X = -bedrock X); pivots are Bedrock model space as exported.",
+ "bones": [
+  {
+   "name": "root",
+   "parent": null,
+   "pivot_bedrock": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "body",
+   "parent": "root",
+   "pivot_bedrock": [
+    0.0,
+    31.0,
+    0.0
+   ]
+  },
+  {
+   "name": "chest",
+   "parent": "body",
+   "pivot_bedrock": [
+    0.0,
+    31.0,
+    -10.64
+   ]
+  },
+  {
+   "name": "abdomen",
+   "parent": "body",
+   "pivot_bedrock": [
+    0.0,
+    31.0,
+    3.0
+   ]
+  },
+  {
+   "name": "pelvis",
+   "parent": "abdomen",
+   "pivot_bedrock": [
+    0.0,
+    30.0,
+    11.4
+   ]
+  },
+  {
+   "name": "neck_1",
+   "parent": "chest",
+   "pivot_bedrock": [
+    0.0,
+    33.0,
+    -16.34
+   ]
+  },
+  {
+   "name": "neck_2",
+   "parent": "neck_1",
+   "pivot_bedrock": [
+    0.0,
+    36.06,
+    -24.04
+   ]
+  },
+  {
+   "name": "neck_3",
+   "parent": "neck_2",
+   "pivot_bedrock": [
+    0.0,
+    45.72,
+    -31.74
+   ]
+  },
+  {
+   "name": "neck_4",
+   "parent": "neck_3",
+   "pivot_bedrock": [
+    0.0,
+    53.31,
+    -40.84
+   ]
+  },
+  {
+   "name": "head",
+   "parent": "neck_4",
+   "pivot_bedrock": [
+    0.0,
+    54.0,
+    -48.7
+   ]
+  },
+  {
+   "name": "jaw",
+   "parent": "head",
+   "pivot_bedrock": [
+    0.0,
+    50.96,
+    -48.34
+   ]
+  },
+  {
+   "name": "horns",
+   "parent": "head",
+   "pivot_bedrock": [
+    0.0,
+    54.0,
+    -48.7
+   ]
+  },
+  {
+   "name": "crest",
+   "parent": "head",
+   "pivot_bedrock": [
+    0.0,
+    54.0,
+    -48.7
+   ]
+  },
+  {
+   "name": "foreleg_L",
+   "parent": "chest",
+   "pivot_bedrock": [
+    7.14,
+    29.0,
+    -10.64
+   ]
+  },
+  {
+   "name": "foreleg_L_lower",
+   "parent": "foreleg_L",
+   "pivot_bedrock": [
+    9.14,
+    14.0,
+    -12.64
+   ]
+  },
+  {
+   "name": "foreleg_L_ankle",
+   "parent": "foreleg_L_lower",
+   "pivot_bedrock": [
+    9.94,
+    5.0,
+    -10.64
+   ]
+  },
+  {
+   "name": "foreleg_L_claws",
+   "parent": "foreleg_L_ankle",
+   "pivot_bedrock": [
+    9.94,
+    2.0,
+    -14.44
+   ]
+  },
+  {
+   "name": "hindleg_L",
+   "parent": "pelvis",
+   "pivot_bedrock": [
+    5.46,
+    29.0,
+    11.4
+   ]
+  },
+  {
+   "name": "hindleg_L_lower",
+   "parent": "hindleg_L",
+   "pivot_bedrock": [
+    7.46,
+    14.0,
+    14.4
+   ]
+  },
+  {
+   "name": "hindleg_L_ankle",
+   "parent": "hindleg_L_lower",
+   "pivot_bedrock": [
+    8.26,
+    5.0,
+    8.4
+   ]
+  },
+  {
+   "name": "hindleg_L_claws",
+   "parent": "hindleg_L_ankle",
+   "pivot_bedrock": [
+    8.26,
+    2.0,
+    4.366
+   ]
+  },
+  {
+   "name": "foreleg_R",
+   "parent": "chest",
+   "pivot_bedrock": [
+    -7.14,
+    29.0,
+    -10.64
+   ]
+  },
+  {
+   "name": "foreleg_R_lower",
+   "parent": "foreleg_R",
+   "pivot_bedrock": [
+    -9.14,
+    14.0,
+    -12.64
+   ]
+  },
+  {
+   "name": "foreleg_R_ankle",
+   "parent": "foreleg_R_lower",
+   "pivot_bedrock": [
+    -9.94,
+    5.0,
+    -10.64
+   ]
+  },
+  {
+   "name": "foreleg_R_claws",
+   "parent": "foreleg_R_ankle",
+   "pivot_bedrock": [
+    -9.94,
+    2.0,
+    -14.44
+   ]
+  },
+  {
+   "name": "hindleg_R",
+   "parent": "pelvis",
+   "pivot_bedrock": [
+    -5.46,
+    29.0,
+    11.4
+   ]
+  },
+  {
+   "name": "hindleg_R_lower",
+   "parent": "hindleg_R",
+   "pivot_bedrock": [
+    -7.46,
+    14.0,
+    14.4
+   ]
+  },
+  {
+   "name": "hindleg_R_ankle",
+   "parent": "hindleg_R_lower",
+   "pivot_bedrock": [
+    -8.26,
+    5.0,
+    8.4
+   ]
+  },
+  {
+   "name": "hindleg_R_claws",
+   "parent": "hindleg_R_ankle",
+   "pivot_bedrock": [
+    -8.26,
+    2.0,
+    4.366
+   ]
+  },
+  {
+   "name": "tail_1",
+   "parent": "pelvis",
+   "pivot_bedrock": [
+    0.0,
+    29.0,
+    16.34
+   ]
+  },
+  {
+   "name": "tail_2",
+   "parent": "tail_1",
+   "pivot_bedrock": [
+    0.0,
+    27.0,
+    24.34
+   ]
+  },
+  {
+   "name": "tail_3",
+   "parent": "tail_2",
+   "pivot_bedrock": [
+    0.0,
+    25.67,
+    32.34
+   ]
+  },
+  {
+   "name": "tail_4",
+   "parent": "tail_3",
+   "pivot_bedrock": [
+    0.0,
+    25.5,
+    40.34
+   ]
+  },
+  {
+   "name": "tail_5",
+   "parent": "tail_4",
+   "pivot_bedrock": [
+    0.0,
+    26.67,
+    48.34
+   ]
+  },
+  {
+   "name": "tail_6",
+   "parent": "tail_5",
+   "pivot_bedrock": [
+    0.0,
+    29.0,
+    56.34
+   ]
+  },
+  {
+   "name": "tail_tip",
+   "parent": "tail_6",
+   "pivot_bedrock": [
+    0.0,
+    32.0,
+    64.34
+   ]
+  },
+  {
+   "name": "wing_L",
+   "parent": "chest",
+   "pivot_bedrock": [
+    6.46,
+    36.74,
+    -12.64
+   ]
+  },
+  {
+   "name": "wing_L_arm",
+   "parent": "wing_L",
+   "pivot_bedrock": [
+    16.54,
+    36.74,
+    -18.64
+   ]
+  },
+  {
+   "name": "wing_L_hand",
+   "parent": "wing_L_arm",
+   "pivot_bedrock": [
+    27.46,
+    36.74,
+    -15.64
+   ]
+  },
+  {
+   "name": "wing_L_finger_1",
+   "parent": "wing_L_hand",
+   "pivot_bedrock": [
+    27.46,
+    36.74,
+    -15.64
+   ]
+  },
+  {
+   "name": "wing_L_finger_1_tip",
+   "parent": "wing_L_finger_1",
+   "pivot_bedrock": [
+    41.76,
+    37.74,
+    -18.39
+   ]
+  },
+  {
+   "name": "wing_L_finger_2",
+   "parent": "wing_L_hand",
+   "pivot_bedrock": [
+    27.46,
+    36.74,
+    -15.64
+   ]
+  },
+  {
+   "name": "wing_L_finger_2_tip",
+   "parent": "wing_L_finger_2",
+   "pivot_bedrock": [
+    39.186,
+    37.74,
+    -6.84
+   ]
+  },
+  {
+   "name": "wing_L_finger_3",
+   "parent": "wing_L_hand",
+   "pivot_bedrock": [
+    27.46,
+    36.74,
+    -15.64
+   ]
+  },
+  {
+   "name": "wing_L_finger_3_tip",
+   "parent": "wing_L_finger_3",
+   "pivot_bedrock": [
+    34.467,
+    37.74,
+    -0.24
+   ]
+  },
+  {
+   "name": "wing_L_finger_4",
+   "parent": "wing_L_hand",
+   "pivot_bedrock": [
+    27.46,
+    36.74,
+    -15.64
+   ]
+  },
+  {
+   "name": "wing_L_finger_4_tip",
+   "parent": "wing_L_finger_4",
+   "pivot_bedrock": [
+    28.89,
+    37.74,
+    3.06
+   ]
+  },
+  {
+   "name": "wing_R",
+   "parent": "chest",
+   "pivot_bedrock": [
+    -6.46,
+    36.74,
+    -12.64
+   ]
+  },
+  {
+   "name": "wing_R_arm",
+   "parent": "wing_R",
+   "pivot_bedrock": [
+    -16.54,
+    36.74,
+    -18.64
+   ]
+  },
+  {
+   "name": "wing_R_hand",
+   "parent": "wing_R_arm",
+   "pivot_bedrock": [
+    -27.46,
+    36.74,
+    -15.64
+   ]
+  },
+  {
+   "name": "wing_R_finger_1",
+   "parent": "wing_R_hand",
+   "pivot_bedrock": [
+    -27.46,
+    36.74,
+    -15.64
+   ]
+  },
+  {
+   "name": "wing_R_finger_1_tip",
+   "parent": "wing_R_finger_1",
+   "pivot_bedrock": [
+    -41.76,
+    37.74,
+    -18.39
+   ]
+  },
+  {
+   "name": "wing_R_finger_2",
+   "parent": "wing_R_hand",
+   "pivot_bedrock": [
+    -27.46,
+    36.74,
+    -15.64
+   ]
+  },
+  {
+   "name": "wing_R_finger_2_tip",
+   "parent": "wing_R_finger_2",
+   "pivot_bedrock": [
+    -39.186,
+    37.74,
+    -6.84
+   ]
+  },
+  {
+   "name": "wing_R_finger_3",
+   "parent": "wing_R_hand",
+   "pivot_bedrock": [
+    -27.46,
+    36.74,
+    -15.64
+   ]
+  },
+  {
+   "name": "wing_R_finger_3_tip",
+   "parent": "wing_R_finger_3",
+   "pivot_bedrock": [
+    -34.467,
+    37.74,
+    -0.24
+   ]
+  },
+  {
+   "name": "wing_R_finger_4",
+   "parent": "wing_R_hand",
+   "pivot_bedrock": [
+    -27.46,
+    36.74,
+    -15.64
+   ]
+  },
+  {
+   "name": "wing_R_finger_4_tip",
+   "parent": "wing_R_finger_4",
+   "pivot_bedrock": [
+    -28.89,
+    37.74,
+    3.06
+   ]
+  }
+ ],
+ "parts": [
+  {
+   "bone": "chest",
+   "name": "scale_chest_000",
+   "center_blockbench": [
+    0.0,
+    30.538,
+    -18.957
+   ],
+   "size": [
+    16.3,
+    15.673,
+    4.179
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    1268,
+    682
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "scale_chest_001",
+   "center_blockbench": [
+    0.0,
+    30.538,
+    -18.957
+   ],
+   "size": [
+    13.692,
+    13.165,
+    4.117
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    45.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    1740,
+    682
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "scale_chest_002",
+   "center_blockbench": [
+    0.0,
+    30.985,
+    -16.261
+   ],
+   "size": [
+    24.189,
+    21.363,
+    4.179
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    1867,
+    632
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "scale_chest_003",
+   "center_blockbench": [
+    0.0,
+    30.985,
+    -16.261
+   ],
+   "size": [
+    20.319,
+    17.945,
+    4.117
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    45.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    827,
+    682
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "scale_chest_004",
+   "center_blockbench": [
+    0.0,
+    31.191,
+    -13.564
+   ],
+   "size": [
+    27.537,
+    23.979,
+    4.179
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    1507,
+    632
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "scale_chest_005",
+   "center_blockbench": [
+    0.0,
+    31.191,
+    -13.564
+   ],
+   "size": [
+    23.131,
+    20.142,
+    4.117
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    45.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    175,
+    682
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "scale_chest_006",
+   "center_blockbench": [
+    0.0,
+    31.259,
+    -10.868
+   ],
+   "size": [
+    28.771,
+    24.999,
+    4.179
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    1369,
+    632
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "scale_chest_007",
+   "center_blockbench": [
+    0.0,
+    31.259,
+    -10.868
+   ],
+   "size": [
+    24.168,
+    20.999,
+    4.117
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    45.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    114,
+    682
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "scale_chest_008",
+   "center_blockbench": [
+    0.0,
+    31.188,
+    -8.171
+   ],
+   "size": [
+    28.149,
+    24.7,
+    4.179
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    1438,
+    632
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "scale_chest_009",
+   "center_blockbench": [
+    0.0,
+    31.188,
+    -8.171
+   ],
+   "size": [
+    23.645,
+    20.748,
+    4.117
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    45.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    234,
+    682
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "scale_chest_010",
+   "center_blockbench": [
+    0.0,
+    31.099,
+    -5.475
+   ],
+   "size": [
+    25.399,
+    23.593,
+    4.179
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    1574,
+    632
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "scale_chest_011",
+   "center_blockbench": [
+    0.0,
+    31.099,
+    -5.475
+   ],
+   "size": [
+    21.335,
+    19.819,
+    4.117
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    45.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    513,
+    682
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "scale_chest_012",
+   "center_blockbench": [
+    0.0,
+    30.998,
+    -2.778
+   ],
+   "size": [
+    23.485,
+    22.315,
+    4.179
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    1751,
+    632
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "scale_chest_013",
+   "center_blockbench": [
+    0.0,
+    30.998,
+    -2.778
+   ],
+   "size": [
+    19.728,
+    18.744,
+    4.117
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    45.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    674,
+    682
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "abdomen",
+   "name": "scale_abdomen_000",
+   "center_blockbench": [
+    0.0,
+    30.876,
+    -0.082
+   ],
+   "size": [
+    22.197,
+    21.284,
+    4.179
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    1987,
+    632
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "abdomen",
+   "name": "scale_abdomen_001",
+   "center_blockbench": [
+    0.0,
+    30.876,
+    -0.082
+   ],
+   "size": [
+    18.645,
+    17.879,
+    4.117
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    45.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    880,
+    682
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "abdomen",
+   "name": "scale_abdomen_002",
+   "center_blockbench": [
+    0.0,
+    30.802,
+    2.614
+   ],
+   "size": [
+    21.636,
+    20.824,
+    4.179
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    293,
+    682
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "abdomen",
+   "name": "scale_abdomen_003",
+   "center_blockbench": [
+    0.0,
+    30.802,
+    2.614
+   ],
+   "size": [
+    18.174,
+    17.492,
+    4.117
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    45.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    929,
+    682
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "abdomen",
+   "name": "scale_abdomen_004",
+   "center_blockbench": [
+    0.0,
+    30.667,
+    5.311
+   ],
+   "size": [
+    22.493,
+    21.395,
+    4.179
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    0,
+    682
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "abdomen",
+   "name": "scale_abdomen_005",
+   "center_blockbench": [
+    0.0,
+    30.667,
+    5.311
+   ],
+   "size": [
+    18.894,
+    17.972,
+    4.117
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    45.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    978,
+    682
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "pelvis",
+   "name": "scale_pelvis_000",
+   "center_blockbench": [
+    0.0,
+    30.594,
+    8.007
+   ],
+   "size": [
+    22.959,
+    21.628,
+    4.179
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    57,
+    682
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "pelvis",
+   "name": "scale_pelvis_001",
+   "center_blockbench": [
+    0.0,
+    30.594,
+    8.007
+   ],
+   "size": [
+    19.286,
+    18.168,
+    4.117
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    45.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    725,
+    682
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "pelvis",
+   "name": "scale_pelvis_002",
+   "center_blockbench": [
+    0.0,
+    30.453,
+    10.704
+   ],
+   "size": [
+    23.855,
+    21.927,
+    4.179
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    1928,
+    632
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "pelvis",
+   "name": "scale_pelvis_003",
+   "center_blockbench": [
+    0.0,
+    30.453,
+    10.704
+   ],
+   "size": [
+    20.039,
+    18.419,
+    4.117
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    45.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    621,
+    682
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "pelvis",
+   "name": "scale_pelvis_004",
+   "center_blockbench": [
+    0.0,
+    30.333,
+    13.4
+   ],
+   "size": [
+    21.763,
+    20.279,
+    4.179
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    348,
+    682
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "pelvis",
+   "name": "scale_pelvis_005",
+   "center_blockbench": [
+    0.0,
+    30.333,
+    13.4
+   ],
+   "size": [
+    18.281,
+    17.034,
+    4.117
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    45.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    1027,
+    682
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "pelvis",
+   "name": "scale_pelvis_006",
+   "center_blockbench": [
+    0.0,
+    30.224,
+    16.097
+   ],
+   "size": [
+    18.977,
+    17.957,
+    4.179
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    1076,
+    682
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "pelvis",
+   "name": "scale_pelvis_007",
+   "center_blockbench": [
+    0.0,
+    30.224,
+    16.097
+   ],
+   "size": [
+    15.94,
+    15.084,
+    4.117
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    45.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    1358,
+    682
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "pelvis",
+   "name": "scale_pelvis_008",
+   "center_blockbench": [
+    0.0,
+    30.076,
+    18.793
+   ],
+   "size": [
+    13.322,
+    12.93,
+    4.179
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    1942,
+    682
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "pelvis",
+   "name": "scale_pelvis_009",
+   "center_blockbench": [
+    0.0,
+    30.076,
+    18.793
+   ],
+   "size": [
+    11.191,
+    10.861,
+    4.117
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    45.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    316,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "belly_chest_014",
+   "center_blockbench": [
+    0.0,
+    20.858,
+    -16.261
+   ],
+   "size": [
+    15.118,
+    1.479,
+    2.033
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.12,
+   "uv": [
+    0,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "belly_chest_015",
+   "center_blockbench": [
+    8.708,
+    21.598,
+    -16.261
+   ],
+   "size": [
+    5.08,
+    1.294,
+    1.848
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    -28.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.05,
+   "uv": [
+    922,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "belly_chest_016",
+   "center_blockbench": [
+    -8.708,
+    21.598,
+    -16.261
+   ],
+   "size": [
+    5.08,
+    1.294,
+    1.848
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    28.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.05,
+   "uv": [
+    939,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "belly_chest_017",
+   "center_blockbench": [
+    0.0,
+    19.756,
+    -13.564
+   ],
+   "size": [
+    17.21,
+    1.479,
+    2.033
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.12,
+   "uv": [
+    1914,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "belly_chest_018",
+   "center_blockbench": [
+    9.913,
+    20.495,
+    -13.564
+   ],
+   "size": [
+    5.783,
+    1.294,
+    1.848
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    -28.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.05,
+   "uv": [
+    956,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "belly_chest_019",
+   "center_blockbench": [
+    -9.913,
+    20.495,
+    -13.564
+   ],
+   "size": [
+    5.783,
+    1.294,
+    1.848
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    28.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.05,
+   "uv": [
+    973,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "belly_chest_020",
+   "center_blockbench": [
+    0.0,
+    19.314,
+    -10.868
+   ],
+   "size": [
+    17.982,
+    1.479,
+    2.033
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.12,
+   "uv": [
+    1957,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "belly_chest_021",
+   "center_blockbench": [
+    10.358,
+    20.053,
+    -10.868
+   ],
+   "size": [
+    6.042,
+    1.294,
+    1.848
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    -28.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.05,
+   "uv": [
+    884,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "belly_chest_022",
+   "center_blockbench": [
+    -10.358,
+    20.053,
+    -10.868
+   ],
+   "size": [
+    6.042,
+    1.294,
+    1.848
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    28.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.05,
+   "uv": [
+    903,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "belly_chest_023",
+   "center_blockbench": [
+    0.0,
+    19.393,
+    -8.171
+   ],
+   "size": [
+    17.593,
+    1.479,
+    2.033
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.12,
+   "uv": [
+    2000,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "belly_chest_024",
+   "center_blockbench": [
+    10.134,
+    20.132,
+    -8.171
+   ],
+   "size": [
+    5.911,
+    1.294,
+    1.848
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    -28.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.05,
+   "uv": [
+    990,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "belly_chest_025",
+   "center_blockbench": [
+    -10.134,
+    20.132,
+    -8.171
+   ],
+   "size": [
+    5.911,
+    1.294,
+    1.848
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    28.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.05,
+   "uv": [
+    1007,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "belly_chest_026",
+   "center_blockbench": [
+    0.0,
+    19.857,
+    -5.475
+   ],
+   "size": [
+    15.874,
+    1.479,
+    2.033
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.12,
+   "uv": [
+    39,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "belly_chest_027",
+   "center_blockbench": [
+    9.144,
+    20.596,
+    -5.475
+   ],
+   "size": [
+    5.334,
+    1.294,
+    1.848
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    -28.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.05,
+   "uv": [
+    1024,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "belly_chest_028",
+   "center_blockbench": [
+    -9.144,
+    20.596,
+    -5.475
+   ],
+   "size": [
+    5.334,
+    1.294,
+    1.848
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    28.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.05,
+   "uv": [
+    1041,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "belly_chest_029",
+   "center_blockbench": [
+    0.0,
+    20.395,
+    -2.778
+   ],
+   "size": [
+    14.678,
+    1.479,
+    2.033
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.12,
+   "uv": [
+    78,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "belly_chest_030",
+   "center_blockbench": [
+    8.455,
+    21.134,
+    -2.778
+   ],
+   "size": [
+    4.932,
+    1.294,
+    1.848
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    -28.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.05,
+   "uv": [
+    1092,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "belly_chest_031",
+   "center_blockbench": [
+    -8.455,
+    21.134,
+    -2.778
+   ],
+   "size": [
+    4.932,
+    1.294,
+    1.848
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    28.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.05,
+   "uv": [
+    1107,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "abdomen",
+   "name": "belly_abdomen_006",
+   "center_blockbench": [
+    0.0,
+    20.789,
+    -0.082
+   ],
+   "size": [
+    13.873,
+    1.479,
+    2.033
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.12,
+   "uv": [
+    226,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "abdomen",
+   "name": "belly_abdomen_007",
+   "center_blockbench": [
+    7.991,
+    21.528,
+    -0.082
+   ],
+   "size": [
+    4.661,
+    1.294,
+    1.848
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    -28.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.05,
+   "uv": [
+    1122,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "abdomen",
+   "name": "belly_abdomen_008",
+   "center_blockbench": [
+    -7.991,
+    21.528,
+    -0.082
+   ],
+   "size": [
+    4.661,
+    1.294,
+    1.848
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    28.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.05,
+   "uv": [
+    1137,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "abdomen",
+   "name": "belly_abdomen_009",
+   "center_blockbench": [
+    0.0,
+    20.944,
+    2.614
+   ],
+   "size": [
+    13.522,
+    1.479,
+    2.033
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.12,
+   "uv": [
+    261,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "abdomen",
+   "name": "belly_abdomen_010",
+   "center_blockbench": [
+    7.789,
+    21.684,
+    2.614
+   ],
+   "size": [
+    4.544,
+    1.294,
+    1.848
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    -28.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.05,
+   "uv": [
+    1152,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "abdomen",
+   "name": "belly_abdomen_011",
+   "center_blockbench": [
+    -7.789,
+    21.684,
+    2.614
+   ],
+   "size": [
+    4.544,
+    1.294,
+    1.848
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    28.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.05,
+   "uv": [
+    1167,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "abdomen",
+   "name": "belly_abdomen_012",
+   "center_blockbench": [
+    0.0,
+    20.524,
+    5.311
+   ],
+   "size": [
+    14.058,
+    1.479,
+    2.033
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.12,
+   "uv": [
+    115,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "abdomen",
+   "name": "belly_abdomen_013",
+   "center_blockbench": [
+    8.097,
+    21.263,
+    5.311
+   ],
+   "size": [
+    4.724,
+    1.294,
+    1.848
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    -28.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.05,
+   "uv": [
+    1182,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "abdomen",
+   "name": "belly_abdomen_014",
+   "center_blockbench": [
+    -8.097,
+    21.263,
+    5.311
+   ],
+   "size": [
+    4.724,
+    1.294,
+    1.848
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    28.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.05,
+   "uv": [
+    1197,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "pelvis",
+   "name": "belly_pelvis_010",
+   "center_blockbench": [
+    0.0,
+    20.334,
+    8.007
+   ],
+   "size": [
+    14.349,
+    1.479,
+    2.033
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.12,
+   "uv": [
+    152,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "pelvis",
+   "name": "belly_pelvis_011",
+   "center_blockbench": [
+    8.265,
+    21.073,
+    8.007
+   ],
+   "size": [
+    4.821,
+    1.294,
+    1.848
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    -28.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.05,
+   "uv": [
+    1212,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "pelvis",
+   "name": "belly_pelvis_012",
+   "center_blockbench": [
+    -8.265,
+    21.073,
+    8.007
+   ],
+   "size": [
+    4.821,
+    1.294,
+    1.848
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    28.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.05,
+   "uv": [
+    1227,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "pelvis",
+   "name": "belly_pelvis_013",
+   "center_blockbench": [
+    0.0,
+    20.044,
+    10.704
+   ],
+   "size": [
+    14.91,
+    1.479,
+    2.033
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.12,
+   "uv": [
+    189,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "pelvis",
+   "name": "belly_pelvis_014",
+   "center_blockbench": [
+    8.588,
+    20.783,
+    10.704
+   ],
+   "size": [
+    5.01,
+    1.294,
+    1.848
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    -28.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.05,
+   "uv": [
+    1058,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "pelvis",
+   "name": "belly_pelvis_015",
+   "center_blockbench": [
+    -8.588,
+    20.783,
+    10.704
+   ],
+   "size": [
+    5.01,
+    1.294,
+    1.848
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    28.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.05,
+   "uv": [
+    1075,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "pelvis",
+   "name": "belly_pelvis_016",
+   "center_blockbench": [
+    0.0,
+    20.748,
+    13.4
+   ],
+   "size": [
+    13.602,
+    1.479,
+    2.033
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.12,
+   "uv": [
+    296,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "pelvis",
+   "name": "belly_pelvis_017",
+   "center_blockbench": [
+    7.835,
+    21.488,
+    13.4
+   ],
+   "size": [
+    4.57,
+    1.294,
+    1.848
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    -28.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.05,
+   "uv": [
+    1242,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "pelvis",
+   "name": "belly_pelvis_018",
+   "center_blockbench": [
+    -7.835,
+    21.488,
+    13.4
+   ],
+   "size": [
+    4.57,
+    1.294,
+    1.848
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    28.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.05,
+   "uv": [
+    1257,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "pelvis",
+   "name": "belly_pelvis_019",
+   "center_blockbench": [
+    0.0,
+    21.8,
+    16.097
+   ],
+   "size": [
+    11.86,
+    1.479,
+    2.033
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.12,
+   "uv": [
+    331,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "pelvis",
+   "name": "belly_pelvis_020",
+   "center_blockbench": [
+    6.832,
+    22.54,
+    16.097
+   ],
+   "size": [
+    3.985,
+    1.294,
+    1.848
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    -28.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.05,
+   "uv": [
+    1317,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "pelvis",
+   "name": "belly_pelvis_021",
+   "center_blockbench": [
+    -6.832,
+    22.54,
+    16.097
+   ],
+   "size": [
+    3.985,
+    1.294,
+    1.848
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    28.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.05,
+   "uv": [
+    1330,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "armor_chest_032",
+   "center_blockbench": [
+    0.0,
+    41.297,
+    -15.706
+   ],
+   "size": [
+    15.118,
+    1.663,
+    4.251
+   ],
+   "rotation_blockbench": [
+    -14.0,
+    0.0,
+    0.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.1,
+   "uv": [
+    389,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "armor_chest_033",
+   "center_blockbench": [
+    9.918,
+    37.18,
+    -15.891
+   ],
+   "size": [
+    1.848,
+    6.622,
+    3.881
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    22.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    1000,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "armor_chest_034",
+   "center_blockbench": [
+    -9.918,
+    37.18,
+    -15.891
+   ],
+   "size": [
+    1.848,
+    6.622,
+    3.881
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    -22.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    1013,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "armor_chest_035",
+   "center_blockbench": [
+    0.0,
+    42.978,
+    -15.706
+   ],
+   "size": [
+    2.957,
+    3.749,
+    2.957
+   ],
+   "rotation_blockbench": [
+    -10.0,
+    20.0,
+    0.0
+   ],
+   "mat": "armor",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1271,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "armor_chest_036",
+   "center_blockbench": [
+    0.0,
+    42.811,
+    -13.01
+   ],
+   "size": [
+    17.21,
+    1.663,
+    4.251
+   ],
+   "rotation_blockbench": [
+    -14.0,
+    0.0,
+    0.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.1,
+   "uv": [
+    248,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "armor_chest_037",
+   "center_blockbench": [
+    11.29,
+    38.145,
+    -13.195
+   ],
+   "size": [
+    1.848,
+    7.433,
+    3.881
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    22.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    836,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "armor_chest_038",
+   "center_blockbench": [
+    -11.29,
+    38.145,
+    -13.195
+   ],
+   "size": [
+    1.848,
+    7.433,
+    3.881
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    -22.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    849,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "armor_chest_039",
+   "center_blockbench": [
+    0.0,
+    44.663,
+    -13.01
+   ],
+   "size": [
+    2.957,
+    4.237,
+    2.957
+   ],
+   "rotation_blockbench": [
+    -10.0,
+    -20.0,
+    0.0
+   ],
+   "mat": "armor",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    196,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "armor_chest_040",
+   "center_blockbench": [
+    0.0,
+    43.389,
+    -10.313
+   ],
+   "size": [
+    17.982,
+    1.663,
+    4.251
+   ],
+   "rotation_blockbench": [
+    -14.0,
+    0.0,
+    0.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.1,
+   "uv": [
+    295,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "armor_chest_041",
+   "center_blockbench": [
+    11.796,
+    38.509,
+    -10.498
+   ],
+   "size": [
+    1.848,
+    7.75,
+    3.881
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    22.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    862,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "armor_chest_042",
+   "center_blockbench": [
+    -11.796,
+    38.509,
+    -10.498
+   ],
+   "size": [
+    1.848,
+    7.75,
+    3.881
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    -22.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    875,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "armor_chest_043",
+   "center_blockbench": [
+    0.0,
+    45.395,
+    -10.313
+   ],
+   "size": [
+    2.957,
+    4.675,
+    2.957
+   ],
+   "rotation_blockbench": [
+    -10.0,
+    20.0,
+    0.0
+   ],
+   "mat": "armor",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    209,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "armor_chest_044",
+   "center_blockbench": [
+    0.0,
+    43.169,
+    -7.617
+   ],
+   "size": [
+    17.593,
+    1.663,
+    4.251
+   ],
+   "rotation_blockbench": [
+    -14.0,
+    0.0,
+    0.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.1,
+   "uv": [
+    342,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "armor_chest_045",
+   "center_blockbench": [
+    11.541,
+    38.352,
+    -7.802
+   ],
+   "size": [
+    1.848,
+    7.657,
+    3.881
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    22.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    888,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "armor_chest_046",
+   "center_blockbench": [
+    -11.541,
+    38.352,
+    -7.802
+   ],
+   "size": [
+    1.848,
+    7.657,
+    3.881
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    -22.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    901,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "armor_chest_047",
+   "center_blockbench": [
+    0.0,
+    45.303,
+    -7.617
+   ],
+   "size": [
+    2.957,
+    5.041,
+    2.957
+   ],
+   "rotation_blockbench": [
+    -10.0,
+    -20.0,
+    0.0
+   ],
+   "mat": "armor",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1798,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "armor_chest_048",
+   "center_blockbench": [
+    0.0,
+    42.526,
+    -4.92
+   ],
+   "size": [
+    15.874,
+    1.663,
+    4.251
+   ],
+   "rotation_blockbench": [
+    -14.0,
+    0.0,
+    0.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.1,
+   "uv": [
+    432,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "armor_chest_049",
+   "center_blockbench": [
+    10.413,
+    37.941,
+    -5.105
+   ],
+   "size": [
+    1.848,
+    7.314,
+    3.881
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    22.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    914,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "armor_chest_050",
+   "center_blockbench": [
+    -10.413,
+    37.941,
+    -5.105
+   ],
+   "size": [
+    1.848,
+    7.314,
+    3.881
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    -22.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    927,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "armor_chest_051",
+   "center_blockbench": [
+    0.0,
+    44.756,
+    -4.92
+   ],
+   "size": [
+    2.957,
+    5.316,
+    2.957
+   ],
+   "rotation_blockbench": [
+    -10.0,
+    -20.0,
+    0.0
+   ],
+   "mat": "armor",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1811,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "armor_chest_052",
+   "center_blockbench": [
+    0.0,
+    41.785,
+    -2.224
+   ],
+   "size": [
+    14.678,
+    1.663,
+    4.251
+   ],
+   "rotation_blockbench": [
+    -14.0,
+    0.0,
+    0.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.1,
+   "uv": [
+    475,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "armor_chest_053",
+   "center_blockbench": [
+    9.629,
+    37.469,
+    -2.409
+   ],
+   "size": [
+    1.848,
+    6.918,
+    3.881
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    22.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    1026,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "armor_chest_054",
+   "center_blockbench": [
+    -9.629,
+    37.469,
+    -2.409
+   ],
+   "size": [
+    1.848,
+    6.918,
+    3.881
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    -22.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    1039,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "armor_chest_055",
+   "center_blockbench": [
+    0.0,
+    44.075,
+    -2.224
+   ],
+   "size": [
+    2.957,
+    5.487,
+    2.957
+   ],
+   "rotation_blockbench": [
+    -10.0,
+    -20.0,
+    0.0
+   ],
+   "mat": "armor",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1824,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "abdomen",
+   "name": "armor_abdomen_015",
+   "center_blockbench": [
+    0.0,
+    41.149,
+    0.472
+   ],
+   "size": [
+    13.873,
+    1.663,
+    4.251
+   ],
+   "rotation_blockbench": [
+    -14.0,
+    0.0,
+    0.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.1,
+   "uv": [
+    639,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "abdomen",
+   "name": "armor_abdomen_016",
+   "center_blockbench": [
+    9.101,
+    37.049,
+    0.288
+   ],
+   "size": [
+    1.848,
+    6.598,
+    3.881
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    22.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    1052,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "abdomen",
+   "name": "armor_abdomen_017",
+   "center_blockbench": [
+    -9.101,
+    37.049,
+    0.288
+   ],
+   "size": [
+    1.848,
+    6.598,
+    3.881
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    -22.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    1065,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "abdomen",
+   "name": "armor_abdomen_018",
+   "center_blockbench": [
+    0.0,
+    43.459,
+    0.472
+   ],
+   "size": [
+    2.957,
+    5.545,
+    2.957
+   ],
+   "rotation_blockbench": [
+    -10.0,
+    20.0,
+    0.0
+   ],
+   "mat": "armor",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1837,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "abdomen",
+   "name": "armor_abdomen_019",
+   "center_blockbench": [
+    0.0,
+    40.844,
+    3.169
+   ],
+   "size": [
+    13.522,
+    1.663,
+    4.251
+   ],
+   "rotation_blockbench": [
+    -14.0,
+    0.0,
+    0.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.1,
+   "uv": [
+    678,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "abdomen",
+   "name": "armor_abdomen_020",
+   "center_blockbench": [
+    8.871,
+    36.841,
+    2.984
+   ],
+   "size": [
+    1.848,
+    6.455,
+    3.881
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    22.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    1078,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "abdomen",
+   "name": "armor_abdomen_021",
+   "center_blockbench": [
+    -8.871,
+    36.841,
+    2.984
+   ],
+   "size": [
+    1.848,
+    6.455,
+    3.881
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    -22.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    1091,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "abdomen",
+   "name": "armor_abdomen_022",
+   "center_blockbench": [
+    0.0,
+    43.134,
+    3.169
+   ],
+   "size": [
+    2.957,
+    5.487,
+    2.957
+   ],
+   "rotation_blockbench": [
+    -10.0,
+    -20.0,
+    0.0
+   ],
+   "mat": "armor",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1850,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "abdomen",
+   "name": "armor_abdomen_023",
+   "center_blockbench": [
+    0.0,
+    40.995,
+    5.865
+   ],
+   "size": [
+    14.058,
+    1.663,
+    4.251
+   ],
+   "rotation_blockbench": [
+    -14.0,
+    0.0,
+    0.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.1,
+   "uv": [
+    516,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "abdomen",
+   "name": "armor_abdomen_024",
+   "center_blockbench": [
+    9.222,
+    36.872,
+    5.68
+   ],
+   "size": [
+    1.848,
+    6.632,
+    3.881
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    22.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    1104,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "abdomen",
+   "name": "armor_abdomen_025",
+   "center_blockbench": [
+    -9.222,
+    36.872,
+    5.68
+   ],
+   "size": [
+    1.848,
+    6.632,
+    3.881
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    -22.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    1117,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "abdomen",
+   "name": "armor_abdomen_026",
+   "center_blockbench": [
+    0.0,
+    43.225,
+    5.865
+   ],
+   "size": [
+    2.957,
+    5.316,
+    2.957
+   ],
+   "rotation_blockbench": [
+    -10.0,
+    20.0,
+    0.0
+   ],
+   "mat": "armor",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1863,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "pelvis",
+   "name": "armor_pelvis_022",
+   "center_blockbench": [
+    0.0,
+    41.038,
+    8.562
+   ],
+   "size": [
+    14.349,
+    1.663,
+    4.251
+   ],
+   "rotation_blockbench": [
+    -14.0,
+    0.0,
+    0.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.1,
+   "uv": [
+    557,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "pelvis",
+   "name": "armor_pelvis_023",
+   "center_blockbench": [
+    9.413,
+    36.866,
+    8.377
+   ],
+   "size": [
+    1.848,
+    6.705,
+    3.881
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    22.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    1130,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "pelvis",
+   "name": "armor_pelvis_024",
+   "center_blockbench": [
+    -9.413,
+    36.866,
+    8.377
+   ],
+   "size": [
+    1.848,
+    6.705,
+    3.881
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    -22.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    1143,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "pelvis",
+   "name": "armor_pelvis_025",
+   "center_blockbench": [
+    0.0,
+    43.172,
+    8.562
+   ],
+   "size": [
+    2.957,
+    5.041,
+    2.957
+   ],
+   "rotation_blockbench": [
+    -10.0,
+    20.0,
+    0.0
+   ],
+   "mat": "armor",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1876,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "pelvis",
+   "name": "armor_pelvis_026",
+   "center_blockbench": [
+    0.0,
+    41.047,
+    11.258
+   ],
+   "size": [
+    14.91,
+    1.663,
+    4.251
+   ],
+   "rotation_blockbench": [
+    -14.0,
+    0.0,
+    0.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.1,
+   "uv": [
+    598,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "pelvis",
+   "name": "armor_pelvis_027",
+   "center_blockbench": [
+    9.781,
+    36.812,
+    11.073
+   ],
+   "size": [
+    1.848,
+    6.797,
+    3.881
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    22.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    1156,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "pelvis",
+   "name": "armor_pelvis_028",
+   "center_blockbench": [
+    -9.781,
+    36.812,
+    11.073
+   ],
+   "size": [
+    1.848,
+    6.797,
+    3.881
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    -22.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    1169,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "pelvis",
+   "name": "armor_pelvis_029",
+   "center_blockbench": [
+    0.0,
+    43.052,
+    11.258
+   ],
+   "size": [
+    2.957,
+    4.675,
+    2.957
+   ],
+   "rotation_blockbench": [
+    -10.0,
+    20.0,
+    0.0
+   ],
+   "mat": "armor",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    222,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "pelvis",
+   "name": "armor_pelvis_030",
+   "center_blockbench": [
+    0.0,
+    40.103,
+    13.955
+   ],
+   "size": [
+    13.602,
+    1.663,
+    4.251
+   ],
+   "rotation_blockbench": [
+    -14.0,
+    0.0,
+    0.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.1,
+   "uv": [
+    717,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "pelvis",
+   "name": "armor_pelvis_031",
+   "center_blockbench": [
+    8.923,
+    36.214,
+    13.77
+   ],
+   "size": [
+    1.848,
+    6.286,
+    3.881
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    22.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    1182,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "pelvis",
+   "name": "armor_pelvis_032",
+   "center_blockbench": [
+    -8.923,
+    36.214,
+    13.77
+   ],
+   "size": [
+    1.848,
+    6.286,
+    3.881
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    -22.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    1195,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "pelvis",
+   "name": "armor_pelvis_033",
+   "center_blockbench": [
+    0.0,
+    41.956,
+    13.955
+   ],
+   "size": [
+    2.957,
+    4.237,
+    2.957
+   ],
+   "rotation_blockbench": [
+    -10.0,
+    -20.0,
+    0.0
+   ],
+   "mat": "armor",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    235,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "pelvis",
+   "name": "armor_pelvis_034",
+   "center_blockbench": [
+    0.0,
+    38.833,
+    16.651
+   ],
+   "size": [
+    11.86,
+    1.663,
+    4.251
+   ],
+   "rotation_blockbench": [
+    -14.0,
+    0.0,
+    0.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.1,
+   "uv": [
+    756,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "pelvis",
+   "name": "armor_pelvis_035",
+   "center_blockbench": [
+    7.78,
+    35.431,
+    16.466
+   ],
+   "size": [
+    1.848,
+    5.567,
+    3.881
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    22.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    1551,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "pelvis",
+   "name": "armor_pelvis_036",
+   "center_blockbench": [
+    -7.78,
+    35.431,
+    16.466
+   ],
+   "size": [
+    1.848,
+    5.567,
+    3.881
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    -22.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    1564,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "pelvis",
+   "name": "armor_pelvis_037",
+   "center_blockbench": [
+    0.0,
+    40.514,
+    16.651
+   ],
+   "size": [
+    2.957,
+    3.749,
+    2.957
+   ],
+   "rotation_blockbench": [
+    -10.0,
+    -20.0,
+    0.0
+   ],
+   "mat": "armor",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1284,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "armor_chest_056",
+   "center_blockbench": [
+    14.94,
+    34.384,
+    -10.868
+   ],
+   "size": [
+    2.218,
+    11.25,
+    8.317
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    12.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.1,
+   "uv": [
+    1444,
+    682
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "chest",
+   "name": "armor_chest_057",
+   "center_blockbench": [
+    -14.94,
+    34.384,
+    -10.868
+   ],
+   "size": [
+    2.218,
+    11.25,
+    8.317
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    -12.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.1,
+   "uv": [
+    1469,
+    682
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "pelvis",
+   "name": "armor_pelvis_038",
+   "center_blockbench": [
+    12.297,
+    31.549,
+    10.704
+   ],
+   "size": [
+    2.033,
+    10.415,
+    7.393
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    10.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.1,
+   "uv": [
+    1896,
+    682
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "pelvis",
+   "name": "armor_pelvis_039",
+   "center_blockbench": [
+    -12.297,
+    31.549,
+    10.704
+   ],
+   "size": [
+    2.033,
+    10.415,
+    7.393
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    -10.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.1,
+   "uv": [
+    1919,
+    682
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "neck_1",
+   "name": "scale_neck_1_000",
+   "center_blockbench": [
+    0.0,
+    34.376,
+    -19.804
+   ],
+   "size": [
+    13.215,
+    12.158,
+    12.075
+   ],
+   "rotation_blockbench": [
+    158.327,
+    0.0,
+    180.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    403,
+    682
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "neck_1",
+   "name": "scale_neck_1_001",
+   "center_blockbench": [
+    0.0,
+    34.376,
+    -19.804
+   ],
+   "size": [
+    11.101,
+    10.212,
+    11.894
+   ],
+   "rotation_blockbench": [
+    164.304,
+    -15.138,
+    137.098
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    1125,
+    682
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "neck_1",
+   "name": "armor_neck_1_002",
+   "center_blockbench": [
+    0.0,
+    38.68,
+    -14.26
+   ],
+   "size": [
+    9.201,
+    1.294,
+    3.729
+   ],
+   "rotation_blockbench": [
+    148.327,
+    0.0,
+    180.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    1341,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "neck_1",
+   "name": "belly_neck_1_003",
+   "center_blockbench": [
+    -0.0,
+    27.443,
+    -18.228
+   ],
+   "size": [
+    8.179,
+    1.109,
+    2.21
+   ],
+   "rotation_blockbench": [
+    158.327,
+    0.0,
+    180.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.1,
+   "uv": [
+    362,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "neck_1",
+   "name": "armor_neck_1_004",
+   "center_blockbench": [
+    0.0,
+    40.0,
+    -18.066
+   ],
+   "size": [
+    8.92,
+    1.294,
+    3.729
+   ],
+   "rotation_blockbench": [
+    148.327,
+    0.0,
+    180.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    1370,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "neck_1",
+   "name": "belly_neck_1_005",
+   "center_blockbench": [
+    -0.0,
+    29.096,
+    -21.902
+   ],
+   "size": [
+    7.929,
+    1.109,
+    2.21
+   ],
+   "rotation_blockbench": [
+    158.327,
+    0.0,
+    180.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.1,
+   "uv": [
+    412,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "neck_1",
+   "name": "armor_neck_1_006",
+   "center_blockbench": [
+    0.0,
+    41.32,
+    -21.873
+   ],
+   "size": [
+    8.639,
+    1.294,
+    3.729
+   ],
+   "rotation_blockbench": [
+    148.327,
+    0.0,
+    180.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    1397,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "neck_1",
+   "name": "belly_neck_1_007",
+   "center_blockbench": [
+    -0.0,
+    30.749,
+    -25.576
+   ],
+   "size": [
+    7.679,
+    1.109,
+    2.21
+   ],
+   "rotation_blockbench": [
+    158.327,
+    0.0,
+    180.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.1,
+   "uv": [
+    435,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "neck_2",
+   "name": "scale_neck_2_000",
+   "center_blockbench": [
+    0.0,
+    40.89,
+    -27.89
+   ],
+   "size": [
+    11.965,
+    11.008,
+    15.311
+   ],
+   "rotation_blockbench": [
+    128.558,
+    0.0,
+    180.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    1810,
+    632
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "neck_2",
+   "name": "scale_neck_2_001",
+   "center_blockbench": [
+    0.0,
+    40.89,
+    -27.89
+   ],
+   "size": [
+    10.051,
+    9.247,
+    15.081
+   ],
+   "rotation_blockbench": [
+    138.424,
+    -33.569,
+    148.064
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    458,
+    682
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "neck_2",
+   "name": "armor_neck_2_002",
+   "center_blockbench": [
+    0.0,
+    40.694,
+    -20.689
+   ],
+   "size": [
+    8.358,
+    1.294,
+    5.559
+   ],
+   "rotation_blockbench": [
+    118.558,
+    0.0,
+    180.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    1889,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "neck_2",
+   "name": "belly_neck_2_003",
+   "center_blockbench": [
+    -0.0,
+    33.581,
+    -28.872
+   ],
+   "size": [
+    7.429,
+    1.109,
+    3.294
+   ],
+   "rotation_blockbench": [
+    128.558,
+    0.0,
+    180.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.1,
+   "uv": [
+    1424,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "neck_2",
+   "name": "armor_neck_2_004",
+   "center_blockbench": [
+    0.0,
+    44.574,
+    -24.01
+   ],
+   "size": [
+    8.077,
+    1.294,
+    5.559
+   ],
+   "rotation_blockbench": [
+    118.558,
+    0.0,
+    180.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    1920,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "neck_2",
+   "name": "belly_neck_2_005",
+   "center_blockbench": [
+    -0.0,
+    37.683,
+    -31.913
+   ],
+   "size": [
+    7.179,
+    1.109,
+    3.294
+   ],
+   "rotation_blockbench": [
+    128.558,
+    0.0,
+    180.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.1,
+   "uv": [
+    1449,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "neck_2",
+   "name": "armor_neck_2_006",
+   "center_blockbench": [
+    0.0,
+    48.453,
+    -27.331
+   ],
+   "size": [
+    7.796,
+    1.294,
+    5.559
+   ],
+   "rotation_blockbench": [
+    118.558,
+    0.0,
+    180.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    1951,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "neck_2",
+   "name": "belly_neck_2_007",
+   "center_blockbench": [
+    -0.0,
+    41.785,
+    -34.954
+   ],
+   "size": [
+    6.929,
+    1.109,
+    3.294
+   ],
+   "rotation_blockbench": [
+    128.558,
+    0.0,
+    180.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.1,
+   "uv": [
+    1499,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "neck_3",
+   "name": "scale_neck_3_000",
+   "center_blockbench": [
+    0.0,
+    49.515,
+    -36.29
+   ],
+   "size": [
+    10.716,
+    9.859,
+    14.807
+   ],
+   "rotation_blockbench": [
+    140.17,
+    0.0,
+    180.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    568,
+    682
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "neck_3",
+   "name": "scale_neck_3_001",
+   "center_blockbench": [
+    0.0,
+    49.515,
+    -36.29
+   ],
+   "size": [
+    9.002,
+    8.281,
+    14.585
+   ],
+   "rotation_blockbench": [
+    149.469,
+    -26.931,
+    142.478
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    776,
+    682
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "neck_3",
+   "name": "armor_neck_3_002",
+   "center_blockbench": [
+    0.0,
+    50.468,
+    -29.67
+   ],
+   "size": [
+    7.514,
+    1.294,
+    5.332
+   ],
+   "rotation_blockbench": [
+    130.17,
+    0.0,
+    180.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    1980,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "neck_3",
+   "name": "belly_neck_3_003",
+   "center_blockbench": [
+    -0.0,
+    42.677,
+    -35.566
+   ],
+   "size": [
+    6.68,
+    1.109,
+    3.16
+   ],
+   "rotation_blockbench": [
+    140.17,
+    0.0,
+    180.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.1,
+   "uv": [
+    1522,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "neck_3",
+   "name": "armor_neck_3_004",
+   "center_blockbench": [
+    0.0,
+    53.492,
+    -33.575
+   ],
+   "size": [
+    7.233,
+    1.294,
+    5.332
+   ],
+   "rotation_blockbench": [
+    130.17,
+    0.0,
+    180.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    2009,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "neck_3",
+   "name": "belly_neck_3_005",
+   "center_blockbench": [
+    -0.0,
+    45.976,
+    -39.241
+   ],
+   "size": [
+    6.43,
+    1.109,
+    3.16
+   ],
+   "rotation_blockbench": [
+    140.17,
+    0.0,
+    180.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.1,
+   "uv": [
+    1545,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "neck_3",
+   "name": "armor_neck_3_006",
+   "center_blockbench": [
+    0.0,
+    56.515,
+    -37.48
+   ],
+   "size": [
+    6.952,
+    1.294,
+    5.332
+   ],
+   "rotation_blockbench": [
+    130.17,
+    0.0,
+    180.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    0,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "neck_3",
+   "name": "belly_neck_3_007",
+   "center_blockbench": [
+    -0.0,
+    49.275,
+    -42.917
+   ],
+   "size": [
+    6.18,
+    1.109,
+    3.16
+   ],
+   "rotation_blockbench": [
+    140.17,
+    0.0,
+    180.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.1,
+   "uv": [
+    1568,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "neck_4",
+   "name": "scale_neck_4_000",
+   "center_blockbench": [
+    0.0,
+    53.655,
+    -44.77
+   ],
+   "size": [
+    9.467,
+    8.709,
+    10.847
+   ],
+   "rotation_blockbench": [
+    174.983,
+    0.0,
+    180.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    1494,
+    682
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "neck_4",
+   "name": "scale_neck_4_001",
+   "center_blockbench": [
+    0.0,
+    53.655,
+    -44.77
+   ],
+   "size": [
+    7.952,
+    7.316,
+    10.685
+   ],
+   "rotation_blockbench": [
+    176.448,
+    -3.545,
+    135.11
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    1779,
+    682
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "neck_4",
+   "name": "armor_neck_4_002",
+   "center_blockbench": [
+    0.0,
+    57.797,
+    -41.241
+   ],
+   "size": [
+    6.671,
+    1.294,
+    3.551
+   ],
+   "rotation_blockbench": [
+    164.983,
+    0.0,
+    180.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    1591,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "neck_4",
+   "name": "belly_neck_4_003",
+   "center_blockbench": [
+    -0.0,
+    49.105,
+    -41.54
+   ],
+   "size": [
+    5.93,
+    1.109,
+    2.104
+   ],
+   "rotation_blockbench": [
+    174.983,
+    0.0,
+    180.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.1,
+   "uv": [
+    546,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "neck_4",
+   "name": "armor_neck_4_004",
+   "center_blockbench": [
+    0.0,
+    57.935,
+    -44.858
+   ],
+   "size": [
+    6.39,
+    1.294,
+    3.551
+   ],
+   "rotation_blockbench": [
+    164.983,
+    0.0,
+    180.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    1614,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "neck_4",
+   "name": "belly_neck_4_005",
+   "center_blockbench": [
+    -0.0,
+    49.6,
+    -45.126
+   ],
+   "size": [
+    5.68,
+    1.109,
+    2.104
+   ],
+   "rotation_blockbench": [
+    174.983,
+    0.0,
+    180.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.1,
+   "uv": [
+    565,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "neck_4",
+   "name": "armor_neck_4_006",
+   "center_blockbench": [
+    0.0,
+    58.072,
+    -48.476
+   ],
+   "size": [
+    6.109,
+    1.294,
+    3.551
+   ],
+   "rotation_blockbench": [
+    164.983,
+    0.0,
+    180.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    1637,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "neck_4",
+   "name": "belly_neck_4_007",
+   "center_blockbench": [
+    -0.0,
+    50.095,
+    -48.712
+   ],
+   "size": [
+    5.43,
+    1.109,
+    2.104
+   ],
+   "rotation_blockbench": [
+    174.983,
+    0.0,
+    180.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.1,
+   "uv": [
+    584,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "tail_1",
+   "name": "scale_tail_1_000",
+   "center_blockbench": [
+    0.0,
+    28.0,
+    20.34
+   ],
+   "size": [
+    11.823,
+    10.936,
+    10.834
+   ],
+   "rotation_blockbench": [
+    14.036,
+    0.0,
+    0.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    1174,
+    682
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "tail_1",
+   "name": "scale_tail_1_001",
+   "center_blockbench": [
+    0.0,
+    28.0,
+    20.34
+   ],
+   "size": [
+    10.168,
+    9.405,
+    10.671
+   ],
+   "rotation_blockbench": [
+    10.025,
+    -9.875,
+    44.132
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    1313,
+    682
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "tail_1",
+   "name": "belly_tail_1_002",
+   "center_blockbench": [
+    0.0,
+    23.494,
+    16.422
+   ],
+   "size": [
+    7.426,
+    0.924,
+    3.463
+   ],
+   "rotation_blockbench": [
+    14.036,
+    0.0,
+    0.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    387,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "tail_1",
+   "name": "armor_tail_1_003",
+   "center_blockbench": [
+    0.0,
+    34.06,
+    19.063
+   ],
+   "size": [
+    7.735,
+    1.017,
+    4.535
+   ],
+   "rotation_blockbench": [
+    8.036,
+    0.0,
+    0.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    791,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "tail_1",
+   "name": "horn_tail_1_004",
+   "center_blockbench": [
+    0.0,
+    36.095,
+    19.572
+   ],
+   "size": [
+    0.832,
+    3.372,
+    1.386
+   ],
+   "rotation_blockbench": [
+    -17.964,
+    0.0,
+    0.0
+   ],
+   "mat": "horn",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1886,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "tail_1",
+   "name": "belly_tail_1_005",
+   "center_blockbench": [
+    0.0,
+    22.642,
+    21.792
+   ],
+   "size": [
+    6.761,
+    0.924,
+    3.463
+   ],
+   "rotation_blockbench": [
+    14.036,
+    0.0,
+    0.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    458,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "tail_1",
+   "name": "armor_tail_1_006",
+   "center_blockbench": [
+    0.0,
+    32.263,
+    24.197
+   ],
+   "size": [
+    7.043,
+    1.017,
+    4.535
+   ],
+   "rotation_blockbench": [
+    8.036,
+    0.0,
+    0.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    818,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "tail_1",
+   "name": "horn_tail_1_007",
+   "center_blockbench": [
+    0.0,
+    34.244,
+    24.693
+   ],
+   "size": [
+    0.832,
+    3.372,
+    1.386
+   ],
+   "rotation_blockbench": [
+    -17.964,
+    0.0,
+    0.0
+   ],
+   "mat": "horn",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1893,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "tail_2",
+   "name": "scale_tail_2_000",
+   "center_blockbench": [
+    0.0,
+    26.335,
+    28.34
+   ],
+   "size": [
+    9.826,
+    9.09,
+    10.697
+   ],
+   "rotation_blockbench": [
+    9.439,
+    0.0,
+    0.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    1401,
+    682
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "tail_2",
+   "name": "scale_tail_2_001",
+   "center_blockbench": [
+    0.0,
+    26.335,
+    28.34
+   ],
+   "size": [
+    8.451,
+    7.817,
+    10.537
+   ],
+   "rotation_blockbench": [
+    6.705,
+    -6.659,
+    44.609
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    1658,
+    682
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "tail_2",
+   "name": "belly_tail_2_002",
+   "center_blockbench": [
+    0.0,
+    22.417,
+    24.978
+   ],
+   "size": [
+    6.163,
+    0.924,
+    3.406
+   ],
+   "rotation_blockbench": [
+    9.439,
+    0.0,
+    0.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    481,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "tail_2",
+   "name": "armor_tail_2_003",
+   "center_blockbench": [
+    0.0,
+    31.333,
+    26.46
+   ],
+   "size": [
+    6.419,
+    1.017,
+    4.46
+   ],
+   "rotation_blockbench": [
+    3.439,
+    0.0,
+    0.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    845,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "tail_2",
+   "name": "horn_tail_2_004",
+   "center_blockbench": [
+    0.0,
+    33.298,
+    26.787
+   ],
+   "size": [
+    0.832,
+    3.141,
+    1.386
+   ],
+   "rotation_blockbench": [
+    -22.561,
+    0.0,
+    0.0
+   ],
+   "mat": "horn",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1900,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "tail_2",
+   "name": "belly_tail_2_005",
+   "center_blockbench": [
+    0.0,
+    21.917,
+    30.317
+   ],
+   "size": [
+    5.629,
+    0.924,
+    3.406
+   ],
+   "rotation_blockbench": [
+    9.439,
+    0.0,
+    0.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    504,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "tail_2",
+   "name": "armor_tail_2_006",
+   "center_blockbench": [
+    0.0,
+    30.061,
+    31.671
+   ],
+   "size": [
+    5.864,
+    1.017,
+    4.46
+   ],
+   "rotation_blockbench": [
+    3.439,
+    0.0,
+    0.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    870,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "tail_2",
+   "name": "horn_tail_2_007",
+   "center_blockbench": [
+    0.0,
+    31.983,
+    31.99
+   ],
+   "size": [
+    0.832,
+    3.141,
+    1.386
+   ],
+   "rotation_blockbench": [
+    -22.561,
+    0.0,
+    0.0
+   ],
+   "mat": "horn",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1907,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "tail_3",
+   "name": "scale_tail_3_000",
+   "center_blockbench": [
+    0.0,
+    25.585,
+    36.34
+   ],
+   "size": [
+    8.116,
+    7.508,
+    10.589
+   ],
+   "rotation_blockbench": [
+    1.217,
+    0.0,
+    0.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    1699,
+    682
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "tail_3",
+   "name": "scale_tail_3_001",
+   "center_blockbench": [
+    0.0,
+    25.585,
+    36.34
+   ],
+   "size": [
+    6.98,
+    6.456,
+    10.43
+   ],
+   "rotation_blockbench": [
+    0.861,
+    -0.861,
+    44.994
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    1981,
+    682
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "tail_3",
+   "name": "belly_tail_3_002",
+   "center_blockbench": [
+    0.0,
+    21.975,
+    33.615
+   ],
+   "size": [
+    5.116,
+    0.924,
+    3.361
+   ],
+   "rotation_blockbench": [
+    1.217,
+    0.0,
+    0.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    525,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "tail_3",
+   "name": "armor_tail_3_003",
+   "center_blockbench": [
+    0.0,
+    29.478,
+    33.775
+   ],
+   "size": [
+    5.329,
+    1.017,
+    4.401
+   ],
+   "rotation_blockbench": [
+    -4.783,
+    0.0,
+    0.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    893,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "tail_3",
+   "name": "horn_tail_3_004",
+   "center_blockbench": [
+    0.0,
+    31.382,
+    33.815
+   ],
+   "size": [
+    0.832,
+    2.91,
+    1.386
+   ],
+   "rotation_blockbench": [
+    -30.783,
+    0.0,
+    0.0
+   ],
+   "mat": "horn",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    828,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "tail_3",
+   "name": "belly_tail_3_005",
+   "center_blockbench": [
+    0.0,
+    22.216,
+    38.916
+   ],
+   "size": [
+    4.623,
+    0.924,
+    3.361
+   ],
+   "rotation_blockbench": [
+    1.217,
+    0.0,
+    0.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    603,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "tail_3",
+   "name": "armor_tail_3_006",
+   "center_blockbench": [
+    0.0,
+    28.995,
+    39.06
+   ],
+   "size": [
+    4.816,
+    1.017,
+    4.401
+   ],
+   "rotation_blockbench": [
+    -4.783,
+    0.0,
+    0.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    916,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "tail_3",
+   "name": "horn_tail_3_007",
+   "center_blockbench": [
+    0.0,
+    30.859,
+    39.1
+   ],
+   "size": [
+    0.832,
+    2.91,
+    1.386
+   ],
+   "rotation_blockbench": [
+    -30.783,
+    0.0,
+    0.0
+   ],
+   "mat": "horn",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    835,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "tail_4",
+   "name": "scale_tail_4_000",
+   "center_blockbench": [
+    0.0,
+    26.085,
+    44.34
+   ],
+   "size": [
+    6.514,
+    6.026,
+    10.673
+   ],
+   "rotation_blockbench": [
+    -8.321,
+    0.0,
+    0.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    0,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "tail_4",
+   "name": "scale_tail_4_001",
+   "center_blockbench": [
+    0.0,
+    26.085,
+    44.34
+   ],
+   "size": [
+    5.602,
+    5.182,
+    10.513
+   ],
+   "rotation_blockbench": [
+    -5.904,
+    5.873,
+    44.697
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    177,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "tail_4",
+   "name": "belly_tail_4_002",
+   "center_blockbench": [
+    0.0,
+    22.761,
+    42.13
+   ],
+   "size": [
+    4.143,
+    0.924,
+    3.396
+   ],
+   "rotation_blockbench": [
+    -8.321,
+    0.0,
+    0.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    622,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "tail_4",
+   "name": "armor_tail_4_003",
+   "center_blockbench": [
+    0.0,
+    28.773,
+    41.25
+   ],
+   "size": [
+    4.315,
+    1.017,
+    4.447
+   ],
+   "rotation_blockbench": [
+    -14.321,
+    0.0,
+    0.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    937,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "tail_4",
+   "name": "horn_tail_4_004",
+   "center_blockbench": [
+    0.0,
+    30.578,
+    40.986
+   ],
+   "size": [
+    0.832,
+    2.679,
+    1.386
+   ],
+   "rotation_blockbench": [
+    -40.321,
+    0.0,
+    0.0
+   ],
+   "mat": "horn",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    842,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "tail_4",
+   "name": "belly_tail_4_005",
+   "center_blockbench": [
+    0.0,
+    23.866,
+    47.361
+   ],
+   "size": [
+    3.674,
+    0.924,
+    3.396
+   ],
+   "rotation_blockbench": [
+    -8.321,
+    0.0,
+    0.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    641,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "tail_4",
+   "name": "armor_tail_4_006",
+   "center_blockbench": [
+    0.0,
+    29.198,
+    46.581
+   ],
+   "size": [
+    3.827,
+    1.017,
+    4.447
+   ],
+   "rotation_blockbench": [
+    -14.321,
+    0.0,
+    0.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    1000,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "tail_4",
+   "name": "horn_tail_4_007",
+   "center_blockbench": [
+    0.0,
+    30.964,
+    46.323
+   ],
+   "size": [
+    0.832,
+    2.679,
+    1.386
+   ],
+   "rotation_blockbench": [
+    -40.321,
+    0.0,
+    0.0
+   ],
+   "mat": "horn",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    849,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "tail_5",
+   "name": "scale_tail_5_000",
+   "center_blockbench": [
+    0.0,
+    27.835,
+    52.34
+   ],
+   "size": [
+    4.982,
+    4.609,
+    10.92
+   ],
+   "rotation_blockbench": [
+    -16.238,
+    0.0,
+    0.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    351,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "tail_5",
+   "name": "scale_tail_5_001",
+   "center_blockbench": [
+    0.0,
+    27.835,
+    52.34
+   ],
+   "size": [
+    4.285,
+    3.963,
+    10.756
+   ],
+   "rotation_blockbench": [
+    -11.637,
+    11.404,
+    43.834
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    521,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "tail_5",
+   "name": "belly_tail_5_002",
+   "center_blockbench": [
+    0.0,
+    24.86,
+    50.363
+   ],
+   "size": [
+    3.215,
+    0.924,
+    3.5
+   ],
+   "rotation_blockbench": [
+    -16.238,
+    0.0,
+    0.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    658,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "tail_5",
+   "name": "armor_tail_5_003",
+   "center_blockbench": [
+    0.0,
+    29.386,
+    49.045
+   ],
+   "size": [
+    3.349,
+    1.017,
+    4.583
+   ],
+   "rotation_blockbench": [
+    -22.238,
+    0.0,
+    0.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    1019,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "tail_5",
+   "name": "horn_tail_5_004",
+   "center_blockbench": [
+    0.0,
+    31.063,
+    48.556
+   ],
+   "size": [
+    0.832,
+    2.448,
+    1.386
+   ],
+   "rotation_blockbench": [
+    -48.238,
+    0.0,
+    0.0
+   ],
+   "mat": "horn",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    856,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "tail_5",
+   "name": "belly_tail_5_005",
+   "center_blockbench": [
+    0.0,
+    26.697,
+    55.515
+   ],
+   "size": [
+    2.764,
+    0.924,
+    3.5
+   ],
+   "rotation_blockbench": [
+    -16.238,
+    0.0,
+    0.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    675,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "tail_5",
+   "name": "armor_tail_5_006",
+   "center_blockbench": [
+    0.0,
+    30.589,
+    54.381
+   ],
+   "size": [
+    2.879,
+    1.017,
+    4.583
+   ],
+   "rotation_blockbench": [
+    -22.238,
+    0.0,
+    0.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    1057,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "tail_5",
+   "name": "horn_tail_5_007",
+   "center_blockbench": [
+    0.0,
+    32.229,
+    53.904
+   ],
+   "size": [
+    0.832,
+    2.448,
+    1.386
+   ],
+   "rotation_blockbench": [
+    -48.238,
+    0.0,
+    0.0
+   ],
+   "mat": "horn",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    863,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "tail_6",
+   "name": "scale_tail_6_000",
+   "center_blockbench": [
+    0.0,
+    30.5,
+    60.34
+   ],
+   "size": [
+    3.502,
+    3.239,
+    11.132
+   ],
+   "rotation_blockbench": [
+    -20.556,
+    0.0,
+    0.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    384,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "tail_6",
+   "name": "scale_tail_6_001",
+   "center_blockbench": [
+    0.0,
+    30.5,
+    60.34
+   ],
+   "size": [
+    3.011,
+    2.785,
+    10.965
+   ],
+   "rotation_blockbench": [
+    -14.851,
+    14.376,
+    43.117
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    554,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "tail_6",
+   "name": "belly_tail_6_002",
+   "center_blockbench": [
+    0.0,
+    27.966,
+    58.318
+   ],
+   "size": [
+    2.32,
+    0.924,
+    3.588
+   ],
+   "rotation_blockbench": [
+    -20.556,
+    0.0,
+    0.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    690,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "tail_6",
+   "name": "armor_tail_6_003",
+   "center_blockbench": [
+    0.0,
+    31.152,
+    57.123
+   ],
+   "size": [
+    2.416,
+    1.017,
+    4.699
+   ],
+   "rotation_blockbench": [
+    -26.556,
+    0.0,
+    0.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    1074,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "tail_6",
+   "name": "horn_tail_6_004",
+   "center_blockbench": [
+    0.0,
+    32.717,
+    56.536
+   ],
+   "size": [
+    0.832,
+    2.217,
+    1.386
+   ],
+   "rotation_blockbench": [
+    -52.556,
+    0.0,
+    0.0
+   ],
+   "mat": "horn",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    870,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "tail_6",
+   "name": "belly_tail_6_005",
+   "center_blockbench": [
+    0.0,
+    30.214,
+    63.419
+   ],
+   "size": [
+    1.882,
+    0.924,
+    3.588
+   ],
+   "rotation_blockbench": [
+    -20.556,
+    0.0,
+    0.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    705,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "tail_6",
+   "name": "armor_tail_6_006",
+   "center_blockbench": [
+    0.0,
+    32.799,
+    62.45
+   ],
+   "size": [
+    1.961,
+    1.017,
+    4.699
+   ],
+   "rotation_blockbench": [
+    -26.556,
+    0.0,
+    0.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    1091,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "tail_6",
+   "name": "horn_tail_6_007",
+   "center_blockbench": [
+    0.0,
+    34.33,
+    61.876
+   ],
+   "size": [
+    0.832,
+    2.217,
+    1.386
+   ],
+   "rotation_blockbench": [
+    -52.556,
+    0.0,
+    0.0
+   ],
+   "mat": "horn",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    877,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "tail_tip",
+   "name": "armor_tail_tip_000",
+   "center_blockbench": [
+    0.0,
+    33.622,
+    68.666
+   ],
+   "size": [
+    5.545,
+    5.083,
+    6.469
+   ],
+   "rotation_blockbench": [
+    -20.556,
+    0.0,
+    0.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.0,
+   "uv": [
+    624,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "tail_tip",
+   "name": "horn_tail_tip_001",
+   "center_blockbench": [
+    -2.957,
+    34.084,
+    68.666
+   ],
+   "size": [
+    1.848,
+    1.848,
+    2.218
+   ],
+   "rotation_blockbench": [
+    20.0,
+    30.0,
+    0.0
+   ],
+   "mat": "horn",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    718,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "tail_tip",
+   "name": "horn_tail_tip_002",
+   "center_blockbench": [
+    2.957,
+    34.084,
+    68.666
+   ],
+   "size": [
+    1.848,
+    1.848,
+    2.218
+   ],
+   "rotation_blockbench": [
+    20.0,
+    30.0,
+    0.0
+   ],
+   "mat": "horn",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    729,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "foreleg_L",
+   "name": "scale_foreleg_L_000",
+   "center_blockbench": [
+    -8.14,
+    24.272,
+    -11.64
+   ],
+   "size": [
+    8.583,
+    9.581,
+    18.909
+   ],
+   "rotation_blockbench": [
+    -96.071,
+    0.0,
+    173.894
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    1637,
+    632
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "foreleg_L",
+   "name": "scale_foreleg_L_001",
+   "center_blockbench": [
+    -9.249,
+    24.734,
+    -11.178
+   ],
+   "size": [
+    6.986,
+    8.317,
+    7.984
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    -6.0
+   ],
+   "mat": "scale",
+   "layer": "plate",
+   "inflate": 0.1,
+   "uv": [
+    212,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "foreleg_L",
+   "name": "armor_foreleg_L_002",
+   "center_blockbench": [
+    -12.332,
+    24.272,
+    -12.102
+   ],
+   "size": [
+    1.663,
+    8.779,
+    6.986
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    -4.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    483,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "foreleg_L_lower",
+   "name": "scale_foreleg_L_lower_000",
+   "center_blockbench": [
+    -9.54,
+    10.424,
+    -11.64
+   ],
+   "size": [
+    5.988,
+    6.388,
+    10.155
+   ],
+   "rotation_blockbench": [
+    -78.642,
+    0.0,
+    175.391
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    37,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "foreleg_L_lower",
+   "name": "armor_foreleg_L_lower_001",
+   "center_blockbench": [
+    -12.135,
+    9.5,
+    -12.194
+   ],
+   "size": [
+    1.294,
+    5.545,
+    4.251
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.06,
+   "uv": [
+    940,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "foreleg_L_ankle",
+   "name": "scale_foreleg_L_ankle_000",
+   "center_blockbench": [
+    -9.94,
+    3.962,
+    -12.078
+   ],
+   "size": [
+    6.388,
+    3.881,
+    5.734
+   ],
+   "rotation_blockbench": [
+    -131.509,
+    0.0,
+    180.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    1394,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "foreleg_L_ankle",
+   "name": "scale_foreleg_L_ankle_001",
+   "center_blockbench": [
+    -9.94,
+    1.479,
+    -13.516
+   ],
+   "size": [
+    7.186,
+    2.957,
+    6.469
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    1274,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "foreleg_L_claws",
+   "name": "scale_foreleg_L_claws_000",
+   "center_blockbench": [
+    -12.835,
+    1.109,
+    -17.397
+   ],
+   "size": [
+    2.033,
+    2.033,
+    3.04
+   ],
+   "rotation_blockbench": [
+    -173.016,
+    -11.482,
+    180.0
+   ],
+   "mat": "scale",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1106,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "foreleg_L_claws",
+   "name": "claw_foreleg_L_claws_001",
+   "center_blockbench": [
+    -13.496,
+    0.37,
+    -20.262
+   ],
+   "size": [
+    1.386,
+    1.294,
+    3.072
+   ],
+   "rotation_blockbench": [
+    -158.837,
+    -14.574,
+    180.0
+   ],
+   "mat": "claw",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1704,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "foreleg_L_claws",
+   "name": "scale_foreleg_L_claws_002",
+   "center_blockbench": [
+    -9.94,
+    1.109,
+    -17.397
+   ],
+   "size": [
+    2.033,
+    2.033,
+    2.98
+   ],
+   "rotation_blockbench": [
+    -172.875,
+    0.0,
+    180.0
+   ],
+   "mat": "scale",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1717,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "foreleg_L_claws",
+   "name": "claw_foreleg_L_claws_003",
+   "center_blockbench": [
+    -9.94,
+    0.37,
+    -20.262
+   ],
+   "size": [
+    1.386,
+    1.294,
+    2.986
+   ],
+   "rotation_blockbench": [
+    -158.199,
+    0.0,
+    180.0
+   ],
+   "mat": "claw",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    740,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "foreleg_L_claws",
+   "name": "scale_foreleg_L_claws_004",
+   "center_blockbench": [
+    -7.045,
+    1.109,
+    -17.397
+   ],
+   "size": [
+    2.033,
+    2.033,
+    3.04
+   ],
+   "rotation_blockbench": [
+    -173.016,
+    11.482,
+    180.0
+   ],
+   "mat": "scale",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1121,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "foreleg_L_claws",
+   "name": "claw_foreleg_L_claws_005",
+   "center_blockbench": [
+    -6.384,
+    0.37,
+    -20.262
+   ],
+   "size": [
+    1.386,
+    1.294,
+    3.072
+   ],
+   "rotation_blockbench": [
+    -158.837,
+    14.574,
+    180.0
+   ],
+   "mat": "claw",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1730,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "foreleg_L_claws",
+   "name": "claw_foreleg_L_claws_006",
+   "center_blockbench": [
+    -5.608,
+    1.201,
+    -13.331
+   ],
+   "size": [
+    1.294,
+    1.294,
+    2.459
+   ],
+   "rotation_blockbench": [
+    -148.254,
+    45.0,
+    180.0
+   ],
+   "mat": "claw",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    751,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "foreleg_R",
+   "name": "scale_foreleg_R_000",
+   "center_blockbench": [
+    8.14,
+    24.272,
+    -11.64
+   ],
+   "size": [
+    8.583,
+    9.581,
+    18.909
+   ],
+   "rotation_blockbench": [
+    -96.071,
+    0.0,
+    -173.894
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    1694,
+    632
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "foreleg_R",
+   "name": "scale_foreleg_R_001",
+   "center_blockbench": [
+    9.249,
+    24.734,
+    -11.178
+   ],
+   "size": [
+    6.986,
+    8.317,
+    7.984
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    6.0
+   ],
+   "mat": "scale",
+   "layer": "plate",
+   "inflate": 0.1,
+   "uv": [
+    243,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "foreleg_R",
+   "name": "armor_foreleg_R_002",
+   "center_blockbench": [
+    12.332,
+    24.272,
+    -12.102
+   ],
+   "size": [
+    1.663,
+    8.779,
+    6.986
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    4.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    502,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "foreleg_R_lower",
+   "name": "scale_foreleg_R_lower_000",
+   "center_blockbench": [
+    9.54,
+    10.424,
+    -11.64
+   ],
+   "size": [
+    5.988,
+    6.388,
+    10.155
+   ],
+   "rotation_blockbench": [
+    -78.642,
+    0.0,
+    -175.391
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    72,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "foreleg_R_lower",
+   "name": "armor_foreleg_R_lower_001",
+   "center_blockbench": [
+    12.135,
+    9.5,
+    -12.194
+   ],
+   "size": [
+    1.294,
+    5.545,
+    4.251
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.06,
+   "uv": [
+    955,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "foreleg_R_ankle",
+   "name": "scale_foreleg_R_ankle_000",
+   "center_blockbench": [
+    9.94,
+    3.962,
+    -12.078
+   ],
+   "size": [
+    6.388,
+    3.881,
+    5.734
+   ],
+   "rotation_blockbench": [
+    -131.509,
+    0.0,
+    180.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    1421,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "foreleg_R_ankle",
+   "name": "scale_foreleg_R_ankle_001",
+   "center_blockbench": [
+    9.94,
+    1.479,
+    -13.516
+   ],
+   "size": [
+    7.186,
+    2.957,
+    6.469
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    1305,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "foreleg_R_claws",
+   "name": "scale_foreleg_R_claws_000",
+   "center_blockbench": [
+    7.045,
+    1.109,
+    -17.397
+   ],
+   "size": [
+    2.033,
+    2.033,
+    3.04
+   ],
+   "rotation_blockbench": [
+    -173.016,
+    -11.482,
+    180.0
+   ],
+   "mat": "scale",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1136,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "foreleg_R_claws",
+   "name": "claw_foreleg_R_claws_001",
+   "center_blockbench": [
+    6.384,
+    0.37,
+    -20.262
+   ],
+   "size": [
+    1.386,
+    1.294,
+    3.072
+   ],
+   "rotation_blockbench": [
+    -158.837,
+    -14.574,
+    180.0
+   ],
+   "mat": "claw",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1743,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "foreleg_R_claws",
+   "name": "scale_foreleg_R_claws_002",
+   "center_blockbench": [
+    9.94,
+    1.109,
+    -17.397
+   ],
+   "size": [
+    2.033,
+    2.033,
+    2.98
+   ],
+   "rotation_blockbench": [
+    -172.875,
+    0.0,
+    180.0
+   ],
+   "mat": "scale",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1756,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "foreleg_R_claws",
+   "name": "claw_foreleg_R_claws_003",
+   "center_blockbench": [
+    9.94,
+    0.37,
+    -20.262
+   ],
+   "size": [
+    1.386,
+    1.294,
+    2.986
+   ],
+   "rotation_blockbench": [
+    -158.199,
+    0.0,
+    180.0
+   ],
+   "mat": "claw",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    762,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "foreleg_R_claws",
+   "name": "scale_foreleg_R_claws_004",
+   "center_blockbench": [
+    12.835,
+    1.109,
+    -17.397
+   ],
+   "size": [
+    2.033,
+    2.033,
+    3.04
+   ],
+   "rotation_blockbench": [
+    -173.016,
+    11.482,
+    180.0
+   ],
+   "mat": "scale",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1151,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "foreleg_R_claws",
+   "name": "claw_foreleg_R_claws_005",
+   "center_blockbench": [
+    13.496,
+    0.37,
+    -20.262
+   ],
+   "size": [
+    1.386,
+    1.294,
+    3.072
+   ],
+   "rotation_blockbench": [
+    -158.837,
+    14.574,
+    180.0
+   ],
+   "mat": "claw",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1769,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "foreleg_R_claws",
+   "name": "claw_foreleg_R_claws_006",
+   "center_blockbench": [
+    5.608,
+    1.201,
+    -13.331
+   ],
+   "size": [
+    1.294,
+    1.294,
+    2.459
+   ],
+   "rotation_blockbench": [
+    -148.254,
+    -45.0,
+    180.0
+   ],
+   "mat": "claw",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    773,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "hindleg_L",
+   "name": "scale_hindleg_L_000",
+   "center_blockbench": [
+    -6.46,
+    24.272,
+    12.9
+   ],
+   "size": [
+    9.613,
+    10.731,
+    19.041
+   ],
+   "rotation_blockbench": [
+    -80.935,
+    0.0,
+    173.894
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    1247,
+    632
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "hindleg_L",
+   "name": "scale_hindleg_L_001",
+   "center_blockbench": [
+    -7.569,
+    24.734,
+    13.362
+   ],
+   "size": [
+    7.825,
+    8.317,
+    8.943
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    -6.0
+   ],
+   "mat": "scale",
+   "layer": "plate",
+   "inflate": 0.1,
+   "uv": [
+    107,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "hindleg_L",
+   "name": "armor_hindleg_L_002",
+   "center_blockbench": [
+    -11.155,
+    24.272,
+    12.438
+   ],
+   "size": [
+    1.663,
+    8.779,
+    7.825
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    -4.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    274,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "hindleg_L_lower",
+   "name": "scale_hindleg_L_lower_000",
+   "center_blockbench": [
+    -7.86,
+    10.424,
+    11.4
+   ],
+   "size": [
+    6.707,
+    7.154,
+    11.624
+   ],
+   "rotation_blockbench": [
+    -121.075,
+    0.0,
+    175.391
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    1537,
+    682
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "hindleg_L_lower",
+   "name": "armor_hindleg_L_lower_001",
+   "center_blockbench": [
+    -10.766,
+    9.5,
+    10.846
+   ],
+   "size": [
+    1.294,
+    5.545,
+    4.251
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.06,
+   "uv": [
+    970,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "hindleg_L_ankle",
+   "name": "scale_hindleg_L_ankle_000",
+   "center_blockbench": [
+    -8.26,
+    3.962,
+    6.845
+   ],
+   "size": [
+    7.154,
+    3.881,
+    5.891
+   ],
+   "rotation_blockbench": [
+    -133.213,
+    0.0,
+    180.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    1336,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "hindleg_L_ankle",
+   "name": "scale_hindleg_L_ankle_001",
+   "center_blockbench": [
+    -8.26,
+    1.479,
+    5.29
+   ],
+   "size": [
+    8.048,
+    2.957,
+    6.469
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    1208,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "hindleg_L_claws",
+   "name": "scale_hindleg_L_claws_000",
+   "center_blockbench": [
+    -11.467,
+    1.109,
+    1.409
+   ],
+   "size": [
+    2.033,
+    2.033,
+    3.04
+   ],
+   "rotation_blockbench": [
+    -173.016,
+    -11.482,
+    180.0
+   ],
+   "mat": "scale",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1166,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "hindleg_L_claws",
+   "name": "claw_hindleg_L_claws_001",
+   "center_blockbench": [
+    -12.127,
+    0.37,
+    -1.456
+   ],
+   "size": [
+    1.386,
+    1.294,
+    3.072
+   ],
+   "rotation_blockbench": [
+    -158.837,
+    -14.574,
+    180.0
+   ],
+   "mat": "claw",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1782,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "hindleg_L_claws",
+   "name": "scale_hindleg_L_claws_002",
+   "center_blockbench": [
+    -8.26,
+    1.109,
+    1.409
+   ],
+   "size": [
+    2.033,
+    2.033,
+    2.98
+   ],
+   "rotation_blockbench": [
+    -172.875,
+    0.0,
+    180.0
+   ],
+   "mat": "scale",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1795,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "hindleg_L_claws",
+   "name": "claw_hindleg_L_claws_003",
+   "center_blockbench": [
+    -8.26,
+    0.37,
+    -1.456
+   ],
+   "size": [
+    1.386,
+    1.294,
+    2.986
+   ],
+   "rotation_blockbench": [
+    -158.199,
+    0.0,
+    180.0
+   ],
+   "mat": "claw",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    784,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "hindleg_L_claws",
+   "name": "scale_hindleg_L_claws_004",
+   "center_blockbench": [
+    -5.053,
+    1.109,
+    1.409
+   ],
+   "size": [
+    2.033,
+    2.033,
+    3.04
+   ],
+   "rotation_blockbench": [
+    -173.016,
+    11.482,
+    180.0
+   ],
+   "mat": "scale",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1181,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "hindleg_L_claws",
+   "name": "claw_hindleg_L_claws_005",
+   "center_blockbench": [
+    -4.393,
+    0.37,
+    -1.456
+   ],
+   "size": [
+    1.386,
+    1.294,
+    3.072
+   ],
+   "rotation_blockbench": [
+    -158.837,
+    14.574,
+    180.0
+   ],
+   "mat": "claw",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1808,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "hindleg_L_claws",
+   "name": "claw_hindleg_L_claws_006",
+   "center_blockbench": [
+    -3.497,
+    1.201,
+    5.475
+   ],
+   "size": [
+    1.294,
+    1.294,
+    2.459
+   ],
+   "rotation_blockbench": [
+    -148.254,
+    45.0,
+    180.0
+   ],
+   "mat": "claw",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    795,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "hindleg_R",
+   "name": "scale_hindleg_R_000",
+   "center_blockbench": [
+    6.46,
+    24.272,
+    12.9
+   ],
+   "size": [
+    9.613,
+    10.731,
+    19.041
+   ],
+   "rotation_blockbench": [
+    -80.935,
+    0.0,
+    -173.894
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    1308,
+    632
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "hindleg_R",
+   "name": "scale_hindleg_R_001",
+   "center_blockbench": [
+    7.569,
+    24.734,
+    13.362
+   ],
+   "size": [
+    7.825,
+    8.317,
+    8.943
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    6.0
+   ],
+   "mat": "scale",
+   "layer": "plate",
+   "inflate": 0.1,
+   "uv": [
+    142,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "hindleg_R",
+   "name": "armor_hindleg_R_002",
+   "center_blockbench": [
+    11.155,
+    24.272,
+    12.438
+   ],
+   "size": [
+    1.663,
+    8.779,
+    7.825
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    4.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    295,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "hindleg_R_lower",
+   "name": "scale_hindleg_R_lower_000",
+   "center_blockbench": [
+    7.86,
+    10.424,
+    11.4
+   ],
+   "size": [
+    6.707,
+    7.154,
+    11.624
+   ],
+   "rotation_blockbench": [
+    -121.075,
+    0.0,
+    -175.391
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    1576,
+    682
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "hindleg_R_lower",
+   "name": "armor_hindleg_R_lower_001",
+   "center_blockbench": [
+    10.766,
+    9.5,
+    10.846
+   ],
+   "size": [
+    1.294,
+    5.545,
+    4.251
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.06,
+   "uv": [
+    985,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "hindleg_R_ankle",
+   "name": "scale_hindleg_R_ankle_000",
+   "center_blockbench": [
+    8.26,
+    3.962,
+    6.845
+   ],
+   "size": [
+    7.154,
+    3.881,
+    5.891
+   ],
+   "rotation_blockbench": [
+    -133.213,
+    0.0,
+    180.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    1365,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "hindleg_R_ankle",
+   "name": "scale_hindleg_R_ankle_001",
+   "center_blockbench": [
+    8.26,
+    1.479,
+    5.29
+   ],
+   "size": [
+    8.048,
+    2.957,
+    6.469
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    1241,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "hindleg_R_claws",
+   "name": "scale_hindleg_R_claws_000",
+   "center_blockbench": [
+    5.053,
+    1.109,
+    1.409
+   ],
+   "size": [
+    2.033,
+    2.033,
+    3.04
+   ],
+   "rotation_blockbench": [
+    -173.016,
+    -11.482,
+    180.0
+   ],
+   "mat": "scale",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1196,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "hindleg_R_claws",
+   "name": "claw_hindleg_R_claws_001",
+   "center_blockbench": [
+    4.393,
+    0.37,
+    -1.456
+   ],
+   "size": [
+    1.386,
+    1.294,
+    3.072
+   ],
+   "rotation_blockbench": [
+    -158.837,
+    -14.574,
+    180.0
+   ],
+   "mat": "claw",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1821,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "hindleg_R_claws",
+   "name": "scale_hindleg_R_claws_002",
+   "center_blockbench": [
+    8.26,
+    1.109,
+    1.409
+   ],
+   "size": [
+    2.033,
+    2.033,
+    2.98
+   ],
+   "rotation_blockbench": [
+    -172.875,
+    0.0,
+    180.0
+   ],
+   "mat": "scale",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1834,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "hindleg_R_claws",
+   "name": "claw_hindleg_R_claws_003",
+   "center_blockbench": [
+    8.26,
+    0.37,
+    -1.456
+   ],
+   "size": [
+    1.386,
+    1.294,
+    2.986
+   ],
+   "rotation_blockbench": [
+    -158.199,
+    0.0,
+    180.0
+   ],
+   "mat": "claw",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    806,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "hindleg_R_claws",
+   "name": "scale_hindleg_R_claws_004",
+   "center_blockbench": [
+    11.467,
+    1.109,
+    1.409
+   ],
+   "size": [
+    2.033,
+    2.033,
+    3.04
+   ],
+   "rotation_blockbench": [
+    -173.016,
+    11.482,
+    180.0
+   ],
+   "mat": "scale",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1211,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "hindleg_R_claws",
+   "name": "claw_hindleg_R_claws_005",
+   "center_blockbench": [
+    12.127,
+    0.37,
+    -1.456
+   ],
+   "size": [
+    1.386,
+    1.294,
+    3.072
+   ],
+   "rotation_blockbench": [
+    -158.837,
+    14.574,
+    180.0
+   ],
+   "mat": "claw",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1847,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "hindleg_R_claws",
+   "name": "claw_hindleg_R_claws_006",
+   "center_blockbench": [
+    3.497,
+    1.201,
+    5.475
+   ],
+   "size": [
+    1.294,
+    1.294,
+    2.459
+   ],
+   "rotation_blockbench": [
+    -148.254,
+    -45.0,
+    180.0
+   ],
+   "mat": "claw",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    817,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_L",
+   "name": "scale_wing_L_000",
+   "center_blockbench": [
+    -10.576,
+    36.278,
+    -15.178
+   ],
+   "size": [
+    4.709,
+    4.166,
+    13.823
+   ],
+   "rotation_blockbench": [
+    176.167,
+    -59.866,
+    180.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    1818,
+    682
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_L",
+   "name": "armor_wing_L_001",
+   "center_blockbench": [
+    -7.384,
+    37.294,
+    -12.178
+   ],
+   "size": [
+    5.545,
+    4.251,
+    6.469
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    -10.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.1,
+   "uv": [
+    736,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_L_arm",
+   "name": "scale_wing_L_arm_000",
+   "center_blockbench": [
+    -22.0,
+    36.74,
+    -17.14
+   ],
+   "size": [
+    3.623,
+    3.26,
+    11.325
+   ],
+   "rotation_blockbench": [
+    0.0,
+    -74.638,
+    0.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    417,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_L_hand",
+   "name": "horn_wing_L_hand_000",
+   "center_blockbench": [
+    -28.384,
+    37.202,
+    -18.357
+   ],
+   "size": [
+    1.479,
+    1.479,
+    5.813
+   ],
+   "rotation_blockbench": [
+    170.853,
+    -18.785,
+    180.0
+   ],
+   "mat": "horn",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    128,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_L_hand",
+   "name": "armor_wing_L_hand_001",
+   "center_blockbench": [
+    -27.46,
+    36.74,
+    -15.64
+   ],
+   "size": [
+    4.066,
+    3.696,
+    4.066
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.05,
+   "uv": [
+    1756,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_L_finger_1",
+   "name": "horn_wing_L_finger_1_000",
+   "center_blockbench": [
+    -50.869,
+    38.377,
+    -20.142
+   ],
+   "size": [
+    1.992,
+    1.63,
+    45.94
+   ],
+   "rotation_blockbench": [
+    176.072,
+    -79.114,
+    180.0
+   ],
+   "mat": "horn",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    99,
+    632
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_L_finger_1_tip",
+   "name": "horn_wing_L_finger_1_tip_000",
+   "center_blockbench": [
+    -88.092,
+    40.98,
+    -27.3
+   ],
+   "size": [
+    1.358,
+    1.087,
+    45.541
+   ],
+   "rotation_blockbench": [
+    176.072,
+    -79.114,
+    180.0
+   ],
+   "mat": "horn",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    196,
+    632
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_L_finger_2",
+   "name": "horn_wing_L_finger_2_000",
+   "center_blockbench": [
+    -46.651,
+    38.377,
+    -1.238
+   ],
+   "size": [
+    1.992,
+    1.63,
+    46.251
+   ],
+   "rotation_blockbench": [
+    -3.902,
+    -53.113,
+    0.0
+   ],
+   "mat": "horn",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1941,
+    559
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_L_finger_2_tip",
+   "name": "horn_wing_L_finger_2_tip_000",
+   "center_blockbench": [
+    -77.178,
+    40.98,
+    21.672
+   ],
+   "size": [
+    1.358,
+    1.087,
+    45.848
+   ],
+   "rotation_blockbench": [
+    -3.902,
+    -53.113,
+    0.0
+   ],
+   "mat": "horn",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    293,
+    632
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_L_finger_3",
+   "name": "horn_wing_L_finger_3_000",
+   "center_blockbench": [
+    -38.875,
+    38.369,
+    9.448
+   ],
+   "size": [
+    1.992,
+    1.63,
+    53.373
+   ],
+   "rotation_blockbench": [
+    -3.383,
+    -24.466,
+    0.0
+   ],
+   "mat": "horn",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1251,
+    559
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_L_finger_3_tip",
+   "name": "horn_wing_L_finger_3_tip_000",
+   "center_blockbench": [
+    -57.17,
+    40.98,
+    49.656
+   ],
+   "size": [
+    1.358,
+    1.087,
+    52.88
+   ],
+   "rotation_blockbench": [
+    -3.383,
+    -24.466,
+    0.0
+   ],
+   "mat": "horn",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1477,
+    559
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_L_finger_4",
+   "name": "horn_wing_L_finger_4_000",
+   "center_blockbench": [
+    -29.783,
+    38.364,
+    14.734
+   ],
+   "size": [
+    1.992,
+    1.63,
+    59.164
+   ],
+   "rotation_blockbench": [
+    -3.052,
+    -4.373,
+    0.0
+   ],
+   "mat": "horn",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    477,
+    559
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_L_finger_4_tip",
+   "name": "horn_wing_L_finger_4_tip_000",
+   "center_blockbench": [
+    -33.523,
+    40.98,
+    63.648
+   ],
+   "size": [
+    1.358,
+    1.087,
+    58.597
+   ],
+   "rotation_blockbench": [
+    -3.052,
+    -4.373,
+    0.0
+   ],
+   "mat": "horn",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    727,
+    559
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_L_finger_1",
+   "name": "membrane_wing_L_finger_1_001",
+   "center_blockbench": [
+    -41.463,
+    37.928,
+    -17.885
+   ],
+   "size": [
+    5.797,
+    0.554,
+    70.244
+   ],
+   "rotation_blockbench": [
+    176.648,
+    -78.394,
+    180.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1855,
+    479
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_L_finger_1",
+   "name": "membrane_wing_L_finger_1_002",
+   "center_blockbench": [
+    -44.193,
+    38.119,
+    -18.41
+   ],
+   "size": [
+    5.797,
+    0.554,
+    75.817
+   ],
+   "rotation_blockbench": [
+    176.605,
+    -78.447,
+    180.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    177,
+    479
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_L_finger_1",
+   "name": "membrane_wing_L_finger_1_003",
+   "center_blockbench": [
+    -46.924,
+    38.31,
+    -18.935
+   ],
+   "size": [
+    5.797,
+    0.554,
+    81.391
+   ],
+   "rotation_blockbench": [
+    176.569,
+    -78.493,
+    180.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    716,
+    395
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_L_finger_1",
+   "name": "membrane_wing_L_finger_1_004",
+   "center_blockbench": [
+    -49.654,
+    38.501,
+    -19.46
+   ],
+   "size": [
+    5.797,
+    0.554,
+    86.965
+   ],
+   "rotation_blockbench": [
+    176.537,
+    -78.533,
+    180.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1773,
+    209
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_L_finger_1",
+   "name": "membrane_wing_L_finger_1_005",
+   "center_blockbench": [
+    -52.385,
+    38.692,
+    -19.985
+   ],
+   "size": [
+    5.797,
+    0.554,
+    92.539
+   ],
+   "rotation_blockbench": [
+    176.509,
+    -78.568,
+    180.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    603,
+    209
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_L_finger_1",
+   "name": "membrane_wing_L_finger_1_006",
+   "center_blockbench": [
+    -55.116,
+    38.883,
+    -20.51
+   ],
+   "size": [
+    5.797,
+    0.554,
+    98.113
+   ],
+   "rotation_blockbench": [
+    176.484,
+    -78.599,
+    180.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1322,
+    0
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_L_finger_1",
+   "name": "membrane_wing_L_finger_1_007",
+   "center_blockbench": [
+    -57.846,
+    39.074,
+    -21.035
+   ],
+   "size": [
+    5.797,
+    0.554,
+    103.687
+   ],
+   "rotation_blockbench": [
+    176.462,
+    -78.626,
+    180.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    450,
+    0
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_L_finger_1",
+   "name": "membrane_wing_L_finger_1_008",
+   "center_blockbench": [
+    -68.945,
+    39.351,
+    -21.553
+   ],
+   "size": [
+    9.019,
+    0.554,
+    81.797
+   ],
+   "rotation_blockbench": [
+    175.994,
+    -81.887,
+    180.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1659,
+    306
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_L_finger_1",
+   "name": "membrane_wing_L_finger_1_009",
+   "center_blockbench": [
+    -66.997,
+    39.278,
+    -17.284
+   ],
+   "size": [
+    9.019,
+    0.554,
+    77.132
+   ],
+   "rotation_blockbench": [
+    175.863,
+    -87.618,
+    180.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1440,
+    395
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_L_finger_1",
+   "name": "membrane_wing_L_finger_1_010",
+   "center_blockbench": [
+    -65.326,
+    39.223,
+    -13.212
+   ],
+   "size": [
+    9.019,
+    0.554,
+    73.877
+   ],
+   "rotation_blockbench": [
+    -4.23,
+    -86.331,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    849,
+    479
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_L_finger_1",
+   "name": "membrane_wing_L_finger_1_011",
+   "center_blockbench": [
+    -64.027,
+    39.192,
+    -9.242
+   ],
+   "size": [
+    9.019,
+    0.554,
+    72.234
+   ],
+   "rotation_blockbench": [
+    -4.276,
+    -80.076,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1187,
+    479
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_L_finger_1",
+   "name": "membrane_wing_L_finger_1_012",
+   "center_blockbench": [
+    -63.136,
+    39.192,
+    -5.247
+   ],
+   "size": [
+    9.019,
+    0.554,
+    72.307
+   ],
+   "rotation_blockbench": [
+    -4.272,
+    -73.759,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1354,
+    479
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_L_finger_1",
+   "name": "membrane_wing_L_finger_1_013",
+   "center_blockbench": [
+    -62.623,
+    39.222,
+    -1.095
+   ],
+   "size": [
+    9.019,
+    0.554,
+    74.093
+   ],
+   "rotation_blockbench": [
+    -4.217,
+    -67.528,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    507,
+    479
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_L_finger_1",
+   "name": "membrane_wing_L_finger_1_014",
+   "center_blockbench": [
+    -62.402,
+    39.278,
+    3.314
+   ],
+   "size": [
+    9.019,
+    0.554,
+    77.492
+   ],
+   "rotation_blockbench": [
+    -4.117,
+    -61.523,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1617,
+    395
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_L_finger_1",
+   "name": "membrane_wing_L_finger_1_015",
+   "center_blockbench": [
+    -62.348,
+    39.351,
+    8.023
+   ],
+   "size": [
+    9.019,
+    0.554,
+    82.298
+   ],
+   "rotation_blockbench": [
+    -3.982,
+    -55.852,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    923,
+    306
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_L_finger_2",
+   "name": "membrane_wing_L_finger_2_001",
+   "center_blockbench": [
+    -60.962,
+    39.347,
+    11.354
+   ],
+   "size": [
+    6.175,
+    0.554,
+    84.029
+   ],
+   "rotation_blockbench": [
+    -3.897,
+    -51.14,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    187,
+    306
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_L_finger_2",
+   "name": "membrane_wing_L_finger_2_002",
+   "center_blockbench": [
+    -58.427,
+    39.272,
+    13.016
+   ],
+   "size": [
+    6.175,
+    0.554,
+    82.358
+   ],
+   "rotation_blockbench": [
+    -3.872,
+    -47.219,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1297,
+    306
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_L_finger_2",
+   "name": "membrane_wing_L_finger_2_003",
+   "center_blockbench": [
+    -56.155,
+    39.215,
+    14.743
+   ],
+   "size": [
+    6.175,
+    0.554,
+    81.553
+   ],
+   "rotation_blockbench": [
+    -3.831,
+    -43.363,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    0,
+    395
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_L_finger_2",
+   "name": "membrane_wing_L_finger_2_004",
+   "center_blockbench": [
+    -54.201,
+    39.183,
+    16.678
+   ],
+   "size": [
+    6.175,
+    0.554,
+    81.858
+   ],
+   "rotation_blockbench": [
+    -3.773,
+    -39.605,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    179,
+    395
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_L_finger_2",
+   "name": "membrane_wing_L_finger_2_005",
+   "center_blockbench": [
+    -52.56,
+    39.182,
+    18.944
+   ],
+   "size": [
+    6.175,
+    0.554,
+    83.425
+   ],
+   "rotation_blockbench": [
+    -3.703,
+    -35.97,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    557,
+    306
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_L_finger_2",
+   "name": "membrane_wing_L_finger_2_006",
+   "center_blockbench": [
+    -51.178,
+    39.211,
+    21.616
+   ],
+   "size": [
+    6.175,
+    0.554,
+    86.288
+   ],
+   "rotation_blockbench": [
+    -3.621,
+    -32.482,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1395,
+    209
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_L_finger_2",
+   "name": "membrane_wing_L_finger_2_007",
+   "center_blockbench": [
+    -49.965,
+    39.266,
+    24.703
+   ],
+   "size": [
+    6.175,
+    0.554,
+    90.348
+   ],
+   "rotation_blockbench": [
+    -3.53,
+    -29.155,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1001,
+    209
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_L_finger_2",
+   "name": "membrane_wing_L_finger_2_008",
+   "center_blockbench": [
+    -48.813,
+    39.339,
+    28.14
+   ],
+   "size": [
+    6.175,
+    0.554,
+    95.377
+   ],
+   "rotation_blockbench": [
+    -3.433,
+    -26.0,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    621,
+    109
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_L_finger_3",
+   "name": "membrane_wing_L_finger_3_001",
+   "center_blockbench": [
+    -46.91,
+    39.337,
+    29.937
+   ],
+   "size": [
+    4.926,
+    0.554,
+    97.062
+   ],
+   "rotation_blockbench": [
+    -3.373,
+    -23.111,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1744,
+    0
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_L_finger_3",
+   "name": "membrane_wing_L_finger_3_002",
+   "center_blockbench": [
+    -44.433,
+    39.263,
+    29.948
+   ],
+   "size": [
+    4.926,
+    0.554,
+    95.238
+   ],
+   "rotation_blockbench": [
+    -3.348,
+    -20.421,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1035,
+    109
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_L_finger_3",
+   "name": "membrane_wing_L_finger_3_003",
+   "center_blockbench": [
+    -42.15,
+    39.206,
+    30.182
+   ],
+   "size": [
+    4.926,
+    0.554,
+    94.181
+   ],
+   "rotation_blockbench": [
+    -3.317,
+    -17.775,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1847,
+    109
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_L_finger_3",
+   "name": "membrane_wing_L_finger_3_004",
+   "center_blockbench": [
+    -40.064,
+    39.174,
+    30.805
+   ],
+   "size": [
+    4.926,
+    0.554,
+    94.189
+   ],
+   "rotation_blockbench": [
+    -3.28,
+    -15.183,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    0,
+    209
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_L_finger_3",
+   "name": "membrane_wing_L_finger_3_005",
+   "center_blockbench": [
+    -38.139,
+    39.174,
+    31.929
+   ],
+   "size": [
+    4.926,
+    0.554,
+    95.444
+   ],
+   "rotation_blockbench": [
+    -3.237,
+    -12.653,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1238,
+    109
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_L_finger_3",
+   "name": "membrane_wing_L_finger_3_006",
+   "center_blockbench": [
+    -36.313,
+    39.203,
+    33.593
+   ],
+   "size": [
+    4.926,
+    0.554,
+    97.982
+   ],
+   "rotation_blockbench": [
+    -3.189,
+    -10.193,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    0,
+    109
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_L_finger_3",
+   "name": "membrane_wing_L_finger_3_007",
+   "center_blockbench": [
+    -34.508,
+    39.259,
+    35.749
+   ],
+   "size": [
+    4.926,
+    0.554,
+    101.678
+   ],
+   "rotation_blockbench": [
+    -3.137,
+    -7.809,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    892,
+    0
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_L_finger_3",
+   "name": "membrane_wing_L_finger_3_008",
+   "center_blockbench": [
+    -32.655,
+    39.332,
+    38.271
+   ],
+   "size": [
+    4.926,
+    0.554,
+    106.261
+   ],
+   "rotation_blockbench": [
+    -3.081,
+    -5.505,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    0,
+    0
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_L_finger_4",
+   "name": "membrane_wing_L_finger_4_001",
+   "center_blockbench": [
+    -19.242,
+    32.255,
+    20.212
+   ],
+   "size": [
+    10.657,
+    0.554,
+    29.449
+   ],
+   "rotation_blockbench": [
+    -25.172,
+    -59.558,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1081,
+    632
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_L_finger_4",
+   "name": "membrane_wing_L_finger_4_002",
+   "center_blockbench": [
+    -19.166,
+    32.271,
+    24.905
+   ],
+   "size": [
+    10.657,
+    0.554,
+    34.653
+   ],
+   "rotation_blockbench": [
+    -21.35,
+    -45.283,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    895,
+    632
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_L_finger_4",
+   "name": "membrane_wing_L_finger_4_003",
+   "center_blockbench": [
+    -19.195,
+    32.343,
+    29.421
+   ],
+   "size": [
+    10.657,
+    0.554,
+    41.206
+   ],
+   "rotation_blockbench": [
+    -18.109,
+    -36.12,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    681,
+    632
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_L_finger_4",
+   "name": "membrane_wing_L_finger_4_004",
+   "center_blockbench": [
+    -19.408,
+    32.514,
+    34.01
+   ],
+   "size": [
+    10.657,
+    0.554,
+    48.897
+   ],
+   "rotation_blockbench": [
+    -15.647,
+    -30.059,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1699,
+    559
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_L_finger_4",
+   "name": "membrane_wing_L_finger_4_005",
+   "center_blockbench": [
+    -19.839,
+    32.806,
+    38.94
+   ],
+   "size": [
+    10.657,
+    0.554,
+    57.868
+   ],
+   "rotation_blockbench": [
+    -13.799,
+    -25.847,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    973,
+    559
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_L_finger_4",
+   "name": "membrane_wing_L_finger_4_006",
+   "center_blockbench": [
+    -20.48,
+    33.219,
+    44.409
+   ],
+   "size": [
+    10.657,
+    0.554,
+    68.283
+   ],
+   "rotation_blockbench": [
+    -12.388,
+    -22.781,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    155,
+    559
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_L_finger_4",
+   "name": "membrane_wing_L_finger_4_007",
+   "center_blockbench": [
+    -21.283,
+    33.726,
+    50.473
+   ],
+   "size": [
+    10.657,
+    0.554,
+    80.108
+   ],
+   "rotation_blockbench": [
+    -11.288,
+    -20.463,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1070,
+    395
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_R",
+   "name": "scale_wing_R_000",
+   "center_blockbench": [
+    10.576,
+    36.278,
+    -15.178
+   ],
+   "size": [
+    4.709,
+    4.166,
+    13.823
+   ],
+   "rotation_blockbench": [
+    176.167,
+    59.866,
+    180.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    1857,
+    682
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_R",
+   "name": "armor_wing_R_001",
+   "center_blockbench": [
+    7.384,
+    37.294,
+    -12.178
+   ],
+   "size": [
+    5.545,
+    4.251,
+    6.469
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    10.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.1,
+   "uv": [
+    763,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_R_arm",
+   "name": "scale_wing_R_arm_000",
+   "center_blockbench": [
+    22.0,
+    36.74,
+    -17.14
+   ],
+   "size": [
+    3.623,
+    3.26,
+    11.325
+   ],
+   "rotation_blockbench": [
+    0.0,
+    74.638,
+    0.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    450,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_R_hand",
+   "name": "horn_wing_R_hand_000",
+   "center_blockbench": [
+    28.384,
+    37.202,
+    -18.357
+   ],
+   "size": [
+    1.479,
+    1.479,
+    5.813
+   ],
+   "rotation_blockbench": [
+    170.853,
+    18.785,
+    180.0
+   ],
+   "mat": "horn",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    145,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_R_hand",
+   "name": "armor_wing_R_hand_001",
+   "center_blockbench": [
+    27.46,
+    36.74,
+    -15.64
+   ],
+   "size": [
+    4.066,
+    3.696,
+    4.066
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.05,
+   "uv": [
+    1777,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_R_finger_1",
+   "name": "horn_wing_R_finger_1_000",
+   "center_blockbench": [
+    50.869,
+    38.377,
+    -20.142
+   ],
+   "size": [
+    1.992,
+    1.63,
+    45.94
+   ],
+   "rotation_blockbench": [
+    176.072,
+    79.114,
+    180.0
+   ],
+   "mat": "horn",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    390,
+    632
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_R_finger_1_tip",
+   "name": "horn_wing_R_finger_1_tip_000",
+   "center_blockbench": [
+    88.092,
+    40.98,
+    -27.3
+   ],
+   "size": [
+    1.358,
+    1.087,
+    45.541
+   ],
+   "rotation_blockbench": [
+    176.072,
+    79.114,
+    180.0
+   ],
+   "mat": "horn",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    487,
+    632
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_R_finger_2",
+   "name": "horn_wing_R_finger_2_000",
+   "center_blockbench": [
+    46.651,
+    38.377,
+    -1.238
+   ],
+   "size": [
+    1.992,
+    1.63,
+    46.251
+   ],
+   "rotation_blockbench": [
+    -3.902,
+    53.113,
+    0.0
+   ],
+   "mat": "horn",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    0,
+    632
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_R_finger_2_tip",
+   "name": "horn_wing_R_finger_2_tip_000",
+   "center_blockbench": [
+    77.178,
+    40.98,
+    21.672
+   ],
+   "size": [
+    1.358,
+    1.087,
+    45.848
+   ],
+   "rotation_blockbench": [
+    -3.902,
+    53.113,
+    0.0
+   ],
+   "mat": "horn",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    584,
+    632
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_R_finger_3",
+   "name": "horn_wing_R_finger_3_000",
+   "center_blockbench": [
+    38.875,
+    38.369,
+    9.448
+   ],
+   "size": [
+    1.992,
+    1.63,
+    53.373
+   ],
+   "rotation_blockbench": [
+    -3.383,
+    24.466,
+    0.0
+   ],
+   "mat": "horn",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1364,
+    559
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_R_finger_3_tip",
+   "name": "horn_wing_R_finger_3_tip_000",
+   "center_blockbench": [
+    57.17,
+    40.98,
+    49.656
+   ],
+   "size": [
+    1.358,
+    1.087,
+    52.88
+   ],
+   "rotation_blockbench": [
+    -3.383,
+    24.466,
+    0.0
+   ],
+   "mat": "horn",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1588,
+    559
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_R_finger_4",
+   "name": "horn_wing_R_finger_4_000",
+   "center_blockbench": [
+    29.783,
+    38.364,
+    14.734
+   ],
+   "size": [
+    1.992,
+    1.63,
+    59.164
+   ],
+   "rotation_blockbench": [
+    -3.052,
+    4.373,
+    0.0
+   ],
+   "mat": "horn",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    602,
+    559
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_R_finger_4_tip",
+   "name": "horn_wing_R_finger_4_tip_000",
+   "center_blockbench": [
+    33.523,
+    40.98,
+    63.648
+   ],
+   "size": [
+    1.358,
+    1.087,
+    58.597
+   ],
+   "rotation_blockbench": [
+    -3.052,
+    4.373,
+    0.0
+   ],
+   "mat": "horn",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    850,
+    559
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_R_finger_1",
+   "name": "membrane_wing_R_finger_1_001",
+   "center_blockbench": [
+    41.463,
+    37.928,
+    -17.885
+   ],
+   "size": [
+    5.797,
+    0.554,
+    70.244
+   ],
+   "rotation_blockbench": [
+    176.648,
+    78.394,
+    180.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    0,
+    559
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_R_finger_1",
+   "name": "membrane_wing_R_finger_1_002",
+   "center_blockbench": [
+    44.193,
+    38.119,
+    -18.41
+   ],
+   "size": [
+    5.797,
+    0.554,
+    75.817
+   ],
+   "rotation_blockbench": [
+    176.605,
+    78.447,
+    180.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    342,
+    479
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_R_finger_1",
+   "name": "membrane_wing_R_finger_1_003",
+   "center_blockbench": [
+    46.924,
+    38.31,
+    -18.935
+   ],
+   "size": [
+    5.797,
+    0.554,
+    81.391
+   ],
+   "rotation_blockbench": [
+    176.569,
+    78.493,
+    180.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    893,
+    395
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_R_finger_1",
+   "name": "membrane_wing_R_finger_1_004",
+   "center_blockbench": [
+    49.654,
+    38.501,
+    -19.46
+   ],
+   "size": [
+    5.797,
+    0.554,
+    86.965
+   ],
+   "rotation_blockbench": [
+    176.537,
+    78.533,
+    180.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    0,
+    306
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_R_finger_1",
+   "name": "membrane_wing_R_finger_1_005",
+   "center_blockbench": [
+    52.385,
+    38.692,
+    -19.985
+   ],
+   "size": [
+    5.797,
+    0.554,
+    92.539
+   ],
+   "rotation_blockbench": [
+    176.509,
+    78.568,
+    180.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    802,
+    209
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_R_finger_1",
+   "name": "membrane_wing_R_finger_1_006",
+   "center_blockbench": [
+    55.116,
+    38.883,
+    -20.51
+   ],
+   "size": [
+    5.797,
+    0.554,
+    98.113
+   ],
+   "rotation_blockbench": [
+    176.484,
+    78.599,
+    180.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1533,
+    0
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_R_finger_1",
+   "name": "membrane_wing_R_finger_1_007",
+   "center_blockbench": [
+    57.846,
+    39.074,
+    -21.035
+   ],
+   "size": [
+    5.797,
+    0.554,
+    103.687
+   ],
+   "rotation_blockbench": [
+    176.462,
+    78.626,
+    180.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    671,
+    0
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_R_finger_1",
+   "name": "membrane_wing_R_finger_1_008",
+   "center_blockbench": [
+    68.945,
+    39.351,
+    -21.553
+   ],
+   "size": [
+    9.019,
+    0.554,
+    81.797
+   ],
+   "rotation_blockbench": [
+    175.994,
+    81.887,
+    180.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1844,
+    306
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_R_finger_1",
+   "name": "membrane_wing_R_finger_1_009",
+   "center_blockbench": [
+    66.997,
+    39.278,
+    -17.284
+   ],
+   "size": [
+    9.019,
+    0.554,
+    77.132
+   ],
+   "rotation_blockbench": [
+    175.863,
+    87.618,
+    180.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1794,
+    395
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_R_finger_1",
+   "name": "membrane_wing_R_finger_1_010",
+   "center_blockbench": [
+    65.326,
+    39.223,
+    -13.212
+   ],
+   "size": [
+    9.019,
+    0.554,
+    73.877
+   ],
+   "rotation_blockbench": [
+    -4.23,
+    86.331,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1018,
+    479
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_R_finger_1",
+   "name": "membrane_wing_R_finger_1_011",
+   "center_blockbench": [
+    64.027,
+    39.192,
+    -9.242
+   ],
+   "size": [
+    9.019,
+    0.554,
+    72.234
+   ],
+   "rotation_blockbench": [
+    -4.276,
+    80.076,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1521,
+    479
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_R_finger_1",
+   "name": "membrane_wing_R_finger_1_012",
+   "center_blockbench": [
+    63.136,
+    39.192,
+    -5.247
+   ],
+   "size": [
+    9.019,
+    0.554,
+    72.307
+   ],
+   "rotation_blockbench": [
+    -4.272,
+    73.759,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1688,
+    479
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_R_finger_1",
+   "name": "membrane_wing_R_finger_1_013",
+   "center_blockbench": [
+    62.623,
+    39.222,
+    -1.095
+   ],
+   "size": [
+    9.019,
+    0.554,
+    74.093
+   ],
+   "rotation_blockbench": [
+    -4.217,
+    67.528,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    678,
+    479
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_R_finger_1",
+   "name": "membrane_wing_R_finger_1_014",
+   "center_blockbench": [
+    62.402,
+    39.278,
+    3.314
+   ],
+   "size": [
+    9.019,
+    0.554,
+    77.492
+   ],
+   "rotation_blockbench": [
+    -4.117,
+    61.523,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    0,
+    479
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_R_finger_1",
+   "name": "membrane_wing_R_finger_1_015",
+   "center_blockbench": [
+    62.348,
+    39.351,
+    8.023
+   ],
+   "size": [
+    9.019,
+    0.554,
+    82.298
+   ],
+   "rotation_blockbench": [
+    -3.982,
+    55.852,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1110,
+    306
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_R_finger_2",
+   "name": "membrane_wing_R_finger_2_001",
+   "center_blockbench": [
+    60.962,
+    39.347,
+    11.354
+   ],
+   "size": [
+    6.175,
+    0.554,
+    84.029
+   ],
+   "rotation_blockbench": [
+    -3.897,
+    51.14,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    372,
+    306
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_R_finger_2",
+   "name": "membrane_wing_R_finger_2_002",
+   "center_blockbench": [
+    58.427,
+    39.272,
+    13.016
+   ],
+   "size": [
+    6.175,
+    0.554,
+    82.358
+   ],
+   "rotation_blockbench": [
+    -3.872,
+    47.219,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1478,
+    306
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_R_finger_2",
+   "name": "membrane_wing_R_finger_2_003",
+   "center_blockbench": [
+    56.155,
+    39.215,
+    14.743
+   ],
+   "size": [
+    6.175,
+    0.554,
+    81.553
+   ],
+   "rotation_blockbench": [
+    -3.831,
+    43.363,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    358,
+    395
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_R_finger_2",
+   "name": "membrane_wing_R_finger_2_004",
+   "center_blockbench": [
+    54.201,
+    39.183,
+    16.678
+   ],
+   "size": [
+    6.175,
+    0.554,
+    81.858
+   ],
+   "rotation_blockbench": [
+    -3.773,
+    39.605,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    537,
+    395
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_R_finger_2",
+   "name": "membrane_wing_R_finger_2_005",
+   "center_blockbench": [
+    52.56,
+    39.182,
+    18.944
+   ],
+   "size": [
+    6.175,
+    0.554,
+    83.425
+   ],
+   "rotation_blockbench": [
+    -3.703,
+    35.97,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    740,
+    306
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_R_finger_2",
+   "name": "membrane_wing_R_finger_2_006",
+   "center_blockbench": [
+    51.178,
+    39.211,
+    21.616
+   ],
+   "size": [
+    6.175,
+    0.554,
+    86.288
+   ],
+   "rotation_blockbench": [
+    -3.621,
+    32.482,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1584,
+    209
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_R_finger_2",
+   "name": "membrane_wing_R_finger_2_007",
+   "center_blockbench": [
+    49.965,
+    39.266,
+    24.703
+   ],
+   "size": [
+    6.175,
+    0.554,
+    90.348
+   ],
+   "rotation_blockbench": [
+    -3.53,
+    29.155,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1198,
+    209
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_R_finger_2",
+   "name": "membrane_wing_R_finger_2_008",
+   "center_blockbench": [
+    48.813,
+    39.339,
+    28.14
+   ],
+   "size": [
+    6.175,
+    0.554,
+    95.377
+   ],
+   "rotation_blockbench": [
+    -3.433,
+    26.0,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    828,
+    109
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_R_finger_3",
+   "name": "membrane_wing_R_finger_3_001",
+   "center_blockbench": [
+    46.91,
+    39.337,
+    29.937
+   ],
+   "size": [
+    4.926,
+    0.554,
+    97.062
+   ],
+   "rotation_blockbench": [
+    -3.373,
+    23.111,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    207,
+    109
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_R_finger_3",
+   "name": "membrane_wing_R_finger_3_002",
+   "center_blockbench": [
+    44.433,
+    39.263,
+    29.948
+   ],
+   "size": [
+    4.926,
+    0.554,
+    95.238
+   ],
+   "rotation_blockbench": [
+    -3.348,
+    20.421,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1441,
+    109
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_R_finger_3",
+   "name": "membrane_wing_R_finger_3_003",
+   "center_blockbench": [
+    42.15,
+    39.206,
+    30.182
+   ],
+   "size": [
+    4.926,
+    0.554,
+    94.181
+   ],
+   "rotation_blockbench": [
+    -3.317,
+    17.775,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    201,
+    209
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_R_finger_3",
+   "name": "membrane_wing_R_finger_3_004",
+   "center_blockbench": [
+    40.064,
+    39.174,
+    30.805
+   ],
+   "size": [
+    4.926,
+    0.554,
+    94.189
+   ],
+   "rotation_blockbench": [
+    -3.28,
+    15.183,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    402,
+    209
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_R_finger_3",
+   "name": "membrane_wing_R_finger_3_005",
+   "center_blockbench": [
+    38.139,
+    39.174,
+    31.929
+   ],
+   "size": [
+    4.926,
+    0.554,
+    95.444
+   ],
+   "rotation_blockbench": [
+    -3.237,
+    12.653,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1644,
+    109
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_R_finger_3",
+   "name": "membrane_wing_R_finger_3_006",
+   "center_blockbench": [
+    36.313,
+    39.203,
+    33.593
+   ],
+   "size": [
+    4.926,
+    0.554,
+    97.982
+   ],
+   "rotation_blockbench": [
+    -3.189,
+    10.193,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    414,
+    109
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_R_finger_3",
+   "name": "membrane_wing_R_finger_3_007",
+   "center_blockbench": [
+    34.508,
+    39.259,
+    35.749
+   ],
+   "size": [
+    4.926,
+    0.554,
+    101.678
+   ],
+   "rotation_blockbench": [
+    -3.137,
+    7.809,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1107,
+    0
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_R_finger_3",
+   "name": "membrane_wing_R_finger_3_008",
+   "center_blockbench": [
+    32.655,
+    39.332,
+    38.271
+   ],
+   "size": [
+    4.926,
+    0.554,
+    106.261
+   ],
+   "rotation_blockbench": [
+    -3.081,
+    5.505,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    225,
+    0
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_R_finger_4",
+   "name": "membrane_wing_R_finger_4_001",
+   "center_blockbench": [
+    19.242,
+    32.255,
+    20.212
+   ],
+   "size": [
+    10.657,
+    0.554,
+    29.449
+   ],
+   "rotation_blockbench": [
+    -25.172,
+    59.558,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1164,
+    632
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_R_finger_4",
+   "name": "membrane_wing_R_finger_4_002",
+   "center_blockbench": [
+    19.166,
+    32.271,
+    24.905
+   ],
+   "size": [
+    10.657,
+    0.554,
+    34.653
+   ],
+   "rotation_blockbench": [
+    -21.35,
+    45.283,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    988,
+    632
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_R_finger_4",
+   "name": "membrane_wing_R_finger_4_003",
+   "center_blockbench": [
+    19.195,
+    32.343,
+    29.421
+   ],
+   "size": [
+    10.657,
+    0.554,
+    41.206
+   ],
+   "rotation_blockbench": [
+    -18.109,
+    36.12,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    788,
+    632
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_R_finger_4",
+   "name": "membrane_wing_R_finger_4_004",
+   "center_blockbench": [
+    19.408,
+    32.514,
+    34.01
+   ],
+   "size": [
+    10.657,
+    0.554,
+    48.897
+   ],
+   "rotation_blockbench": [
+    -15.647,
+    30.059,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1820,
+    559
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_R_finger_4",
+   "name": "membrane_wing_R_finger_4_005",
+   "center_blockbench": [
+    19.839,
+    32.806,
+    38.94
+   ],
+   "size": [
+    10.657,
+    0.554,
+    57.868
+   ],
+   "rotation_blockbench": [
+    -13.799,
+    25.847,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1112,
+    559
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_R_finger_4",
+   "name": "membrane_wing_R_finger_4_006",
+   "center_blockbench": [
+    20.48,
+    33.219,
+    44.409
+   ],
+   "size": [
+    10.657,
+    0.554,
+    68.283
+   ],
+   "rotation_blockbench": [
+    -12.388,
+    22.781,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    316,
+    559
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "wing_R_finger_4",
+   "name": "membrane_wing_R_finger_4_007",
+   "center_blockbench": [
+    21.283,
+    33.726,
+    50.473
+   ],
+   "size": [
+    10.657,
+    0.554,
+    80.108
+   ],
+   "rotation_blockbench": [
+    -11.288,
+    20.463,
+    0.0
+   ],
+   "mat": "membrane",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1255,
+    395
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "head",
+   "name": "scale_head_000",
+   "center_blockbench": [
+    0.0,
+    54.462,
+    -51.584
+   ],
+   "size": [
+    12.254,
+    10.369,
+    9.935
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    1221,
+    682
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "head",
+   "name": "scale_head_001",
+   "center_blockbench": [
+    0.0,
+    54.462,
+    -51.584
+   ],
+   "size": [
+    10.293,
+    8.71,
+    9.786
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    45.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    1615,
+    682
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "head",
+   "name": "armor_head_002",
+   "center_blockbench": [
+    0.0,
+    58.355,
+    -49.501
+   ],
+   "size": [
+    8.823,
+    3.111,
+    7.211
+   ],
+   "rotation_blockbench": [
+    -6.0,
+    0.0,
+    0.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    701,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "head",
+   "name": "scale_head_003",
+   "center_blockbench": [
+    0.0,
+    52.756,
+    -56.672
+   ],
+   "size": [
+    8.608,
+    5.521,
+    3.223
+   ],
+   "rotation_blockbench": [
+    4.0,
+    0.0,
+    0.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    1448,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "head",
+   "name": "scale_head_004",
+   "center_blockbench": [
+    0.0,
+    52.756,
+    -56.672
+   ],
+   "size": [
+    7.403,
+    4.748,
+    3.175
+   ],
+   "rotation_blockbench": [
+    2.831,
+    -2.827,
+    44.93
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    1635,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "head",
+   "name": "armor_head_005",
+   "center_blockbench": [
+    0.0,
+    55.406,
+    -56.672
+   ],
+   "size": [
+    3.874,
+    0.924,
+    2.235
+   ],
+   "rotation_blockbench": [
+    4.0,
+    0.0,
+    0.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.06,
+   "uv": [
+    1272,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "head",
+   "name": "scale_head_006",
+   "center_blockbench": [
+    0.0,
+    52.34,
+    -59.156
+   ],
+   "size": [
+    7.689,
+    4.951,
+    3.223
+   ],
+   "rotation_blockbench": [
+    4.0,
+    0.0,
+    0.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    1660,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "head",
+   "name": "scale_head_007",
+   "center_blockbench": [
+    0.0,
+    52.34,
+    -59.156
+   ],
+   "size": [
+    6.613,
+    4.258,
+    3.175
+   ],
+   "rotation_blockbench": [
+    2.831,
+    -2.827,
+    44.93
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    1710,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "head",
+   "name": "armor_head_008",
+   "center_blockbench": [
+    0.0,
+    54.716,
+    -59.156
+   ],
+   "size": [
+    3.46,
+    0.924,
+    2.235
+   ],
+   "rotation_blockbench": [
+    4.0,
+    0.0,
+    0.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.06,
+   "uv": [
+    1287,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "head",
+   "name": "scale_head_009",
+   "center_blockbench": [
+    0.0,
+    51.924,
+    -61.64
+   ],
+   "size": [
+    6.77,
+    4.381,
+    3.223
+   ],
+   "rotation_blockbench": [
+    4.0,
+    0.0,
+    0.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    1733,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "head",
+   "name": "scale_head_010",
+   "center_blockbench": [
+    0.0,
+    51.924,
+    -61.64
+   ],
+   "size": [
+    5.822,
+    3.767,
+    3.175
+   ],
+   "rotation_blockbench": [
+    2.831,
+    -2.827,
+    44.93
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    27,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "head",
+   "name": "armor_head_011",
+   "center_blockbench": [
+    0.0,
+    54.027,
+    -61.64
+   ],
+   "size": [
+    3.047,
+    0.924,
+    2.235
+   ],
+   "rotation_blockbench": [
+    4.0,
+    0.0,
+    0.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.06,
+   "uv": [
+    1302,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "head",
+   "name": "scale_head_012",
+   "center_blockbench": [
+    0.0,
+    51.508,
+    -64.123
+   ],
+   "size": [
+    5.851,
+    3.81,
+    3.223
+   ],
+   "rotation_blockbench": [
+    4.0,
+    0.0,
+    0.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    48,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "head",
+   "name": "scale_head_013",
+   "center_blockbench": [
+    0.0,
+    51.508,
+    -64.123
+   ],
+   "size": [
+    5.032,
+    3.277,
+    3.175
+   ],
+   "rotation_blockbench": [
+    2.831,
+    -2.827,
+    44.93
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    69,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "head",
+   "name": "armor_head_014",
+   "center_blockbench": [
+    0.0,
+    53.337,
+    -64.123
+   ],
+   "size": [
+    2.633,
+    0.924,
+    2.235
+   ],
+   "rotation_blockbench": [
+    4.0,
+    0.0,
+    0.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.06,
+   "uv": [
+    1343,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "head",
+   "name": "scale_head_015",
+   "center_blockbench": [
+    0.0,
+    51.926,
+    -64.811
+   ],
+   "size": [
+    5.147,
+    3.525,
+    2.033
+   ],
+   "rotation_blockbench": [
+    8.0,
+    0.0,
+    0.0
+   ],
+   "mat": "scale",
+   "layer": "plate",
+   "inflate": 0.0,
+   "uv": [
+    1038,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "head",
+   "name": "shadow_head_016",
+   "center_blockbench": [
+    -1.593,
+    53.171,
+    -65.55
+   ],
+   "size": [
+    1.109,
+    0.832,
+    1.294
+   ],
+   "rotation_blockbench": [
+    8.0,
+    0.0,
+    0.0
+   ],
+   "mat": "shadow",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1356,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "head",
+   "name": "shadow_head_017",
+   "center_blockbench": [
+    1.593,
+    53.171,
+    -65.55
+   ],
+   "size": [
+    1.109,
+    0.832,
+    1.294
+   ],
+   "rotation_blockbench": [
+    8.0,
+    0.0,
+    0.0
+   ],
+   "mat": "shadow",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1365,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "head",
+   "name": "teeth_head_018",
+   "center_blockbench": [
+    -3.676,
+    50.267,
+    -56.672
+   ],
+   "size": [
+    0.924,
+    1.663,
+    0.924
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "teeth",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1374,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "head",
+   "name": "teeth_head_019",
+   "center_blockbench": [
+    3.676,
+    50.267,
+    -56.672
+   ],
+   "size": [
+    0.924,
+    1.663,
+    0.924
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "teeth",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1379,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "head",
+   "name": "teeth_head_020",
+   "center_blockbench": [
+    -3.431,
+    50.267,
+    -59.156
+   ],
+   "size": [
+    0.924,
+    1.663,
+    0.924
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "teeth",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1384,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "head",
+   "name": "teeth_head_021",
+   "center_blockbench": [
+    3.431,
+    50.267,
+    -59.156
+   ],
+   "size": [
+    0.924,
+    1.663,
+    0.924
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "teeth",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1389,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "head",
+   "name": "teeth_head_022",
+   "center_blockbench": [
+    -3.186,
+    50.267,
+    -61.64
+   ],
+   "size": [
+    0.924,
+    1.663,
+    0.924
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "teeth",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1394,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "head",
+   "name": "teeth_head_023",
+   "center_blockbench": [
+    3.186,
+    50.267,
+    -61.64
+   ],
+   "size": [
+    0.924,
+    1.663,
+    0.924
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "teeth",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1399,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "head",
+   "name": "teeth_head_024",
+   "center_blockbench": [
+    -2.941,
+    50.267,
+    -64.123
+   ],
+   "size": [
+    0.924,
+    1.663,
+    0.924
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "teeth",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1404,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "head",
+   "name": "teeth_head_025",
+   "center_blockbench": [
+    2.941,
+    50.267,
+    -64.123
+   ],
+   "size": [
+    0.924,
+    1.663,
+    0.924
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "teeth",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1409,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "head",
+   "name": "armor_head_026",
+   "center_blockbench": [
+    4.411,
+    57.111,
+    -54.148
+   ],
+   "size": [
+    4.166,
+    1.663,
+    4.487
+   ],
+   "rotation_blockbench": [
+    -8.0,
+    -12.0,
+    -14.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    958,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "head",
+   "name": "eye_head_027",
+   "center_blockbench": [
+    6.266,
+    55.037,
+    -53.828
+   ],
+   "size": [
+    0.832,
+    2.218,
+    3.327
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "eye",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1297,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "head",
+   "name": "armor_head_028",
+   "center_blockbench": [
+    6.127,
+    52.134,
+    -50.623
+   ],
+   "size": [
+    1.294,
+    2.033,
+    6.73
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    10.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.06,
+   "uv": [
+    1475,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "head",
+   "name": "armor_head_029",
+   "center_blockbench": [
+    -4.411,
+    57.111,
+    -54.148
+   ],
+   "size": [
+    4.166,
+    1.663,
+    4.487
+   ],
+   "rotation_blockbench": [
+    -8.0,
+    12.0,
+    14.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.08,
+   "uv": [
+    979,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "head",
+   "name": "eye_head_030",
+   "center_blockbench": [
+    -6.266,
+    55.037,
+    -53.828
+   ],
+   "size": [
+    0.832,
+    2.218,
+    3.327
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "eye",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1308,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "head",
+   "name": "armor_head_031",
+   "center_blockbench": [
+    -6.127,
+    52.134,
+    -50.623
+   ],
+   "size": [
+    1.294,
+    2.033,
+    6.73
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    -10.0
+   ],
+   "mat": "armor",
+   "layer": "plate",
+   "inflate": 0.06,
+   "uv": [
+    1494,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "crest",
+   "name": "horn_crest_000",
+   "center_blockbench": [
+    -7.254,
+    55.443,
+    -44.646
+   ],
+   "size": [
+    1.201,
+    2.218,
+    6.68
+   ],
+   "rotation_blockbench": [
+    -16.063,
+    -30.256,
+    0.0
+   ],
+   "mat": "horn",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1513,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "crest",
+   "name": "horn_crest_001",
+   "center_blockbench": [
+    -7.716,
+    52.767,
+    -43.953
+   ],
+   "size": [
+    1.201,
+    2.218,
+    8.085
+   ],
+   "rotation_blockbench": [
+    1.31,
+    -30.964,
+    0.0
+   ],
+   "mat": "horn",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    790,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "crest",
+   "name": "horn_crest_002",
+   "center_blockbench": [
+    -8.178,
+    50.092,
+    -43.26
+   ],
+   "size": [
+    1.201,
+    2.218,
+    9.996
+   ],
+   "rotation_blockbench": [
+    12.819,
+    -31.43,
+    0.0
+   ],
+   "mat": "horn",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    651,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "crest",
+   "name": "horn_crest_003",
+   "center_blockbench": [
+    7.254,
+    55.443,
+    -44.646
+   ],
+   "size": [
+    1.201,
+    2.218,
+    6.68
+   ],
+   "rotation_blockbench": [
+    -16.063,
+    30.256,
+    0.0
+   ],
+   "mat": "horn",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1532,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "crest",
+   "name": "horn_crest_004",
+   "center_blockbench": [
+    7.716,
+    52.767,
+    -43.953
+   ],
+   "size": [
+    1.201,
+    2.218,
+    8.085
+   ],
+   "rotation_blockbench": [
+    1.31,
+    30.964,
+    0.0
+   ],
+   "mat": "horn",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    813,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "crest",
+   "name": "horn_crest_005",
+   "center_blockbench": [
+    8.178,
+    50.092,
+    -43.26
+   ],
+   "size": [
+    1.201,
+    2.218,
+    9.996
+   ],
+   "rotation_blockbench": [
+    12.819,
+    31.43,
+    0.0
+   ],
+   "mat": "horn",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    676,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "jaw",
+   "name": "scale_jaw_000",
+   "center_blockbench": [
+    0.0,
+    49.481,
+    -51.478
+   ],
+   "size": [
+    8.006,
+    2.451,
+    5.469
+   ],
+   "rotation_blockbench": [
+    2.0,
+    0.0,
+    0.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    1577,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "jaw",
+   "name": "belly_jaw_001",
+   "center_blockbench": [
+    0.0,
+    48.188,
+    -51.478
+   ],
+   "size": [
+    6.405,
+    0.924,
+    4.177
+   ],
+   "rotation_blockbench": [
+    2.0,
+    0.0,
+    0.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.06,
+   "uv": [
+    1474,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "jaw",
+   "name": "scale_jaw_002",
+   "center_blockbench": [
+    0.0,
+    49.297,
+    -56.392
+   ],
+   "size": [
+    6.862,
+    2.451,
+    5.469
+   ],
+   "rotation_blockbench": [
+    2.0,
+    0.0,
+    0.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    1608,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "jaw",
+   "name": "belly_jaw_003",
+   "center_blockbench": [
+    0.0,
+    48.003,
+    -56.392
+   ],
+   "size": [
+    5.49,
+    0.924,
+    4.177
+   ],
+   "rotation_blockbench": [
+    2.0,
+    0.0,
+    0.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.06,
+   "uv": [
+    1660,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "jaw",
+   "name": "scale_jaw_004",
+   "center_blockbench": [
+    0.0,
+    49.112,
+    -61.306
+   ],
+   "size": [
+    5.718,
+    2.451,
+    5.469
+   ],
+   "rotation_blockbench": [
+    2.0,
+    0.0,
+    0.0
+   ],
+   "mat": "scale",
+   "layer": "base",
+   "inflate": 0.0,
+   "uv": [
+    1685,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "jaw",
+   "name": "belly_jaw_005",
+   "center_blockbench": [
+    0.0,
+    47.818,
+    -61.306
+   ],
+   "size": [
+    4.575,
+    0.924,
+    4.177
+   ],
+   "rotation_blockbench": [
+    2.0,
+    0.0,
+    0.0
+   ],
+   "mat": "belly",
+   "layer": "plate",
+   "inflate": 0.06,
+   "uv": [
+    1683,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "jaw",
+   "name": "mouth_jaw_006",
+   "center_blockbench": [
+    0.0,
+    50.868,
+    -55.911
+   ],
+   "size": [
+    6.127,
+    0.739,
+    11.217
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "mouth",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    585,
+    710
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "jaw",
+   "name": "teeth_jaw_007",
+   "center_blockbench": [
+    -2.941,
+    51.514,
+    -54.208
+   ],
+   "size": [
+    0.832,
+    1.479,
+    0.832
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "teeth",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1414,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "jaw",
+   "name": "teeth_jaw_008",
+   "center_blockbench": [
+    2.941,
+    51.514,
+    -54.208
+   ],
+   "size": [
+    0.832,
+    1.479,
+    0.832
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "teeth",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1419,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "jaw",
+   "name": "teeth_jaw_009",
+   "center_blockbench": [
+    -2.941,
+    51.514,
+    -58.815
+   ],
+   "size": [
+    0.832,
+    1.479,
+    0.832
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "teeth",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1424,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "jaw",
+   "name": "teeth_jaw_010",
+   "center_blockbench": [
+    2.941,
+    51.514,
+    -58.815
+   ],
+   "size": [
+    0.832,
+    1.479,
+    0.832
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "teeth",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1429,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "jaw",
+   "name": "teeth_jaw_011",
+   "center_blockbench": [
+    -2.941,
+    51.514,
+    -63.422
+   ],
+   "size": [
+    0.832,
+    1.479,
+    0.832
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "teeth",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1434,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "jaw",
+   "name": "teeth_jaw_012",
+   "center_blockbench": [
+    2.941,
+    51.514,
+    -63.422
+   ],
+   "size": [
+    0.832,
+    1.479,
+    0.832
+   ],
+   "rotation_blockbench": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mat": "teeth",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1439,
+    738
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "jaw",
+   "name": "horn_jaw_013",
+   "center_blockbench": [
+    0.0,
+    47.032,
+    -64.441
+   ],
+   "size": [
+    1.294,
+    1.294,
+    4.359
+   ],
+   "rotation_blockbench": [
+    -147.995,
+    0.0,
+    180.0
+   ],
+   "mat": "horn",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1226,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "horns",
+   "name": "horn_horns_000",
+   "center_blockbench": [
+    4.831,
+    58.932,
+    -48.241
+   ],
+   "size": [
+    3.05,
+    2.806,
+    4.029
+   ],
+   "rotation_blockbench": [
+    -29.418,
+    40.426,
+    0.0
+   ],
+   "mat": "horn",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    90,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "horns",
+   "name": "horn_horns_001",
+   "center_blockbench": [
+    6.217,
+    60.319,
+    -46.393
+   ],
+   "size": [
+    2.495,
+    2.296,
+    4.417
+   ],
+   "rotation_blockbench": [
+    -32.089,
+    34.046,
+    0.0
+   ],
+   "mat": "horn",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    162,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "horns",
+   "name": "horn_horns_002",
+   "center_blockbench": [
+    7.256,
+    62.138,
+    -44.053
+   ],
+   "size": [
+    1.941,
+    1.785,
+    4.376
+   ],
+   "rotation_blockbench": [
+    -37.658,
+    14.036,
+    0.0
+   ],
+   "mat": "horn",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1241,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "horns",
+   "name": "horn_horns_003",
+   "center_blockbench": [
+    7.718,
+    63.986,
+    -41.743
+   ],
+   "size": [
+    1.386,
+    1.275,
+    3.586
+   ],
+   "rotation_blockbench": [
+    -38.586,
+    7.907,
+    0.0
+   ],
+   "mat": "horn",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1860,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "horns",
+   "name": "horn_horns_004",
+   "center_blockbench": [
+    -4.831,
+    58.932,
+    -48.241
+   ],
+   "size": [
+    3.05,
+    2.806,
+    4.029
+   ],
+   "rotation_blockbench": [
+    -29.418,
+    -40.426,
+    0.0
+   ],
+   "mat": "horn",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    109,
+    729
+   ],
+   "mirror": true
+  },
+  {
+   "bone": "horns",
+   "name": "horn_horns_005",
+   "center_blockbench": [
+    -6.217,
+    60.319,
+    -46.393
+   ],
+   "size": [
+    2.495,
+    2.296,
+    4.417
+   ],
+   "rotation_blockbench": [
+    -32.089,
+    -34.046,
+    0.0
+   ],
+   "mat": "horn",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    179,
+    729
+   ],
+   "mirror": true
+  },
+  {
+   "bone": "horns",
+   "name": "horn_horns_006",
+   "center_blockbench": [
+    -7.256,
+    62.138,
+    -44.053
+   ],
+   "size": [
+    1.941,
+    1.785,
+    4.376
+   ],
+   "rotation_blockbench": [
+    -37.658,
+    -14.036,
+    0.0
+   ],
+   "mat": "horn",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1256,
+    729
+   ],
+   "mirror": true
+  },
+  {
+   "bone": "horns",
+   "name": "horn_horns_007",
+   "center_blockbench": [
+    -7.718,
+    63.986,
+    -41.743
+   ],
+   "size": [
+    1.386,
+    1.275,
+    3.586
+   ],
+   "rotation_blockbench": [
+    -38.586,
+    -7.907,
+    0.0
+   ],
+   "mat": "horn",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1873,
+    729
+   ],
+   "mirror": true
+  },
+  {
+   "bone": "crest",
+   "name": "horn_crest_006",
+   "center_blockbench": [
+    0.0,
+    60.848,
+    -47.776
+   ],
+   "size": [
+    1.109,
+    3.696,
+    2.033
+   ],
+   "rotation_blockbench": [
+    -30.0,
+    0.0,
+    0.0
+   ],
+   "mat": "horn",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1319,
+    729
+   ],
+   "mirror": false
+  },
+  {
+   "bone": "crest",
+   "name": "horn_crest_007",
+   "center_blockbench": [
+    0.0,
+    60.848,
+    -45.004
+   ],
+   "size": [
+    1.109,
+    3.696,
+    2.033
+   ],
+   "rotation_blockbench": [
+    -30.0,
+    0.0,
+    0.0
+   ],
+   "mat": "horn",
+   "layer": "detail",
+   "inflate": 0.0,
+   "uv": [
+    1330,
+    729
+   ],
+   "mirror": false
+  }
+ ]
+}

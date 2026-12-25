@@ -1,0 +1,280 @@
+{
+ "format_version": "1.12.0",
+ "minecraft:geometry": [
+  {
+   "description": {
+    "identifier": "geometry.hearthwright.humanoid_dragon_hair",
+    "texture_width": 64,
+    "texture_height": 64
+   },
+   "bones": [
+    {
+     "name": "root",
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "body",
+     "pivot": [
+      0.0,
+      24.0,
+      0.0
+     ],
+     "parent": "root",
+     "cubes": [
+      {
+       "origin": [
+        -4.0,
+        12.0,
+        -2.0
+       ],
+       "size": [
+        8.0,
+        12.0,
+        4.0
+       ],
+       "uv": [
+        16,
+        32
+       ],
+       "inflate": 0.5
+      }
+     ]
+    },
+    {
+     "name": "head",
+     "pivot": [
+      0.0,
+      24.0,
+      0.0
+     ],
+     "parent": "body",
+     "cubes": [
+      {
+       "origin": [
+        -4.0,
+        24.0,
+        -4.0
+       ],
+       "size": [
+        8.0,
+        8.0,
+        8.0
+       ],
+       "uv": [
+        32,
+        0
+       ],
+       "inflate": 0.5
+      }
+     ]
+    },
+    {
+     "name": "arm_right",
+     "pivot": [
+      5.0,
+      22.0,
+      0.0
+     ],
+     "parent": "body",
+     "cubes": [
+      {
+       "origin": [
+        4.0,
+        12.0,
+        -2.0
+       ],
+       "size": [
+        4.0,
+        12.0,
+        4.0
+       ],
+       "uv": [
+        40,
+        32
+       ],
+       "inflate": 0.5
+      }
+     ]
+    },
+    {
+     "name": "arm_left",
+     "pivot": [
+      -5.0,
+      22.0,
+      0.0
+     ],
+     "parent": "body",
+     "cubes": [
+      {
+       "origin": [
+        -8.0,
+        12.0,
+        -2.0
+       ],
+       "size": [
+        4.0,
+        12.0,
+        4.0
+       ],
+       "uv": [
+        48,
+        48
+       ],
+       "inflate": 0.5
+      }
+     ]
+    },
+    {
+     "name": "leg_right",
+     "pivot": [
+      1.9,
+      12.0,
+      0.0
+     ],
+     "parent": "root",
+     "cubes": [
+      {
+       "origin": [
+        0.0,
+        0.0,
+        -2.0
+       ],
+       "size": [
+        4.0,
+        12.0,
+        4.0
+       ],
+       "uv": [
+        0,
+        32
+       ],
+       "inflate": 0.5
+      }
+     ]
+    },
+    {
+     "name": "leg_left",
+     "pivot": [
+      -1.9,
+      12.0,
+      0.0
+     ],
+     "parent": "root",
+     "cubes": [
+      {
+       "origin": [
+        -4.0,
+        0.0,
+        -2.0
+       ],
+       "size": [
+        4.0,
+        12.0,
+        4.0
+       ],
+       "uv": [
+        0,
+        48
+       ],
+       "inflate": 0.5
+      }
+     ]
+    },
+    {
+     "name": "dragon_ears",
+     "pivot": [
+      0.0,
+      28.0,
+      0.0
+     ],
+     "parent": "head"
+    },
+    {
+     "name": "horns",
+     "pivot": [
+      0.0,
+      31.0,
+      1.0
+     ],
+     "parent": "head"
+    },
+    {
+     "name": "dragon_tail_1",
+     "pivot": [
+      0.0,
+      13.5,
+      2.0
+     ],
+     "parent": "body"
+    },
+    {
+     "name": "dragon_tail_2",
+     "pivot": [
+      0.0,
+      12.5,
+      6.0
+     ],
+     "parent": "dragon_tail_1"
+    },
+    {
+     "name": "dragon_tail_3",
+     "pivot": [
+      0.0,
+      11.5,
+      10.0
+     ],
+     "parent": "dragon_tail_2"
+    },
+    {
+     "name": "dragon_tail_4",
+     "pivot": [
+      0.0,
+      11.0,
+      14.0
+     ],
+     "parent": "dragon_tail_3"
+    },
+    {
+     "name": "optional_wing_left",
+     "pivot": [
+      -2.0,
+      22.5,
+      2.0
+     ],
+     "parent": "body"
+    },
+    {
+     "name": "optional_wing_right",
+     "pivot": [
+      2.0,
+      22.5,
+      2.0
+     ],
+     "parent": "body"
+    },
+    {
+     "name": "hair_back",
+     "pivot": [
+      0.0,
+      31.0,
+      3.5
+     ],
+     "parent": "head"
+    },
+    {
+     "name": "hair_back_tip",
+     "pivot": [
+      0.0,
+      24.0,
+      4.5
+     ],
+     "parent": "hair_back"
+    }
+   ]
+  }
+ ]
+}

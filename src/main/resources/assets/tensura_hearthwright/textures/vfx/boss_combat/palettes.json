@@ -1,0 +1,42 @@
+{
+  "storm": [
+    "#22c9ff",
+    "#b8faff",
+    "#ffd264"
+  ],
+  "frost": [
+    "#5ee1ff",
+    "#defdff",
+    "#649bff"
+  ],
+  "scorch": [
+    "#ff642f",
+    "#ffe4a1",
+    "#ffbe35"
+  ],
+  "elemental": [
+    "#65ffc3",
+    "#e2ffd9",
+    "#e6c46f"
+  ],
+  "chaos": [
+    "#ad5cf6",
+    "#ebafff",
+    "#ff5db8"
+  ],
+  "earth": [
+    "#c9a052",
+    "#fff5ba",
+    "#81d378"
+  ],
+  "wind": [
+    "#54efb2",
+    "#bfffe8",
+    "#63e1ff"
+  ],
+  "sky": [
+    "#8dc1ff",
+    "#ffffff",
+    "#e6b9ff"
+  ]
+}

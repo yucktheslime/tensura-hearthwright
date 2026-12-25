@@ -1,0 +1,222 @@
+package dev.yucktheslime.tensurahearthwright;
+
+import com.mojang.logging.LogUtils;
+import dev.yucktheslime.tensurahearthwright.body.HearthwrightEditorCategories;
+import dev.yucktheslime.tensurahearthwright.client.HearthwrightClientInit;
+import dev.yucktheslime.tensurahearthwright.compat.IronsSpellsBridge;
+import dev.yucktheslime.tensurahearthwright.compat.KingdomCompatBridge;
+import dev.yucktheslime.tensurahearthwright.compat.ModCompat;
+import dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig;
+import dev.yucktheslime.tensurahearthwright.mixin.SuperPatchMixinPlugin;
+import dev.yucktheslime.tensurahearthwright.modules.combat.DescendantCombatHandler;
+import dev.yucktheslime.tensurahearthwright.modules.heirloom.HeirloomBladeAuraHandler;
+import dev.yucktheslime.tensurahearthwright.modules.pvp.PvpGuardDefenseHandler;
+import dev.yucktheslime.tensurahearthwright.modules.reputation.DescendantReputationHandler;
+import dev.yucktheslime.tensurahearthwright.network.HearthwrightBodySyncHandler;
+import dev.yucktheslime.tensurahearthwright.network.SyncDescendantTensuraPayload;
+import dev.yucktheslime.tensurahearthwright.network.SyncHearthwrightBodyPayload;
+import dev.yucktheslime.tensurahearthwright.network.SyncModularAppearancePayload;
+import dev.yucktheslime.tensurahearthwright.registry.ModAttachments;
+import dev.yucktheslime.tensurahearthwright.network.SyncBossVfxPayload;
+import dev.yucktheslime.tensurahearthwright.network.SyncReputationReactionPayload;
+import dev.yucktheslime.tensurahearthwright.network.SyncSpellCirclePayload;
+import dev.yucktheslime.tensurahearthwright.registry.ModDataComponents;
+import dev.yucktheslime.tensurahearthwright.registry.ModCreativeTabs;
+import dev.yucktheslime.tensurahearthwright.registry.ModEntities;
+import dev.yucktheslime.tensurahearthwright.registry.ModItems;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.fml.loading.FMLEnvironment;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import org.slf4j.Logger;
+
+@Mod(TensuraHearthwrightMod.MOD_ID)
+public final class TensuraHearthwrightMod {
+    public static final String MOD_ID = "tensura_hearthwright";
+    public static final Logger LOGGER = LogUtils.getLogger();
+    private final String modVersion;
+
+    public TensuraHearthwrightMod(IEventBus modEventBus, ModContainer modContainer) {
+        ModDataComponents.register(modEventBus);
+        ModAttachments.register(modEventBus);
+        ModEntities.register(modEventBus);
+        ModItems.register(modEventBus);
+        ModCreativeTabs.register(modEventBus);
+        this.modVersion = modContainer.getModInfo().getVersion().toString();
+        dev.yucktheslime.tensurahearthwright.modules.dragon.DragonHumanizationItems.register(modEventBus);
+        dev.yucktheslime.tensurahearthwright.modules.goblin.GoblinSocietyRegistry.register(modEventBus);
+        dev.yucktheslime.tensurahearthwright.modules.goblin.GoblinKingEffects.register(modEventBus);
+
+        modContainer.registerConfig(ModConfig.Type.SERVER, SuperPatchConfig.SPEC, "tensura_hearthwright-server.toml");
+        modContainer.registerConfig(ModConfig.Type.SERVER, dev.yucktheslime.tensurahearthwright.compat.learned.SpellLearningConfig.SPEC, "tensura_hearthwright-spell-learning.toml");
+        modEventBus.addListener(this::onCommonSetup);
+        modEventBus.addListener(this::onRegisterPayloads);
+
+        // Phase 1-3 Server/Common Gameplay Modules (zero entity replacement)
+        NeoForge.EVENT_BUS.register(HeirloomBladeAuraHandler.class);
+        NeoForge.EVENT_BUS.register(DescendantCombatHandler.class);
+        NeoForge.EVENT_BUS.register(PvpGuardDefenseHandler.class);
+        NeoForge.EVENT_BUS.register(DescendantReputationHandler.class);
+        NeoForge.EVENT_BUS.register(HearthwrightBodySyncHandler.class);
+        NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.appearance.RaceColorLockHandler.class);
+        NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.appearance.RaceHeightLockHandler.class);
+        NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.appearance.VisualRefreshHandler.class);
+        NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.command.HearthwrightCommands.class);
+        // Phase 5 (v0.3.0) Living World Modules (zero entity replacement)
+        NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.reawakening.ReawakeningHandler.class);
+        NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.nemesis.NemesisHandler.class);
+        NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.rescue.CorpseRescueHandler.class);
+        NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.weapons.WeaponLegendHandler.class);
+        NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.family.FamilyDramaHandler.class);
+        // Phase 6 (v0.4.0) Advanced Boss & True Dragon AI Modules (zero entity replacement)
+        NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.boss.ElementalAffinityHandler.class);
+        NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.boss.WorldBossAlertManager.class);
+        NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.boss.GluttonyEscalationHandler.class);
+        // Phase 7 (v0.5.0) Reputation Reactions & Add-on Coexistence (zero entity replacement)
+        NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.reputation.ReputationReactionHandler.class);
+        // Phase 8 (v0.6.0) Dragon Humanization, Empty Soul Vessel, Ice & Fire Stage-5 Ascension & Humanoid Social Gate
+        NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.dragon.IafWyvernAscension.class);
+        NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.dragon.DragonHumanizationService.class);
+        NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.social.TensuraSocialCallbackBridge.class);
+        dev.yucktheslime.tensurahearthwright.modules.social.TensuraSocialCallbackBridge.registerOptionalHooks();
+        dev.yucktheslime.tensurahearthwright.compat.learned.SpellLearningEvents.registerOptionalHooks();
+        // v0.6.1 Chaos Dragon: non-natural spawn guard + player-only Ender Dragon Egg charging ritual
+        NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.chaos.ChaosNaturalSpawnGuard.class);
+        NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.chaos.ChaosDragonEggRitualHandler.class);
+        // v0.6.2 Clean-Room Tensura Goblin Society (camps, raids, kidnapping/rescue, scepter, inheritance)
+        NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.goblin.GoblinSocietyEventHandler.class);
+        NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.goblin.NativeTensuraGoblinSociety.class);
+        NeoForge.EVENT_BUS.addListener(this::onServerStarted);
+
+        // Phase 4 Module H + rc5 Body & Racial Visuals: Strictly client-isolated
+        if (FMLEnvironment.dist.isClient()) {
+            ClientInit.register(modEventBus);
+        }
+    }
+
+    private void onRegisterPayloads(RegisterPayloadHandlersEvent event) {
+        PayloadRegistrar registrar = event.registrar("1");
+        dev.yucktheslime.tensurahearthwright.network.SetVillagerRacePayload.register(registrar);
+        registrar.playToClient(
+                dev.yucktheslime.tensurahearthwright.network.SyncWyvernAscensionPayload.TYPE,
+                dev.yucktheslime.tensurahearthwright.network.SyncWyvernAscensionPayload.STREAM_CODEC,
+                dev.yucktheslime.tensurahearthwright.network.SyncWyvernAscensionPayload::receive
+        );
+        registrar.playBidirectional(
+                SyncHearthwrightBodyPayload.TYPE,
+                SyncHearthwrightBodyPayload.STREAM_CODEC,
+                (payload, context) -> {
+                    if (context.flow().isServerbound()) {
+                        SyncHearthwrightBodyPayload.handleOnServer(payload, context);
+                    } else {
+                        SyncHearthwrightBodyPayload.handleOnClient(payload, context);
+                    }
+                }
+        );
+        registrar.playBidirectional(
+                SyncDescendantTensuraPayload.TYPE,
+                SyncDescendantTensuraPayload.STREAM_CODEC,
+                (payload, context) -> {
+                    if (context.flow().isServerbound()) {
+                        SyncDescendantTensuraPayload.handleOnServer(payload, context);
+                    } else {
+                        SyncDescendantTensuraPayload.handleOnClient(payload, context);
+                    }
+                }
+        );
+        registrar.playBidirectional(
+                SyncModularAppearancePayload.TYPE,
+                SyncModularAppearancePayload.STREAM_CODEC,
+                (payload, context) -> {
+                    if (context.flow().isServerbound()) {
+                        SyncModularAppearancePayload.handleOnServer(payload, context);
+                    } else {
+                        SyncModularAppearancePayload.handleOnClient(payload, context);
+                    }
+                }
+        );
+        registrar.playBidirectional(
+                SyncSpellCirclePayload.TYPE,
+                SyncSpellCirclePayload.STREAM_CODEC,
+                (payload, context) -> {
+                    if (context.flow().isServerbound()) {
+                        SyncSpellCirclePayload.handleOnServer(payload, context);
+                    } else {
+                        SyncSpellCirclePayload.handleOnClient(payload, context);
+                    }
+                }
+        );
+        registrar.playBidirectional(
+                SyncBossVfxPayload.TYPE,
+                SyncBossVfxPayload.STREAM_CODEC,
+                (payload, context) -> {
+                    if (context.flow().isServerbound()) {
+                        SyncBossVfxPayload.handleOnServer(payload, context);
+                    } else {
+                        SyncBossVfxPayload.handleOnClient(payload, context);
+                    }
+                }
+        );
+        registrar.playBidirectional(
+                SyncReputationReactionPayload.TYPE,
+                SyncReputationReactionPayload.STREAM_CODEC,
+                (payload, context) -> {
+                    if (context.flow().isServerbound()) {
+                        SyncReputationReactionPayload.handleOnServer(payload, context);
+                    } else {
+                        SyncReputationReactionPayload.handleOnClient(payload, context);
+                    }
+                }
+        );
+    }
+
+    private void onCommonSetup(FMLCommonSetupEvent event) {
+        event.enqueueWork(() -> {
+            ModItems.registerDispenserBehaviors();
+            HearthwrightEditorCategories.validate();
+            LOGGER.info("[Tensura Hearthwright] Loaded NeoForge 1.21.1 Super Patch v{}. Core stack: tensura={}, mca={}, toi={}, minecolonies={}, irons_spellbooks={}, kubejs={}, ftbquests={}",
+                this.modVersion,
+                ModCompat.isTensuraLoaded(),
+                ModCompat.isMcaLoaded(),
+                ModCompat.isToiLoaded(),
+                ModCompat.isMineColoniesLoaded(),
+                ModCompat.isIronsSpellbooksLoaded(),
+                ModCompat.isKubeJsLoaded(),
+                ModCompat.isFtbQuestsLoaded()
+            );
+            KingdomCompatBridge.init();
+            KingdomCompatBridge.logEcosystemSummary();
+            IronsSpellsBridge.initAddonDetection();
+            IronsSpellsBridge.logAddonStackSummary();
+            LOGGER.info("[Tensura Hearthwright] v{} Add-on Coexistence: mca_social_expansion={}, irons_pockets={} (soft_reflection_only=true), smallcolonies={} (citizen_detection_only=true), mca_colony_integration={} (sneak_interact_untouched=true), apotheosis={}, iceandfire={}",
+                this.modVersion,
+                ModCompat.isMcaSocialExpansionLoaded(),
+                ModCompat.isIronsPocketsLoaded(),
+                ModCompat.isSmallColoniesLoaded(),
+                ModCompat.isMcaColonyIntegrationLoaded(),
+                ModCompat.isApotheosisLoaded(),
+                ModCompat.isIceAndFireLoaded()
+            );
+        });
+    }
+
+    private void onServerStarted(ServerStartedEvent event) {
+        SuperPatchMixinPlugin.reportUnappliedMixinsOnce();
+    }
+
+    /**
+     * Separate static holder class so the JVM verifier on a dedicated server never resolves
+     * any client-only classes when loading TensuraHearthwrightMod.
+     */
+    private static final class ClientInit {
+        private static void register(IEventBus modEventBus) {
+            HearthwrightClientInit.register(modEventBus);
+        }
+    }
+}

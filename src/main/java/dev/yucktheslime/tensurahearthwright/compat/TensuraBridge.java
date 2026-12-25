@@ -1,0 +1,766 @@
+package dev.yucktheslime.tensurahearthwright.compat;
+
+import dev.yucktheslime.tensurahearthwright.TensuraHearthwrightMod;
+import net.minecraft.core.Registry;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
+
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.OptionalDouble;
+import java.util.Set;
+
+/**
+ * Verified reflection-safe bridge into tensura-neoforge-2.0.1.2.jar & ManasCore:
+ * - TensuraStorages#getExistenceFrom(LivingEntity) -> IExistence
+ * - TensuraStorages#getUniqueStorageFrom(Level) -> ITrulyUnique#hasSkill(ResourceLocation)
+ * - RaceAPI#getRaceFrom(LivingEntity) -> Races#getRace() -> Optional<ManasRaceInstance> (#getRace(), #is(TagKey))
+ * - TensuraRace#getIntrinsicLearnable(ManasRaceInstance, LivingEntity) -> List<TensuraSkill>
+ * - Skill#getType() -> Skill.SkillType (INTRINSIC filtered to prevent race-bound leaks onto hybrids)
+ * - SkillAPI#getSkillsFrom(LivingEntity) -> SkillStorage (works on ANY LivingEntity, including VillagerEntityMCA)
+ * - SkillHelper#learnSkill(LivingEntity, ManasSkillInstance, int, MutableComponent) -> boolean
+ *   (Bytecode-verified: AbilityHandler's UNLOCK_SKILL listener guards ServerPlayer triggers with instanceof,
+ *    and setting NoMagiculeCost=true on the instance tag + passing null message avoids magicule drain and chat spam.)
+ */
+public final class TensuraBridge {
+    private static final List<String> KNOWN_RACE_TAGS = List.of(
+        "tensura:races/human_like",
+        "tensura:races/beastfolk",
+        "tensura:races/daemon",
+        "tensura:races/slime",
+        "tensura:races/undead",
+        "tensura:races/spiritual",
+        "tensura:races/divine",
+        "tensura:races/no_blood"
+    );
+
+    private static boolean initialized = false;
+    private static boolean available = false;
+
+    private static Method getExistenceFrom;
+    private static Method getUniqueStorageFrom;
+    private static Method existenceGetEp;
+    private static Method existenceSetEp;
+    private static Method existenceGetMagicule;
+    private static Method existenceSetMagicule;
+    private static Method uniqueHasSkill;
+
+    // ManasCore Race API
+    private static Method raceApiGetRaceFrom;
+    private static Method racesGetRace;
+    private static Method raceInstanceGetRace;
+    private static Method raceInstanceIsTag;
+    private static ResourceKey<Registry<Object>> raceRegistryKey;
+    private static Class<?> tensuraRaceCls;
+    private static Method tensuraRaceGetIntrinsicLearnable;
+
+    // ManasCore Skill API & Tensura SkillType
+    private static Method skillApiGetSkillsFrom;
+    private static Method skillStorageGetLearnedSkills;
+    private static Method skillInstanceGetSkill;
+    private static Method skillInstanceIsTemporary;
+    private static Method skillInstanceGetOrCreateTag;
+    private static Method manasSkillCreateDefaultInstance;
+    private static Method skillHelperLearnSkillInstance;
+    private static Method skillHelperLearnSkillFallback;
+    private static Class<?> tensuraSkillBaseCls;
+    private static Method tensuraSkillGetType;
+    private static Object skillTypeIntrinsic;
+
+    // Phase 3 & 4: True Demon Lord / Hero, Aura, and Active Skill Casting on LivingEntity
+    private static Method existenceIsTrueDemonLord;
+    private static Method existenceIsDemonLordSeed;
+    private static Method existenceIsTrueHero;
+    private static Method existenceIsHeroEgg;
+    private static Method existenceGetAura;
+    private static Method energyGetMaxMagicule;
+    private static Method energySetMaxMagicule;
+    private static Class<?> tensuraSkillCls;
+    private static Class<?> tensuraMagicCls;
+    private static Method tensuraSkillIsOutOfEnergy;
+    private static Method tensuraMagicCanActivate;
+    private static Method tensuraMagicIsInstantCast;
+    private static Method manasSkillOnPressed;
+    private static Method manasSkillOnRelease;
+    private static Method skillInstanceIsOnCoolDown;
+
+    private TensuraBridge() {}
+
+    @SuppressWarnings("unchecked")
+    private static void ensureInit() {
+        if (initialized) return;
+        initialized = true;
+        if (!ModCompat.isTensuraLoaded()) return;
+
+        try {
+            Class<?> storagesCls = Class.forName("io.github.manasmods.tensura.storage.TensuraStorages");
+            Class<?> existenceCls = Class.forName("io.github.manasmods.tensura.storage.ep.IExistence");
+            Class<?> uniqueCls = Class.forName("io.github.manasmods.tensura.storage.unique.ITrulyUnique");
+
+            getExistenceFrom = storagesCls.getMethod("getExistenceFrom", LivingEntity.class);
+            getUniqueStorageFrom = storagesCls.getMethod("getUniqueStorageFrom", Level.class);
+
+            existenceGetEp = existenceCls.getMethod("getEP");
+            existenceSetEp = existenceCls.getMethod("setEP", double.class);
+            existenceGetMagicule = existenceCls.getMethod("getMagicule");
+            existenceSetMagicule = existenceCls.getMethod("setMagicule", double.class);
+            existenceIsTrueDemonLord = existenceCls.getMethod("isTrueDemonLord");
+            existenceIsDemonLordSeed = existenceCls.getMethod("isDemonLordSeed");
+            existenceIsTrueHero = existenceCls.getMethod("isTrueHero");
+            existenceIsHeroEgg = existenceCls.getMethod("isHeroEgg");
+            existenceGetAura = existenceCls.getMethod("getAura");
+            try {
+                Class<?> energyCls = Class.forName("io.github.manasmods.tensura.util.EnergyHelper");
+                energyGetMaxMagicule = energyCls.getMethod("getMaxMagicule", LivingEntity.class);
+                energySetMaxMagicule = energyCls.getMethod("setMaxMagicule", LivingEntity.class, double.class);
+            } catch (Throwable t) {
+                TensuraHearthwrightMod.LOGGER.debug("[TensuraBridge] EnergyHelper max-magicule bind note: {}", t.getMessage());
+            }
+            uniqueHasSkill = uniqueCls.getMethod("hasSkill", ResourceLocation.class);
+
+            // Race API (optional soft bind)
+            try {
+                Class<?> raceApiCls = Class.forName("io.github.manasmods.manascore.race.api.RaceAPI");
+                Class<?> racesCls = Class.forName("io.github.manasmods.manascore.race.api.Races");
+                Class<?> raceInstCls = Class.forName("io.github.manasmods.manascore.race.api.ManasRaceInstance");
+                raceApiGetRaceFrom = raceApiCls.getMethod("getRaceFrom", LivingEntity.class);
+                racesGetRace = racesCls.getMethod("getRace");
+                raceInstanceGetRace = raceInstCls.getMethod("getRace");
+                raceInstanceIsTag = raceInstCls.getMethod("is", TagKey.class);
+                // ManasCore 4.x registers the race registry as manascore_race:races (ModuleConstants.MOD_ID = "manascore_race").
+                // The old "manascore:races" key made every TagKey lookup miss, so getRaceTags() was always empty and
+                // every cross-race pair (e.g. Elf + Human) fell through to ADOPTION_ONLY.
+                raceRegistryKey = ResourceKey.createRegistryKey(ResourceLocation.parse("manascore_race:races"));
+
+                tensuraRaceCls = Class.forName("io.github.manasmods.tensura.race.TensuraRace");
+                tensuraRaceGetIntrinsicLearnable = tensuraRaceCls.getMethod("getIntrinsicLearnable", raceInstCls, LivingEntity.class);
+            } catch (Throwable t) {
+                TensuraHearthwrightMod.LOGGER.debug("[TensuraBridge] RaceAPI bind note: {}", t.getMessage());
+            }
+
+            // Skill API (optional soft bind)
+            try {
+                Class<?> skillApiCls = Class.forName("io.github.manasmods.manascore.skill.api.SkillAPI");
+                Class<?> skillStorageCls = Class.forName("io.github.manasmods.manascore.skill.impl.SkillStorage");
+                Class<?> skillInstCls = Class.forName("io.github.manasmods.manascore.skill.api.ManasSkillInstance");
+                Class<?> manasSkillCls = Class.forName("io.github.manasmods.manascore.skill.api.ManasSkill");
+                Class<?> skillHelperCls = Class.forName("io.github.manasmods.tensura.ability.SkillHelper");
+
+                skillApiGetSkillsFrom = skillApiCls.getMethod("getSkillsFrom", LivingEntity.class);
+                skillStorageGetLearnedSkills = skillStorageCls.getMethod("getLearnedSkills");
+                skillInstanceGetSkill = skillInstCls.getMethod("getSkill");
+                skillInstanceIsTemporary = skillInstCls.getMethod("isTemporarySkill");
+                skillInstanceGetOrCreateTag = skillInstCls.getMethod("getOrCreateTag");
+                manasSkillCreateDefaultInstance = manasSkillCls.getMethod("createDefaultInstance");
+                try {
+                    manasSkillOnPressed = manasSkillCls.getMethod("onPressed", skillInstCls, LivingEntity.class, int.class, int.class);
+                } catch (Throwable ignored) {}
+                try {
+                    manasSkillOnRelease = manasSkillCls.getMethod("onRelease", skillInstCls, LivingEntity.class, int.class, int.class, int.class);
+                } catch (Throwable ignored) {}
+                try {
+                    skillInstanceIsOnCoolDown = skillInstCls.getMethod("isOnCoolDown");
+                } catch (Throwable ignored) {}
+                try {
+                    tensuraSkillCls = Class.forName("io.github.manasmods.tensura.ability.TensuraSkill");
+                    tensuraSkillIsOutOfEnergy = tensuraSkillCls.getMethod("isOutOfEnergy", LivingEntity.class, skillInstCls, int.class, float.class);
+                    tensuraMagicCls = Class.forName("io.github.manasmods.tensura.ability.magic.Magic");
+                    tensuraMagicCanActivate = tensuraMagicCls.getMethod("canActivateSkill", skillInstCls, LivingEntity.class, int.class);
+                    tensuraMagicIsInstantCast = tensuraMagicCls.getMethod("isInstantCast", skillInstCls, LivingEntity.class);
+                } catch (Throwable ignored) {}
+
+                skillHelperLearnSkillFallback = skillHelperCls.getMethod("learnSkill", LivingEntity.class, manasSkillCls);
+                try {
+                    skillHelperLearnSkillInstance = skillHelperCls.getMethod(
+                        "learnSkill", LivingEntity.class, skillInstCls, int.class, MutableComponent.class
+                    );
+                } catch (NoSuchMethodException ignored) {
+                    skillHelperLearnSkillInstance = null;
+                }
+
+                // Intrinsic skill type detection (io.github.manasmods.tensura.ability.skill.Skill$SkillType.INTRINSIC)
+                try {
+                    tensuraSkillBaseCls = Class.forName("io.github.manasmods.tensura.ability.skill.Skill");
+                    tensuraSkillGetType = tensuraSkillBaseCls.getMethod("getType");
+                    Class<?> skillTypeEnum = Class.forName("io.github.manasmods.tensura.ability.skill.Skill$SkillType");
+                    for (Object constant : skillTypeEnum.getEnumConstants()) {
+                        if ("INTRINSIC".equals(((Enum<?>) constant).name())) {
+                            skillTypeIntrinsic = constant;
+                            break;
+                        }
+                    }
+                } catch (Throwable ignored) {
+                }
+            } catch (Throwable t) {
+                TensuraHearthwrightMod.LOGGER.debug("[TensuraBridge] SkillAPI bind note: {}", t.getMessage());
+            }
+
+            available = true;
+        } catch (Throwable t) {
+            TensuraHearthwrightMod.LOGGER.warn("[TensuraBridge] Failed to bind Tensura 2.0.1.2 storage hooks: {}", t.getMessage());
+        }
+    }
+
+    public static boolean isAvailable() {
+        ensureInit();
+        return available;
+    }
+
+    public static OptionalDouble getEp(LivingEntity entity) {
+        ensureInit();
+        if (!available || entity == null) return OptionalDouble.empty();
+        try {
+            Object ex = getExistenceFrom.invoke(null, entity);
+            if (ex == null) return OptionalDouble.empty();
+            return OptionalDouble.of((double) existenceGetEp.invoke(ex));
+        } catch (Throwable t) {
+            return OptionalDouble.empty();
+        }
+    }
+
+    public static OptionalDouble getMaxMagicules(LivingEntity entity) {
+        ensureInit();
+        if (!available || entity == null || energyGetMaxMagicule == null) return OptionalDouble.empty();
+        try {
+            return OptionalDouble.of((double) energyGetMaxMagicule.invoke(null, entity));
+        } catch (Throwable t) {
+            return OptionalDouble.empty();
+        }
+    }
+
+    /** Takes magicules away. False, with nothing changed, if there aren't enough or Tensura isn't available. */
+    public static boolean spendMagicules(LivingEntity entity, double amount) {
+        ensureInit();
+        if (!available || entity == null || !(amount >= 0)) return false;
+        try {
+            Object ex = getExistenceFrom.invoke(null, entity);
+            if (ex == null) return false;
+            double now = (double) existenceGetMagicule.invoke(ex);
+            if (now < amount) return false;
+            existenceSetMagicule.invoke(ex, now - amount);
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    public static OptionalDouble getMagicules(LivingEntity entity) {
+        ensureInit();
+        if (!available || entity == null) return OptionalDouble.empty();
+        try {
+            Object ex = getExistenceFrom.invoke(null, entity);
+            if (ex == null) return OptionalDouble.empty();
+            return OptionalDouble.of((double) existenceGetMagicule.invoke(ex));
+        } catch (Throwable t) {
+            return OptionalDouble.empty();
+        }
+    }
+
+
+    public static boolean addEp(LivingEntity entity, double epDelta) {
+        ensureInit();
+        if (!available || entity == null || epDelta <= 0.0) return false;
+        try {
+            Object ex = getExistenceFrom.invoke(null, entity);
+            if (ex == null) return false;
+            double current = 0.0;
+            if (existenceGetEp != null) {
+                Object raw = existenceGetEp.invoke(ex);
+                if (raw instanceof Number n) current = n.doubleValue();
+            }
+            existenceSetEp.invoke(ex, current + epDelta);
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    public static boolean seedChildExistence(LivingEntity child, double ep, double magicules) {
+        ensureInit();
+        if (!available || child == null) return false;
+        try {
+            Object ex = getExistenceFrom.invoke(null, child);
+            if (ex == null) return false;
+            if (ep > 0) existenceSetEp.invoke(ex, ep);
+            if (magicules > 0) {
+                // Tensura's magicule tick applies Magicule Poison to non-spiritual mobs whose magicules exceed
+                // their max magicules by the configured multiplier; raising the child's max first keeps
+                // inherited magicules from killing newborn descendants (live-client finding).
+                if (energyGetMaxMagicule != null && energySetMaxMagicule != null) {
+                    double maxMp = (double) energyGetMaxMagicule.invoke(null, child);
+                    if (maxMp < magicules) energySetMaxMagicule.invoke(null, child, magicules);
+                }
+                existenceSetMagicule.invoke(ex, magicules);
+            }
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    public static boolean isWorldUniqueSkill(Level level, ResourceLocation skillId) {
+        ensureInit();
+        if (!available || level == null || skillId == null) return false;
+        try {
+            Object uniqueStorage = getUniqueStorageFrom.invoke(null, level);
+            if (uniqueStorage == null) return false;
+            return (boolean) uniqueHasSkill.invoke(uniqueStorage, skillId);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    public static Optional<ResourceLocation> getRaceId(LivingEntity entity) {
+        ensureInit();
+        if (!available || entity == null || raceApiGetRaceFrom == null) return Optional.empty();
+        try {
+            Object races = raceApiGetRaceFrom.invoke(null, entity);
+            if (races == null) return Optional.empty();
+            Optional<?> optInst = (Optional<?>) racesGetRace.invoke(races);
+            if (optInst == null || optInst.isEmpty()) return Optional.empty();
+            Object raceObj = raceInstanceGetRace.invoke(optInst.get());
+            if (raceObj == null) return Optional.empty();
+            try {
+                Method getId = raceObj.getClass().getMethod("getRegistryName");
+                Object id = getId.invoke(raceObj);
+                if (id instanceof ResourceLocation rl) return Optional.of(rl);
+            } catch (NoSuchMethodException ignored) {
+                Method getId = raceObj.getClass().getMethod("getId");
+                Object id = getId.invoke(raceObj);
+                if (id instanceof ResourceLocation rl) return Optional.of(rl);
+            }
+        } catch (Throwable ignored) {
+        }
+        return Optional.empty();
+    }
+
+    public static Set<String> getRaceTags(LivingEntity entity) {
+        ensureInit();
+        Set<String> matched = new HashSet<>();
+        if (!available || entity == null || raceApiGetRaceFrom == null || raceInstanceIsTag == null) return matched;
+        try {
+            Object races = raceApiGetRaceFrom.invoke(null, entity);
+            if (races == null) return matched;
+            Optional<?> optInst = (Optional<?>) racesGetRace.invoke(races);
+            if (optInst == null || optInst.isEmpty()) return matched;
+            Object inst = optInst.get();
+            for (String tagStr : KNOWN_RACE_TAGS) {
+                ResourceLocation rl = ResourceLocation.tryParse(tagStr);
+                if (rl == null) continue;
+                TagKey<?> tagKey = TagKey.create(raceRegistryKey, rl);
+                if ((boolean) raceInstanceIsTag.invoke(inst, tagKey)) {
+                    matched.add(tagStr);
+                    continue;
+                }
+                // Tensura 2.0.1.2 ships these files under data/tensura/tags/manascore_race/races/, but the live
+                // registry binds them as tensura:<name> (verified in-game: HumanRace holder tags = [tensura:human_like]).
+                // Accept the short id too, reporting the canonical "tensura:races/<name>" string used by config.
+                String path = rl.getPath();
+                if (path.startsWith("races/")) {
+                    ResourceLocation shortRl = ResourceLocation.fromNamespaceAndPath(rl.getNamespace(), path.substring("races/".length()));
+                    TagKey<?> shortKey = TagKey.create(raceRegistryKey, shortRl);
+                    if ((boolean) raceInstanceIsTag.invoke(inst, shortKey)) {
+                        matched.add(tagStr);
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return matched;
+    }
+
+    /**
+     * Returns true if the given ManasSkill object is a Tensura Skill with SkillType.INTRINSIC.
+     */
+    public static boolean isIntrinsicSkill(Object skill) {
+        ensureInit();
+        if (skill == null || tensuraSkillBaseCls == null || tensuraSkillGetType == null || skillTypeIntrinsic == null) {
+            return false;
+        }
+        try {
+            if (tensuraSkillBaseCls.isInstance(skill)) {
+                return skillTypeIntrinsic.equals(tensuraSkillGetType.invoke(skill));
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
+    /**
+     * Collects skill IDs that are race-bound intrinsic learnables on the entity's current TensuraRace.
+     */
+    public static Set<ResourceLocation> getRaceIntrinsicSkillIds(LivingEntity entity) {
+        ensureInit();
+        Set<ResourceLocation> ids = new HashSet<>();
+        if (!available || entity == null || raceApiGetRaceFrom == null || tensuraRaceCls == null || tensuraRaceGetIntrinsicLearnable == null) {
+            return ids;
+        }
+        try {
+            Object races = raceApiGetRaceFrom.invoke(null, entity);
+            if (races == null) return ids;
+            Optional<?> optInst = (Optional<?>) racesGetRace.invoke(races);
+            if (optInst == null || optInst.isEmpty()) return ids;
+            Object raceInst = optInst.get();
+            Object raceObj = raceInstanceGetRace.invoke(raceInst);
+            if (raceObj != null && tensuraRaceCls.isInstance(raceObj)) {
+                Collection<?> intrinsics = (Collection<?>) tensuraRaceGetIntrinsicLearnable.invoke(raceObj, raceInst, entity);
+                if (intrinsics != null) {
+                    for (Object skill : intrinsics) {
+                        ResourceLocation rl = resolveSkillId(skill);
+                        if (rl != null) ids.add(rl);
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return ids;
+    }
+
+    /**
+     * Reads permanent learned ManasSkill IDs from any LivingEntity via SkillAPI#getSkillsFrom,
+     * optionally filtering out intrinsic / race-bound skills.
+     */
+    public static List<ResourceLocation> getPermanentLearnedSkillIds(LivingEntity entity, boolean skipIntrinsic) {
+        ensureInit();
+        List<ResourceLocation> ids = new ArrayList<>();
+        if (!available || entity == null || skillApiGetSkillsFrom == null) return ids;
+        Set<ResourceLocation> raceIntrinsics = skipIntrinsic ? getRaceIntrinsicSkillIds(entity) : Set.of();
+        try {
+            Object storage = skillApiGetSkillsFrom.invoke(null, entity);
+            if (storage == null) return ids;
+            Collection<?> learned = (Collection<?>) skillStorageGetLearnedSkills.invoke(storage);
+            if (learned == null) return ids;
+            for (Object inst : learned) {
+                if (inst == null) continue;
+                if ((boolean) skillInstanceIsTemporary.invoke(inst)) continue;
+                Object skill = skillInstanceGetSkill.invoke(inst);
+                if (skipIntrinsic && isIntrinsicSkill(skill)) continue;
+                ResourceLocation id = resolveSkillId(skill);
+                if (id == null) continue;
+                if (skipIntrinsic && raceIntrinsics.contains(id)) continue;
+                ids.add(id);
+            }
+        } catch (Throwable t) {
+            TensuraHearthwrightMod.LOGGER.debug("[TensuraBridge] getPermanentLearnedSkillIds note: {}", t.getMessage());
+        }
+        return ids;
+    }
+
+    public static List<ResourceLocation> getPermanentLearnedSkillIds(LivingEntity entity) {
+        return getPermanentLearnedSkillIds(entity, true);
+    }
+
+    /**
+     * Copies eligible non-unique, non-intrinsic ManasSkills from parent onto child.
+     * Bytecode-verified against tensura-neoforge-2.0.1.2.jar:
+     * - Sets NoMagiculeCost=true on the fresh ManasSkillInstance tag so AbilityHandler's UNLOCK_SKILL listener
+     *   neither drains the child's seeded magicules nor rejects learning.
+     * - Passes null for acquiringMessage via SkillHelper#learnSkill(LivingEntity, ManasSkillInstance, int, MutableComponent)
+     *   so no chat/toast spam is emitted.
+     */
+    public static int copySkillsToChild(LivingEntity parent, LivingEntity child, Collection<ResourceLocation> allowedIds, boolean skipIntrinsic) {
+        ensureInit();
+        if (!available || parent == null || child == null || allowedIds.isEmpty()
+            || skillApiGetSkillsFrom == null || (skillHelperLearnSkillInstance == null && skillHelperLearnSkillFallback == null)) {
+            return 0;
+        }
+        Set<ResourceLocation> allowedSet = new HashSet<>(allowedIds);
+        Set<ResourceLocation> raceIntrinsics = skipIntrinsic ? getRaceIntrinsicSkillIds(parent) : Set.of();
+        int copied = 0;
+        try {
+            Object storage = skillApiGetSkillsFrom.invoke(null, parent);
+            if (storage == null) return 0;
+            Collection<?> learned = (Collection<?>) skillStorageGetLearnedSkills.invoke(storage);
+            if (learned == null) return 0;
+            for (Object inst : learned) {
+                if (inst == null || (boolean) skillInstanceIsTemporary.invoke(inst)) continue;
+                Object skill = skillInstanceGetSkill.invoke(inst);
+                if (skipIntrinsic && isIntrinsicSkill(skill)) continue;
+                ResourceLocation id = resolveSkillId(skill);
+                if (id == null || !allowedSet.contains(id)) continue;
+                if (skipIntrinsic && raceIntrinsics.contains(id)) continue;
+
+                boolean ok;
+                if (skillHelperLearnSkillInstance != null && manasSkillCreateDefaultInstance != null && skillInstanceGetOrCreateTag != null) {
+                    Object freshInst = manasSkillCreateDefaultInstance.invoke(skill);
+                    CompoundTag tag = (CompoundTag) skillInstanceGetOrCreateTag.invoke(freshInst);
+                    if (tag != null) {
+                        tag.putBoolean("NoMagiculeCost", true);
+                    }
+                    ok = (boolean) skillHelperLearnSkillInstance.invoke(null, child, freshInst, -1, null);
+                } else {
+                    ok = (boolean) skillHelperLearnSkillFallback.invoke(null, child, skill);
+                }
+                if (ok) copied++;
+            }
+        } catch (Throwable t) {
+            TensuraHearthwrightMod.LOGGER.warn("[TensuraBridge] copySkillsToChild failed: {}", t.getMessage());
+        }
+        return copied;
+    }
+
+    private static ResourceLocation resolveSkillId(Object skill) {
+        if (skill == null) return null;
+        for (String methodName : new String[]{"getRegistryName", "getId"}) {
+            try {
+                Method m = skill.getClass().getMethod(methodName);
+                Object res = m.invoke(skill);
+                if (res instanceof ResourceLocation rl) return rl;
+            } catch (Throwable ignored) {
+            }
+        }
+        return null;
+    }
+
+    public static boolean isTrueDemonLord(LivingEntity entity) {
+        ensureInit();
+        if (!available || entity == null || existenceIsTrueDemonLord == null) return false;
+        try {
+            Object ex = getExistenceFrom.invoke(null, entity);
+            return ex != null && (boolean) existenceIsTrueDemonLord.invoke(ex);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    public static boolean isDemonLordSeed(LivingEntity entity) {
+        ensureInit();
+        if (!available || entity == null || existenceIsDemonLordSeed == null) return false;
+        try {
+            Object ex = getExistenceFrom.invoke(null, entity);
+            return ex != null && (boolean) existenceIsDemonLordSeed.invoke(ex);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    public static boolean isTrueHero(LivingEntity entity) {
+        ensureInit();
+        if (!available || entity == null || existenceIsTrueHero == null) return false;
+        try {
+            Object ex = getExistenceFrom.invoke(null, entity);
+            return ex != null && (boolean) existenceIsTrueHero.invoke(ex);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    public static boolean isHeroEgg(LivingEntity entity) {
+        ensureInit();
+        if (!available || entity == null || existenceIsHeroEgg == null) return false;
+        try {
+            Object ex = getExistenceFrom.invoke(null, entity);
+            return ex != null && (boolean) existenceIsHeroEgg.invoke(ex);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    public static OptionalDouble getAura(LivingEntity entity) {
+        ensureInit();
+        if (!available || entity == null || existenceGetAura == null) return OptionalDouble.empty();
+        try {
+            Object ex = getExistenceFrom.invoke(null, entity);
+            if (ex == null) return OptionalDouble.empty();
+            return OptionalDouble.of((double) existenceGetAura.invoke(ex));
+        } catch (Throwable t) {
+            return OptionalDouble.empty();
+        }
+    }
+
+    public static boolean hasRaceTag(LivingEntity entity, String tagId) {
+        if (entity == null || tagId == null || tagId.isBlank()) return false;
+        return getRaceTags(entity).contains(tagId);
+    }
+
+    public static boolean isSlimeRace(LivingEntity entity) {
+        if (entity == null) return false;
+        if (hasRaceTag(entity, "tensura:races/slime")) return true;
+        Optional<ResourceLocation> raceId = getRaceId(entity);
+        return raceId.isPresent() && raceId.get().toString().toLowerCase().contains("slime");
+    }
+
+    /**
+     * Attempts to cast one of the descendant's learned Tensura skills safely on a non-player LivingEntity.
+     * Checks cooldown, energy (TensuraSkill#isOutOfEnergy), and Magic#canActivateSkill before calling
+     * ManasSkill#onPressed (and onRelease for non-instant spells). Any player-coupled skill exception is
+     * caught and logged at debug level so server ticks never crash.
+     */
+    public static Optional<String> tryCastInheritedSkill(
+        LivingEntity caster,
+        LivingEntity target,
+        List<String> allowedSkillIds,
+        int mode
+    ) {
+        ensureInit();
+        if (!available || caster == null || target == null || allowedSkillIds == null || allowedSkillIds.isEmpty()) {
+            return Optional.empty();
+        }
+        if (skillApiGetSkillsFrom == null || skillStorageGetLearnedSkills == null || manasSkillOnPressed == null) {
+            return Optional.empty();
+        }
+        Set<String> allowed = new HashSet<>(allowedSkillIds);
+        try {
+            Object storage = skillApiGetSkillsFrom.invoke(null, caster);
+            if (storage == null) return Optional.empty();
+            Collection<?> learned = (Collection<?>) skillStorageGetLearnedSkills.invoke(storage);
+            if (learned == null || learned.isEmpty()) return Optional.empty();
+
+            for (Object inst : learned) {
+                if (inst == null) continue;
+                Object skill = skillInstanceGetSkill.invoke(inst);
+                ResourceLocation id = resolveSkillId(skill);
+                if (id == null || !allowed.contains(id.toString())) continue;
+
+                if (skillInstanceIsOnCoolDown != null && (boolean) skillInstanceIsOnCoolDown.invoke(inst)) {
+                    continue;
+                }
+                if (tensuraSkillCls != null && tensuraSkillCls.isInstance(skill) && tensuraSkillIsOutOfEnergy != null) {
+                    if ((boolean) tensuraSkillIsOutOfEnergy.invoke(skill, caster, inst, mode, 1.0f)) {
+                        continue;
+                    }
+                }
+                if (tensuraMagicCls != null && tensuraMagicCls.isInstance(skill) && tensuraMagicCanActivate != null) {
+                    if (!(boolean) tensuraMagicCanActivate.invoke(skill, inst, caster, mode)) {
+                        continue;
+                    }
+                }
+
+                // Aim caster toward target eye position before activating the skill
+                aimCasterAtTarget(caster, target);
+
+                try {
+                    manasSkillOnPressed.invoke(skill, inst, caster, 0, mode);
+                    if (tensuraMagicCls != null && tensuraMagicCls.isInstance(skill) && manasSkillOnRelease != null) {
+                        boolean instant = tensuraMagicIsInstantCast != null && (boolean) tensuraMagicIsInstantCast.invoke(skill, inst, caster);
+                        if (!instant) {
+                            manasSkillOnRelease.invoke(skill, inst, caster, 0, 0, mode);
+                        }
+                    }
+                    return Optional.of(id.toString());
+                } catch (Throwable castErr) {
+                    TensuraHearthwrightMod.LOGGER.debug("[TensuraBridge] Skipped skill {} for NPC {}: {}", id, caster.getName().getString(), castErr.getMessage());
+                }
+            }
+        } catch (Throwable t) {
+            TensuraHearthwrightMod.LOGGER.debug("[TensuraBridge] tryCastInheritedSkill failed: {}", t.getMessage());
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * Handle for an active Tensura skill invocation started via ManasSkill#onPressed so goals can
+     * hold non-instant/channeled skills briefly and always release them cleanly in Goal#stop().
+     */
+    public record ActiveSkillCast(String skillId, Object skill, Object skillInstance, int mode, boolean channeled) {}
+
+    public static void aimCasterAtTarget(LivingEntity caster, LivingEntity target) {
+        if (caster == null || target == null) return;
+        double dx = target.getX() - caster.getX();
+        double dy = target.getEyeY() - caster.getEyeY();
+        double dz = target.getZ() - caster.getZ();
+        double horiz = Math.sqrt(dx * dx + dz * dz);
+        float yRot = (float) (Math.atan2(dz, dx) * (180.0 / Math.PI)) - 90.0f;
+        float xRot = (float) (-(Math.atan2(dy, horiz) * (180.0 / Math.PI)));
+        caster.setYRot(yRot);
+        caster.setYHeadRot(yRot);
+        caster.setXRot(xRot);
+    }
+
+    /**
+     * Starts an inherited Tensura skill via ManasSkill#onPressed after aiming at the target.
+     * If the skill is a non-instant/channeled Magic, returns an ActiveSkillCast with channeled=true
+     * so the caller can track and release it via releaseSkillCast(...) in Goal#stop().
+     */
+    public static Optional<ActiveSkillCast> tryStartInheritedSkillCast(
+        LivingEntity caster,
+        LivingEntity target,
+        List<String> allowedSkillIds,
+        int mode
+    ) {
+        ensureInit();
+        if (!available || caster == null || target == null || allowedSkillIds == null || allowedSkillIds.isEmpty()) {
+            return Optional.empty();
+        }
+        if (skillApiGetSkillsFrom == null || skillStorageGetLearnedSkills == null || manasSkillOnPressed == null) {
+            return Optional.empty();
+        }
+        Set<String> allowed = new HashSet<>(allowedSkillIds);
+        try {
+            Object storage = skillApiGetSkillsFrom.invoke(null, caster);
+            if (storage == null) return Optional.empty();
+            Collection<?> learned = (Collection<?>) skillStorageGetLearnedSkills.invoke(storage);
+            if (learned == null || learned.isEmpty()) return Optional.empty();
+
+            for (Object inst : learned) {
+                if (inst == null) continue;
+                Object skill = skillInstanceGetSkill.invoke(inst);
+                ResourceLocation id = resolveSkillId(skill);
+                if (id == null || !allowed.contains(id.toString())) continue;
+
+                if (skillInstanceIsOnCoolDown != null && (boolean) skillInstanceIsOnCoolDown.invoke(inst)) {
+                    continue;
+                }
+                if (tensuraSkillCls != null && tensuraSkillCls.isInstance(skill) && tensuraSkillIsOutOfEnergy != null) {
+                    if ((boolean) tensuraSkillIsOutOfEnergy.invoke(skill, caster, inst, mode, 1.0f)) {
+                        continue;
+                    }
+                }
+                if (tensuraMagicCls != null && tensuraMagicCls.isInstance(skill) && tensuraMagicCanActivate != null) {
+                    if (!(boolean) tensuraMagicCanActivate.invoke(skill, inst, caster, mode)) {
+                        continue;
+                    }
+                }
+
+                aimCasterAtTarget(caster, target);
+
+                try {
+                    manasSkillOnPressed.invoke(skill, inst, caster, 0, mode);
+                    boolean channeled = false;
+                    if (tensuraMagicCls != null && tensuraMagicCls.isInstance(skill) && manasSkillOnRelease != null) {
+                        boolean instant = tensuraMagicIsInstantCast != null && (boolean) tensuraMagicIsInstantCast.invoke(skill, inst, caster);
+                        channeled = !instant;
+                    }
+                    return Optional.of(new ActiveSkillCast(id.toString(), skill, inst, mode, channeled));
+                } catch (Throwable castErr) {
+                    TensuraHearthwrightMod.LOGGER.debug("[TensuraBridge] Skipped skill {} for NPC {}: {}", id, caster.getName().getString(), castErr.getMessage());
+                }
+            }
+        } catch (Throwable t) {
+            TensuraHearthwrightMod.LOGGER.debug("[TensuraBridge] tryStartInheritedSkillCast failed: {}", t.getMessage());
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * Safely releases a previously started non-instant/channeled skill cast via ManasSkill#onRelease.
+     * Wrapped in try/catch so interruptions (target loss, death, flee) never throw or leave channels stuck.
+     */
+    public static void releaseSkillCast(LivingEntity caster, ActiveSkillCast activeCast, int heldTicks) {
+        if (caster == null || activeCast == null || !activeCast.channeled() || manasSkillOnRelease == null) {
+            return;
+        }
+        try {
+            manasSkillOnRelease.invoke(
+                activeCast.skill(),
+                activeCast.skillInstance(),
+                caster,
+                0,
+                Math.max(0, heldTicks),
+                activeCast.mode()
+            );
+        } catch (Throwable t) {
+            TensuraHearthwrightMod.LOGGER.debug("[TensuraBridge] Safe onRelease cleanup for {} on {}: {}",
+                activeCast.skillId(), caster.getName().getString(), t.getMessage());
+        }
+    }
+}

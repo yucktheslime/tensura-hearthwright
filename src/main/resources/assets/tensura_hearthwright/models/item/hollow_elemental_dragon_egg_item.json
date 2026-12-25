@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "tensura_hearthwright:item/hollow_elemental_dragon_egg_item"
+  }
+}

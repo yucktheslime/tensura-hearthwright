@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "tensura_hearthwright:item/lizardman_villager_spawn_egg"
+  }
+}

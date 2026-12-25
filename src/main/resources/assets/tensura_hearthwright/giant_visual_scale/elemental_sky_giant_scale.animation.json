@@ -1,0 +1,25 @@
+{
+ "format_version": "1.8.0",
+ "animations": {
+  "animation.true_dragon.elemental_sky_giant_visual_scale": {
+   "loop": "hold_on_last_frame",
+   "animation_length": 1,
+   "bones": {
+    "root": {
+     "scale": {
+      "0.0": [
+       3.164,
+       3.164,
+       3.164
+      ],
+      "1.0": [
+       3.164,
+       3.164,
+       3.164
+      ]
+     }
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,91 @@
+[
+ {
+  "variant": "base",
+  "root_visual_scale": 1.8,
+  "approx_rest_bounds_blocks": {
+   "wingspan": 14.3,
+   "height_including_horns": 7.6,
+   "nose_to_tail": 17.4
+  }
+ },
+ {
+  "variant": "storm",
+  "root_visual_scale": 2.2,
+  "approx_rest_bounds_blocks": {
+   "wingspan": 21.9,
+   "height_including_horns": 11.7,
+   "nose_to_tail": 24.6
+  }
+ },
+ {
+  "variant": "frost",
+  "root_visual_scale": 2.1,
+  "approx_rest_bounds_blocks": {
+   "wingspan": 19.5,
+   "height_including_horns": 12.6,
+   "nose_to_tail": 26.2
+  }
+ },
+ {
+  "variant": "scorch",
+  "root_visual_scale": 2.1,
+  "approx_rest_bounds_blocks": {
+   "wingspan": 19.8,
+   "height_including_horns": 8.9,
+   "nose_to_tail": 25.4
+  }
+ },
+ {
+  "variant": "elemental",
+  "root_visual_scale": 3.164,
+  "approx_rest_bounds_blocks": {
+   "wingspan": 22.6,
+   "height_including_horns": 13.2,
+   "nose_to_tail": 28.0
+  },
+  "baseline_root_visual_scale": 1.65,
+  "note": "Raised from baseline 1.65 (~14.6 blocks) to reach the ~28 block Elemental True Dragon target; geometry unchanged."
+ },
+ {
+  "variant": "elemental_earth",
+  "root_visual_scale": 3.164,
+  "approx_rest_bounds_blocks": {
+   "wingspan": 22.6,
+   "height_including_horns": 13.2,
+   "nose_to_tail": 28.0
+  },
+  "baseline_root_visual_scale": 1.65,
+  "note": "Raised from baseline 1.65 (~14.6 blocks) to reach the ~28 block Elemental True Dragon target; geometry unchanged."
+ },
+ {
+  "variant": "elemental_wind",
+  "root_visual_scale": 3.164,
+  "approx_rest_bounds_blocks": {
+   "wingspan": 22.6,
+   "height_including_horns": 13.2,
+   "nose_to_tail": 28.0
+  },
+  "baseline_root_visual_scale": 1.65,
+  "note": "Raised from baseline 1.65 (~14.6 blocks) to reach the ~28 block Elemental True Dragon target; geometry unchanged."
+ },
+ {
+  "variant": "elemental_sky",
+  "root_visual_scale": 3.164,
+  "approx_rest_bounds_blocks": {
+   "wingspan": 22.6,
+   "height_including_horns": 13.2,
+   "nose_to_tail": 28.0
+  },
+  "baseline_root_visual_scale": 1.65,
+  "note": "Raised from baseline 1.65 (~14.6 blocks) to reach the ~28 block Elemental True Dragon target; geometry unchanged."
+ },
+ {
+  "variant": "chaos",
+  "root_visual_scale": 2.6,
+  "approx_rest_bounds_blocks": {
+   "wingspan": 28.9,
+   "height_including_horns": 15.9,
+   "nose_to_tail": 34.6
+  }
+ }
+]

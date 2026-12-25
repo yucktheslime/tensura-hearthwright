@@ -1,0 +1,463 @@
+{
+  "format_version": 1,
+  "purpose": "visual-only presentation map; requires client adapter",
+  "geometry": "geometry.hearthwright.magic_circle",
+  "geometry_file": "geo/vfx/magic_circle.geo.json",
+  "animation_file": "animations/vfx/magic_circle.animation.json",
+  "animation_prefix": "animation.hearthwright.magic_circle.",
+  "transparent_texture_pattern": "textures/vfx/circle_{element}.png",
+  "emissive_texture_pattern": "textures/vfx/circle_{element}_glow.png",
+  "blend": "additive or premultiplied translucent fullbright, two-sided, depth test on depth write off",
+  "source_pack": "approved v0.4.0 animation overlay preserved",
+  "radii": "diameter 16 model units at scale 1; apply desired radius in model units divided by 8. For world anchors use equivalent world units exactly once.",
+  "pose_clock": "Scale each one-shot VFX clip time to matching normalized parent animation time; all circles stop/reset on controller cancellation. Layer delay is fraction of parent duration, remap remaining fraction to keep end time aligned. Breath sustain loop may repeat independently after charge; no phase jump if entering at 0 and use release from cycle boundary.",
+  "fallbacks": {
+    "storm": "storm",
+    "frost": "frost",
+    "scorch": "scorch",
+    "elemental": "elemental",
+    "base": "elemental",
+    "chaos": "chaos",
+    "elemental_earth": "earth",
+    "elemental_wind": "wind",
+    "elemental_sky": "sky",
+    "cave_drake": "earth",
+    "marsh_drake": "elemental",
+    "gale_wyvern": "wind",
+    "hatchling_storm": "storm",
+    "hatchling_frost": "frost",
+    "hatchling_scorch": "scorch",
+    "hatchling_chaos": "chaos"
+  },
+  "mappings": {
+    "breath_charge": {
+      "clip": "charge",
+      "mounts": [
+        {
+          "name": "breath_gate",
+          "anchor_bone": "head",
+          "offset": [
+            0,
+            0,
+            -14
+          ],
+          "rotation_degrees_xyz": [
+            90,
+            0,
+            0
+          ],
+          "radius_mode": "head_width_1.8",
+          "start_fraction": 0
+        },
+        {
+          "name": "breath_gate_far",
+          "anchor_bone": "head",
+          "offset": [
+            0,
+            0,
+            -33
+          ],
+          "rotation_degrees_xyz": [
+            90,
+            0,
+            0
+          ],
+          "radius_mode": "head_width_2.4",
+          "start_fraction": 0.14
+        }
+      ]
+    },
+    "breath_loop": {
+      "clip": "sustain",
+      "mounts": [
+        {
+          "name": "breath_gate",
+          "anchor_bone": "head",
+          "offset": [
+            0,
+            0,
+            -14
+          ],
+          "rotation_degrees_xyz": [
+            90,
+            0,
+            0
+          ],
+          "radius_mode": "head_width_1.8",
+          "start_fraction": 0
+        },
+        {
+          "name": "breath_gate_far",
+          "anchor_bone": "head",
+          "offset": [
+            0,
+            0,
+            -33
+          ],
+          "rotation_degrees_xyz": [
+            90,
+            0,
+            0
+          ],
+          "radius_mode": "head_width_2.4",
+          "start_fraction": 0.14
+        }
+      ]
+    },
+    "breath_release": {
+      "clip": "release",
+      "mounts": [
+        {
+          "name": "breath_gate",
+          "anchor_bone": "head",
+          "offset": [
+            0,
+            0,
+            -14
+          ],
+          "rotation_degrees_xyz": [
+            90,
+            0,
+            0
+          ],
+          "radius_mode": "head_width_1.8",
+          "start_fraction": 0
+        },
+        {
+          "name": "breath_gate_far",
+          "anchor_bone": "head",
+          "offset": [
+            0,
+            0,
+            -33
+          ],
+          "rotation_degrees_xyz": [
+            90,
+            0,
+            0
+          ],
+          "radius_mode": "head_width_2.4",
+          "start_fraction": 0.14
+        }
+      ]
+    },
+    "magic_cast_aoe": {
+      "clip": "aoe",
+      "mounts": [
+        {
+          "name": "ground_seal",
+          "anchor_bone": "root",
+          "offset": [
+            0,
+            0.12,
+            0
+          ],
+          "rotation_degrees_xyz": [
+            0,
+            0,
+            0
+          ],
+          "radius_mode": "ground_body_radius_1.3",
+          "start_fraction": 0
+        },
+        {
+          "name": "back_halo",
+          "anchor_bone": "chest",
+          "offset": [
+            0,
+            7,
+            8
+          ],
+          "rotation_degrees_xyz": [
+            90,
+            0,
+            0
+          ],
+          "radius_mode": "chest_width_1.4",
+          "start_fraction": 0.12
+        },
+        {
+          "name": "crown_halo",
+          "anchor_bone": "head",
+          "offset": [
+            0,
+            9,
+            0
+          ],
+          "rotation_degrees_xyz": [
+            0,
+            0,
+            0
+          ],
+          "radius_mode": "head_width_1.4",
+          "start_fraction": 0.12
+        }
+      ]
+    },
+    "ultimate_roar_cast": {
+      "clip": "ultimate",
+      "mounts": [
+        {
+          "name": "ground_seal",
+          "anchor_bone": "root",
+          "offset": [
+            0,
+            0.12,
+            0
+          ],
+          "rotation_degrees_xyz": [
+            0,
+            0,
+            0
+          ],
+          "radius_mode": "ground_body_radius_1.3",
+          "start_fraction": 0
+        },
+        {
+          "name": "back_halo",
+          "anchor_bone": "chest",
+          "offset": [
+            0,
+            7,
+            8
+          ],
+          "rotation_degrees_xyz": [
+            90,
+            0,
+            0
+          ],
+          "radius_mode": "chest_width_1.4",
+          "start_fraction": 0.12
+        },
+        {
+          "name": "crown_halo",
+          "anchor_bone": "head",
+          "offset": [
+            0,
+            9,
+            0
+          ],
+          "rotation_degrees_xyz": [
+            0,
+            0,
+            0
+          ],
+          "radius_mode": "head_width_1.4",
+          "start_fraction": 0.12
+        },
+        {
+          "name": "breath_gate",
+          "anchor_bone": "head",
+          "offset": [
+            0,
+            0,
+            -14
+          ],
+          "rotation_degrees_xyz": [
+            90,
+            0,
+            0
+          ],
+          "radius_mode": "head_width_1.8",
+          "start_fraction": 0
+        }
+      ]
+    },
+    "dragon_to_humanoid_transform": {
+      "clip": "transform",
+      "mounts": [
+        {
+          "name": "transform_ground",
+          "anchor_bone": "world_identity",
+          "offset": [
+            0,
+            0.1,
+            0
+          ],
+          "rotation_degrees_xyz": [
+            0,
+            0,
+            0
+          ],
+          "radius_mode": "max_dragon_humanoid_body_radius_world_1.1",
+          "start_fraction": 0
+        },
+        {
+          "name": "transform_halo",
+          "anchor_bone": "world_identity",
+          "offset": [
+            0,
+            8,
+            0
+          ],
+          "rotation_degrees_xyz": [
+            90,
+            0,
+            0
+          ],
+          "radius_mode": "max_dragon_humanoid_body_radius_world_0.8",
+          "start_fraction": 0.12
+        }
+      ]
+    },
+    "humanoid_to_dragon_transform": {
+      "clip": "transform",
+      "mounts": [
+        {
+          "name": "transform_ground",
+          "anchor_bone": "world_identity",
+          "offset": [
+            0,
+            0.1,
+            0
+          ],
+          "rotation_degrees_xyz": [
+            0,
+            0,
+            0
+          ],
+          "radius_mode": "max_dragon_humanoid_body_radius_world_1.1",
+          "start_fraction": 0
+        },
+        {
+          "name": "transform_halo",
+          "anchor_bone": "world_identity",
+          "offset": [
+            0,
+            8,
+            0
+          ],
+          "rotation_degrees_xyz": [
+            90,
+            0,
+            0
+          ],
+          "radius_mode": "max_dragon_humanoid_body_radius_world_0.8",
+          "start_fraction": 0.12
+        }
+      ]
+    },
+    "humanoid_cast_spell": {
+      "clip": "humanoid_cast",
+      "mounts": [
+        {
+          "name": "human_floor_seal",
+          "anchor_bone": "root",
+          "offset": [
+            0,
+            0.15,
+            0
+          ],
+          "rotation_degrees_xyz": [
+            0,
+            0,
+            0
+          ],
+          "radius_mode": "fixed_radius_13",
+          "start_fraction": 0
+        },
+        {
+          "name": "hand_right",
+          "anchor_bone": "arm_right",
+          "offset": [
+            0,
+            -10,
+            -4
+          ],
+          "rotation_degrees_xyz": [
+            90,
+            0,
+            0
+          ],
+          "radius_mode": "fixed_radius_5",
+          "start_fraction": 0
+        }
+      ]
+    },
+    "humanoid_wing_flare_cast": {
+      "clip": "humanoid_flare",
+      "mounts": [
+        {
+          "name": "human_floor_seal",
+          "anchor_bone": "root",
+          "offset": [
+            0,
+            0.15,
+            0
+          ],
+          "rotation_degrees_xyz": [
+            0,
+            0,
+            0
+          ],
+          "radius_mode": "fixed_radius_13",
+          "start_fraction": 0
+        },
+        {
+          "name": "human_back_halo",
+          "anchor_bone": "body",
+          "offset": [
+            0,
+            -4,
+            5
+          ],
+          "rotation_degrees_xyz": [
+            90,
+            0,
+            0
+          ],
+          "radius_mode": "fixed_radius_16",
+          "start_fraction": 0.08
+        },
+        {
+          "name": "human_crown_seal",
+          "anchor_bone": "head",
+          "offset": [
+            0,
+            11,
+            0
+          ],
+          "rotation_degrees_xyz": [
+            0,
+            0,
+            0
+          ],
+          "radius_mode": "fixed_radius_7",
+          "start_fraction": 0.12
+        },
+        {
+          "name": "hand_left",
+          "anchor_bone": "arm_left",
+          "offset": [
+            0,
+            -10,
+            -4
+          ],
+          "rotation_degrees_xyz": [
+            90,
+            0,
+            0
+          ],
+          "radius_mode": "fixed_radius_5",
+          "start_fraction": 0
+        },
+        {
+          "name": "hand_right",
+          "anchor_bone": "arm_right",
+          "offset": [
+            0,
+            -10,
+            -4
+          ],
+          "rotation_degrees_xyz": [
+            90,
+            0,
+            0
+          ],
+          "radius_mode": "fixed_radius_5",
+          "start_fraction": 0
+        }
+      ]
+    }
+  }
+}

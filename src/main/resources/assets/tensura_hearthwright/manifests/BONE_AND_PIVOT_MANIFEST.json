@@ -1,0 +1,8556 @@
+{
+ "pack": "tensura_hearthwright 0.4.0 dragon visuals",
+ "baseline": "uploaded Hearthwright True Dragon Visual Pack + Dragon Bestiary Expansion (20 rigs)",
+ "conventions": {
+  "units": "16 model units = 1 block",
+  "axes": "Y up, ground 0, front -Z, tail +Z, +X = model left (Bedrock)",
+  "geo_format": "1.12.0",
+  "animation_format": "1.8.0",
+  "emissive_suffix": "_glow.png"
+ },
+ "rigs": {
+  "storm": {
+   "category": "true_dragon",
+   "geo": "assets/tensura_hearthwright/geo/storm.geo.json",
+   "identifier": "geometry.hearthwright.true_dragon_storm",
+   "texture": "assets/tensura_hearthwright/textures/storm.png",
+   "emissive": "assets/tensura_hearthwright/textures/storm_glow.png",
+   "texture_size": 2048,
+   "animation": "assets/tensura_hearthwright/animations/true_dragon.animation.json",
+   "animation_clips": [
+    "animation.true_dragon.flight",
+    "animation.true_dragon.fly",
+    "animation.true_dragon.fold_wings",
+    "animation.true_dragon.glide",
+    "animation.true_dragon.idle",
+    "animation.true_dragon.roar",
+    "animation.true_dragon.unfold_wings",
+    "animation.true_dragon.walk",
+    "animation.true_dragon.wing_fold",
+    "animation.true_dragon.wing_unfold"
+   ],
+   "cube_count": 470,
+   "baseline_bone_count": 58,
+   "bones": [
+    {
+     "name": "root",
+     "parent": null,
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "body",
+     "parent": "root",
+     "pivot": [
+      0.0,
+      35.5,
+      0.0
+     ]
+    },
+    {
+     "name": "chest",
+     "parent": "body",
+     "pivot": [
+      0.0,
+      35.5,
+      -12.6
+     ]
+    },
+    {
+     "name": "abdomen",
+     "parent": "body",
+     "pivot": [
+      0.0,
+      35.5,
+      3.0
+     ]
+    },
+    {
+     "name": "pelvis",
+     "parent": "abdomen",
+     "pivot": [
+      0.0,
+      34.5,
+      13.5
+     ]
+    },
+    {
+     "name": "neck_1",
+     "parent": "chest",
+     "pivot": [
+      0.0,
+      37.5,
+      -19.35
+     ]
+    },
+    {
+     "name": "neck_2",
+     "parent": "neck_1",
+     "pivot": [
+      0.0,
+      41.88,
+      -28.15
+     ]
+    },
+    {
+     "name": "neck_3",
+     "parent": "neck_2",
+     "pivot": [
+      0.0,
+      54.06,
+      -36.95
+     ]
+    },
+    {
+     "name": "neck_4",
+     "parent": "neck_3",
+     "pivot": [
+      0.0,
+      63.63,
+      -47.35
+     ]
+    },
+    {
+     "name": "head",
+     "parent": "neck_4",
+     "pivot": [
+      0.0,
+      64.5,
+      -55.61
+     ]
+    },
+    {
+     "name": "jaw",
+     "parent": "head",
+     "pivot": [
+      0.0,
+      59.94,
+      -55.1
+     ]
+    },
+    {
+     "name": "horns",
+     "parent": "head",
+     "pivot": [
+      0.0,
+      64.5,
+      -55.61
+     ]
+    },
+    {
+     "name": "crest",
+     "parent": "head",
+     "pivot": [
+      0.0,
+      64.5,
+      -55.61
+     ]
+    },
+    {
+     "name": "foreleg_L",
+     "parent": "chest",
+     "pivot": [
+      12.18,
+      33.5,
+      -12.6
+     ]
+    },
+    {
+     "name": "foreleg_L_lower",
+     "parent": "foreleg_L",
+     "pivot": [
+      14.18,
+      14.0,
+      -14.6
+     ]
+    },
+    {
+     "name": "foreleg_L_ankle",
+     "parent": "foreleg_L_lower",
+     "pivot": [
+      14.98,
+      5.0,
+      -12.6
+     ]
+    },
+    {
+     "name": "foreleg_L_claws",
+     "parent": "foreleg_L_ankle",
+     "pivot": [
+      14.98,
+      2.0,
+      -17.6
+     ]
+    },
+    {
+     "name": "hindleg_L",
+     "parent": "pelvis",
+     "pivot": [
+      9.24,
+      33.5,
+      13.5
+     ]
+    },
+    {
+     "name": "hindleg_L_lower",
+     "parent": "hindleg_L",
+     "pivot": [
+      11.24,
+      14.0,
+      16.5
+     ]
+    },
+    {
+     "name": "hindleg_L_ankle",
+     "parent": "hindleg_L_lower",
+     "pivot": [
+      12.04,
+      5.0,
+      10.5
+     ]
+    },
+    {
+     "name": "hindleg_L_claws",
+     "parent": "hindleg_L_ankle",
+     "pivot": [
+      12.04,
+      2.0,
+      5.11
+     ]
+    },
+    {
+     "name": "foreleg_R",
+     "parent": "chest",
+     "pivot": [
+      -12.18,
+      33.5,
+      -12.6
+     ]
+    },
+    {
+     "name": "foreleg_R_lower",
+     "parent": "foreleg_R",
+     "pivot": [
+      -14.18,
+      14.0,
+      -14.6
+     ]
+    },
+    {
+     "name": "foreleg_R_ankle",
+     "parent": "foreleg_R_lower",
+     "pivot": [
+      -14.98,
+      5.0,
+      -12.6
+     ]
+    },
+    {
+     "name": "foreleg_R_claws",
+     "parent": "foreleg_R_ankle",
+     "pivot": [
+      -14.98,
+      2.0,
+      -17.6
+     ]
+    },
+    {
+     "name": "hindleg_R",
+     "parent": "pelvis",
+     "pivot": [
+      -9.24,
+      33.5,
+      13.5
+     ]
+    },
+    {
+     "name": "hindleg_R_lower",
+     "parent": "hindleg_R",
+     "pivot": [
+      -11.24,
+      14.0,
+      16.5
+     ]
+    },
+    {
+     "name": "hindleg_R_ankle",
+     "parent": "hindleg_R_lower",
+     "pivot": [
+      -12.04,
+      5.0,
+      10.5
+     ]
+    },
+    {
+     "name": "hindleg_R_claws",
+     "parent": "hindleg_R_ankle",
+     "pivot": [
+      -12.04,
+      2.0,
+      5.11
+     ]
+    },
+    {
+     "name": "tail_1",
+     "parent": "pelvis",
+     "pivot": [
+      0.0,
+      33.5,
+      19.35
+     ]
+    },
+    {
+     "name": "tail_2",
+     "parent": "tail_1",
+     "pivot": [
+      0.0,
+      31.5,
+      30.183
+     ]
+    },
+    {
+     "name": "tail_3",
+     "parent": "tail_2",
+     "pivot": [
+      0.0,
+      30.17,
+      41.017
+     ]
+    },
+    {
+     "name": "tail_4",
+     "parent": "tail_3",
+     "pivot": [
+      0.0,
+      30.0,
+      51.85
+     ]
+    },
+    {
+     "name": "tail_5",
+     "parent": "tail_4",
+     "pivot": [
+      0.0,
+      31.17,
+      62.683
+     ]
+    },
+    {
+     "name": "tail_6",
+     "parent": "tail_5",
+     "pivot": [
+      0.0,
+      33.5,
+      73.517
+     ]
+    },
+    {
+     "name": "tail_tip",
+     "parent": "tail_6",
+     "pivot": [
+      0.0,
+      36.5,
+      84.35
+     ]
+    },
+    {
+     "name": "wing_L",
+     "parent": "chest",
+     "pivot": [
+      11.02,
+      44.93,
+      -14.6
+     ]
+    },
+    {
+     "name": "wing_L_arm",
+     "parent": "wing_L",
+     "pivot": [
+      23.98,
+      44.93,
+      -20.6
+     ]
+    },
+    {
+     "name": "wing_L_hand",
+     "parent": "wing_L_arm",
+     "pivot": [
+      38.02,
+      44.93,
+      -17.6
+     ]
+    },
+    {
+     "name": "wing_L_finger_1",
+     "parent": "wing_L_hand",
+     "pivot": [
+      38.02,
+      44.93,
+      -17.6
+     ]
+    },
+    {
+     "name": "wing_L_finger_1_tip",
+     "parent": "wing_L_finger_1",
+     "pivot": [
+      58.92,
+      45.93,
+      -22.0
+     ]
+    },
+    {
+     "name": "wing_L_finger_2",
+     "parent": "wing_L_hand",
+     "pivot": [
+      38.02,
+      44.93,
+      -17.6
+     ]
+    },
+    {
+     "name": "wing_L_finger_2_tip",
+     "parent": "wing_L_finger_2",
+     "pivot": [
+      56.412,
+      45.93,
+      -6.6
+     ]
+    },
+    {
+     "name": "wing_L_finger_3",
+     "parent": "wing_L_hand",
+     "pivot": [
+      38.02,
+      44.93,
+      -17.6
+     ]
+    },
+    {
+     "name": "wing_L_finger_3_tip",
+     "parent": "wing_L_finger_3",
+     "pivot": [
+      49.306,
+      45.93,
+      1.65
+     ]
+    },
+    {
+     "name": "wing_L_finger_4",
+     "parent": "wing_L_hand",
+     "pivot": [
+      38.02,
+      44.93,
+      -17.6
+     ]
+    },
+    {
+     "name": "wing_L_finger_4_tip",
+     "parent": "wing_L_finger_4",
+     "pivot": [
+      40.11,
+      45.93,
+      5.5
+     ]
+    },
+    {
+     "name": "wing_R",
+     "parent": "chest",
+     "pivot": [
+      -11.02,
+      44.93,
+      -14.6
+     ]
+    },
+    {
+     "name": "wing_R_arm",
+     "parent": "wing_R",
+     "pivot": [
+      -23.98,
+      44.93,
+      -20.6
+     ]
+    },
+    {
+     "name": "wing_R_hand",
+     "parent": "wing_R_arm",
+     "pivot": [
+      -38.02,
+      44.93,
+      -17.6
+     ]
+    },
+    {
+     "name": "wing_R_finger_1",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -38.02,
+      44.93,
+      -17.6
+     ]
+    },
+    {
+     "name": "wing_R_finger_1_tip",
+     "parent": "wing_R_finger_1",
+     "pivot": [
+      -58.92,
+      45.93,
+      -22.0
+     ]
+    },
+    {
+     "name": "wing_R_finger_2",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -38.02,
+      44.93,
+      -17.6
+     ]
+    },
+    {
+     "name": "wing_R_finger_2_tip",
+     "parent": "wing_R_finger_2",
+     "pivot": [
+      -56.412,
+      45.93,
+      -6.6
+     ]
+    },
+    {
+     "name": "wing_R_finger_3",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -38.02,
+      44.93,
+      -17.6
+     ]
+    },
+    {
+     "name": "wing_R_finger_3_tip",
+     "parent": "wing_R_finger_3",
+     "pivot": [
+      -49.306,
+      45.93,
+      1.65
+     ]
+    },
+    {
+     "name": "wing_R_finger_4",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -38.02,
+      44.93,
+      -17.6
+     ]
+    },
+    {
+     "name": "wing_R_finger_4_tip",
+     "parent": "wing_R_finger_4",
+     "pivot": [
+      -40.11,
+      45.93,
+      5.5
+     ]
+    }
+   ],
+   "layers": [
+    "base",
+    "detail",
+    "plate"
+   ]
+  },
+  "frost": {
+   "category": "true_dragon",
+   "geo": "assets/tensura_hearthwright/geo/frost.geo.json",
+   "identifier": "geometry.hearthwright.true_dragon_frost",
+   "texture": "assets/tensura_hearthwright/textures/frost.png",
+   "emissive": "assets/tensura_hearthwright/textures/frost_glow.png",
+   "texture_size": 2048,
+   "animation": "assets/tensura_hearthwright/animations/true_dragon.animation.json",
+   "animation_clips": [
+    "animation.true_dragon.flight",
+    "animation.true_dragon.fly",
+    "animation.true_dragon.fold_wings",
+    "animation.true_dragon.glide",
+    "animation.true_dragon.idle",
+    "animation.true_dragon.roar",
+    "animation.true_dragon.unfold_wings",
+    "animation.true_dragon.walk",
+    "animation.true_dragon.wing_fold",
+    "animation.true_dragon.wing_unfold"
+   ],
+   "cube_count": 506,
+   "baseline_bone_count": 58,
+   "bones": [
+    {
+     "name": "root",
+     "parent": null,
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "body",
+     "parent": "root",
+     "pivot": [
+      0.0,
+      31.5,
+      0.0
+     ]
+    },
+    {
+     "name": "chest",
+     "parent": "body",
+     "pivot": [
+      0.0,
+      31.5,
+      -13.44
+     ]
+    },
+    {
+     "name": "abdomen",
+     "parent": "body",
+     "pivot": [
+      0.0,
+      31.5,
+      3.0
+     ]
+    },
+    {
+     "name": "pelvis",
+     "parent": "abdomen",
+     "pivot": [
+      0.0,
+      30.5,
+      14.4
+     ]
+    },
+    {
+     "name": "neck_1",
+     "parent": "chest",
+     "pivot": [
+      0.0,
+      33.5,
+      -20.64
+     ]
+    },
+    {
+     "name": "neck_2",
+     "parent": "neck_1",
+     "pivot": [
+      0.0,
+      40.3,
+      -31.2
+     ]
+    },
+    {
+     "name": "neck_3",
+     "parent": "neck_2",
+     "pivot": [
+      0.0,
+      57.1,
+      -41.76
+     ]
+    },
+    {
+     "name": "neck_4",
+     "parent": "neck_3",
+     "pivot": [
+      0.0,
+      70.3,
+      -54.24
+     ]
+    },
+    {
+     "name": "head",
+     "parent": "neck_4",
+     "pivot": [
+      0.0,
+      71.5,
+      -65.56
+     ]
+    },
+    {
+     "name": "jaw",
+     "parent": "head",
+     "pivot": [
+      0.0,
+      68.46,
+      -65.14
+     ]
+    },
+    {
+     "name": "horns",
+     "parent": "head",
+     "pivot": [
+      0.0,
+      71.5,
+      -65.56
+     ]
+    },
+    {
+     "name": "crest",
+     "parent": "head",
+     "pivot": [
+      0.0,
+      71.5,
+      -65.56
+     ]
+    },
+    {
+     "name": "foreleg_L",
+     "parent": "chest",
+     "pivot": [
+      7.56,
+      29.5,
+      -13.44
+     ]
+    },
+    {
+     "name": "foreleg_L_lower",
+     "parent": "foreleg_L",
+     "pivot": [
+      9.56,
+      14.0,
+      -15.44
+     ]
+    },
+    {
+     "name": "foreleg_L_ankle",
+     "parent": "foreleg_L_lower",
+     "pivot": [
+      10.36,
+      5.0,
+      -13.44
+     ]
+    },
+    {
+     "name": "foreleg_L_claws",
+     "parent": "foreleg_L_ankle",
+     "pivot": [
+      10.36,
+      2.0,
+      -17.24
+     ]
+    },
+    {
+     "name": "hindleg_L",
+     "parent": "pelvis",
+     "pivot": [
+      5.88,
+      29.5,
+      14.4
+     ]
+    },
+    {
+     "name": "hindleg_L_lower",
+     "parent": "hindleg_L",
+     "pivot": [
+      7.88,
+      14.0,
+      17.4
+     ]
+    },
+    {
+     "name": "hindleg_L_ankle",
+     "parent": "hindleg_L_lower",
+     "pivot": [
+      8.68,
+      5.0,
+      11.4
+     ]
+    },
+    {
+     "name": "hindleg_L_claws",
+     "parent": "hindleg_L_ankle",
+     "pivot": [
+      8.68,
+      2.0,
+      7.366
+     ]
+    },
+    {
+     "name": "foreleg_R",
+     "parent": "chest",
+     "pivot": [
+      -7.56,
+      29.5,
+      -13.44
+     ]
+    },
+    {
+     "name": "foreleg_R_lower",
+     "parent": "foreleg_R",
+     "pivot": [
+      -9.56,
+      14.0,
+      -15.44
+     ]
+    },
+    {
+     "name": "foreleg_R_ankle",
+     "parent": "foreleg_R_lower",
+     "pivot": [
+      -10.36,
+      5.0,
+      -13.44
+     ]
+    },
+    {
+     "name": "foreleg_R_claws",
+     "parent": "foreleg_R_ankle",
+     "pivot": [
+      -10.36,
+      2.0,
+      -17.24
+     ]
+    },
+    {
+     "name": "hindleg_R",
+     "parent": "pelvis",
+     "pivot": [
+      -5.88,
+      29.5,
+      14.4
+     ]
+    },
+    {
+     "name": "hindleg_R_lower",
+     "parent": "hindleg_R",
+     "pivot": [
+      -7.88,
+      14.0,
+      17.4
+     ]
+    },
+    {
+     "name": "hindleg_R_ankle",
+     "parent": "hindleg_R_lower",
+     "pivot": [
+      -8.68,
+      5.0,
+      11.4
+     ]
+    },
+    {
+     "name": "hindleg_R_claws",
+     "parent": "hindleg_R_ankle",
+     "pivot": [
+      -8.68,
+      2.0,
+      7.366
+     ]
+    },
+    {
+     "name": "tail_1",
+     "parent": "pelvis",
+     "pivot": [
+      0.0,
+      29.5,
+      20.64
+     ]
+    },
+    {
+     "name": "tail_2",
+     "parent": "tail_1",
+     "pivot": [
+      0.0,
+      28.167,
+      33.307
+     ]
+    },
+    {
+     "name": "tail_3",
+     "parent": "tail_2",
+     "pivot": [
+      0.0,
+      27.503,
+      45.973
+     ]
+    },
+    {
+     "name": "tail_4",
+     "parent": "tail_3",
+     "pivot": [
+      0.0,
+      28.0,
+      58.64
+     ]
+    },
+    {
+     "name": "tail_5",
+     "parent": "tail_4",
+     "pivot": [
+      0.0,
+      29.837,
+      71.307
+     ]
+    },
+    {
+     "name": "tail_6",
+     "parent": "tail_5",
+     "pivot": [
+      0.0,
+      32.833,
+      83.973
+     ]
+    },
+    {
+     "name": "tail_tip",
+     "parent": "tail_6",
+     "pivot": [
+      0.0,
+      36.5,
+      96.64
+     ]
+    },
+    {
+     "name": "wing_L",
+     "parent": "chest",
+     "pivot": [
+      6.84,
+      37.65,
+      -15.44
+     ]
+    },
+    {
+     "name": "wing_L_arm",
+     "parent": "wing_L",
+     "pivot": [
+      21.24,
+      37.65,
+      -21.44
+     ]
+    },
+    {
+     "name": "wing_L_hand",
+     "parent": "wing_L_arm",
+     "pivot": [
+      36.84,
+      37.65,
+      -18.44
+     ]
+    },
+    {
+     "name": "wing_L_finger_1",
+     "parent": "wing_L_hand",
+     "pivot": [
+      36.84,
+      37.65,
+      -18.44
+     ]
+    },
+    {
+     "name": "wing_L_finger_1_tip",
+     "parent": "wing_L_finger_1",
+     "pivot": [
+      55.54,
+      38.65,
+      -26.69
+     ]
+    },
+    {
+     "name": "wing_L_finger_2",
+     "parent": "wing_L_hand",
+     "pivot": [
+      36.84,
+      37.65,
+      -18.44
+     ]
+    },
+    {
+     "name": "wing_L_finger_2_tip",
+     "parent": "wing_L_finger_2",
+     "pivot": [
+      52.922,
+      38.65,
+      -12.94
+     ]
+    },
+    {
+     "name": "wing_L_finger_3",
+     "parent": "wing_L_hand",
+     "pivot": [
+      36.84,
+      37.65,
+      -18.44
+     ]
+    },
+    {
+     "name": "wing_L_finger_3_tip",
+     "parent": "wing_L_finger_3",
+     "pivot": [
+      46.751,
+      38.65,
+      -4.14
+     ]
+    },
+    {
+     "name": "wing_L_finger_4",
+     "parent": "wing_L_hand",
+     "pivot": [
+      36.84,
+      37.65,
+      -18.44
+     ]
+    },
+    {
+     "name": "wing_L_finger_4_tip",
+     "parent": "wing_L_finger_4",
+     "pivot": [
+      39.084,
+      38.65,
+      0.26
+     ]
+    },
+    {
+     "name": "wing_R",
+     "parent": "chest",
+     "pivot": [
+      -6.84,
+      37.65,
+      -15.44
+     ]
+    },
+    {
+     "name": "wing_R_arm",
+     "parent": "wing_R",
+     "pivot": [
+      -21.24,
+      37.65,
+      -21.44
+     ]
+    },
+    {
+     "name": "wing_R_hand",
+     "parent": "wing_R_arm",
+     "pivot": [
+      -36.84,
+      37.65,
+      -18.44
+     ]
+    },
+    {
+     "name": "wing_R_finger_1",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -36.84,
+      37.65,
+      -18.44
+     ]
+    },
+    {
+     "name": "wing_R_finger_1_tip",
+     "parent": "wing_R_finger_1",
+     "pivot": [
+      -55.54,
+      38.65,
+      -26.69
+     ]
+    },
+    {
+     "name": "wing_R_finger_2",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -36.84,
+      37.65,
+      -18.44
+     ]
+    },
+    {
+     "name": "wing_R_finger_2_tip",
+     "parent": "wing_R_finger_2",
+     "pivot": [
+      -52.922,
+      38.65,
+      -12.94
+     ]
+    },
+    {
+     "name": "wing_R_finger_3",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -36.84,
+      37.65,
+      -18.44
+     ]
+    },
+    {
+     "name": "wing_R_finger_3_tip",
+     "parent": "wing_R_finger_3",
+     "pivot": [
+      -46.751,
+      38.65,
+      -4.14
+     ]
+    },
+    {
+     "name": "wing_R_finger_4",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -36.84,
+      37.65,
+      -18.44
+     ]
+    },
+    {
+     "name": "wing_R_finger_4_tip",
+     "parent": "wing_R_finger_4",
+     "pivot": [
+      -39.084,
+      38.65,
+      0.26
+     ]
+    }
+   ],
+   "layers": [
+    "base",
+    "detail",
+    "plate"
+   ]
+  },
+  "scorch": {
+   "category": "true_dragon",
+   "geo": "assets/tensura_hearthwright/geo/scorch.geo.json",
+   "identifier": "geometry.hearthwright.true_dragon_scorch",
+   "texture": "assets/tensura_hearthwright/textures/scorch.png",
+   "emissive": "assets/tensura_hearthwright/textures/scorch_glow.png",
+   "texture_size": 2048,
+   "animation": "assets/tensura_hearthwright/animations/true_dragon.animation.json",
+   "animation_clips": [
+    "animation.true_dragon.flight",
+    "animation.true_dragon.fly",
+    "animation.true_dragon.fold_wings",
+    "animation.true_dragon.glide",
+    "animation.true_dragon.idle",
+    "animation.true_dragon.roar",
+    "animation.true_dragon.unfold_wings",
+    "animation.true_dragon.walk",
+    "animation.true_dragon.wing_fold",
+    "animation.true_dragon.wing_unfold"
+   ],
+   "cube_count": 470,
+   "baseline_bone_count": 58,
+   "bones": [
+    {
+     "name": "root",
+     "parent": null,
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "body",
+     "parent": "root",
+     "pivot": [
+      0.0,
+      32.5,
+      0.0
+     ]
+    },
+    {
+     "name": "chest",
+     "parent": "body",
+     "pivot": [
+      0.0,
+      32.5,
+      -12.04
+     ]
+    },
+    {
+     "name": "abdomen",
+     "parent": "body",
+     "pivot": [
+      0.0,
+      32.5,
+      3.0
+     ]
+    },
+    {
+     "name": "pelvis",
+     "parent": "abdomen",
+     "pivot": [
+      0.0,
+      31.5,
+      12.9
+     ]
+    },
+    {
+     "name": "neck_1",
+     "parent": "chest",
+     "pivot": [
+      0.0,
+      34.5,
+      -18.49
+     ]
+    },
+    {
+     "name": "neck_2",
+     "parent": "neck_1",
+     "pivot": [
+      0.0,
+      36.68,
+      -28.61
+     ]
+    },
+    {
+     "name": "neck_3",
+     "parent": "neck_2",
+     "pivot": [
+      0.0,
+      44.66,
+      -38.73
+     ]
+    },
+    {
+     "name": "neck_4",
+     "parent": "neck_3",
+     "pivot": [
+      0.0,
+      50.93,
+      -50.69
+     ]
+    },
+    {
+     "name": "head",
+     "parent": "neck_4",
+     "pivot": [
+      0.0,
+      51.5,
+      -60.97
+     ]
+    },
+    {
+     "name": "jaw",
+     "parent": "head",
+     "pivot": [
+      0.0,
+      48.08,
+      -60.49
+     ]
+    },
+    {
+     "name": "horns",
+     "parent": "head",
+     "pivot": [
+      0.0,
+      51.5,
+      -60.97
+     ]
+    },
+    {
+     "name": "crest",
+     "parent": "head",
+     "pivot": [
+      0.0,
+      51.5,
+      -60.97
+     ]
+    },
+    {
+     "name": "foreleg_L",
+     "parent": "chest",
+     "pivot": [
+      8.82,
+      30.5,
+      -12.04
+     ]
+    },
+    {
+     "name": "foreleg_L_lower",
+     "parent": "foreleg_L",
+     "pivot": [
+      10.82,
+      14.0,
+      -14.04
+     ]
+    },
+    {
+     "name": "foreleg_L_ankle",
+     "parent": "foreleg_L_lower",
+     "pivot": [
+      11.62,
+      5.0,
+      -12.04
+     ]
+    },
+    {
+     "name": "foreleg_L_claws",
+     "parent": "foreleg_L_ankle",
+     "pivot": [
+      11.62,
+      2.0,
+      -16.14
+     ]
+    },
+    {
+     "name": "hindleg_L",
+     "parent": "pelvis",
+     "pivot": [
+      6.72,
+      30.5,
+      12.9
+     ]
+    },
+    {
+     "name": "hindleg_L_lower",
+     "parent": "hindleg_L",
+     "pivot": [
+      8.72,
+      14.0,
+      15.9
+     ]
+    },
+    {
+     "name": "hindleg_L_ankle",
+     "parent": "hindleg_L_lower",
+     "pivot": [
+      9.52,
+      5.0,
+      9.9
+     ]
+    },
+    {
+     "name": "hindleg_L_claws",
+     "parent": "hindleg_L_ankle",
+     "pivot": [
+      9.52,
+      2.0,
+      5.527
+     ]
+    },
+    {
+     "name": "foreleg_R",
+     "parent": "chest",
+     "pivot": [
+      -8.82,
+      30.5,
+      -12.04
+     ]
+    },
+    {
+     "name": "foreleg_R_lower",
+     "parent": "foreleg_R",
+     "pivot": [
+      -10.82,
+      14.0,
+      -14.04
+     ]
+    },
+    {
+     "name": "foreleg_R_ankle",
+     "parent": "foreleg_R_lower",
+     "pivot": [
+      -11.62,
+      5.0,
+      -12.04
+     ]
+    },
+    {
+     "name": "foreleg_R_claws",
+     "parent": "foreleg_R_ankle",
+     "pivot": [
+      -11.62,
+      2.0,
+      -16.14
+     ]
+    },
+    {
+     "name": "hindleg_R",
+     "parent": "pelvis",
+     "pivot": [
+      -6.72,
+      30.5,
+      12.9
+     ]
+    },
+    {
+     "name": "hindleg_R_lower",
+     "parent": "hindleg_R",
+     "pivot": [
+      -8.72,
+      14.0,
+      15.9
+     ]
+    },
+    {
+     "name": "hindleg_R_ankle",
+     "parent": "hindleg_R_lower",
+     "pivot": [
+      -9.52,
+      5.0,
+      9.9
+     ]
+    },
+    {
+     "name": "hindleg_R_claws",
+     "parent": "hindleg_R_ankle",
+     "pivot": [
+      -9.52,
+      2.0,
+      5.527
+     ]
+    },
+    {
+     "name": "tail_1",
+     "parent": "pelvis",
+     "pivot": [
+      0.0,
+      30.5,
+      18.49
+     ]
+    },
+    {
+     "name": "tail_2",
+     "parent": "tail_1",
+     "pivot": [
+      0.0,
+      28.5,
+      30.49
+     ]
+    },
+    {
+     "name": "tail_3",
+     "parent": "tail_2",
+     "pivot": [
+      0.0,
+      27.17,
+      42.49
+     ]
+    },
+    {
+     "name": "tail_4",
+     "parent": "tail_3",
+     "pivot": [
+      0.0,
+      27.0,
+      54.49
+     ]
+    },
+    {
+     "name": "tail_5",
+     "parent": "tail_4",
+     "pivot": [
+      0.0,
+      28.17,
+      66.49
+     ]
+    },
+    {
+     "name": "tail_6",
+     "parent": "tail_5",
+     "pivot": [
+      0.0,
+      30.5,
+      78.49
+     ]
+    },
+    {
+     "name": "tail_tip",
+     "parent": "tail_6",
+     "pivot": [
+      0.0,
+      33.5,
+      90.49
+     ]
+    },
+    {
+     "name": "wing_L",
+     "parent": "chest",
+     "pivot": [
+      7.98,
+      39.47,
+      -14.04
+     ]
+    },
+    {
+     "name": "wing_L_arm",
+     "parent": "wing_L",
+     "pivot": [
+      19.98,
+      39.47,
+      -20.04
+     ]
+    },
+    {
+     "name": "wing_L_hand",
+     "parent": "wing_L_arm",
+     "pivot": [
+      32.98,
+      39.47,
+      -17.04
+     ]
+    },
+    {
+     "name": "wing_L_finger_1",
+     "parent": "wing_L_hand",
+     "pivot": [
+      32.98,
+      39.47,
+      -17.04
+     ]
+    },
+    {
+     "name": "wing_L_finger_1_tip",
+     "parent": "wing_L_finger_1",
+     "pivot": [
+      54.43,
+      40.47,
+      -18.69
+     ]
+    },
+    {
+     "name": "wing_L_finger_2",
+     "parent": "wing_L_hand",
+     "pivot": [
+      32.98,
+      39.47,
+      -17.04
+     ]
+    },
+    {
+     "name": "wing_L_finger_2_tip",
+     "parent": "wing_L_finger_2",
+     "pivot": [
+      50.998,
+      40.47,
+      -8.79
+     ]
+    },
+    {
+     "name": "wing_L_finger_3",
+     "parent": "wing_L_hand",
+     "pivot": [
+      32.98,
+      39.47,
+      -17.04
+     ]
+    },
+    {
+     "name": "wing_L_finger_3_tip",
+     "parent": "wing_L_finger_3",
+     "pivot": [
+      43.062,
+      40.47,
+      2.76
+     ]
+    },
+    {
+     "name": "wing_L_finger_4",
+     "parent": "wing_L_hand",
+     "pivot": [
+      32.98,
+      39.47,
+      -17.04
+     ]
+    },
+    {
+     "name": "wing_L_finger_4_tip",
+     "parent": "wing_L_finger_4",
+     "pivot": [
+      33.409,
+      40.47,
+      7.16
+     ]
+    },
+    {
+     "name": "wing_R",
+     "parent": "chest",
+     "pivot": [
+      -7.98,
+      39.47,
+      -14.04
+     ]
+    },
+    {
+     "name": "wing_R_arm",
+     "parent": "wing_R",
+     "pivot": [
+      -19.98,
+      39.47,
+      -20.04
+     ]
+    },
+    {
+     "name": "wing_R_hand",
+     "parent": "wing_R_arm",
+     "pivot": [
+      -32.98,
+      39.47,
+      -17.04
+     ]
+    },
+    {
+     "name": "wing_R_finger_1",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -32.98,
+      39.47,
+      -17.04
+     ]
+    },
+    {
+     "name": "wing_R_finger_1_tip",
+     "parent": "wing_R_finger_1",
+     "pivot": [
+      -54.43,
+      40.47,
+      -18.69
+     ]
+    },
+    {
+     "name": "wing_R_finger_2",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -32.98,
+      39.47,
+      -17.04
+     ]
+    },
+    {
+     "name": "wing_R_finger_2_tip",
+     "parent": "wing_R_finger_2",
+     "pivot": [
+      -50.998,
+      40.47,
+      -8.79
+     ]
+    },
+    {
+     "name": "wing_R_finger_3",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -32.98,
+      39.47,
+      -17.04
+     ]
+    },
+    {
+     "name": "wing_R_finger_3_tip",
+     "parent": "wing_R_finger_3",
+     "pivot": [
+      -43.062,
+      40.47,
+      2.76
+     ]
+    },
+    {
+     "name": "wing_R_finger_4",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -32.98,
+      39.47,
+      -17.04
+     ]
+    },
+    {
+     "name": "wing_R_finger_4_tip",
+     "parent": "wing_R_finger_4",
+     "pivot": [
+      -33.409,
+      40.47,
+      7.16
+     ]
+    }
+   ],
+   "layers": [
+    "base",
+    "detail",
+    "plate"
+   ]
+  },
+  "elemental": {
+   "category": "true_dragon",
+   "geo": "assets/tensura_hearthwright/geo/elemental.geo.json",
+   "identifier": "geometry.hearthwright.true_dragon_elemental",
+   "texture": "assets/tensura_hearthwright/textures/elemental.png",
+   "emissive": "assets/tensura_hearthwright/textures/elemental_glow.png",
+   "texture_size": 2048,
+   "animation": "assets/tensura_hearthwright/animations/true_dragon.animation.json",
+   "animation_clips": [
+    "animation.true_dragon.flight",
+    "animation.true_dragon.fly",
+    "animation.true_dragon.fold_wings",
+    "animation.true_dragon.glide",
+    "animation.true_dragon.idle",
+    "animation.true_dragon.roar",
+    "animation.true_dragon.unfold_wings",
+    "animation.true_dragon.walk",
+    "animation.true_dragon.wing_fold",
+    "animation.true_dragon.wing_unfold"
+   ],
+   "cube_count": 443,
+   "baseline_bone_count": 58,
+   "bones": [
+    {
+     "name": "root",
+     "parent": null,
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "body",
+     "parent": "root",
+     "pivot": [
+      0.0,
+      31.0,
+      0.0
+     ]
+    },
+    {
+     "name": "chest",
+     "parent": "body",
+     "pivot": [
+      0.0,
+      31.0,
+      -10.64
+     ]
+    },
+    {
+     "name": "abdomen",
+     "parent": "body",
+     "pivot": [
+      0.0,
+      31.0,
+      3.0
+     ]
+    },
+    {
+     "name": "pelvis",
+     "parent": "abdomen",
+     "pivot": [
+      0.0,
+      30.0,
+      11.4
+     ]
+    },
+    {
+     "name": "neck_1",
+     "parent": "chest",
+     "pivot": [
+      0.0,
+      33.0,
+      -16.34
+     ]
+    },
+    {
+     "name": "neck_2",
+     "parent": "neck_1",
+     "pivot": [
+      0.0,
+      36.06,
+      -24.04
+     ]
+    },
+    {
+     "name": "neck_3",
+     "parent": "neck_2",
+     "pivot": [
+      0.0,
+      45.72,
+      -31.74
+     ]
+    },
+    {
+     "name": "neck_4",
+     "parent": "neck_3",
+     "pivot": [
+      0.0,
+      53.31,
+      -40.84
+     ]
+    },
+    {
+     "name": "head",
+     "parent": "neck_4",
+     "pivot": [
+      0.0,
+      54.0,
+      -48.7
+     ]
+    },
+    {
+     "name": "jaw",
+     "parent": "head",
+     "pivot": [
+      0.0,
+      50.96,
+      -48.34
+     ]
+    },
+    {
+     "name": "horns",
+     "parent": "head",
+     "pivot": [
+      0.0,
+      54.0,
+      -48.7
+     ]
+    },
+    {
+     "name": "crest",
+     "parent": "head",
+     "pivot": [
+      0.0,
+      54.0,
+      -48.7
+     ]
+    },
+    {
+     "name": "foreleg_L",
+     "parent": "chest",
+     "pivot": [
+      7.14,
+      29.0,
+      -10.64
+     ]
+    },
+    {
+     "name": "foreleg_L_lower",
+     "parent": "foreleg_L",
+     "pivot": [
+      9.14,
+      14.0,
+      -12.64
+     ]
+    },
+    {
+     "name": "foreleg_L_ankle",
+     "parent": "foreleg_L_lower",
+     "pivot": [
+      9.94,
+      5.0,
+      -10.64
+     ]
+    },
+    {
+     "name": "foreleg_L_claws",
+     "parent": "foreleg_L_ankle",
+     "pivot": [
+      9.94,
+      2.0,
+      -14.44
+     ]
+    },
+    {
+     "name": "hindleg_L",
+     "parent": "pelvis",
+     "pivot": [
+      5.46,
+      29.0,
+      11.4
+     ]
+    },
+    {
+     "name": "hindleg_L_lower",
+     "parent": "hindleg_L",
+     "pivot": [
+      7.46,
+      14.0,
+      14.4
+     ]
+    },
+    {
+     "name": "hindleg_L_ankle",
+     "parent": "hindleg_L_lower",
+     "pivot": [
+      8.26,
+      5.0,
+      8.4
+     ]
+    },
+    {
+     "name": "hindleg_L_claws",
+     "parent": "hindleg_L_ankle",
+     "pivot": [
+      8.26,
+      2.0,
+      4.366
+     ]
+    },
+    {
+     "name": "foreleg_R",
+     "parent": "chest",
+     "pivot": [
+      -7.14,
+      29.0,
+      -10.64
+     ]
+    },
+    {
+     "name": "foreleg_R_lower",
+     "parent": "foreleg_R",
+     "pivot": [
+      -9.14,
+      14.0,
+      -12.64
+     ]
+    },
+    {
+     "name": "foreleg_R_ankle",
+     "parent": "foreleg_R_lower",
+     "pivot": [
+      -9.94,
+      5.0,
+      -10.64
+     ]
+    },
+    {
+     "name": "foreleg_R_claws",
+     "parent": "foreleg_R_ankle",
+     "pivot": [
+      -9.94,
+      2.0,
+      -14.44
+     ]
+    },
+    {
+     "name": "hindleg_R",
+     "parent": "pelvis",
+     "pivot": [
+      -5.46,
+      29.0,
+      11.4
+     ]
+    },
+    {
+     "name": "hindleg_R_lower",
+     "parent": "hindleg_R",
+     "pivot": [
+      -7.46,
+      14.0,
+      14.4
+     ]
+    },
+    {
+     "name": "hindleg_R_ankle",
+     "parent": "hindleg_R_lower",
+     "pivot": [
+      -8.26,
+      5.0,
+      8.4
+     ]
+    },
+    {
+     "name": "hindleg_R_claws",
+     "parent": "hindleg_R_ankle",
+     "pivot": [
+      -8.26,
+      2.0,
+      4.366
+     ]
+    },
+    {
+     "name": "tail_1",
+     "parent": "pelvis",
+     "pivot": [
+      0.0,
+      29.0,
+      16.34
+     ]
+    },
+    {
+     "name": "tail_2",
+     "parent": "tail_1",
+     "pivot": [
+      0.0,
+      27.0,
+      24.34
+     ]
+    },
+    {
+     "name": "tail_3",
+     "parent": "tail_2",
+     "pivot": [
+      0.0,
+      25.67,
+      32.34
+     ]
+    },
+    {
+     "name": "tail_4",
+     "parent": "tail_3",
+     "pivot": [
+      0.0,
+      25.5,
+      40.34
+     ]
+    },
+    {
+     "name": "tail_5",
+     "parent": "tail_4",
+     "pivot": [
+      0.0,
+      26.67,
+      48.34
+     ]
+    },
+    {
+     "name": "tail_6",
+     "parent": "tail_5",
+     "pivot": [
+      0.0,
+      29.0,
+      56.34
+     ]
+    },
+    {
+     "name": "tail_tip",
+     "parent": "tail_6",
+     "pivot": [
+      0.0,
+      32.0,
+      64.34
+     ]
+    },
+    {
+     "name": "wing_L",
+     "parent": "chest",
+     "pivot": [
+      6.46,
+      36.74,
+      -12.64
+     ]
+    },
+    {
+     "name": "wing_L_arm",
+     "parent": "wing_L",
+     "pivot": [
+      16.54,
+      36.74,
+      -18.64
+     ]
+    },
+    {
+     "name": "wing_L_hand",
+     "parent": "wing_L_arm",
+     "pivot": [
+      27.46,
+      36.74,
+      -15.64
+     ]
+    },
+    {
+     "name": "wing_L_finger_1",
+     "parent": "wing_L_hand",
+     "pivot": [
+      27.46,
+      36.74,
+      -15.64
+     ]
+    },
+    {
+     "name": "wing_L_finger_1_tip",
+     "parent": "wing_L_finger_1",
+     "pivot": [
+      41.76,
+      37.74,
+      -18.39
+     ]
+    },
+    {
+     "name": "wing_L_finger_2",
+     "parent": "wing_L_hand",
+     "pivot": [
+      27.46,
+      36.74,
+      -15.64
+     ]
+    },
+    {
+     "name": "wing_L_finger_2_tip",
+     "parent": "wing_L_finger_2",
+     "pivot": [
+      39.186,
+      37.74,
+      -6.84
+     ]
+    },
+    {
+     "name": "wing_L_finger_3",
+     "parent": "wing_L_hand",
+     "pivot": [
+      27.46,
+      36.74,
+      -15.64
+     ]
+    },
+    {
+     "name": "wing_L_finger_3_tip",
+     "parent": "wing_L_finger_3",
+     "pivot": [
+      34.467,
+      37.74,
+      -0.24
+     ]
+    },
+    {
+     "name": "wing_L_finger_4",
+     "parent": "wing_L_hand",
+     "pivot": [
+      27.46,
+      36.74,
+      -15.64
+     ]
+    },
+    {
+     "name": "wing_L_finger_4_tip",
+     "parent": "wing_L_finger_4",
+     "pivot": [
+      28.89,
+      37.74,
+      3.06
+     ]
+    },
+    {
+     "name": "wing_R",
+     "parent": "chest",
+     "pivot": [
+      -6.46,
+      36.74,
+      -12.64
+     ]
+    },
+    {
+     "name": "wing_R_arm",
+     "parent": "wing_R",
+     "pivot": [
+      -16.54,
+      36.74,
+      -18.64
+     ]
+    },
+    {
+     "name": "wing_R_hand",
+     "parent": "wing_R_arm",
+     "pivot": [
+      -27.46,
+      36.74,
+      -15.64
+     ]
+    },
+    {
+     "name": "wing_R_finger_1",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -27.46,
+      36.74,
+      -15.64
+     ]
+    },
+    {
+     "name": "wing_R_finger_1_tip",
+     "parent": "wing_R_finger_1",
+     "pivot": [
+      -41.76,
+      37.74,
+      -18.39
+     ]
+    },
+    {
+     "name": "wing_R_finger_2",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -27.46,
+      36.74,
+      -15.64
+     ]
+    },
+    {
+     "name": "wing_R_finger_2_tip",
+     "parent": "wing_R_finger_2",
+     "pivot": [
+      -39.186,
+      37.74,
+      -6.84
+     ]
+    },
+    {
+     "name": "wing_R_finger_3",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -27.46,
+      36.74,
+      -15.64
+     ]
+    },
+    {
+     "name": "wing_R_finger_3_tip",
+     "parent": "wing_R_finger_3",
+     "pivot": [
+      -34.467,
+      37.74,
+      -0.24
+     ]
+    },
+    {
+     "name": "wing_R_finger_4",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -27.46,
+      36.74,
+      -15.64
+     ]
+    },
+    {
+     "name": "wing_R_finger_4_tip",
+     "parent": "wing_R_finger_4",
+     "pivot": [
+      -28.89,
+      37.74,
+      3.06
+     ]
+    }
+   ],
+   "layers": [
+    "base",
+    "detail",
+    "plate"
+   ]
+  },
+  "base": {
+   "category": "true_dragon",
+   "geo": "assets/tensura_hearthwright/geo/base.geo.json",
+   "identifier": "geometry.hearthwright.true_dragon_base",
+   "texture": "assets/tensura_hearthwright/textures/base.png",
+   "emissive": "assets/tensura_hearthwright/textures/base_glow.png",
+   "texture_size": 2048,
+   "animation": "assets/tensura_hearthwright/animations/true_dragon.animation.json",
+   "animation_clips": [
+    "animation.true_dragon.flight",
+    "animation.true_dragon.fly",
+    "animation.true_dragon.fold_wings",
+    "animation.true_dragon.glide",
+    "animation.true_dragon.idle",
+    "animation.true_dragon.roar",
+    "animation.true_dragon.unfold_wings",
+    "animation.true_dragon.walk",
+    "animation.true_dragon.wing_fold",
+    "animation.true_dragon.wing_unfold"
+   ],
+   "cube_count": 427,
+   "baseline_bone_count": 58,
+   "bones": [
+    {
+     "name": "root",
+     "parent": null,
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "body",
+     "parent": "root",
+     "pivot": [
+      0.0,
+      33.0,
+      0.0
+     ]
+    },
+    {
+     "name": "chest",
+     "parent": "body",
+     "pivot": [
+      0.0,
+      33.0,
+      -11.76
+     ]
+    },
+    {
+     "name": "abdomen",
+     "parent": "body",
+     "pivot": [
+      0.0,
+      33.0,
+      3.0
+     ]
+    },
+    {
+     "name": "pelvis",
+     "parent": "abdomen",
+     "pivot": [
+      0.0,
+      32.0,
+      12.6
+     ]
+    },
+    {
+     "name": "neck_1",
+     "parent": "chest",
+     "pivot": [
+      0.0,
+      35.0,
+      -18.06
+     ]
+    },
+    {
+     "name": "neck_2",
+     "parent": "neck_1",
+     "pivot": [
+      0.0,
+      37.84,
+      -25.76
+     ]
+    },
+    {
+     "name": "neck_3",
+     "parent": "neck_2",
+     "pivot": [
+      0.0,
+      47.08,
+      -33.46
+     ]
+    },
+    {
+     "name": "neck_4",
+     "parent": "neck_3",
+     "pivot": [
+      0.0,
+      54.34,
+      -42.56
+     ]
+    },
+    {
+     "name": "head",
+     "parent": "neck_4",
+     "pivot": [
+      0.0,
+      55.0,
+      -49.98
+     ]
+    },
+    {
+     "name": "jaw",
+     "parent": "head",
+     "pivot": [
+      0.0,
+      51.2,
+      -49.56
+     ]
+    },
+    {
+     "name": "horns",
+     "parent": "head",
+     "pivot": [
+      0.0,
+      55.0,
+      -49.98
+     ]
+    },
+    {
+     "name": "crest",
+     "parent": "head",
+     "pivot": [
+      0.0,
+      55.0,
+      -49.98
+     ]
+    },
+    {
+     "name": "foreleg_L",
+     "parent": "chest",
+     "pivot": [
+      8.82,
+      31.0,
+      -11.76
+     ]
+    },
+    {
+     "name": "foreleg_L_lower",
+     "parent": "foreleg_L",
+     "pivot": [
+      10.82,
+      14.0,
+      -13.76
+     ]
+    },
+    {
+     "name": "foreleg_L_ankle",
+     "parent": "foreleg_L_lower",
+     "pivot": [
+      11.62,
+      5.0,
+      -11.76
+     ]
+    },
+    {
+     "name": "foreleg_L_claws",
+     "parent": "foreleg_L_ankle",
+     "pivot": [
+      11.62,
+      2.0,
+      -15.86
+     ]
+    },
+    {
+     "name": "hindleg_L",
+     "parent": "pelvis",
+     "pivot": [
+      7.14,
+      31.0,
+      12.6
+     ]
+    },
+    {
+     "name": "hindleg_L_lower",
+     "parent": "hindleg_L",
+     "pivot": [
+      9.14,
+      14.0,
+      15.6
+     ]
+    },
+    {
+     "name": "hindleg_L_ankle",
+     "parent": "hindleg_L_lower",
+     "pivot": [
+      9.94,
+      5.0,
+      9.6
+     ]
+    },
+    {
+     "name": "hindleg_L_claws",
+     "parent": "hindleg_L_ankle",
+     "pivot": [
+      9.94,
+      2.0,
+      5.227
+     ]
+    },
+    {
+     "name": "foreleg_R",
+     "parent": "chest",
+     "pivot": [
+      -8.82,
+      31.0,
+      -11.76
+     ]
+    },
+    {
+     "name": "foreleg_R_lower",
+     "parent": "foreleg_R",
+     "pivot": [
+      -10.82,
+      14.0,
+      -13.76
+     ]
+    },
+    {
+     "name": "foreleg_R_ankle",
+     "parent": "foreleg_R_lower",
+     "pivot": [
+      -11.62,
+      5.0,
+      -11.76
+     ]
+    },
+    {
+     "name": "foreleg_R_claws",
+     "parent": "foreleg_R_ankle",
+     "pivot": [
+      -11.62,
+      2.0,
+      -15.86
+     ]
+    },
+    {
+     "name": "hindleg_R",
+     "parent": "pelvis",
+     "pivot": [
+      -7.14,
+      31.0,
+      12.6
+     ]
+    },
+    {
+     "name": "hindleg_R_lower",
+     "parent": "hindleg_R",
+     "pivot": [
+      -9.14,
+      14.0,
+      15.6
+     ]
+    },
+    {
+     "name": "hindleg_R_ankle",
+     "parent": "hindleg_R_lower",
+     "pivot": [
+      -9.94,
+      5.0,
+      9.6
+     ]
+    },
+    {
+     "name": "hindleg_R_claws",
+     "parent": "hindleg_R_ankle",
+     "pivot": [
+      -9.94,
+      2.0,
+      5.227
+     ]
+    },
+    {
+     "name": "tail_1",
+     "parent": "pelvis",
+     "pivot": [
+      0.0,
+      31.0,
+      18.06
+     ]
+    },
+    {
+     "name": "tail_2",
+     "parent": "tail_1",
+     "pivot": [
+      0.0,
+      29.0,
+      27.227
+     ]
+    },
+    {
+     "name": "tail_3",
+     "parent": "tail_2",
+     "pivot": [
+      0.0,
+      27.67,
+      36.393
+     ]
+    },
+    {
+     "name": "tail_4",
+     "parent": "tail_3",
+     "pivot": [
+      0.0,
+      27.5,
+      45.56
+     ]
+    },
+    {
+     "name": "tail_5",
+     "parent": "tail_4",
+     "pivot": [
+      0.0,
+      28.67,
+      54.727
+     ]
+    },
+    {
+     "name": "tail_6",
+     "parent": "tail_5",
+     "pivot": [
+      0.0,
+      31.0,
+      63.893
+     ]
+    },
+    {
+     "name": "tail_tip",
+     "parent": "tail_6",
+     "pivot": [
+      0.0,
+      34.0,
+      73.06
+     ]
+    },
+    {
+     "name": "wing_L",
+     "parent": "chest",
+     "pivot": [
+      7.98,
+      40.38,
+      -13.76
+     ]
+    },
+    {
+     "name": "wing_L_arm",
+     "parent": "wing_L",
+     "pivot": [
+      18.54,
+      40.38,
+      -19.76
+     ]
+    },
+    {
+     "name": "wing_L_hand",
+     "parent": "wing_L_arm",
+     "pivot": [
+      29.98,
+      40.38,
+      -16.76
+     ]
+    },
+    {
+     "name": "wing_L_finger_1",
+     "parent": "wing_L_hand",
+     "pivot": [
+      29.98,
+      40.38,
+      -16.76
+     ]
+    },
+    {
+     "name": "wing_L_finger_1_tip",
+     "parent": "wing_L_finger_1",
+     "pivot": [
+      46.48,
+      41.38,
+      -19.51
+     ]
+    },
+    {
+     "name": "wing_L_finger_2",
+     "parent": "wing_L_hand",
+     "pivot": [
+      29.98,
+      40.38,
+      -16.76
+     ]
+    },
+    {
+     "name": "wing_L_finger_2_tip",
+     "parent": "wing_L_finger_2",
+     "pivot": [
+      43.51,
+      41.38,
+      -7.96
+     ]
+    },
+    {
+     "name": "wing_L_finger_3",
+     "parent": "wing_L_hand",
+     "pivot": [
+      29.98,
+      40.38,
+      -16.76
+     ]
+    },
+    {
+     "name": "wing_L_finger_3_tip",
+     "parent": "wing_L_finger_3",
+     "pivot": [
+      38.065,
+      41.38,
+      -1.36
+     ]
+    },
+    {
+     "name": "wing_L_finger_4",
+     "parent": "wing_L_hand",
+     "pivot": [
+      29.98,
+      40.38,
+      -16.76
+     ]
+    },
+    {
+     "name": "wing_L_finger_4_tip",
+     "parent": "wing_L_finger_4",
+     "pivot": [
+      31.63,
+      41.38,
+      1.94
+     ]
+    },
+    {
+     "name": "wing_R",
+     "parent": "chest",
+     "pivot": [
+      -7.98,
+      40.38,
+      -13.76
+     ]
+    },
+    {
+     "name": "wing_R_arm",
+     "parent": "wing_R",
+     "pivot": [
+      -18.54,
+      40.38,
+      -19.76
+     ]
+    },
+    {
+     "name": "wing_R_hand",
+     "parent": "wing_R_arm",
+     "pivot": [
+      -29.98,
+      40.38,
+      -16.76
+     ]
+    },
+    {
+     "name": "wing_R_finger_1",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -29.98,
+      40.38,
+      -16.76
+     ]
+    },
+    {
+     "name": "wing_R_finger_1_tip",
+     "parent": "wing_R_finger_1",
+     "pivot": [
+      -46.48,
+      41.38,
+      -19.51
+     ]
+    },
+    {
+     "name": "wing_R_finger_2",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -29.98,
+      40.38,
+      -16.76
+     ]
+    },
+    {
+     "name": "wing_R_finger_2_tip",
+     "parent": "wing_R_finger_2",
+     "pivot": [
+      -43.51,
+      41.38,
+      -7.96
+     ]
+    },
+    {
+     "name": "wing_R_finger_3",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -29.98,
+      40.38,
+      -16.76
+     ]
+    },
+    {
+     "name": "wing_R_finger_3_tip",
+     "parent": "wing_R_finger_3",
+     "pivot": [
+      -38.065,
+      41.38,
+      -1.36
+     ]
+    },
+    {
+     "name": "wing_R_finger_4",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -29.98,
+      40.38,
+      -16.76
+     ]
+    },
+    {
+     "name": "wing_R_finger_4_tip",
+     "parent": "wing_R_finger_4",
+     "pivot": [
+      -31.63,
+      41.38,
+      1.94
+     ]
+    }
+   ],
+   "layers": [
+    "base",
+    "detail",
+    "plate"
+   ]
+  },
+  "elemental_earth": {
+   "category": "true_dragon",
+   "geo": "assets/tensura_hearthwright/geo/elemental_earth.geo.json",
+   "identifier": "geometry.hearthwright.true_dragon_elemental_earth",
+   "texture": "assets/tensura_hearthwright/textures/elemental_earth.png",
+   "emissive": "assets/tensura_hearthwright/textures/elemental_earth_glow.png",
+   "texture_size": 2048,
+   "animation": "assets/tensura_hearthwright/animations/true_dragon.animation.json",
+   "animation_clips": [
+    "animation.true_dragon.flight",
+    "animation.true_dragon.fly",
+    "animation.true_dragon.fold_wings",
+    "animation.true_dragon.glide",
+    "animation.true_dragon.idle",
+    "animation.true_dragon.roar",
+    "animation.true_dragon.unfold_wings",
+    "animation.true_dragon.walk",
+    "animation.true_dragon.wing_fold",
+    "animation.true_dragon.wing_unfold"
+   ],
+   "cube_count": 428,
+   "baseline_bone_count": 58,
+   "bones": [
+    {
+     "name": "root",
+     "parent": null,
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "body",
+     "parent": "root",
+     "pivot": [
+      0.0,
+      31.0,
+      0.0
+     ]
+    },
+    {
+     "name": "chest",
+     "parent": "body",
+     "pivot": [
+      0.0,
+      31.0,
+      -10.64
+     ]
+    },
+    {
+     "name": "abdomen",
+     "parent": "body",
+     "pivot": [
+      0.0,
+      31.0,
+      3.0
+     ]
+    },
+    {
+     "name": "pelvis",
+     "parent": "abdomen",
+     "pivot": [
+      0.0,
+      30.0,
+      11.4
+     ]
+    },
+    {
+     "name": "neck_1",
+     "parent": "chest",
+     "pivot": [
+      0.0,
+      33.0,
+      -16.34
+     ]
+    },
+    {
+     "name": "neck_2",
+     "parent": "neck_1",
+     "pivot": [
+      0.0,
+      36.06,
+      -24.04
+     ]
+    },
+    {
+     "name": "neck_3",
+     "parent": "neck_2",
+     "pivot": [
+      0.0,
+      45.72,
+      -31.74
+     ]
+    },
+    {
+     "name": "neck_4",
+     "parent": "neck_3",
+     "pivot": [
+      0.0,
+      53.31,
+      -40.84
+     ]
+    },
+    {
+     "name": "head",
+     "parent": "neck_4",
+     "pivot": [
+      0.0,
+      54.0,
+      -48.7
+     ]
+    },
+    {
+     "name": "jaw",
+     "parent": "head",
+     "pivot": [
+      0.0,
+      50.96,
+      -48.34
+     ]
+    },
+    {
+     "name": "horns",
+     "parent": "head",
+     "pivot": [
+      0.0,
+      54.0,
+      -48.7
+     ]
+    },
+    {
+     "name": "crest",
+     "parent": "head",
+     "pivot": [
+      0.0,
+      54.0,
+      -48.7
+     ]
+    },
+    {
+     "name": "foreleg_L",
+     "parent": "chest",
+     "pivot": [
+      7.14,
+      29.0,
+      -10.64
+     ]
+    },
+    {
+     "name": "foreleg_L_lower",
+     "parent": "foreleg_L",
+     "pivot": [
+      9.14,
+      14.0,
+      -12.64
+     ]
+    },
+    {
+     "name": "foreleg_L_ankle",
+     "parent": "foreleg_L_lower",
+     "pivot": [
+      9.94,
+      5.0,
+      -10.64
+     ]
+    },
+    {
+     "name": "foreleg_L_claws",
+     "parent": "foreleg_L_ankle",
+     "pivot": [
+      9.94,
+      2.0,
+      -14.44
+     ]
+    },
+    {
+     "name": "hindleg_L",
+     "parent": "pelvis",
+     "pivot": [
+      5.46,
+      29.0,
+      11.4
+     ]
+    },
+    {
+     "name": "hindleg_L_lower",
+     "parent": "hindleg_L",
+     "pivot": [
+      7.46,
+      14.0,
+      14.4
+     ]
+    },
+    {
+     "name": "hindleg_L_ankle",
+     "parent": "hindleg_L_lower",
+     "pivot": [
+      8.26,
+      5.0,
+      8.4
+     ]
+    },
+    {
+     "name": "hindleg_L_claws",
+     "parent": "hindleg_L_ankle",
+     "pivot": [
+      8.26,
+      2.0,
+      4.366
+     ]
+    },
+    {
+     "name": "foreleg_R",
+     "parent": "chest",
+     "pivot": [
+      -7.14,
+      29.0,
+      -10.64
+     ]
+    },
+    {
+     "name": "foreleg_R_lower",
+     "parent": "foreleg_R",
+     "pivot": [
+      -9.14,
+      14.0,
+      -12.64
+     ]
+    },
+    {
+     "name": "foreleg_R_ankle",
+     "parent": "foreleg_R_lower",
+     "pivot": [
+      -9.94,
+      5.0,
+      -10.64
+     ]
+    },
+    {
+     "name": "foreleg_R_claws",
+     "parent": "foreleg_R_ankle",
+     "pivot": [
+      -9.94,
+      2.0,
+      -14.44
+     ]
+    },
+    {
+     "name": "hindleg_R",
+     "parent": "pelvis",
+     "pivot": [
+      -5.46,
+      29.0,
+      11.4
+     ]
+    },
+    {
+     "name": "hindleg_R_lower",
+     "parent": "hindleg_R",
+     "pivot": [
+      -7.46,
+      14.0,
+      14.4
+     ]
+    },
+    {
+     "name": "hindleg_R_ankle",
+     "parent": "hindleg_R_lower",
+     "pivot": [
+      -8.26,
+      5.0,
+      8.4
+     ]
+    },
+    {
+     "name": "hindleg_R_claws",
+     "parent": "hindleg_R_ankle",
+     "pivot": [
+      -8.26,
+      2.0,
+      4.366
+     ]
+    },
+    {
+     "name": "tail_1",
+     "parent": "pelvis",
+     "pivot": [
+      0.0,
+      29.0,
+      16.34
+     ]
+    },
+    {
+     "name": "tail_2",
+     "parent": "tail_1",
+     "pivot": [
+      0.0,
+      27.0,
+      24.34
+     ]
+    },
+    {
+     "name": "tail_3",
+     "parent": "tail_2",
+     "pivot": [
+      0.0,
+      25.67,
+      32.34
+     ]
+    },
+    {
+     "name": "tail_4",
+     "parent": "tail_3",
+     "pivot": [
+      0.0,
+      25.5,
+      40.34
+     ]
+    },
+    {
+     "name": "tail_5",
+     "parent": "tail_4",
+     "pivot": [
+      0.0,
+      26.67,
+      48.34
+     ]
+    },
+    {
+     "name": "tail_6",
+     "parent": "tail_5",
+     "pivot": [
+      0.0,
+      29.0,
+      56.34
+     ]
+    },
+    {
+     "name": "tail_tip",
+     "parent": "tail_6",
+     "pivot": [
+      0.0,
+      32.0,
+      64.34
+     ]
+    },
+    {
+     "name": "wing_L",
+     "parent": "chest",
+     "pivot": [
+      6.46,
+      36.74,
+      -12.64
+     ]
+    },
+    {
+     "name": "wing_L_arm",
+     "parent": "wing_L",
+     "pivot": [
+      16.54,
+      36.74,
+      -18.64
+     ]
+    },
+    {
+     "name": "wing_L_hand",
+     "parent": "wing_L_arm",
+     "pivot": [
+      27.46,
+      36.74,
+      -15.64
+     ]
+    },
+    {
+     "name": "wing_L_finger_1",
+     "parent": "wing_L_hand",
+     "pivot": [
+      27.46,
+      36.74,
+      -15.64
+     ]
+    },
+    {
+     "name": "wing_L_finger_1_tip",
+     "parent": "wing_L_finger_1",
+     "pivot": [
+      41.76,
+      37.74,
+      -18.39
+     ]
+    },
+    {
+     "name": "wing_L_finger_2",
+     "parent": "wing_L_hand",
+     "pivot": [
+      27.46,
+      36.74,
+      -15.64
+     ]
+    },
+    {
+     "name": "wing_L_finger_2_tip",
+     "parent": "wing_L_finger_2",
+     "pivot": [
+      39.186,
+      37.74,
+      -6.84
+     ]
+    },
+    {
+     "name": "wing_L_finger_3",
+     "parent": "wing_L_hand",
+     "pivot": [
+      27.46,
+      36.74,
+      -15.64
+     ]
+    },
+    {
+     "name": "wing_L_finger_3_tip",
+     "parent": "wing_L_finger_3",
+     "pivot": [
+      34.467,
+      37.74,
+      -0.24
+     ]
+    },
+    {
+     "name": "wing_L_finger_4",
+     "parent": "wing_L_hand",
+     "pivot": [
+      27.46,
+      36.74,
+      -15.64
+     ]
+    },
+    {
+     "name": "wing_L_finger_4_tip",
+     "parent": "wing_L_finger_4",
+     "pivot": [
+      28.89,
+      37.74,
+      3.06
+     ]
+    },
+    {
+     "name": "wing_R",
+     "parent": "chest",
+     "pivot": [
+      -6.46,
+      36.74,
+      -12.64
+     ]
+    },
+    {
+     "name": "wing_R_arm",
+     "parent": "wing_R",
+     "pivot": [
+      -16.54,
+      36.74,
+      -18.64
+     ]
+    },
+    {
+     "name": "wing_R_hand",
+     "parent": "wing_R_arm",
+     "pivot": [
+      -27.46,
+      36.74,
+      -15.64
+     ]
+    },
+    {
+     "name": "wing_R_finger_1",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -27.46,
+      36.74,
+      -15.64
+     ]
+    },
+    {
+     "name": "wing_R_finger_1_tip",
+     "parent": "wing_R_finger_1",
+     "pivot": [
+      -41.76,
+      37.74,
+      -18.39
+     ]
+    },
+    {
+     "name": "wing_R_finger_2",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -27.46,
+      36.74,
+      -15.64
+     ]
+    },
+    {
+     "name": "wing_R_finger_2_tip",
+     "parent": "wing_R_finger_2",
+     "pivot": [
+      -39.186,
+      37.74,
+      -6.84
+     ]
+    },
+    {
+     "name": "wing_R_finger_3",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -27.46,
+      36.74,
+      -15.64
+     ]
+    },
+    {
+     "name": "wing_R_finger_3_tip",
+     "parent": "wing_R_finger_3",
+     "pivot": [
+      -34.467,
+      37.74,
+      -0.24
+     ]
+    },
+    {
+     "name": "wing_R_finger_4",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -27.46,
+      36.74,
+      -15.64
+     ]
+    },
+    {
+     "name": "wing_R_finger_4_tip",
+     "parent": "wing_R_finger_4",
+     "pivot": [
+      -28.89,
+      37.74,
+      3.06
+     ]
+    }
+   ],
+   "layers": [
+    "base",
+    "detail",
+    "plate"
+   ]
+  },
+  "elemental_sky": {
+   "category": "true_dragon",
+   "geo": "assets/tensura_hearthwright/geo/elemental_sky.geo.json",
+   "identifier": "geometry.hearthwright.true_dragon_elemental_sky",
+   "texture": "assets/tensura_hearthwright/textures/elemental_sky.png",
+   "emissive": "assets/tensura_hearthwright/textures/elemental_sky_glow.png",
+   "texture_size": 2048,
+   "animation": "assets/tensura_hearthwright/animations/true_dragon.animation.json",
+   "animation_clips": [
+    "animation.true_dragon.flight",
+    "animation.true_dragon.fly",
+    "animation.true_dragon.fold_wings",
+    "animation.true_dragon.glide",
+    "animation.true_dragon.idle",
+    "animation.true_dragon.roar",
+    "animation.true_dragon.unfold_wings",
+    "animation.true_dragon.walk",
+    "animation.true_dragon.wing_fold",
+    "animation.true_dragon.wing_unfold"
+   ],
+   "cube_count": 427,
+   "baseline_bone_count": 58,
+   "bones": [
+    {
+     "name": "root",
+     "parent": null,
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "body",
+     "parent": "root",
+     "pivot": [
+      0.0,
+      31.0,
+      0.0
+     ]
+    },
+    {
+     "name": "chest",
+     "parent": "body",
+     "pivot": [
+      0.0,
+      31.0,
+      -10.64
+     ]
+    },
+    {
+     "name": "abdomen",
+     "parent": "body",
+     "pivot": [
+      0.0,
+      31.0,
+      3.0
+     ]
+    },
+    {
+     "name": "pelvis",
+     "parent": "abdomen",
+     "pivot": [
+      0.0,
+      30.0,
+      11.4
+     ]
+    },
+    {
+     "name": "neck_1",
+     "parent": "chest",
+     "pivot": [
+      0.0,
+      33.0,
+      -16.34
+     ]
+    },
+    {
+     "name": "neck_2",
+     "parent": "neck_1",
+     "pivot": [
+      0.0,
+      36.06,
+      -24.04
+     ]
+    },
+    {
+     "name": "neck_3",
+     "parent": "neck_2",
+     "pivot": [
+      0.0,
+      45.72,
+      -31.74
+     ]
+    },
+    {
+     "name": "neck_4",
+     "parent": "neck_3",
+     "pivot": [
+      0.0,
+      53.31,
+      -40.84
+     ]
+    },
+    {
+     "name": "head",
+     "parent": "neck_4",
+     "pivot": [
+      0.0,
+      54.0,
+      -48.7
+     ]
+    },
+    {
+     "name": "jaw",
+     "parent": "head",
+     "pivot": [
+      0.0,
+      50.96,
+      -48.34
+     ]
+    },
+    {
+     "name": "horns",
+     "parent": "head",
+     "pivot": [
+      0.0,
+      54.0,
+      -48.7
+     ]
+    },
+    {
+     "name": "crest",
+     "parent": "head",
+     "pivot": [
+      0.0,
+      54.0,
+      -48.7
+     ]
+    },
+    {
+     "name": "foreleg_L",
+     "parent": "chest",
+     "pivot": [
+      7.14,
+      29.0,
+      -10.64
+     ]
+    },
+    {
+     "name": "foreleg_L_lower",
+     "parent": "foreleg_L",
+     "pivot": [
+      9.14,
+      14.0,
+      -12.64
+     ]
+    },
+    {
+     "name": "foreleg_L_ankle",
+     "parent": "foreleg_L_lower",
+     "pivot": [
+      9.94,
+      5.0,
+      -10.64
+     ]
+    },
+    {
+     "name": "foreleg_L_claws",
+     "parent": "foreleg_L_ankle",
+     "pivot": [
+      9.94,
+      2.0,
+      -14.44
+     ]
+    },
+    {
+     "name": "hindleg_L",
+     "parent": "pelvis",
+     "pivot": [
+      5.46,
+      29.0,
+      11.4
+     ]
+    },
+    {
+     "name": "hindleg_L_lower",
+     "parent": "hindleg_L",
+     "pivot": [
+      7.46,
+      14.0,
+      14.4
+     ]
+    },
+    {
+     "name": "hindleg_L_ankle",
+     "parent": "hindleg_L_lower",
+     "pivot": [
+      8.26,
+      5.0,
+      8.4
+     ]
+    },
+    {
+     "name": "hindleg_L_claws",
+     "parent": "hindleg_L_ankle",
+     "pivot": [
+      8.26,
+      2.0,
+      4.366
+     ]
+    },
+    {
+     "name": "foreleg_R",
+     "parent": "chest",
+     "pivot": [
+      -7.14,
+      29.0,
+      -10.64
+     ]
+    },
+    {
+     "name": "foreleg_R_lower",
+     "parent": "foreleg_R",
+     "pivot": [
+      -9.14,
+      14.0,
+      -12.64
+     ]
+    },
+    {
+     "name": "foreleg_R_ankle",
+     "parent": "foreleg_R_lower",
+     "pivot": [
+      -9.94,
+      5.0,
+      -10.64
+     ]
+    },
+    {
+     "name": "foreleg_R_claws",
+     "parent": "foreleg_R_ankle",
+     "pivot": [
+      -9.94,
+      2.0,
+      -14.44
+     ]
+    },
+    {
+     "name": "hindleg_R",
+     "parent": "pelvis",
+     "pivot": [
+      -5.46,
+      29.0,
+      11.4
+     ]
+    },
+    {
+     "name": "hindleg_R_lower",
+     "parent": "hindleg_R",
+     "pivot": [
+      -7.46,
+      14.0,
+      14.4
+     ]
+    },
+    {
+     "name": "hindleg_R_ankle",
+     "parent": "hindleg_R_lower",
+     "pivot": [
+      -8.26,
+      5.0,
+      8.4
+     ]
+    },
+    {
+     "name": "hindleg_R_claws",
+     "parent": "hindleg_R_ankle",
+     "pivot": [
+      -8.26,
+      2.0,
+      4.366
+     ]
+    },
+    {
+     "name": "tail_1",
+     "parent": "pelvis",
+     "pivot": [
+      0.0,
+      29.0,
+      16.34
+     ]
+    },
+    {
+     "name": "tail_2",
+     "parent": "tail_1",
+     "pivot": [
+      0.0,
+      27.0,
+      24.34
+     ]
+    },
+    {
+     "name": "tail_3",
+     "parent": "tail_2",
+     "pivot": [
+      0.0,
+      25.67,
+      32.34
+     ]
+    },
+    {
+     "name": "tail_4",
+     "parent": "tail_3",
+     "pivot": [
+      0.0,
+      25.5,
+      40.34
+     ]
+    },
+    {
+     "name": "tail_5",
+     "parent": "tail_4",
+     "pivot": [
+      0.0,
+      26.67,
+      48.34
+     ]
+    },
+    {
+     "name": "tail_6",
+     "parent": "tail_5",
+     "pivot": [
+      0.0,
+      29.0,
+      56.34
+     ]
+    },
+    {
+     "name": "tail_tip",
+     "parent": "tail_6",
+     "pivot": [
+      0.0,
+      32.0,
+      64.34
+     ]
+    },
+    {
+     "name": "wing_L",
+     "parent": "chest",
+     "pivot": [
+      6.46,
+      36.74,
+      -12.64
+     ]
+    },
+    {
+     "name": "wing_L_arm",
+     "parent": "wing_L",
+     "pivot": [
+      16.54,
+      36.74,
+      -18.64
+     ]
+    },
+    {
+     "name": "wing_L_hand",
+     "parent": "wing_L_arm",
+     "pivot": [
+      27.46,
+      36.74,
+      -15.64
+     ]
+    },
+    {
+     "name": "wing_L_finger_1",
+     "parent": "wing_L_hand",
+     "pivot": [
+      27.46,
+      36.74,
+      -15.64
+     ]
+    },
+    {
+     "name": "wing_L_finger_1_tip",
+     "parent": "wing_L_finger_1",
+     "pivot": [
+      41.76,
+      37.74,
+      -18.39
+     ]
+    },
+    {
+     "name": "wing_L_finger_2",
+     "parent": "wing_L_hand",
+     "pivot": [
+      27.46,
+      36.74,
+      -15.64
+     ]
+    },
+    {
+     "name": "wing_L_finger_2_tip",
+     "parent": "wing_L_finger_2",
+     "pivot": [
+      39.186,
+      37.74,
+      -6.84
+     ]
+    },
+    {
+     "name": "wing_L_finger_3",
+     "parent": "wing_L_hand",
+     "pivot": [
+      27.46,
+      36.74,
+      -15.64
+     ]
+    },
+    {
+     "name": "wing_L_finger_3_tip",
+     "parent": "wing_L_finger_3",
+     "pivot": [
+      34.467,
+      37.74,
+      -0.24
+     ]
+    },
+    {
+     "name": "wing_L_finger_4",
+     "parent": "wing_L_hand",
+     "pivot": [
+      27.46,
+      36.74,
+      -15.64
+     ]
+    },
+    {
+     "name": "wing_L_finger_4_tip",
+     "parent": "wing_L_finger_4",
+     "pivot": [
+      28.89,
+      37.74,
+      3.06
+     ]
+    },
+    {
+     "name": "wing_R",
+     "parent": "chest",
+     "pivot": [
+      -6.46,
+      36.74,
+      -12.64
+     ]
+    },
+    {
+     "name": "wing_R_arm",
+     "parent": "wing_R",
+     "pivot": [
+      -16.54,
+      36.74,
+      -18.64
+     ]
+    },
+    {
+     "name": "wing_R_hand",
+     "parent": "wing_R_arm",
+     "pivot": [
+      -27.46,
+      36.74,
+      -15.64
+     ]
+    },
+    {
+     "name": "wing_R_finger_1",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -27.46,
+      36.74,
+      -15.64
+     ]
+    },
+    {
+     "name": "wing_R_finger_1_tip",
+     "parent": "wing_R_finger_1",
+     "pivot": [
+      -41.76,
+      37.74,
+      -18.39
+     ]
+    },
+    {
+     "name": "wing_R_finger_2",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -27.46,
+      36.74,
+      -15.64
+     ]
+    },
+    {
+     "name": "wing_R_finger_2_tip",
+     "parent": "wing_R_finger_2",
+     "pivot": [
+      -39.186,
+      37.74,
+      -6.84
+     ]
+    },
+    {
+     "name": "wing_R_finger_3",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -27.46,
+      36.74,
+      -15.64
+     ]
+    },
+    {
+     "name": "wing_R_finger_3_tip",
+     "parent": "wing_R_finger_3",
+     "pivot": [
+      -34.467,
+      37.74,
+      -0.24
+     ]
+    },
+    {
+     "name": "wing_R_finger_4",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -27.46,
+      36.74,
+      -15.64
+     ]
+    },
+    {
+     "name": "wing_R_finger_4_tip",
+     "parent": "wing_R_finger_4",
+     "pivot": [
+      -28.89,
+      37.74,
+      3.06
+     ]
+    }
+   ],
+   "layers": [
+    "base",
+    "detail",
+    "plate"
+   ]
+  },
+  "elemental_wind": {
+   "category": "true_dragon",
+   "geo": "assets/tensura_hearthwright/geo/elemental_wind.geo.json",
+   "identifier": "geometry.hearthwright.true_dragon_elemental_wind",
+   "texture": "assets/tensura_hearthwright/textures/elemental_wind.png",
+   "emissive": "assets/tensura_hearthwright/textures/elemental_wind_glow.png",
+   "texture_size": 2048,
+   "animation": "assets/tensura_hearthwright/animations/true_dragon.animation.json",
+   "animation_clips": [
+    "animation.true_dragon.flight",
+    "animation.true_dragon.fly",
+    "animation.true_dragon.fold_wings",
+    "animation.true_dragon.glide",
+    "animation.true_dragon.idle",
+    "animation.true_dragon.roar",
+    "animation.true_dragon.unfold_wings",
+    "animation.true_dragon.walk",
+    "animation.true_dragon.wing_fold",
+    "animation.true_dragon.wing_unfold"
+   ],
+   "cube_count": 427,
+   "baseline_bone_count": 58,
+   "bones": [
+    {
+     "name": "root",
+     "parent": null,
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "body",
+     "parent": "root",
+     "pivot": [
+      0.0,
+      31.0,
+      0.0
+     ]
+    },
+    {
+     "name": "chest",
+     "parent": "body",
+     "pivot": [
+      0.0,
+      31.0,
+      -10.64
+     ]
+    },
+    {
+     "name": "abdomen",
+     "parent": "body",
+     "pivot": [
+      0.0,
+      31.0,
+      3.0
+     ]
+    },
+    {
+     "name": "pelvis",
+     "parent": "abdomen",
+     "pivot": [
+      0.0,
+      30.0,
+      11.4
+     ]
+    },
+    {
+     "name": "neck_1",
+     "parent": "chest",
+     "pivot": [
+      0.0,
+      33.0,
+      -16.34
+     ]
+    },
+    {
+     "name": "neck_2",
+     "parent": "neck_1",
+     "pivot": [
+      0.0,
+      36.06,
+      -24.04
+     ]
+    },
+    {
+     "name": "neck_3",
+     "parent": "neck_2",
+     "pivot": [
+      0.0,
+      45.72,
+      -31.74
+     ]
+    },
+    {
+     "name": "neck_4",
+     "parent": "neck_3",
+     "pivot": [
+      0.0,
+      53.31,
+      -40.84
+     ]
+    },
+    {
+     "name": "head",
+     "parent": "neck_4",
+     "pivot": [
+      0.0,
+      54.0,
+      -48.7
+     ]
+    },
+    {
+     "name": "jaw",
+     "parent": "head",
+     "pivot": [
+      0.0,
+      50.96,
+      -48.34
+     ]
+    },
+    {
+     "name": "horns",
+     "parent": "head",
+     "pivot": [
+      0.0,
+      54.0,
+      -48.7
+     ]
+    },
+    {
+     "name": "crest",
+     "parent": "head",
+     "pivot": [
+      0.0,
+      54.0,
+      -48.7
+     ]
+    },
+    {
+     "name": "foreleg_L",
+     "parent": "chest",
+     "pivot": [
+      7.14,
+      29.0,
+      -10.64
+     ]
+    },
+    {
+     "name": "foreleg_L_lower",
+     "parent": "foreleg_L",
+     "pivot": [
+      9.14,
+      14.0,
+      -12.64
+     ]
+    },
+    {
+     "name": "foreleg_L_ankle",
+     "parent": "foreleg_L_lower",
+     "pivot": [
+      9.94,
+      5.0,
+      -10.64
+     ]
+    },
+    {
+     "name": "foreleg_L_claws",
+     "parent": "foreleg_L_ankle",
+     "pivot": [
+      9.94,
+      2.0,
+      -14.44
+     ]
+    },
+    {
+     "name": "hindleg_L",
+     "parent": "pelvis",
+     "pivot": [
+      5.46,
+      29.0,
+      11.4
+     ]
+    },
+    {
+     "name": "hindleg_L_lower",
+     "parent": "hindleg_L",
+     "pivot": [
+      7.46,
+      14.0,
+      14.4
+     ]
+    },
+    {
+     "name": "hindleg_L_ankle",
+     "parent": "hindleg_L_lower",
+     "pivot": [
+      8.26,
+      5.0,
+      8.4
+     ]
+    },
+    {
+     "name": "hindleg_L_claws",
+     "parent": "hindleg_L_ankle",
+     "pivot": [
+      8.26,
+      2.0,
+      4.366
+     ]
+    },
+    {
+     "name": "foreleg_R",
+     "parent": "chest",
+     "pivot": [
+      -7.14,
+      29.0,
+      -10.64
+     ]
+    },
+    {
+     "name": "foreleg_R_lower",
+     "parent": "foreleg_R",
+     "pivot": [
+      -9.14,
+      14.0,
+      -12.64
+     ]
+    },
+    {
+     "name": "foreleg_R_ankle",
+     "parent": "foreleg_R_lower",
+     "pivot": [
+      -9.94,
+      5.0,
+      -10.64
+     ]
+    },
+    {
+     "name": "foreleg_R_claws",
+     "parent": "foreleg_R_ankle",
+     "pivot": [
+      -9.94,
+      2.0,
+      -14.44
+     ]
+    },
+    {
+     "name": "hindleg_R",
+     "parent": "pelvis",
+     "pivot": [
+      -5.46,
+      29.0,
+      11.4
+     ]
+    },
+    {
+     "name": "hindleg_R_lower",
+     "parent": "hindleg_R",
+     "pivot": [
+      -7.46,
+      14.0,
+      14.4
+     ]
+    },
+    {
+     "name": "hindleg_R_ankle",
+     "parent": "hindleg_R_lower",
+     "pivot": [
+      -8.26,
+      5.0,
+      8.4
+     ]
+    },
+    {
+     "name": "hindleg_R_claws",
+     "parent": "hindleg_R_ankle",
+     "pivot": [
+      -8.26,
+      2.0,
+      4.366
+     ]
+    },
+    {
+     "name": "tail_1",
+     "parent": "pelvis",
+     "pivot": [
+      0.0,
+      29.0,
+      16.34
+     ]
+    },
+    {
+     "name": "tail_2",
+     "parent": "tail_1",
+     "pivot": [
+      0.0,
+      27.0,
+      24.34
+     ]
+    },
+    {
+     "name": "tail_3",
+     "parent": "tail_2",
+     "pivot": [
+      0.0,
+      25.67,
+      32.34
+     ]
+    },
+    {
+     "name": "tail_4",
+     "parent": "tail_3",
+     "pivot": [
+      0.0,
+      25.5,
+      40.34
+     ]
+    },
+    {
+     "name": "tail_5",
+     "parent": "tail_4",
+     "pivot": [
+      0.0,
+      26.67,
+      48.34
+     ]
+    },
+    {
+     "name": "tail_6",
+     "parent": "tail_5",
+     "pivot": [
+      0.0,
+      29.0,
+      56.34
+     ]
+    },
+    {
+     "name": "tail_tip",
+     "parent": "tail_6",
+     "pivot": [
+      0.0,
+      32.0,
+      64.34
+     ]
+    },
+    {
+     "name": "wing_L",
+     "parent": "chest",
+     "pivot": [
+      6.46,
+      36.74,
+      -12.64
+     ]
+    },
+    {
+     "name": "wing_L_arm",
+     "parent": "wing_L",
+     "pivot": [
+      16.54,
+      36.74,
+      -18.64
+     ]
+    },
+    {
+     "name": "wing_L_hand",
+     "parent": "wing_L_arm",
+     "pivot": [
+      27.46,
+      36.74,
+      -15.64
+     ]
+    },
+    {
+     "name": "wing_L_finger_1",
+     "parent": "wing_L_hand",
+     "pivot": [
+      27.46,
+      36.74,
+      -15.64
+     ]
+    },
+    {
+     "name": "wing_L_finger_1_tip",
+     "parent": "wing_L_finger_1",
+     "pivot": [
+      41.76,
+      37.74,
+      -18.39
+     ]
+    },
+    {
+     "name": "wing_L_finger_2",
+     "parent": "wing_L_hand",
+     "pivot": [
+      27.46,
+      36.74,
+      -15.64
+     ]
+    },
+    {
+     "name": "wing_L_finger_2_tip",
+     "parent": "wing_L_finger_2",
+     "pivot": [
+      39.186,
+      37.74,
+      -6.84
+     ]
+    },
+    {
+     "name": "wing_L_finger_3",
+     "parent": "wing_L_hand",
+     "pivot": [
+      27.46,
+      36.74,
+      -15.64
+     ]
+    },
+    {
+     "name": "wing_L_finger_3_tip",
+     "parent": "wing_L_finger_3",
+     "pivot": [
+      34.467,
+      37.74,
+      -0.24
+     ]
+    },
+    {
+     "name": "wing_L_finger_4",
+     "parent": "wing_L_hand",
+     "pivot": [
+      27.46,
+      36.74,
+      -15.64
+     ]
+    },
+    {
+     "name": "wing_L_finger_4_tip",
+     "parent": "wing_L_finger_4",
+     "pivot": [
+      28.89,
+      37.74,
+      3.06
+     ]
+    },
+    {
+     "name": "wing_R",
+     "parent": "chest",
+     "pivot": [
+      -6.46,
+      36.74,
+      -12.64
+     ]
+    },
+    {
+     "name": "wing_R_arm",
+     "parent": "wing_R",
+     "pivot": [
+      -16.54,
+      36.74,
+      -18.64
+     ]
+    },
+    {
+     "name": "wing_R_hand",
+     "parent": "wing_R_arm",
+     "pivot": [
+      -27.46,
+      36.74,
+      -15.64
+     ]
+    },
+    {
+     "name": "wing_R_finger_1",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -27.46,
+      36.74,
+      -15.64
+     ]
+    },
+    {
+     "name": "wing_R_finger_1_tip",
+     "parent": "wing_R_finger_1",
+     "pivot": [
+      -41.76,
+      37.74,
+      -18.39
+     ]
+    },
+    {
+     "name": "wing_R_finger_2",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -27.46,
+      36.74,
+      -15.64
+     ]
+    },
+    {
+     "name": "wing_R_finger_2_tip",
+     "parent": "wing_R_finger_2",
+     "pivot": [
+      -39.186,
+      37.74,
+      -6.84
+     ]
+    },
+    {
+     "name": "wing_R_finger_3",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -27.46,
+      36.74,
+      -15.64
+     ]
+    },
+    {
+     "name": "wing_R_finger_3_tip",
+     "parent": "wing_R_finger_3",
+     "pivot": [
+      -34.467,
+      37.74,
+      -0.24
+     ]
+    },
+    {
+     "name": "wing_R_finger_4",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -27.46,
+      36.74,
+      -15.64
+     ]
+    },
+    {
+     "name": "wing_R_finger_4_tip",
+     "parent": "wing_R_finger_4",
+     "pivot": [
+      -28.89,
+      37.74,
+      3.06
+     ]
+    }
+   ],
+   "layers": [
+    "base",
+    "detail",
+    "plate"
+   ]
+  },
+  "chaos": {
+   "category": "true_dragon",
+   "geo": "assets/tensura_hearthwright/geo/chaos.geo.json",
+   "identifier": "geometry.hearthwright.chaos",
+   "texture": "assets/tensura_hearthwright/textures/chaos.png",
+   "emissive": "assets/tensura_hearthwright/textures/chaos_glow.png",
+   "texture_size": 2048,
+   "animation": "assets/tensura_hearthwright/animations/chaos.animation.json",
+   "animation_clips": [
+    "animation.chaos.flight",
+    "animation.chaos.fly",
+    "animation.chaos.fold_wings",
+    "animation.chaos.glide",
+    "animation.chaos.idle",
+    "animation.chaos.roar",
+    "animation.chaos.unfold_wings",
+    "animation.chaos.walk",
+    "animation.chaos.wing_fold",
+    "animation.chaos.wing_unfold"
+   ],
+   "cube_count": 543,
+   "baseline_bone_count": 58,
+   "bones": [
+    {
+     "name": "root",
+     "parent": null,
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "body",
+     "parent": "root",
+     "pivot": [
+      0.0,
+      35.5,
+      0.0
+     ]
+    },
+    {
+     "name": "chest",
+     "parent": "body",
+     "pivot": [
+      0.0,
+      35.5,
+      -14.56
+     ]
+    },
+    {
+     "name": "abdomen",
+     "parent": "body",
+     "pivot": [
+      0.0,
+      35.5,
+      3.0
+     ]
+    },
+    {
+     "name": "pelvis",
+     "parent": "abdomen",
+     "pivot": [
+      0.0,
+      34.5,
+      15.6
+     ]
+    },
+    {
+     "name": "neck_1",
+     "parent": "chest",
+     "pivot": [
+      0.0,
+      37.5,
+      -22.36
+     ]
+    },
+    {
+     "name": "neck_2",
+     "parent": "neck_1",
+     "pivot": [
+      0.0,
+      41.88,
+      -31.16
+     ]
+    },
+    {
+     "name": "neck_3",
+     "parent": "neck_2",
+     "pivot": [
+      0.0,
+      54.06,
+      -39.96
+     ]
+    },
+    {
+     "name": "neck_4",
+     "parent": "neck_3",
+     "pivot": [
+      0.0,
+      63.63,
+      -50.36
+     ]
+    },
+    {
+     "name": "head",
+     "parent": "neck_4",
+     "pivot": [
+      0.0,
+      64.5,
+      -58.18
+     ]
+    },
+    {
+     "name": "jaw",
+     "parent": "head",
+     "pivot": [
+      0.0,
+      59.94,
+      -57.61
+     ]
+    },
+    {
+     "name": "horns",
+     "parent": "head",
+     "pivot": [
+      0.0,
+      64.5,
+      -58.18
+     ]
+    },
+    {
+     "name": "crest",
+     "parent": "head",
+     "pivot": [
+      0.0,
+      64.5,
+      -58.18
+     ]
+    },
+    {
+     "name": "foreleg_L",
+     "parent": "chest",
+     "pivot": [
+      12.6,
+      33.5,
+      -14.56
+     ]
+    },
+    {
+     "name": "foreleg_L_lower",
+     "parent": "foreleg_L",
+     "pivot": [
+      14.6,
+      14.0,
+      -16.56
+     ]
+    },
+    {
+     "name": "foreleg_L_ankle",
+     "parent": "foreleg_L_lower",
+     "pivot": [
+      15.4,
+      5.0,
+      -14.56
+     ]
+    },
+    {
+     "name": "foreleg_L_claws",
+     "parent": "foreleg_L_ankle",
+     "pivot": [
+      15.4,
+      2.0,
+      -19.56
+     ]
+    },
+    {
+     "name": "hindleg_L",
+     "parent": "pelvis",
+     "pivot": [
+      9.66,
+      33.5,
+      15.6
+     ]
+    },
+    {
+     "name": "hindleg_L_lower",
+     "parent": "hindleg_L",
+     "pivot": [
+      11.66,
+      14.0,
+      18.6
+     ]
+    },
+    {
+     "name": "hindleg_L_ankle",
+     "parent": "hindleg_L_lower",
+     "pivot": [
+      12.46,
+      5.0,
+      12.6
+     ]
+    },
+    {
+     "name": "hindleg_L_claws",
+     "parent": "hindleg_L_ankle",
+     "pivot": [
+      12.46,
+      2.0,
+      7.21
+     ]
+    },
+    {
+     "name": "foreleg_R",
+     "parent": "chest",
+     "pivot": [
+      -12.6,
+      33.5,
+      -14.56
+     ]
+    },
+    {
+     "name": "foreleg_R_lower",
+     "parent": "foreleg_R",
+     "pivot": [
+      -14.6,
+      14.0,
+      -16.56
+     ]
+    },
+    {
+     "name": "foreleg_R_ankle",
+     "parent": "foreleg_R_lower",
+     "pivot": [
+      -15.4,
+      5.0,
+      -14.56
+     ]
+    },
+    {
+     "name": "foreleg_R_claws",
+     "parent": "foreleg_R_ankle",
+     "pivot": [
+      -15.4,
+      2.0,
+      -19.56
+     ]
+    },
+    {
+     "name": "hindleg_R",
+     "parent": "pelvis",
+     "pivot": [
+      -9.66,
+      33.5,
+      15.6
+     ]
+    },
+    {
+     "name": "hindleg_R_lower",
+     "parent": "hindleg_R",
+     "pivot": [
+      -11.66,
+      14.0,
+      18.6
+     ]
+    },
+    {
+     "name": "hindleg_R_ankle",
+     "parent": "hindleg_R_lower",
+     "pivot": [
+      -12.46,
+      5.0,
+      12.6
+     ]
+    },
+    {
+     "name": "hindleg_R_claws",
+     "parent": "hindleg_R_ankle",
+     "pivot": [
+      -12.46,
+      2.0,
+      7.21
+     ]
+    },
+    {
+     "name": "tail_1",
+     "parent": "pelvis",
+     "pivot": [
+      0.0,
+      33.5,
+      22.36
+     ]
+    },
+    {
+     "name": "tail_2",
+     "parent": "tail_1",
+     "pivot": [
+      0.0,
+      31.5,
+      36.027
+     ]
+    },
+    {
+     "name": "tail_3",
+     "parent": "tail_2",
+     "pivot": [
+      0.0,
+      30.17,
+      49.693
+     ]
+    },
+    {
+     "name": "tail_4",
+     "parent": "tail_3",
+     "pivot": [
+      0.0,
+      30.0,
+      63.36
+     ]
+    },
+    {
+     "name": "tail_5",
+     "parent": "tail_4",
+     "pivot": [
+      0.0,
+      31.17,
+      77.027
+     ]
+    },
+    {
+     "name": "tail_6",
+     "parent": "tail_5",
+     "pivot": [
+      0.0,
+      33.5,
+      90.693
+     ]
+    },
+    {
+     "name": "tail_tip",
+     "parent": "tail_6",
+     "pivot": [
+      0.0,
+      36.5,
+      104.36
+     ]
+    },
+    {
+     "name": "wing_L",
+     "parent": "chest",
+     "pivot": [
+      11.4,
+      44.93,
+      -16.56
+     ]
+    },
+    {
+     "name": "wing_L_arm",
+     "parent": "wing_L",
+     "pivot": [
+      26.76,
+      44.93,
+      -22.56
+     ]
+    },
+    {
+     "name": "wing_L_hand",
+     "parent": "wing_L_arm",
+     "pivot": [
+      43.4,
+      44.93,
+      -19.56
+     ]
+    },
+    {
+     "name": "wing_L_finger_1",
+     "parent": "wing_L_hand",
+     "pivot": [
+      43.4,
+      44.93,
+      -19.56
+     ]
+    },
+    {
+     "name": "wing_L_finger_1_tip",
+     "parent": "wing_L_finger_1",
+     "pivot": [
+      66.5,
+      45.93,
+      -23.96
+     ]
+    },
+    {
+     "name": "wing_L_finger_2",
+     "parent": "wing_L_hand",
+     "pivot": [
+      43.4,
+      44.93,
+      -19.56
+     ]
+    },
+    {
+     "name": "wing_L_finger_2_tip",
+     "parent": "wing_L_finger_2",
+     "pivot": [
+      63.728,
+      45.93,
+      -8.56
+     ]
+    },
+    {
+     "name": "wing_L_finger_3",
+     "parent": "wing_L_hand",
+     "pivot": [
+      43.4,
+      44.93,
+      -19.56
+     ]
+    },
+    {
+     "name": "wing_L_finger_3_tip",
+     "parent": "wing_L_finger_3",
+     "pivot": [
+      55.874,
+      45.93,
+      -0.31
+     ]
+    },
+    {
+     "name": "wing_L_finger_4",
+     "parent": "wing_L_hand",
+     "pivot": [
+      43.4,
+      44.93,
+      -19.56
+     ]
+    },
+    {
+     "name": "wing_L_finger_4_tip",
+     "parent": "wing_L_finger_4",
+     "pivot": [
+      45.71,
+      45.93,
+      3.54
+     ]
+    },
+    {
+     "name": "wing_R",
+     "parent": "chest",
+     "pivot": [
+      -11.4,
+      44.93,
+      -16.56
+     ]
+    },
+    {
+     "name": "wing_R_arm",
+     "parent": "wing_R",
+     "pivot": [
+      -26.76,
+      44.93,
+      -22.56
+     ]
+    },
+    {
+     "name": "wing_R_hand",
+     "parent": "wing_R_arm",
+     "pivot": [
+      -43.4,
+      44.93,
+      -19.56
+     ]
+    },
+    {
+     "name": "wing_R_finger_1",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -43.4,
+      44.93,
+      -19.56
+     ]
+    },
+    {
+     "name": "wing_R_finger_1_tip",
+     "parent": "wing_R_finger_1",
+     "pivot": [
+      -66.5,
+      45.93,
+      -23.96
+     ]
+    },
+    {
+     "name": "wing_R_finger_2",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -43.4,
+      44.93,
+      -19.56
+     ]
+    },
+    {
+     "name": "wing_R_finger_2_tip",
+     "parent": "wing_R_finger_2",
+     "pivot": [
+      -63.728,
+      45.93,
+      -8.56
+     ]
+    },
+    {
+     "name": "wing_R_finger_3",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -43.4,
+      44.93,
+      -19.56
+     ]
+    },
+    {
+     "name": "wing_R_finger_3_tip",
+     "parent": "wing_R_finger_3",
+     "pivot": [
+      -55.874,
+      45.93,
+      -0.31
+     ]
+    },
+    {
+     "name": "wing_R_finger_4",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -43.4,
+      44.93,
+      -19.56
+     ]
+    },
+    {
+     "name": "wing_R_finger_4_tip",
+     "parent": "wing_R_finger_4",
+     "pivot": [
+      -45.71,
+      45.93,
+      3.54
+     ]
+    }
+   ],
+   "layers": [
+    "base",
+    "detail",
+    "plate"
+   ]
+  },
+  "cave_drake": {
+   "category": "drake",
+   "geo": "assets/tensura_hearthwright/geo/cave_drake.geo.json",
+   "identifier": "geometry.hearthwright.cave_drake",
+   "texture": "assets/tensura_hearthwright/textures/cave_drake.png",
+   "emissive": "assets/tensura_hearthwright/textures/cave_drake_glow.png",
+   "texture_size": 1024,
+   "animation": "assets/tensura_hearthwright/animations/cave_drake.animation.json",
+   "animation_clips": [
+    "animation.cave_drake.idle",
+    "animation.cave_drake.roar",
+    "animation.cave_drake.walk"
+   ],
+   "cube_count": 265,
+   "baseline_bone_count": 32,
+   "bones": [
+    {
+     "name": "root",
+     "parent": null,
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "body",
+     "parent": "root",
+     "pivot": [
+      0.0,
+      15.0,
+      0.0
+     ]
+    },
+    {
+     "name": "chest",
+     "parent": "body",
+     "pivot": [
+      0.0,
+      15.0,
+      -8.4
+     ]
+    },
+    {
+     "name": "abdomen",
+     "parent": "body",
+     "pivot": [
+      0.0,
+      15.0,
+      3.0
+     ]
+    },
+    {
+     "name": "pelvis",
+     "parent": "abdomen",
+     "pivot": [
+      0.0,
+      15.0,
+      8.4
+     ]
+    },
+    {
+     "name": "neck_1",
+     "parent": "chest",
+     "pivot": [
+      0.0,
+      16.0,
+      -12.0
+     ]
+    },
+    {
+     "name": "neck_2",
+     "parent": "neck_1",
+     "pivot": [
+      0.0,
+      17.0,
+      -17.2
+     ]
+    },
+    {
+     "name": "head",
+     "parent": "neck_2",
+     "pivot": [
+      0.0,
+      17.0,
+      -19.79
+     ]
+    },
+    {
+     "name": "jaw",
+     "parent": "head",
+     "pivot": [
+      0.0,
+      13.8,
+      -20.44
+     ]
+    },
+    {
+     "name": "horns",
+     "parent": "head",
+     "pivot": [
+      0.0,
+      17.0,
+      -22.0
+     ]
+    },
+    {
+     "name": "crest",
+     "parent": "head",
+     "pivot": [
+      0.0,
+      17.0,
+      -22.0
+     ]
+    },
+    {
+     "name": "foreleg_L",
+     "parent": "chest",
+     "pivot": [
+      7.98,
+      14.0,
+      -8.4
+     ]
+    },
+    {
+     "name": "foreleg_L_lower",
+     "parent": "foreleg_L",
+     "pivot": [
+      8.98,
+      7.5,
+      -9.4
+     ]
+    },
+    {
+     "name": "foreleg_L_ankle",
+     "parent": "foreleg_L_lower",
+     "pivot": [
+      9.48,
+      3.0,
+      -9.4
+     ]
+    },
+    {
+     "name": "foreleg_L_claws",
+     "parent": "foreleg_L_ankle",
+     "pivot": [
+      9.48,
+      1.8,
+      -10.4
+     ]
+    },
+    {
+     "name": "hindleg_L",
+     "parent": "pelvis",
+     "pivot": [
+      7.98,
+      14.0,
+      9.0
+     ]
+    },
+    {
+     "name": "hindleg_L_lower",
+     "parent": "hindleg_L",
+     "pivot": [
+      8.98,
+      7.5,
+      11.0
+     ]
+    },
+    {
+     "name": "hindleg_L_ankle",
+     "parent": "hindleg_L_lower",
+     "pivot": [
+      9.48,
+      3.0,
+      8.0
+     ]
+    },
+    {
+     "name": "hindleg_L_claws",
+     "parent": "hindleg_L_ankle",
+     "pivot": [
+      9.48,
+      1.8,
+      7.0
+     ]
+    },
+    {
+     "name": "foreleg_R",
+     "parent": "chest",
+     "pivot": [
+      -7.98,
+      14.0,
+      -8.4
+     ]
+    },
+    {
+     "name": "foreleg_R_lower",
+     "parent": "foreleg_R",
+     "pivot": [
+      -8.98,
+      7.5,
+      -9.4
+     ]
+    },
+    {
+     "name": "foreleg_R_ankle",
+     "parent": "foreleg_R_lower",
+     "pivot": [
+      -9.48,
+      3.0,
+      -9.4
+     ]
+    },
+    {
+     "name": "foreleg_R_claws",
+     "parent": "foreleg_R_ankle",
+     "pivot": [
+      -9.48,
+      1.8,
+      -10.4
+     ]
+    },
+    {
+     "name": "hindleg_R",
+     "parent": "pelvis",
+     "pivot": [
+      -7.98,
+      14.0,
+      9.0
+     ]
+    },
+    {
+     "name": "hindleg_R_lower",
+     "parent": "hindleg_R",
+     "pivot": [
+      -8.98,
+      7.5,
+      11.0
+     ]
+    },
+    {
+     "name": "hindleg_R_ankle",
+     "parent": "hindleg_R_lower",
+     "pivot": [
+      -9.48,
+      3.0,
+      8.0
+     ]
+    },
+    {
+     "name": "hindleg_R_claws",
+     "parent": "hindleg_R_ankle",
+     "pivot": [
+      -9.48,
+      1.8,
+      7.0
+     ]
+    },
+    {
+     "name": "tail_1",
+     "parent": "pelvis",
+     "pivot": [
+      0.0,
+      14.0,
+      12.0
+     ]
+    },
+    {
+     "name": "tail_2",
+     "parent": "tail_1",
+     "pivot": [
+      0.0,
+      12.586,
+      19.5
+     ]
+    },
+    {
+     "name": "tail_3",
+     "parent": "tail_2",
+     "pivot": [
+      0.0,
+      12.0,
+      27.0
+     ]
+    },
+    {
+     "name": "tail_4",
+     "parent": "tail_3",
+     "pivot": [
+      0.0,
+      12.586,
+      34.5
+     ]
+    },
+    {
+     "name": "tail_tip",
+     "parent": "tail_4",
+     "pivot": [
+      0.0,
+      14.0,
+      42.0
+     ]
+    }
+   ],
+   "layers": [
+    "base",
+    "detail",
+    "plate"
+   ]
+  },
+  "marsh_drake": {
+   "category": "drake",
+   "geo": "assets/tensura_hearthwright/geo/marsh_drake.geo.json",
+   "identifier": "geometry.hearthwright.marsh_drake",
+   "texture": "assets/tensura_hearthwright/textures/marsh_drake.png",
+   "emissive": "assets/tensura_hearthwright/textures/marsh_drake_glow.png",
+   "texture_size": 1024,
+   "animation": "assets/tensura_hearthwright/animations/marsh_drake.animation.json",
+   "animation_clips": [
+    "animation.marsh_drake.idle",
+    "animation.marsh_drake.roar",
+    "animation.marsh_drake.walk"
+   ],
+   "cube_count": 268,
+   "baseline_bone_count": 32,
+   "bones": [
+    {
+     "name": "root",
+     "parent": null,
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "body",
+     "parent": "root",
+     "pivot": [
+      0.0,
+      11.0,
+      0.0
+     ]
+    },
+    {
+     "name": "chest",
+     "parent": "body",
+     "pivot": [
+      0.0,
+      11.0,
+      -11.2
+     ]
+    },
+    {
+     "name": "abdomen",
+     "parent": "body",
+     "pivot": [
+      0.0,
+      11.0,
+      3.0
+     ]
+    },
+    {
+     "name": "pelvis",
+     "parent": "abdomen",
+     "pivot": [
+      0.0,
+      11.0,
+      11.2
+     ]
+    },
+    {
+     "name": "neck_1",
+     "parent": "chest",
+     "pivot": [
+      0.0,
+      12.0,
+      -16.0
+     ]
+    },
+    {
+     "name": "neck_2",
+     "parent": "neck_1",
+     "pivot": [
+      0.0,
+      13.0,
+      -22.24
+     ]
+    },
+    {
+     "name": "head",
+     "parent": "neck_2",
+     "pivot": [
+      0.0,
+      13.0,
+      -25.11
+     ]
+    },
+    {
+     "name": "jaw",
+     "parent": "head",
+     "pivot": [
+      0.0,
+      11.0,
+      -25.96
+     ]
+    },
+    {
+     "name": "horns",
+     "parent": "head",
+     "pivot": [
+      0.0,
+      13.0,
+      -28.0
+     ]
+    },
+    {
+     "name": "crest",
+     "parent": "head",
+     "pivot": [
+      0.0,
+      13.0,
+      -28.0
+     ]
+    },
+    {
+     "name": "foreleg_L",
+     "parent": "chest",
+     "pivot": [
+      4.62,
+      10.0,
+      -11.2
+     ]
+    },
+    {
+     "name": "foreleg_L_lower",
+     "parent": "foreleg_L",
+     "pivot": [
+      5.62,
+      5.5,
+      -12.2
+     ]
+    },
+    {
+     "name": "foreleg_L_ankle",
+     "parent": "foreleg_L_lower",
+     "pivot": [
+      6.12,
+      3.0,
+      -12.2
+     ]
+    },
+    {
+     "name": "foreleg_L_claws",
+     "parent": "foreleg_L_ankle",
+     "pivot": [
+      6.12,
+      1.8,
+      -13.2
+     ]
+    },
+    {
+     "name": "hindleg_L",
+     "parent": "pelvis",
+     "pivot": [
+      4.62,
+      10.0,
+      12.0
+     ]
+    },
+    {
+     "name": "hindleg_L_lower",
+     "parent": "hindleg_L",
+     "pivot": [
+      5.62,
+      5.5,
+      14.0
+     ]
+    },
+    {
+     "name": "hindleg_L_ankle",
+     "parent": "hindleg_L_lower",
+     "pivot": [
+      6.12,
+      3.0,
+      11.0
+     ]
+    },
+    {
+     "name": "hindleg_L_claws",
+     "parent": "hindleg_L_ankle",
+     "pivot": [
+      6.12,
+      1.8,
+      10.0
+     ]
+    },
+    {
+     "name": "foreleg_R",
+     "parent": "chest",
+     "pivot": [
+      -4.62,
+      10.0,
+      -11.2
+     ]
+    },
+    {
+     "name": "foreleg_R_lower",
+     "parent": "foreleg_R",
+     "pivot": [
+      -5.62,
+      5.5,
+      -12.2
+     ]
+    },
+    {
+     "name": "foreleg_R_ankle",
+     "parent": "foreleg_R_lower",
+     "pivot": [
+      -6.12,
+      3.0,
+      -12.2
+     ]
+    },
+    {
+     "name": "foreleg_R_claws",
+     "parent": "foreleg_R_ankle",
+     "pivot": [
+      -6.12,
+      1.8,
+      -13.2
+     ]
+    },
+    {
+     "name": "hindleg_R",
+     "parent": "pelvis",
+     "pivot": [
+      -4.62,
+      10.0,
+      12.0
+     ]
+    },
+    {
+     "name": "hindleg_R_lower",
+     "parent": "hindleg_R",
+     "pivot": [
+      -5.62,
+      5.5,
+      14.0
+     ]
+    },
+    {
+     "name": "hindleg_R_ankle",
+     "parent": "hindleg_R_lower",
+     "pivot": [
+      -6.12,
+      3.0,
+      11.0
+     ]
+    },
+    {
+     "name": "hindleg_R_claws",
+     "parent": "hindleg_R_ankle",
+     "pivot": [
+      -6.12,
+      1.8,
+      10.0
+     ]
+    },
+    {
+     "name": "tail_1",
+     "parent": "pelvis",
+     "pivot": [
+      0.0,
+      10.0,
+      16.0
+     ]
+    },
+    {
+     "name": "tail_2",
+     "parent": "tail_1",
+     "pivot": [
+      0.0,
+      8.586,
+      29.25
+     ]
+    },
+    {
+     "name": "tail_3",
+     "parent": "tail_2",
+     "pivot": [
+      0.0,
+      8.0,
+      42.5
+     ]
+    },
+    {
+     "name": "tail_4",
+     "parent": "tail_3",
+     "pivot": [
+      0.0,
+      8.586,
+      55.75
+     ]
+    },
+    {
+     "name": "tail_tip",
+     "parent": "tail_4",
+     "pivot": [
+      0.0,
+      10.0,
+      69.0
+     ]
+    }
+   ],
+   "layers": [
+    "base",
+    "detail",
+    "plate"
+   ]
+  },
+  "gale_wyvern": {
+   "category": "wyvern",
+   "geo": "assets/tensura_hearthwright/geo/gale_wyvern.geo.json",
+   "identifier": "geometry.hearthwright.gale_wyvern",
+   "texture": "assets/tensura_hearthwright/textures/gale_wyvern.png",
+   "emissive": "assets/tensura_hearthwright/textures/gale_wyvern_glow.png",
+   "texture_size": 2048,
+   "animation": "assets/tensura_hearthwright/animations/gale_wyvern.animation.json",
+   "animation_clips": [
+    "animation.gale_wyvern.flight",
+    "animation.gale_wyvern.fly",
+    "animation.gale_wyvern.fold_wings",
+    "animation.gale_wyvern.glide",
+    "animation.gale_wyvern.idle",
+    "animation.gale_wyvern.roar",
+    "animation.gale_wyvern.unfold_wings",
+    "animation.gale_wyvern.walk",
+    "animation.gale_wyvern.wing_fold",
+    "animation.gale_wyvern.wing_unfold"
+   ],
+   "cube_count": 332,
+   "baseline_bone_count": 46,
+   "bones": [
+    {
+     "name": "root",
+     "parent": null,
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "body",
+     "parent": "root",
+     "pivot": [
+      0.0,
+      23.0,
+      0.0
+     ]
+    },
+    {
+     "name": "chest",
+     "parent": "body",
+     "pivot": [
+      0.0,
+      23.0,
+      -8.96
+     ]
+    },
+    {
+     "name": "abdomen",
+     "parent": "body",
+     "pivot": [
+      0.0,
+      23.0,
+      3.0
+     ]
+    },
+    {
+     "name": "pelvis",
+     "parent": "abdomen",
+     "pivot": [
+      0.0,
+      23.0,
+      8.96
+     ]
+    },
+    {
+     "name": "neck_1",
+     "parent": "chest",
+     "pivot": [
+      0.0,
+      24.0,
+      -12.8
+     ]
+    },
+    {
+     "name": "neck_2",
+     "parent": "neck_1",
+     "pivot": [
+      0.0,
+      32.0,
+      -24.76
+     ]
+    },
+    {
+     "name": "head",
+     "parent": "neck_2",
+     "pivot": [
+      0.0,
+      36.0,
+      -33.59
+     ]
+    },
+    {
+     "name": "jaw",
+     "parent": "head",
+     "pivot": [
+      0.0,
+      33.2,
+      -34.24
+     ]
+    },
+    {
+     "name": "horns",
+     "parent": "head",
+     "pivot": [
+      0.0,
+      36.0,
+      -35.8
+     ]
+    },
+    {
+     "name": "crest",
+     "parent": "head",
+     "pivot": [
+      0.0,
+      36.0,
+      -35.8
+     ]
+    },
+    {
+     "name": "hindleg_L",
+     "parent": "pelvis",
+     "pivot": [
+      5.04,
+      22.0,
+      2.24
+     ]
+    },
+    {
+     "name": "hindleg_L_lower",
+     "parent": "hindleg_L",
+     "pivot": [
+      6.04,
+      11.5,
+      4.24
+     ]
+    },
+    {
+     "name": "hindleg_L_ankle",
+     "parent": "hindleg_L_lower",
+     "pivot": [
+      6.54,
+      3.0,
+      1.24
+     ]
+    },
+    {
+     "name": "hindleg_L_claws",
+     "parent": "hindleg_L_ankle",
+     "pivot": [
+      6.54,
+      1.8,
+      0.24
+     ]
+    },
+    {
+     "name": "hindleg_R",
+     "parent": "pelvis",
+     "pivot": [
+      -5.04,
+      22.0,
+      2.24
+     ]
+    },
+    {
+     "name": "hindleg_R_lower",
+     "parent": "hindleg_R",
+     "pivot": [
+      -6.04,
+      11.5,
+      4.24
+     ]
+    },
+    {
+     "name": "hindleg_R_ankle",
+     "parent": "hindleg_R_lower",
+     "pivot": [
+      -6.54,
+      3.0,
+      1.24
+     ]
+    },
+    {
+     "name": "hindleg_R_claws",
+     "parent": "hindleg_R_ankle",
+     "pivot": [
+      -6.54,
+      1.8,
+      0.24
+     ]
+    },
+    {
+     "name": "tail_1",
+     "parent": "pelvis",
+     "pivot": [
+      0.0,
+      22.0,
+      12.8
+     ]
+    },
+    {
+     "name": "tail_2",
+     "parent": "tail_1",
+     "pivot": [
+      0.0,
+      20.586,
+      24.3
+     ]
+    },
+    {
+     "name": "tail_3",
+     "parent": "tail_2",
+     "pivot": [
+      0.0,
+      20.0,
+      35.8
+     ]
+    },
+    {
+     "name": "tail_4",
+     "parent": "tail_3",
+     "pivot": [
+      0.0,
+      20.586,
+      47.3
+     ]
+    },
+    {
+     "name": "tail_tip",
+     "parent": "tail_4",
+     "pivot": [
+      0.0,
+      22.0,
+      58.8
+     ]
+    },
+    {
+     "name": "wing_L",
+     "parent": "chest",
+     "pivot": [
+      4.8,
+      27.08,
+      -8.64
+     ]
+    },
+    {
+     "name": "wing_L_arm",
+     "parent": "wing_L",
+     "pivot": [
+      14.8,
+      28.08,
+      -10.64
+     ]
+    },
+    {
+     "name": "wing_L_hand",
+     "parent": "wing_L_arm",
+     "pivot": [
+      24.8,
+      28.08,
+      -9.64
+     ]
+    },
+    {
+     "name": "wing_L_finger_1",
+     "parent": "wing_L_hand",
+     "pivot": [
+      24.8,
+      28.08,
+      -9.64
+     ]
+    },
+    {
+     "name": "wing_L_finger_1_tip",
+     "parent": "wing_L_finger_1",
+     "pivot": [
+      40.3,
+      28.08,
+      -11.14
+     ]
+    },
+    {
+     "name": "wing_L_finger_2",
+     "parent": "wing_L_hand",
+     "pivot": [
+      24.8,
+      28.08,
+      -9.64
+     ]
+    },
+    {
+     "name": "wing_L_finger_2_tip",
+     "parent": "wing_L_finger_2",
+     "pivot": [
+      37.2,
+      28.08,
+      -0.96
+     ]
+    },
+    {
+     "name": "wing_L_finger_3",
+     "parent": "wing_L_hand",
+     "pivot": [
+      24.8,
+      28.08,
+      -9.64
+     ]
+    },
+    {
+     "name": "wing_L_finger_3_tip",
+     "parent": "wing_L_finger_3",
+     "pivot": [
+      31.775,
+      28.08,
+      3.535
+     ]
+    },
+    {
+     "name": "wing_L_finger_4",
+     "parent": "wing_L_hand",
+     "pivot": [
+      24.8,
+      28.08,
+      -9.64
+     ]
+    },
+    {
+     "name": "wing_L_finger_4_tip",
+     "parent": "wing_L_finger_4",
+     "pivot": [
+      25.575,
+      28.08,
+      5.86
+     ]
+    },
+    {
+     "name": "wing_R",
+     "parent": "chest",
+     "pivot": [
+      -4.8,
+      27.08,
+      -8.64
+     ]
+    },
+    {
+     "name": "wing_R_arm",
+     "parent": "wing_R",
+     "pivot": [
+      -14.8,
+      28.08,
+      -10.64
+     ]
+    },
+    {
+     "name": "wing_R_hand",
+     "parent": "wing_R_arm",
+     "pivot": [
+      -24.8,
+      28.08,
+      -9.64
+     ]
+    },
+    {
+     "name": "wing_R_finger_1",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -24.8,
+      28.08,
+      -9.64
+     ]
+    },
+    {
+     "name": "wing_R_finger_1_tip",
+     "parent": "wing_R_finger_1",
+     "pivot": [
+      -40.3,
+      28.08,
+      -11.14
+     ]
+    },
+    {
+     "name": "wing_R_finger_2",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -24.8,
+      28.08,
+      -9.64
+     ]
+    },
+    {
+     "name": "wing_R_finger_2_tip",
+     "parent": "wing_R_finger_2",
+     "pivot": [
+      -37.2,
+      28.08,
+      -0.96
+     ]
+    },
+    {
+     "name": "wing_R_finger_3",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -24.8,
+      28.08,
+      -9.64
+     ]
+    },
+    {
+     "name": "wing_R_finger_3_tip",
+     "parent": "wing_R_finger_3",
+     "pivot": [
+      -31.775,
+      28.08,
+      3.535
+     ]
+    },
+    {
+     "name": "wing_R_finger_4",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -24.8,
+      28.08,
+      -9.64
+     ]
+    },
+    {
+     "name": "wing_R_finger_4_tip",
+     "parent": "wing_R_finger_4",
+     "pivot": [
+      -25.575,
+      28.08,
+      5.86
+     ]
+    }
+   ],
+   "layers": [
+    "base",
+    "detail",
+    "plate"
+   ]
+  },
+  "hatchling_storm": {
+   "category": "hatchling",
+   "geo": "assets/tensura_hearthwright/geo/hatchling_storm.geo.json",
+   "identifier": "geometry.hearthwright.hatchling_storm",
+   "texture": "assets/tensura_hearthwright/textures/hatchling_storm.png",
+   "emissive": "assets/tensura_hearthwright/textures/hatchling_storm_glow.png",
+   "texture_size": 1024,
+   "animation": "assets/tensura_hearthwright/animations/hatchling_storm.animation.json",
+   "animation_clips": [
+    "animation.hatchling_storm.chirp_roar",
+    "animation.hatchling_storm.flight",
+    "animation.hatchling_storm.flutter",
+    "animation.hatchling_storm.fly",
+    "animation.hatchling_storm.fold_wings",
+    "animation.hatchling_storm.glide",
+    "animation.hatchling_storm.idle",
+    "animation.hatchling_storm.roar",
+    "animation.hatchling_storm.sleep",
+    "animation.hatchling_storm.unfold_wings",
+    "animation.hatchling_storm.walk"
+   ],
+   "cube_count": 385,
+   "baseline_bone_count": 54,
+   "bones": [
+    {
+     "name": "root",
+     "parent": null,
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "body",
+     "parent": "root",
+     "pivot": [
+      0.0,
+      12.0,
+      0.0
+     ]
+    },
+    {
+     "name": "chest",
+     "parent": "body",
+     "pivot": [
+      0.0,
+      12.0,
+      -5.04
+     ]
+    },
+    {
+     "name": "abdomen",
+     "parent": "body",
+     "pivot": [
+      0.0,
+      12.0,
+      3.0
+     ]
+    },
+    {
+     "name": "pelvis",
+     "parent": "abdomen",
+     "pivot": [
+      0.0,
+      12.0,
+      5.04
+     ]
+    },
+    {
+     "name": "neck_1",
+     "parent": "chest",
+     "pivot": [
+      0.0,
+      13.0,
+      -7.2
+     ]
+    },
+    {
+     "name": "neck_2",
+     "parent": "neck_1",
+     "pivot": [
+      0.0,
+      16.0,
+      -10.84
+     ]
+    },
+    {
+     "name": "head",
+     "parent": "neck_2",
+     "pivot": [
+      0.0,
+      17.0,
+      -12.33
+     ]
+    },
+    {
+     "name": "jaw",
+     "parent": "head",
+     "pivot": [
+      0.0,
+      13.4,
+      -12.88
+     ]
+    },
+    {
+     "name": "horns",
+     "parent": "head",
+     "pivot": [
+      0.0,
+      17.0,
+      -14.2
+     ]
+    },
+    {
+     "name": "crest",
+     "parent": "head",
+     "pivot": [
+      0.0,
+      17.0,
+      -14.2
+     ]
+    },
+    {
+     "name": "foreleg_L",
+     "parent": "chest",
+     "pivot": [
+      4.2,
+      11.0,
+      -5.04
+     ]
+    },
+    {
+     "name": "foreleg_L_lower",
+     "parent": "foreleg_L",
+     "pivot": [
+      5.2,
+      6.0,
+      -6.04
+     ]
+    },
+    {
+     "name": "foreleg_L_ankle",
+     "parent": "foreleg_L_lower",
+     "pivot": [
+      5.7,
+      3.0,
+      -6.04
+     ]
+    },
+    {
+     "name": "foreleg_L_claws",
+     "parent": "foreleg_L_ankle",
+     "pivot": [
+      5.7,
+      1.8,
+      -7.04
+     ]
+    },
+    {
+     "name": "hindleg_L",
+     "parent": "pelvis",
+     "pivot": [
+      4.2,
+      11.0,
+      5.4
+     ]
+    },
+    {
+     "name": "hindleg_L_lower",
+     "parent": "hindleg_L",
+     "pivot": [
+      5.2,
+      6.0,
+      7.4
+     ]
+    },
+    {
+     "name": "hindleg_L_ankle",
+     "parent": "hindleg_L_lower",
+     "pivot": [
+      5.7,
+      3.0,
+      4.4
+     ]
+    },
+    {
+     "name": "hindleg_L_claws",
+     "parent": "hindleg_L_ankle",
+     "pivot": [
+      5.7,
+      1.8,
+      3.4
+     ]
+    },
+    {
+     "name": "foreleg_R",
+     "parent": "chest",
+     "pivot": [
+      -4.2,
+      11.0,
+      -5.04
+     ]
+    },
+    {
+     "name": "foreleg_R_lower",
+     "parent": "foreleg_R",
+     "pivot": [
+      -5.2,
+      6.0,
+      -6.04
+     ]
+    },
+    {
+     "name": "foreleg_R_ankle",
+     "parent": "foreleg_R_lower",
+     "pivot": [
+      -5.7,
+      3.0,
+      -6.04
+     ]
+    },
+    {
+     "name": "foreleg_R_claws",
+     "parent": "foreleg_R_ankle",
+     "pivot": [
+      -5.7,
+      1.8,
+      -7.04
+     ]
+    },
+    {
+     "name": "hindleg_R",
+     "parent": "pelvis",
+     "pivot": [
+      -4.2,
+      11.0,
+      5.4
+     ]
+    },
+    {
+     "name": "hindleg_R_lower",
+     "parent": "hindleg_R",
+     "pivot": [
+      -5.2,
+      6.0,
+      7.4
+     ]
+    },
+    {
+     "name": "hindleg_R_ankle",
+     "parent": "hindleg_R_lower",
+     "pivot": [
+      -5.7,
+      3.0,
+      4.4
+     ]
+    },
+    {
+     "name": "hindleg_R_claws",
+     "parent": "hindleg_R_ankle",
+     "pivot": [
+      -5.7,
+      1.8,
+      3.4
+     ]
+    },
+    {
+     "name": "tail_1",
+     "parent": "pelvis",
+     "pivot": [
+      0.0,
+      11.0,
+      7.2
+     ]
+    },
+    {
+     "name": "tail_2",
+     "parent": "tail_1",
+     "pivot": [
+      0.0,
+      9.586,
+      12.45
+     ]
+    },
+    {
+     "name": "tail_3",
+     "parent": "tail_2",
+     "pivot": [
+      0.0,
+      9.0,
+      17.7
+     ]
+    },
+    {
+     "name": "tail_4",
+     "parent": "tail_3",
+     "pivot": [
+      0.0,
+      9.586,
+      22.95
+     ]
+    },
+    {
+     "name": "tail_tip",
+     "parent": "tail_4",
+     "pivot": [
+      0.0,
+      11.0,
+      28.2
+     ]
+    },
+    {
+     "name": "wing_L",
+     "parent": "chest",
+     "pivot": [
+      4.0,
+      15.06,
+      -4.86
+     ]
+    },
+    {
+     "name": "wing_L_arm",
+     "parent": "wing_L",
+     "pivot": [
+      7.5,
+      16.06,
+      -6.86
+     ]
+    },
+    {
+     "name": "wing_L_hand",
+     "parent": "wing_L_arm",
+     "pivot": [
+      11.0,
+      16.06,
+      -5.86
+     ]
+    },
+    {
+     "name": "wing_L_finger_1",
+     "parent": "wing_L_hand",
+     "pivot": [
+      11.0,
+      16.06,
+      -5.86
+     ]
+    },
+    {
+     "name": "wing_L_finger_1_tip",
+     "parent": "wing_L_finger_1",
+     "pivot": [
+      16.0,
+      16.06,
+      -7.36
+     ]
+    },
+    {
+     "name": "wing_L_finger_2",
+     "parent": "wing_L_hand",
+     "pivot": [
+      11.0,
+      16.06,
+      -5.86
+     ]
+    },
+    {
+     "name": "wing_L_finger_2_tip",
+     "parent": "wing_L_finger_2",
+     "pivot": [
+      15.0,
+      16.06,
+      -3.06
+     ]
+    },
+    {
+     "name": "wing_L_finger_3",
+     "parent": "wing_L_hand",
+     "pivot": [
+      11.0,
+      16.06,
+      -5.86
+     ]
+    },
+    {
+     "name": "wing_L_finger_3_tip",
+     "parent": "wing_L_finger_3",
+     "pivot": [
+      13.25,
+      16.06,
+      -1.61
+     ]
+    },
+    {
+     "name": "wing_L_finger_4",
+     "parent": "wing_L_hand",
+     "pivot": [
+      11.0,
+      16.06,
+      -5.86
+     ]
+    },
+    {
+     "name": "wing_L_finger_4_tip",
+     "parent": "wing_L_finger_4",
+     "pivot": [
+      11.25,
+      16.06,
+      -0.86
+     ]
+    },
+    {
+     "name": "wing_R",
+     "parent": "chest",
+     "pivot": [
+      -4.0,
+      15.06,
+      -4.86
+     ]
+    },
+    {
+     "name": "wing_R_arm",
+     "parent": "wing_R",
+     "pivot": [
+      -7.5,
+      16.06,
+      -6.86
+     ]
+    },
+    {
+     "name": "wing_R_hand",
+     "parent": "wing_R_arm",
+     "pivot": [
+      -11.0,
+      16.06,
+      -5.86
+     ]
+    },
+    {
+     "name": "wing_R_finger_1",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -11.0,
+      16.06,
+      -5.86
+     ]
+    },
+    {
+     "name": "wing_R_finger_1_tip",
+     "parent": "wing_R_finger_1",
+     "pivot": [
+      -16.0,
+      16.06,
+      -7.36
+     ]
+    },
+    {
+     "name": "wing_R_finger_2",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -11.0,
+      16.06,
+      -5.86
+     ]
+    },
+    {
+     "name": "wing_R_finger_2_tip",
+     "parent": "wing_R_finger_2",
+     "pivot": [
+      -15.0,
+      16.06,
+      -3.06
+     ]
+    },
+    {
+     "name": "wing_R_finger_3",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -11.0,
+      16.06,
+      -5.86
+     ]
+    },
+    {
+     "name": "wing_R_finger_3_tip",
+     "parent": "wing_R_finger_3",
+     "pivot": [
+      -13.25,
+      16.06,
+      -1.61
+     ]
+    },
+    {
+     "name": "wing_R_finger_4",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -11.0,
+      16.06,
+      -5.86
+     ]
+    },
+    {
+     "name": "wing_R_finger_4_tip",
+     "parent": "wing_R_finger_4",
+     "pivot": [
+      -11.25,
+      16.06,
+      -0.86
+     ]
+    }
+   ],
+   "layers": [
+    "base",
+    "detail",
+    "plate"
+   ]
+  },
+  "hatchling_frost": {
+   "category": "hatchling",
+   "geo": "assets/tensura_hearthwright/geo/hatchling_frost.geo.json",
+   "identifier": "geometry.hearthwright.hatchling_frost",
+   "texture": "assets/tensura_hearthwright/textures/hatchling_frost.png",
+   "emissive": "assets/tensura_hearthwright/textures/hatchling_frost_glow.png",
+   "texture_size": 1024,
+   "animation": "assets/tensura_hearthwright/animations/hatchling_frost.animation.json",
+   "animation_clips": [
+    "animation.hatchling_frost.chirp_roar",
+    "animation.hatchling_frost.flight",
+    "animation.hatchling_frost.flutter",
+    "animation.hatchling_frost.fly",
+    "animation.hatchling_frost.fold_wings",
+    "animation.hatchling_frost.glide",
+    "animation.hatchling_frost.idle",
+    "animation.hatchling_frost.roar",
+    "animation.hatchling_frost.sleep",
+    "animation.hatchling_frost.unfold_wings",
+    "animation.hatchling_frost.walk"
+   ],
+   "cube_count": 416,
+   "baseline_bone_count": 54,
+   "bones": [
+    {
+     "name": "root",
+     "parent": null,
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "body",
+     "parent": "root",
+     "pivot": [
+      0.0,
+      12.0,
+      0.0
+     ]
+    },
+    {
+     "name": "chest",
+     "parent": "body",
+     "pivot": [
+      0.0,
+      12.0,
+      -5.04
+     ]
+    },
+    {
+     "name": "abdomen",
+     "parent": "body",
+     "pivot": [
+      0.0,
+      12.0,
+      3.0
+     ]
+    },
+    {
+     "name": "pelvis",
+     "parent": "abdomen",
+     "pivot": [
+      0.0,
+      12.0,
+      5.04
+     ]
+    },
+    {
+     "name": "neck_1",
+     "parent": "chest",
+     "pivot": [
+      0.0,
+      13.0,
+      -7.2
+     ]
+    },
+    {
+     "name": "neck_2",
+     "parent": "neck_1",
+     "pivot": [
+      0.0,
+      16.0,
+      -10.84
+     ]
+    },
+    {
+     "name": "head",
+     "parent": "neck_2",
+     "pivot": [
+      0.0,
+      17.0,
+      -12.33
+     ]
+    },
+    {
+     "name": "jaw",
+     "parent": "head",
+     "pivot": [
+      0.0,
+      13.4,
+      -12.88
+     ]
+    },
+    {
+     "name": "horns",
+     "parent": "head",
+     "pivot": [
+      0.0,
+      17.0,
+      -14.2
+     ]
+    },
+    {
+     "name": "crest",
+     "parent": "head",
+     "pivot": [
+      0.0,
+      17.0,
+      -14.2
+     ]
+    },
+    {
+     "name": "foreleg_L",
+     "parent": "chest",
+     "pivot": [
+      4.2,
+      11.0,
+      -5.04
+     ]
+    },
+    {
+     "name": "foreleg_L_lower",
+     "parent": "foreleg_L",
+     "pivot": [
+      5.2,
+      6.0,
+      -6.04
+     ]
+    },
+    {
+     "name": "foreleg_L_ankle",
+     "parent": "foreleg_L_lower",
+     "pivot": [
+      5.7,
+      3.0,
+      -6.04
+     ]
+    },
+    {
+     "name": "foreleg_L_claws",
+     "parent": "foreleg_L_ankle",
+     "pivot": [
+      5.7,
+      1.8,
+      -7.04
+     ]
+    },
+    {
+     "name": "hindleg_L",
+     "parent": "pelvis",
+     "pivot": [
+      4.2,
+      11.0,
+      5.4
+     ]
+    },
+    {
+     "name": "hindleg_L_lower",
+     "parent": "hindleg_L",
+     "pivot": [
+      5.2,
+      6.0,
+      7.4
+     ]
+    },
+    {
+     "name": "hindleg_L_ankle",
+     "parent": "hindleg_L_lower",
+     "pivot": [
+      5.7,
+      3.0,
+      4.4
+     ]
+    },
+    {
+     "name": "hindleg_L_claws",
+     "parent": "hindleg_L_ankle",
+     "pivot": [
+      5.7,
+      1.8,
+      3.4
+     ]
+    },
+    {
+     "name": "foreleg_R",
+     "parent": "chest",
+     "pivot": [
+      -4.2,
+      11.0,
+      -5.04
+     ]
+    },
+    {
+     "name": "foreleg_R_lower",
+     "parent": "foreleg_R",
+     "pivot": [
+      -5.2,
+      6.0,
+      -6.04
+     ]
+    },
+    {
+     "name": "foreleg_R_ankle",
+     "parent": "foreleg_R_lower",
+     "pivot": [
+      -5.7,
+      3.0,
+      -6.04
+     ]
+    },
+    {
+     "name": "foreleg_R_claws",
+     "parent": "foreleg_R_ankle",
+     "pivot": [
+      -5.7,
+      1.8,
+      -7.04
+     ]
+    },
+    {
+     "name": "hindleg_R",
+     "parent": "pelvis",
+     "pivot": [
+      -4.2,
+      11.0,
+      5.4
+     ]
+    },
+    {
+     "name": "hindleg_R_lower",
+     "parent": "hindleg_R",
+     "pivot": [
+      -5.2,
+      6.0,
+      7.4
+     ]
+    },
+    {
+     "name": "hindleg_R_ankle",
+     "parent": "hindleg_R_lower",
+     "pivot": [
+      -5.7,
+      3.0,
+      4.4
+     ]
+    },
+    {
+     "name": "hindleg_R_claws",
+     "parent": "hindleg_R_ankle",
+     "pivot": [
+      -5.7,
+      1.8,
+      3.4
+     ]
+    },
+    {
+     "name": "tail_1",
+     "parent": "pelvis",
+     "pivot": [
+      0.0,
+      11.0,
+      7.2
+     ]
+    },
+    {
+     "name": "tail_2",
+     "parent": "tail_1",
+     "pivot": [
+      0.0,
+      9.586,
+      12.45
+     ]
+    },
+    {
+     "name": "tail_3",
+     "parent": "tail_2",
+     "pivot": [
+      0.0,
+      9.0,
+      17.7
+     ]
+    },
+    {
+     "name": "tail_4",
+     "parent": "tail_3",
+     "pivot": [
+      0.0,
+      9.586,
+      22.95
+     ]
+    },
+    {
+     "name": "tail_tip",
+     "parent": "tail_4",
+     "pivot": [
+      0.0,
+      11.0,
+      28.2
+     ]
+    },
+    {
+     "name": "wing_L",
+     "parent": "chest",
+     "pivot": [
+      4.0,
+      15.06,
+      -4.86
+     ]
+    },
+    {
+     "name": "wing_L_arm",
+     "parent": "wing_L",
+     "pivot": [
+      7.5,
+      16.06,
+      -6.86
+     ]
+    },
+    {
+     "name": "wing_L_hand",
+     "parent": "wing_L_arm",
+     "pivot": [
+      11.0,
+      16.06,
+      -5.86
+     ]
+    },
+    {
+     "name": "wing_L_finger_1",
+     "parent": "wing_L_hand",
+     "pivot": [
+      11.0,
+      16.06,
+      -5.86
+     ]
+    },
+    {
+     "name": "wing_L_finger_1_tip",
+     "parent": "wing_L_finger_1",
+     "pivot": [
+      16.0,
+      16.06,
+      -7.36
+     ]
+    },
+    {
+     "name": "wing_L_finger_2",
+     "parent": "wing_L_hand",
+     "pivot": [
+      11.0,
+      16.06,
+      -5.86
+     ]
+    },
+    {
+     "name": "wing_L_finger_2_tip",
+     "parent": "wing_L_finger_2",
+     "pivot": [
+      15.0,
+      16.06,
+      -3.06
+     ]
+    },
+    {
+     "name": "wing_L_finger_3",
+     "parent": "wing_L_hand",
+     "pivot": [
+      11.0,
+      16.06,
+      -5.86
+     ]
+    },
+    {
+     "name": "wing_L_finger_3_tip",
+     "parent": "wing_L_finger_3",
+     "pivot": [
+      13.25,
+      16.06,
+      -1.61
+     ]
+    },
+    {
+     "name": "wing_L_finger_4",
+     "parent": "wing_L_hand",
+     "pivot": [
+      11.0,
+      16.06,
+      -5.86
+     ]
+    },
+    {
+     "name": "wing_L_finger_4_tip",
+     "parent": "wing_L_finger_4",
+     "pivot": [
+      11.25,
+      16.06,
+      -0.86
+     ]
+    },
+    {
+     "name": "wing_R",
+     "parent": "chest",
+     "pivot": [
+      -4.0,
+      15.06,
+      -4.86
+     ]
+    },
+    {
+     "name": "wing_R_arm",
+     "parent": "wing_R",
+     "pivot": [
+      -7.5,
+      16.06,
+      -6.86
+     ]
+    },
+    {
+     "name": "wing_R_hand",
+     "parent": "wing_R_arm",
+     "pivot": [
+      -11.0,
+      16.06,
+      -5.86
+     ]
+    },
+    {
+     "name": "wing_R_finger_1",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -11.0,
+      16.06,
+      -5.86
+     ]
+    },
+    {
+     "name": "wing_R_finger_1_tip",
+     "parent": "wing_R_finger_1",
+     "pivot": [
+      -16.0,
+      16.06,
+      -7.36
+     ]
+    },
+    {
+     "name": "wing_R_finger_2",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -11.0,
+      16.06,
+      -5.86
+     ]
+    },
+    {
+     "name": "wing_R_finger_2_tip",
+     "parent": "wing_R_finger_2",
+     "pivot": [
+      -15.0,
+      16.06,
+      -3.06
+     ]
+    },
+    {
+     "name": "wing_R_finger_3",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -11.0,
+      16.06,
+      -5.86
+     ]
+    },
+    {
+     "name": "wing_R_finger_3_tip",
+     "parent": "wing_R_finger_3",
+     "pivot": [
+      -13.25,
+      16.06,
+      -1.61
+     ]
+    },
+    {
+     "name": "wing_R_finger_4",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -11.0,
+      16.06,
+      -5.86
+     ]
+    },
+    {
+     "name": "wing_R_finger_4_tip",
+     "parent": "wing_R_finger_4",
+     "pivot": [
+      -11.25,
+      16.06,
+      -0.86
+     ]
+    }
+   ],
+   "layers": [
+    "base",
+    "detail",
+    "plate"
+   ]
+  },
+  "hatchling_scorch": {
+   "category": "hatchling",
+   "geo": "assets/tensura_hearthwright/geo/hatchling_scorch.geo.json",
+   "identifier": "geometry.hearthwright.hatchling_scorch",
+   "texture": "assets/tensura_hearthwright/textures/hatchling_scorch.png",
+   "emissive": "assets/tensura_hearthwright/textures/hatchling_scorch_glow.png",
+   "texture_size": 1024,
+   "animation": "assets/tensura_hearthwright/animations/hatchling_scorch.animation.json",
+   "animation_clips": [
+    "animation.hatchling_scorch.chirp_roar",
+    "animation.hatchling_scorch.flight",
+    "animation.hatchling_scorch.flutter",
+    "animation.hatchling_scorch.fly",
+    "animation.hatchling_scorch.fold_wings",
+    "animation.hatchling_scorch.glide",
+    "animation.hatchling_scorch.idle",
+    "animation.hatchling_scorch.roar",
+    "animation.hatchling_scorch.sleep",
+    "animation.hatchling_scorch.unfold_wings",
+    "animation.hatchling_scorch.walk"
+   ],
+   "cube_count": 385,
+   "baseline_bone_count": 54,
+   "bones": [
+    {
+     "name": "root",
+     "parent": null,
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "body",
+     "parent": "root",
+     "pivot": [
+      0.0,
+      12.0,
+      0.0
+     ]
+    },
+    {
+     "name": "chest",
+     "parent": "body",
+     "pivot": [
+      0.0,
+      12.0,
+      -5.04
+     ]
+    },
+    {
+     "name": "abdomen",
+     "parent": "body",
+     "pivot": [
+      0.0,
+      12.0,
+      3.0
+     ]
+    },
+    {
+     "name": "pelvis",
+     "parent": "abdomen",
+     "pivot": [
+      0.0,
+      12.0,
+      5.04
+     ]
+    },
+    {
+     "name": "neck_1",
+     "parent": "chest",
+     "pivot": [
+      0.0,
+      13.0,
+      -7.2
+     ]
+    },
+    {
+     "name": "neck_2",
+     "parent": "neck_1",
+     "pivot": [
+      0.0,
+      16.0,
+      -10.84
+     ]
+    },
+    {
+     "name": "head",
+     "parent": "neck_2",
+     "pivot": [
+      0.0,
+      17.0,
+      -12.33
+     ]
+    },
+    {
+     "name": "jaw",
+     "parent": "head",
+     "pivot": [
+      0.0,
+      13.4,
+      -12.88
+     ]
+    },
+    {
+     "name": "horns",
+     "parent": "head",
+     "pivot": [
+      0.0,
+      17.0,
+      -14.2
+     ]
+    },
+    {
+     "name": "crest",
+     "parent": "head",
+     "pivot": [
+      0.0,
+      17.0,
+      -14.2
+     ]
+    },
+    {
+     "name": "foreleg_L",
+     "parent": "chest",
+     "pivot": [
+      4.2,
+      11.0,
+      -5.04
+     ]
+    },
+    {
+     "name": "foreleg_L_lower",
+     "parent": "foreleg_L",
+     "pivot": [
+      5.2,
+      6.0,
+      -6.04
+     ]
+    },
+    {
+     "name": "foreleg_L_ankle",
+     "parent": "foreleg_L_lower",
+     "pivot": [
+      5.7,
+      3.0,
+      -6.04
+     ]
+    },
+    {
+     "name": "foreleg_L_claws",
+     "parent": "foreleg_L_ankle",
+     "pivot": [
+      5.7,
+      1.8,
+      -7.04
+     ]
+    },
+    {
+     "name": "hindleg_L",
+     "parent": "pelvis",
+     "pivot": [
+      4.2,
+      11.0,
+      5.4
+     ]
+    },
+    {
+     "name": "hindleg_L_lower",
+     "parent": "hindleg_L",
+     "pivot": [
+      5.2,
+      6.0,
+      7.4
+     ]
+    },
+    {
+     "name": "hindleg_L_ankle",
+     "parent": "hindleg_L_lower",
+     "pivot": [
+      5.7,
+      3.0,
+      4.4
+     ]
+    },
+    {
+     "name": "hindleg_L_claws",
+     "parent": "hindleg_L_ankle",
+     "pivot": [
+      5.7,
+      1.8,
+      3.4
+     ]
+    },
+    {
+     "name": "foreleg_R",
+     "parent": "chest",
+     "pivot": [
+      -4.2,
+      11.0,
+      -5.04
+     ]
+    },
+    {
+     "name": "foreleg_R_lower",
+     "parent": "foreleg_R",
+     "pivot": [
+      -5.2,
+      6.0,
+      -6.04
+     ]
+    },
+    {
+     "name": "foreleg_R_ankle",
+     "parent": "foreleg_R_lower",
+     "pivot": [
+      -5.7,
+      3.0,
+      -6.04
+     ]
+    },
+    {
+     "name": "foreleg_R_claws",
+     "parent": "foreleg_R_ankle",
+     "pivot": [
+      -5.7,
+      1.8,
+      -7.04
+     ]
+    },
+    {
+     "name": "hindleg_R",
+     "parent": "pelvis",
+     "pivot": [
+      -4.2,
+      11.0,
+      5.4
+     ]
+    },
+    {
+     "name": "hindleg_R_lower",
+     "parent": "hindleg_R",
+     "pivot": [
+      -5.2,
+      6.0,
+      7.4
+     ]
+    },
+    {
+     "name": "hindleg_R_ankle",
+     "parent": "hindleg_R_lower",
+     "pivot": [
+      -5.7,
+      3.0,
+      4.4
+     ]
+    },
+    {
+     "name": "hindleg_R_claws",
+     "parent": "hindleg_R_ankle",
+     "pivot": [
+      -5.7,
+      1.8,
+      3.4
+     ]
+    },
+    {
+     "name": "tail_1",
+     "parent": "pelvis",
+     "pivot": [
+      0.0,
+      11.0,
+      7.2
+     ]
+    },
+    {
+     "name": "tail_2",
+     "parent": "tail_1",
+     "pivot": [
+      0.0,
+      9.586,
+      12.45
+     ]
+    },
+    {
+     "name": "tail_3",
+     "parent": "tail_2",
+     "pivot": [
+      0.0,
+      9.0,
+      17.7
+     ]
+    },
+    {
+     "name": "tail_4",
+     "parent": "tail_3",
+     "pivot": [
+      0.0,
+      9.586,
+      22.95
+     ]
+    },
+    {
+     "name": "tail_tip",
+     "parent": "tail_4",
+     "pivot": [
+      0.0,
+      11.0,
+      28.2
+     ]
+    },
+    {
+     "name": "wing_L",
+     "parent": "chest",
+     "pivot": [
+      4.0,
+      15.06,
+      -4.86
+     ]
+    },
+    {
+     "name": "wing_L_arm",
+     "parent": "wing_L",
+     "pivot": [
+      7.5,
+      16.06,
+      -6.86
+     ]
+    },
+    {
+     "name": "wing_L_hand",
+     "parent": "wing_L_arm",
+     "pivot": [
+      11.0,
+      16.06,
+      -5.86
+     ]
+    },
+    {
+     "name": "wing_L_finger_1",
+     "parent": "wing_L_hand",
+     "pivot": [
+      11.0,
+      16.06,
+      -5.86
+     ]
+    },
+    {
+     "name": "wing_L_finger_1_tip",
+     "parent": "wing_L_finger_1",
+     "pivot": [
+      16.0,
+      16.06,
+      -7.36
+     ]
+    },
+    {
+     "name": "wing_L_finger_2",
+     "parent": "wing_L_hand",
+     "pivot": [
+      11.0,
+      16.06,
+      -5.86
+     ]
+    },
+    {
+     "name": "wing_L_finger_2_tip",
+     "parent": "wing_L_finger_2",
+     "pivot": [
+      15.0,
+      16.06,
+      -3.06
+     ]
+    },
+    {
+     "name": "wing_L_finger_3",
+     "parent": "wing_L_hand",
+     "pivot": [
+      11.0,
+      16.06,
+      -5.86
+     ]
+    },
+    {
+     "name": "wing_L_finger_3_tip",
+     "parent": "wing_L_finger_3",
+     "pivot": [
+      13.25,
+      16.06,
+      -1.61
+     ]
+    },
+    {
+     "name": "wing_L_finger_4",
+     "parent": "wing_L_hand",
+     "pivot": [
+      11.0,
+      16.06,
+      -5.86
+     ]
+    },
+    {
+     "name": "wing_L_finger_4_tip",
+     "parent": "wing_L_finger_4",
+     "pivot": [
+      11.25,
+      16.06,
+      -0.86
+     ]
+    },
+    {
+     "name": "wing_R",
+     "parent": "chest",
+     "pivot": [
+      -4.0,
+      15.06,
+      -4.86
+     ]
+    },
+    {
+     "name": "wing_R_arm",
+     "parent": "wing_R",
+     "pivot": [
+      -7.5,
+      16.06,
+      -6.86
+     ]
+    },
+    {
+     "name": "wing_R_hand",
+     "parent": "wing_R_arm",
+     "pivot": [
+      -11.0,
+      16.06,
+      -5.86
+     ]
+    },
+    {
+     "name": "wing_R_finger_1",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -11.0,
+      16.06,
+      -5.86
+     ]
+    },
+    {
+     "name": "wing_R_finger_1_tip",
+     "parent": "wing_R_finger_1",
+     "pivot": [
+      -16.0,
+      16.06,
+      -7.36
+     ]
+    },
+    {
+     "name": "wing_R_finger_2",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -11.0,
+      16.06,
+      -5.86
+     ]
+    },
+    {
+     "name": "wing_R_finger_2_tip",
+     "parent": "wing_R_finger_2",
+     "pivot": [
+      -15.0,
+      16.06,
+      -3.06
+     ]
+    },
+    {
+     "name": "wing_R_finger_3",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -11.0,
+      16.06,
+      -5.86
+     ]
+    },
+    {
+     "name": "wing_R_finger_3_tip",
+     "parent": "wing_R_finger_3",
+     "pivot": [
+      -13.25,
+      16.06,
+      -1.61
+     ]
+    },
+    {
+     "name": "wing_R_finger_4",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -11.0,
+      16.06,
+      -5.86
+     ]
+    },
+    {
+     "name": "wing_R_finger_4_tip",
+     "parent": "wing_R_finger_4",
+     "pivot": [
+      -11.25,
+      16.06,
+      -0.86
+     ]
+    }
+   ],
+   "layers": [
+    "base",
+    "detail",
+    "plate"
+   ]
+  },
+  "hatchling_chaos": {
+   "category": "hatchling",
+   "geo": "assets/tensura_hearthwright/geo/hatchling_chaos.geo.json",
+   "identifier": "geometry.hearthwright.hatchling_chaos",
+   "texture": "assets/tensura_hearthwright/textures/hatchling_chaos.png",
+   "emissive": "assets/tensura_hearthwright/textures/hatchling_chaos_glow.png",
+   "texture_size": 1024,
+   "animation": "assets/tensura_hearthwright/animations/hatchling_chaos.animation.json",
+   "animation_clips": [
+    "animation.hatchling_chaos.chirp_roar",
+    "animation.hatchling_chaos.flight",
+    "animation.hatchling_chaos.flutter",
+    "animation.hatchling_chaos.fly",
+    "animation.hatchling_chaos.fold_wings",
+    "animation.hatchling_chaos.glide",
+    "animation.hatchling_chaos.idle",
+    "animation.hatchling_chaos.roar",
+    "animation.hatchling_chaos.sleep",
+    "animation.hatchling_chaos.unfold_wings",
+    "animation.hatchling_chaos.walk"
+   ],
+   "cube_count": 446,
+   "baseline_bone_count": 54,
+   "bones": [
+    {
+     "name": "root",
+     "parent": null,
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "body",
+     "parent": "root",
+     "pivot": [
+      0.0,
+      12.0,
+      0.0
+     ]
+    },
+    {
+     "name": "chest",
+     "parent": "body",
+     "pivot": [
+      0.0,
+      12.0,
+      -5.04
+     ]
+    },
+    {
+     "name": "abdomen",
+     "parent": "body",
+     "pivot": [
+      0.0,
+      12.0,
+      3.0
+     ]
+    },
+    {
+     "name": "pelvis",
+     "parent": "abdomen",
+     "pivot": [
+      0.0,
+      12.0,
+      5.04
+     ]
+    },
+    {
+     "name": "neck_1",
+     "parent": "chest",
+     "pivot": [
+      0.0,
+      13.0,
+      -7.2
+     ]
+    },
+    {
+     "name": "neck_2",
+     "parent": "neck_1",
+     "pivot": [
+      0.0,
+      16.0,
+      -10.84
+     ]
+    },
+    {
+     "name": "head",
+     "parent": "neck_2",
+     "pivot": [
+      0.0,
+      17.0,
+      -12.33
+     ]
+    },
+    {
+     "name": "jaw",
+     "parent": "head",
+     "pivot": [
+      0.0,
+      13.4,
+      -12.88
+     ]
+    },
+    {
+     "name": "horns",
+     "parent": "head",
+     "pivot": [
+      0.0,
+      17.0,
+      -14.2
+     ]
+    },
+    {
+     "name": "crest",
+     "parent": "head",
+     "pivot": [
+      0.0,
+      17.0,
+      -14.2
+     ]
+    },
+    {
+     "name": "foreleg_L",
+     "parent": "chest",
+     "pivot": [
+      4.2,
+      11.0,
+      -5.04
+     ]
+    },
+    {
+     "name": "foreleg_L_lower",
+     "parent": "foreleg_L",
+     "pivot": [
+      5.2,
+      6.0,
+      -6.04
+     ]
+    },
+    {
+     "name": "foreleg_L_ankle",
+     "parent": "foreleg_L_lower",
+     "pivot": [
+      5.7,
+      3.0,
+      -6.04
+     ]
+    },
+    {
+     "name": "foreleg_L_claws",
+     "parent": "foreleg_L_ankle",
+     "pivot": [
+      5.7,
+      1.8,
+      -7.04
+     ]
+    },
+    {
+     "name": "hindleg_L",
+     "parent": "pelvis",
+     "pivot": [
+      4.2,
+      11.0,
+      5.4
+     ]
+    },
+    {
+     "name": "hindleg_L_lower",
+     "parent": "hindleg_L",
+     "pivot": [
+      5.2,
+      6.0,
+      7.4
+     ]
+    },
+    {
+     "name": "hindleg_L_ankle",
+     "parent": "hindleg_L_lower",
+     "pivot": [
+      5.7,
+      3.0,
+      4.4
+     ]
+    },
+    {
+     "name": "hindleg_L_claws",
+     "parent": "hindleg_L_ankle",
+     "pivot": [
+      5.7,
+      1.8,
+      3.4
+     ]
+    },
+    {
+     "name": "foreleg_R",
+     "parent": "chest",
+     "pivot": [
+      -4.2,
+      11.0,
+      -5.04
+     ]
+    },
+    {
+     "name": "foreleg_R_lower",
+     "parent": "foreleg_R",
+     "pivot": [
+      -5.2,
+      6.0,
+      -6.04
+     ]
+    },
+    {
+     "name": "foreleg_R_ankle",
+     "parent": "foreleg_R_lower",
+     "pivot": [
+      -5.7,
+      3.0,
+      -6.04
+     ]
+    },
+    {
+     "name": "foreleg_R_claws",
+     "parent": "foreleg_R_ankle",
+     "pivot": [
+      -5.7,
+      1.8,
+      -7.04
+     ]
+    },
+    {
+     "name": "hindleg_R",
+     "parent": "pelvis",
+     "pivot": [
+      -4.2,
+      11.0,
+      5.4
+     ]
+    },
+    {
+     "name": "hindleg_R_lower",
+     "parent": "hindleg_R",
+     "pivot": [
+      -5.2,
+      6.0,
+      7.4
+     ]
+    },
+    {
+     "name": "hindleg_R_ankle",
+     "parent": "hindleg_R_lower",
+     "pivot": [
+      -5.7,
+      3.0,
+      4.4
+     ]
+    },
+    {
+     "name": "hindleg_R_claws",
+     "parent": "hindleg_R_ankle",
+     "pivot": [
+      -5.7,
+      1.8,
+      3.4
+     ]
+    },
+    {
+     "name": "tail_1",
+     "parent": "pelvis",
+     "pivot": [
+      0.0,
+      11.0,
+      7.2
+     ]
+    },
+    {
+     "name": "tail_2",
+     "parent": "tail_1",
+     "pivot": [
+      0.0,
+      9.586,
+      12.45
+     ]
+    },
+    {
+     "name": "tail_3",
+     "parent": "tail_2",
+     "pivot": [
+      0.0,
+      9.0,
+      17.7
+     ]
+    },
+    {
+     "name": "tail_4",
+     "parent": "tail_3",
+     "pivot": [
+      0.0,
+      9.586,
+      22.95
+     ]
+    },
+    {
+     "name": "tail_tip",
+     "parent": "tail_4",
+     "pivot": [
+      0.0,
+      11.0,
+      28.2
+     ]
+    },
+    {
+     "name": "wing_L",
+     "parent": "chest",
+     "pivot": [
+      4.0,
+      15.06,
+      -4.86
+     ]
+    },
+    {
+     "name": "wing_L_arm",
+     "parent": "wing_L",
+     "pivot": [
+      7.5,
+      16.06,
+      -6.86
+     ]
+    },
+    {
+     "name": "wing_L_hand",
+     "parent": "wing_L_arm",
+     "pivot": [
+      11.0,
+      16.06,
+      -5.86
+     ]
+    },
+    {
+     "name": "wing_L_finger_1",
+     "parent": "wing_L_hand",
+     "pivot": [
+      11.0,
+      16.06,
+      -5.86
+     ]
+    },
+    {
+     "name": "wing_L_finger_1_tip",
+     "parent": "wing_L_finger_1",
+     "pivot": [
+      16.0,
+      16.06,
+      -7.36
+     ]
+    },
+    {
+     "name": "wing_L_finger_2",
+     "parent": "wing_L_hand",
+     "pivot": [
+      11.0,
+      16.06,
+      -5.86
+     ]
+    },
+    {
+     "name": "wing_L_finger_2_tip",
+     "parent": "wing_L_finger_2",
+     "pivot": [
+      15.0,
+      16.06,
+      -3.06
+     ]
+    },
+    {
+     "name": "wing_L_finger_3",
+     "parent": "wing_L_hand",
+     "pivot": [
+      11.0,
+      16.06,
+      -5.86
+     ]
+    },
+    {
+     "name": "wing_L_finger_3_tip",
+     "parent": "wing_L_finger_3",
+     "pivot": [
+      13.25,
+      16.06,
+      -1.61
+     ]
+    },
+    {
+     "name": "wing_L_finger_4",
+     "parent": "wing_L_hand",
+     "pivot": [
+      11.0,
+      16.06,
+      -5.86
+     ]
+    },
+    {
+     "name": "wing_L_finger_4_tip",
+     "parent": "wing_L_finger_4",
+     "pivot": [
+      11.25,
+      16.06,
+      -0.86
+     ]
+    },
+    {
+     "name": "wing_R",
+     "parent": "chest",
+     "pivot": [
+      -4.0,
+      15.06,
+      -4.86
+     ]
+    },
+    {
+     "name": "wing_R_arm",
+     "parent": "wing_R",
+     "pivot": [
+      -7.5,
+      16.06,
+      -6.86
+     ]
+    },
+    {
+     "name": "wing_R_hand",
+     "parent": "wing_R_arm",
+     "pivot": [
+      -11.0,
+      16.06,
+      -5.86
+     ]
+    },
+    {
+     "name": "wing_R_finger_1",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -11.0,
+      16.06,
+      -5.86
+     ]
+    },
+    {
+     "name": "wing_R_finger_1_tip",
+     "parent": "wing_R_finger_1",
+     "pivot": [
+      -16.0,
+      16.06,
+      -7.36
+     ]
+    },
+    {
+     "name": "wing_R_finger_2",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -11.0,
+      16.06,
+      -5.86
+     ]
+    },
+    {
+     "name": "wing_R_finger_2_tip",
+     "parent": "wing_R_finger_2",
+     "pivot": [
+      -15.0,
+      16.06,
+      -3.06
+     ]
+    },
+    {
+     "name": "wing_R_finger_3",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -11.0,
+      16.06,
+      -5.86
+     ]
+    },
+    {
+     "name": "wing_R_finger_3_tip",
+     "parent": "wing_R_finger_3",
+     "pivot": [
+      -13.25,
+      16.06,
+      -1.61
+     ]
+    },
+    {
+     "name": "wing_R_finger_4",
+     "parent": "wing_R_hand",
+     "pivot": [
+      -11.0,
+      16.06,
+      -5.86
+     ]
+    },
+    {
+     "name": "wing_R_finger_4_tip",
+     "parent": "wing_R_finger_4",
+     "pivot": [
+      -11.25,
+      16.06,
+      -0.86
+     ]
+    }
+   ],
+   "layers": [
+    "base",
+    "detail",
+    "plate"
+   ]
+  },
+  "egg_storm": {
+   "category": "egg",
+   "geo": "assets/tensura_hearthwright/geo/egg_storm.geo.json",
+   "identifier": "geometry.hearthwright.egg_storm",
+   "texture": "assets/tensura_hearthwright/textures/egg_storm.png",
+   "emissive": "assets/tensura_hearthwright/textures/egg_storm_glow.png",
+   "texture_size": 1024,
+   "animation": "assets/tensura_hearthwright/animations/dragon_egg.animation.json",
+   "animation_clips": [
+    "animation.dragon_egg.hatching_crack",
+    "animation.dragon_egg.idle_pulse",
+    "animation.dragon_egg.open",
+    "animation.dragon_egg.rock",
+    "animation.dragon_egg.wobble"
+   ],
+   "cube_count": 190,
+   "baseline_bone_count": 5,
+   "bones": [
+    {
+     "name": "root",
+     "parent": null,
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "egg_bottom",
+     "parent": "root",
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "egg_top",
+     "parent": "root",
+     "pivot": [
+      0.0,
+      10.0,
+      0.0
+     ]
+    },
+    {
+     "name": "shell_shard_R",
+     "parent": "egg_top",
+     "pivot": [
+      -4.0,
+      11.0,
+      2.0
+     ]
+    },
+    {
+     "name": "shell_shard_L",
+     "parent": "egg_top",
+     "pivot": [
+      4.0,
+      11.0,
+      2.0
+     ]
+    }
+   ],
+   "layers": [
+    "base",
+    "detail",
+    "plate"
+   ]
+  },
+  "egg_frost": {
+   "category": "egg",
+   "geo": "assets/tensura_hearthwright/geo/egg_frost.geo.json",
+   "identifier": "geometry.hearthwright.egg_frost",
+   "texture": "assets/tensura_hearthwright/textures/egg_frost.png",
+   "emissive": "assets/tensura_hearthwright/textures/egg_frost_glow.png",
+   "texture_size": 1024,
+   "animation": "assets/tensura_hearthwright/animations/dragon_egg.animation.json",
+   "animation_clips": [
+    "animation.dragon_egg.hatching_crack",
+    "animation.dragon_egg.idle_pulse",
+    "animation.dragon_egg.open",
+    "animation.dragon_egg.rock",
+    "animation.dragon_egg.wobble"
+   ],
+   "cube_count": 191,
+   "baseline_bone_count": 5,
+   "bones": [
+    {
+     "name": "root",
+     "parent": null,
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "egg_bottom",
+     "parent": "root",
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "egg_top",
+     "parent": "root",
+     "pivot": [
+      0.0,
+      10.0,
+      0.0
+     ]
+    },
+    {
+     "name": "shell_shard_R",
+     "parent": "egg_top",
+     "pivot": [
+      -4.0,
+      11.0,
+      2.0
+     ]
+    },
+    {
+     "name": "shell_shard_L",
+     "parent": "egg_top",
+     "pivot": [
+      4.0,
+      11.0,
+      2.0
+     ]
+    }
+   ],
+   "layers": [
+    "base",
+    "detail",
+    "plate"
+   ]
+  },
+  "egg_scorch": {
+   "category": "egg",
+   "geo": "assets/tensura_hearthwright/geo/egg_scorch.geo.json",
+   "identifier": "geometry.hearthwright.egg_scorch",
+   "texture": "assets/tensura_hearthwright/textures/egg_scorch.png",
+   "emissive": "assets/tensura_hearthwright/textures/egg_scorch_glow.png",
+   "texture_size": 1024,
+   "animation": "assets/tensura_hearthwright/animations/dragon_egg.animation.json",
+   "animation_clips": [
+    "animation.dragon_egg.hatching_crack",
+    "animation.dragon_egg.idle_pulse",
+    "animation.dragon_egg.open",
+    "animation.dragon_egg.rock",
+    "animation.dragon_egg.wobble"
+   ],
+   "cube_count": 192,
+   "baseline_bone_count": 5,
+   "bones": [
+    {
+     "name": "root",
+     "parent": null,
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "egg_bottom",
+     "parent": "root",
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "egg_top",
+     "parent": "root",
+     "pivot": [
+      0.0,
+      10.0,
+      0.0
+     ]
+    },
+    {
+     "name": "shell_shard_R",
+     "parent": "egg_top",
+     "pivot": [
+      -4.0,
+      11.0,
+      2.0
+     ]
+    },
+    {
+     "name": "shell_shard_L",
+     "parent": "egg_top",
+     "pivot": [
+      4.0,
+      11.0,
+      2.0
+     ]
+    }
+   ],
+   "layers": [
+    "base",
+    "detail",
+    "plate"
+   ]
+  },
+  "egg_chaos": {
+   "category": "egg",
+   "geo": "assets/tensura_hearthwright/geo/egg_chaos.geo.json",
+   "identifier": "geometry.hearthwright.egg_chaos",
+   "texture": "assets/tensura_hearthwright/textures/egg_chaos.png",
+   "emissive": "assets/tensura_hearthwright/textures/egg_chaos_glow.png",
+   "texture_size": 1024,
+   "animation": "assets/tensura_hearthwright/animations/dragon_egg.animation.json",
+   "animation_clips": [
+    "animation.dragon_egg.hatching_crack",
+    "animation.dragon_egg.idle_pulse",
+    "animation.dragon_egg.open",
+    "animation.dragon_egg.rock",
+    "animation.dragon_egg.wobble"
+   ],
+   "cube_count": 191,
+   "baseline_bone_count": 5,
+   "bones": [
+    {
+     "name": "root",
+     "parent": null,
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "egg_bottom",
+     "parent": "root",
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "egg_top",
+     "parent": "root",
+     "pivot": [
+      0.0,
+      10.0,
+      0.0
+     ]
+    },
+    {
+     "name": "shell_shard_R",
+     "parent": "egg_top",
+     "pivot": [
+      -4.0,
+      11.0,
+      2.0
+     ]
+    },
+    {
+     "name": "shell_shard_L",
+     "parent": "egg_top",
+     "pivot": [
+      4.0,
+      11.0,
+      2.0
+     ]
+    }
+   ],
+   "layers": [
+    "base",
+    "detail",
+    "plate"
+   ]
+  },
+  "egg_elemental": {
+   "category": "egg",
+   "geo": "assets/tensura_hearthwright/geo/egg_elemental.geo.json",
+   "identifier": "geometry.hearthwright.egg_elemental",
+   "texture": "assets/tensura_hearthwright/textures/egg_elemental.png",
+   "emissive": "assets/tensura_hearthwright/textures/egg_elemental_glow.png",
+   "texture_size": 1024,
+   "animation": "assets/tensura_hearthwright/animations/dragon_egg.animation.json",
+   "animation_clips": [
+    "animation.dragon_egg.hatching_crack",
+    "animation.dragon_egg.idle_pulse",
+    "animation.dragon_egg.open",
+    "animation.dragon_egg.rock",
+    "animation.dragon_egg.wobble"
+   ],
+   "cube_count": 190,
+   "baseline_bone_count": 5,
+   "bones": [
+    {
+     "name": "root",
+     "parent": null,
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "egg_bottom",
+     "parent": "root",
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "egg_top",
+     "parent": "root",
+     "pivot": [
+      0.0,
+      10.0,
+      0.0
+     ]
+    },
+    {
+     "name": "shell_shard_R",
+     "parent": "egg_top",
+     "pivot": [
+      -4.0,
+      11.0,
+      2.0
+     ]
+    },
+    {
+     "name": "shell_shard_L",
+     "parent": "egg_top",
+     "pivot": [
+      4.0,
+      11.0,
+      2.0
+     ]
+    }
+   ],
+   "layers": [
+    "base",
+    "detail",
+    "plate"
+   ]
+  }
+ },
+ "giant_visual_scale": [
+  {
+   "variant": "base",
+   "root_visual_scale": 1.8,
+   "approx_rest_bounds_blocks": {
+    "wingspan": 14.3,
+    "height_including_horns": 7.6,
+    "nose_to_tail": 17.4
+   }
+  },
+  {
+   "variant": "storm",
+   "root_visual_scale": 2.2,
+   "approx_rest_bounds_blocks": {
+    "wingspan": 21.9,
+    "height_including_horns": 11.7,
+    "nose_to_tail": 24.6
+   }
+  },
+  {
+   "variant": "frost",
+   "root_visual_scale": 2.1,
+   "approx_rest_bounds_blocks": {
+    "wingspan": 19.5,
+    "height_including_horns": 12.6,
+    "nose_to_tail": 26.2
+   }
+  },
+  {
+   "variant": "scorch",
+   "root_visual_scale": 2.1,
+   "approx_rest_bounds_blocks": {
+    "wingspan": 19.8,
+    "height_including_horns": 8.9,
+    "nose_to_tail": 25.4
+   }
+  },
+  {
+   "variant": "elemental",
+   "root_visual_scale": 3.164,
+   "approx_rest_bounds_blocks": {
+    "wingspan": 22.6,
+    "height_including_horns": 13.2,
+    "nose_to_tail": 28.0
+   },
+   "baseline_root_visual_scale": 1.65,
+   "note": "Raised from baseline 1.65 (~14.6 blocks) to reach the ~28 block Elemental True Dragon target; geometry unchanged."
+  },
+  {
+   "variant": "elemental_earth",
+   "root_visual_scale": 3.164,
+   "approx_rest_bounds_blocks": {
+    "wingspan": 22.6,
+    "height_including_horns": 13.2,
+    "nose_to_tail": 28.0
+   },
+   "baseline_root_visual_scale": 1.65,
+   "note": "Raised from baseline 1.65 (~14.6 blocks) to reach the ~28 block Elemental True Dragon target; geometry unchanged."
+  },
+  {
+   "variant": "elemental_wind",
+   "root_visual_scale": 3.164,
+   "approx_rest_bounds_blocks": {
+    "wingspan": 22.6,
+    "height_including_horns": 13.2,
+    "nose_to_tail": 28.0
+   },
+   "baseline_root_visual_scale": 1.65,
+   "note": "Raised from baseline 1.65 (~14.6 blocks) to reach the ~28 block Elemental True Dragon target; geometry unchanged."
+  },
+  {
+   "variant": "elemental_sky",
+   "root_visual_scale": 3.164,
+   "approx_rest_bounds_blocks": {
+    "wingspan": 22.6,
+    "height_including_horns": 13.2,
+    "nose_to_tail": 28.0
+   },
+   "baseline_root_visual_scale": 1.65,
+   "note": "Raised from baseline 1.65 (~14.6 blocks) to reach the ~28 block Elemental True Dragon target; geometry unchanged."
+  },
+  {
+   "variant": "chaos",
+   "root_visual_scale": 2.6,
+   "approx_rest_bounds_blocks": {
+    "wingspan": 28.9,
+    "height_including_horns": 15.9,
+    "nose_to_tail": 34.6
+   }
+  }
+ ]
+}

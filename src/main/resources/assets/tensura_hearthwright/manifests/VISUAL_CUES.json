@@ -1,0 +1,90 @@
+{
+  "visual_only": true,
+  "time_units": "seconds (transform), normalized_fraction (breath and dragon magic)",
+  "transform": {
+    "duration_seconds": 2.4,
+    "swap_seconds": 1.2,
+    "swap_tick_20tps": 24,
+    "root_scale_multiplier": 0.025,
+    "source_clock": [
+      0,
+      1.2
+    ],
+    "destination_clock": [
+      1.2,
+      2.4
+    ],
+    "events": [
+      {
+        "at": 0.0,
+        "cue": "begin_elemental_aura"
+      },
+      {
+        "at": 0.4,
+        "cue": "flare"
+      },
+      {
+        "at": 0.8,
+        "cue": "collapse_aura"
+      },
+      {
+        "at": 1.2,
+        "cue": "flash_and_visual_form_swap"
+      },
+      {
+        "at": 1.6,
+        "cue": "destination_unfold"
+      },
+      {
+        "at": 2.4,
+        "cue": "return_to_idle"
+      }
+    ]
+  },
+  "dragon_magic": {
+    "breath_charge": {
+      "inhale": 0.18,
+      "full_charge": 0.61,
+      "aim": 0.85,
+      "loop_entry": 1
+    },
+    "breath_loop": {
+      "start": 0,
+      "impulse": 0.25,
+      "relax": 0.75
+    },
+    "breath_release": {
+      "continuous_breath_stop": 0,
+      "visual_puff": 0.16,
+      "jaw_relax": 0.47
+    },
+    "magic_cast_aoe": {
+      "aura_charge": 0.16,
+      "crest_flare": 0.43,
+      "radial_pulse": 0.55
+    },
+    "ultimate_roar_cast": {
+      "aura_gather": 0.22,
+      "crest_charge": 0.47,
+      "peak_roar_flash": 0.57,
+      "residual_pulse": 0.75
+    }
+  },
+  "humanoid_cast_seconds": {
+    "humanoid_cast_spell": {
+      "raise": 0.25,
+      "charge": 0.55,
+      "release": 0.78,
+      "recover": 1.05,
+      "end": 1.8
+    },
+    "humanoid_wing_flare_cast": {
+      "gather": 0.3,
+      "charge": 0.68,
+      "release": 1,
+      "recover": 1.25,
+      "end": 2.2
+    }
+  },
+  "note": "These are suggested presentation cues, not registered identifiers, controller code, damage timing or gameplay state."
+}

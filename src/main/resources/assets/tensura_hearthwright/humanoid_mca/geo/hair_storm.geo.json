@@ -1,0 +1,158 @@
+{
+ "format_version": "1.12.0",
+ "minecraft:geometry": [
+  {
+   "description": {
+    "identifier": "geometry.hearthwright.humanoid_hair_storm",
+    "texture_width": 128,
+    "texture_height": 128
+   },
+   "bones": [
+    {
+     "name": "root",
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "body",
+     "pivot": [
+      0.0,
+      24.0,
+      0.0
+     ],
+     "parent": "root"
+    },
+    {
+     "name": "head",
+     "pivot": [
+      0.0,
+      24.0,
+      0.0
+     ],
+     "parent": "body"
+    },
+    {
+     "name": "dragon_ears",
+     "pivot": [
+      0.0,
+      28.0,
+      0.0
+     ],
+     "parent": "head"
+    },
+    {
+     "name": "horns",
+     "pivot": [
+      0.0,
+      31.0,
+      1.0
+     ],
+     "parent": "head"
+    },
+    {
+     "name": "dragon_tail_1",
+     "pivot": [
+      0.0,
+      13.5,
+      2.0
+     ],
+     "parent": "body"
+    },
+    {
+     "name": "dragon_tail_2",
+     "pivot": [
+      0.0,
+      12.5,
+      6.0
+     ],
+     "parent": "dragon_tail_1"
+    },
+    {
+     "name": "dragon_tail_3",
+     "pivot": [
+      0.0,
+      11.5,
+      10.0
+     ],
+     "parent": "dragon_tail_2"
+    },
+    {
+     "name": "dragon_tail_4",
+     "pivot": [
+      0.0,
+      11.0,
+      14.0
+     ],
+     "parent": "dragon_tail_3"
+    },
+    {
+     "name": "optional_wing_left",
+     "pivot": [
+      -2.0,
+      22.5,
+      2.0
+     ],
+     "parent": "body"
+    },
+    {
+     "name": "optional_wing_right",
+     "pivot": [
+      2.0,
+      22.5,
+      2.0
+     ],
+     "parent": "body"
+    },
+    {
+     "name": "hair_back",
+     "pivot": [
+      0.0,
+      31.0,
+      3.5
+     ],
+     "parent": "head",
+     "cubes": [
+      {
+       "origin": [
+        -4.0,
+        27.8,
+        2.16
+       ],
+       "size": [
+        8.0,
+        1.4,
+        4.079
+       ],
+       "uv": [
+        0,
+        0
+       ],
+       "pivot": [
+        0.0,
+        28.5,
+        4.2
+       ],
+       "rotation": [
+        78.69,
+        0.0,
+        0.0
+       ]
+      }
+     ]
+    },
+    {
+     "name": "hair_back_tip",
+     "pivot": [
+      0.0,
+      24.0,
+      4.5
+     ],
+     "parent": "hair_back"
+    }
+   ]
+  }
+ ]
+}

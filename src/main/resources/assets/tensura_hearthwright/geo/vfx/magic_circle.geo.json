@@ -1,0 +1,209 @@
+{
+  "format_version": "1.12.0",
+  "minecraft:geometry": [
+    {
+      "description": {
+        "identifier": "geometry.hearthwright.magic_circle",
+        "texture_width": 512,
+        "texture_height": 512,
+        "visible_bounds_width": 4,
+        "visible_bounds_height": 4,
+        "visible_bounds_offset": [
+          0,
+          0,
+          0
+        ]
+      },
+      "bones": [
+        {
+          "name": "vfx_root",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "outer_runes",
+          "parent": "vfx_root",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -8,
+                -0.23,
+                -8
+              ],
+              "size": [
+                16,
+                0.04,
+                16
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    0,
+                    0
+                  ],
+                  "uv_size": [
+                    256,
+                    256
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    0,
+                    0
+                  ],
+                  "uv_size": [
+                    256,
+                    256
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "mid_seal",
+          "parent": "vfx_root",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -8,
+                -0.09,
+                -8
+              ],
+              "size": [
+                16,
+                0.04,
+                16
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    256,
+                    0
+                  ],
+                  "uv_size": [
+                    256,
+                    256
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    256,
+                    0
+                  ],
+                  "uv_size": [
+                    256,
+                    256
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "core_sigil",
+          "parent": "vfx_root",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -8,
+                0.05,
+                -8
+              ],
+              "size": [
+                16,
+                0.04,
+                16
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    0,
+                    256
+                  ],
+                  "uv_size": [
+                    256,
+                    256
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    0,
+                    256
+                  ],
+                  "uv_size": [
+                    256,
+                    256
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "orbit_arcs",
+          "parent": "vfx_root",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -8,
+                0.19,
+                -8
+              ],
+              "size": [
+                16,
+                0.04,
+                16
+              ],
+              "uv": {
+                "up": {
+                  "uv": [
+                    256,
+                    256
+                  ],
+                  "uv_size": [
+                    256,
+                    256
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    256,
+                    256
+                  ],
+                  "uv_size": [
+                    256,
+                    256
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

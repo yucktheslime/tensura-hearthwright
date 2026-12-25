@@ -1,0 +1,26 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "dev.yucktheslime.tensurahearthwright.mixin",
+  "plugin": "dev.yucktheslime.tensurahearthwright.mixin.SuperPatchMixinPlugin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "ServerInteractionManagerMixin",
+    "VillagerCommandHandlerMixin",
+    "PregnancyMixin",
+    "BabyItemMixin",
+    "IafWyvernGeometryMixin",
+    "WyvernDisplayNameMixin"
+  ],
+  "client": [
+    "client.HumanoidModelReputationMixin",
+    "client.UnifiedLivingRenderMixin",
+    "client.UnifiedModelRenderMixin",
+    "client.UnifiedCubeRenderMixin",
+    "client.UnifiedMcaModelRenderMixin",
+    "client.McaVillagerEditorScreenMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

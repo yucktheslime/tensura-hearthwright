@@ -1,0 +1,260 @@
+{
+  "schema": 1,
+  "scope": "asset-only; no gameplay code",
+  "render_passes": {
+    "base": "depth-tested cutout (or translucent with depth sorting for optional alpha editing)",
+    "emissive": "fullbright additive or GeckoLib auto-glowing layer; clamp alpha; no static client refs on server"
+  },
+  "lifecycle": "single independent instance per visual; renderer plays intro once, sustain loop until explicit exit event, exit once. Stop terminal asset when duration elapsed; not an entity replacement. For interrupt at arbitrary phase either crossfade 3-5 ticks or finish current loop then start exit; avoid resetting active loop each tick. Clamp scale from gameplay; enforce distance culling.",
+  "identity": "world anchors are captured once; mouth pose uses actual animated head matrix, normalize rotation to avoid double-scale.",
+  "element_aliases": {
+    "fire": "scorch",
+    "ice": "frost",
+    "lightning": "storm",
+    "void": "chaos",
+    "elemental_earth": "earth",
+    "elemental_wind": "wind",
+    "elemental_sky": "sky"
+  },
+  "effects": {
+    "breath_beam": {
+      "anchor": "posed_head_mouth",
+      "axis": "-Z",
+      "units": "36 model pixels nominal length; scale Z by requested_length_blocks/(36/16); scale X/Y by requested_mouth_radius_blocks/(1.1/16)",
+      "events": {
+        "breath_charge": "charge",
+        "breath_loop": "sustain",
+        "breath_release": "release"
+      },
+      "notes": "Bind head rotation; start scale near zero, use sustained clip while breath active. A cone shape widens along -Z; optional near-parallel beam by reducing radial flare via editor.",
+      "geometry": "tensura_hearthwright:geo/vfx/breath_beam.geo.json",
+      "animation": "tensura_hearthwright:animations/vfx/breath_beam.animation.json",
+      "clip_prefix": "animation.hearthwright.breath_beam.",
+      "textures": {
+        "storm": {
+          "base": "tensura_hearthwright:textures/vfx/boss_combat/breath_beam_storm.png",
+          "emissive": "tensura_hearthwright:textures/vfx/boss_combat/breath_beam_storm_glow.png"
+        },
+        "frost": {
+          "base": "tensura_hearthwright:textures/vfx/boss_combat/breath_beam_frost.png",
+          "emissive": "tensura_hearthwright:textures/vfx/boss_combat/breath_beam_frost_glow.png"
+        },
+        "scorch": {
+          "base": "tensura_hearthwright:textures/vfx/boss_combat/breath_beam_scorch.png",
+          "emissive": "tensura_hearthwright:textures/vfx/boss_combat/breath_beam_scorch_glow.png"
+        },
+        "elemental": {
+          "base": "tensura_hearthwright:textures/vfx/boss_combat/breath_beam_elemental.png",
+          "emissive": "tensura_hearthwright:textures/vfx/boss_combat/breath_beam_elemental_glow.png"
+        },
+        "chaos": {
+          "base": "tensura_hearthwright:textures/vfx/boss_combat/breath_beam_chaos.png",
+          "emissive": "tensura_hearthwright:textures/vfx/boss_combat/breath_beam_chaos_glow.png"
+        },
+        "earth": {
+          "base": "tensura_hearthwright:textures/vfx/boss_combat/breath_beam_earth.png",
+          "emissive": "tensura_hearthwright:textures/vfx/boss_combat/breath_beam_earth_glow.png"
+        },
+        "wind": {
+          "base": "tensura_hearthwright:textures/vfx/boss_combat/breath_beam_wind.png",
+          "emissive": "tensura_hearthwright:textures/vfx/boss_combat/breath_beam_wind_glow.png"
+        },
+        "sky": {
+          "base": "tensura_hearthwright:textures/vfx/boss_combat/breath_beam_sky.png",
+          "emissive": "tensura_hearthwright:textures/vfx/boss_combat/breath_beam_sky_glow.png"
+        }
+      }
+    },
+    "roar_shockwave": {
+      "anchor": "world_ground_at_cast_origin",
+      "axis": "+Y up",
+      "units": "9 model pixels nominal radius; scale X/Z to world radius; independently scale Y for dome height",
+      "events": {
+        "ultimate_roar_cast": "roar_burst",
+        "boss_phase_transition": "phase_transition"
+      },
+      "notes": "Capture origin; do not follow moving boss once launched. Ground and lofted bands spread together.",
+      "geometry": "tensura_hearthwright:geo/vfx/roar_shockwave.geo.json",
+      "animation": "tensura_hearthwright:animations/vfx/roar_shockwave.animation.json",
+      "clip_prefix": "animation.hearthwright.roar_shockwave.",
+      "textures": {
+        "storm": {
+          "base": "tensura_hearthwright:textures/vfx/boss_combat/roar_shockwave_storm.png",
+          "emissive": "tensura_hearthwright:textures/vfx/boss_combat/roar_shockwave_storm_glow.png"
+        },
+        "frost": {
+          "base": "tensura_hearthwright:textures/vfx/boss_combat/roar_shockwave_frost.png",
+          "emissive": "tensura_hearthwright:textures/vfx/boss_combat/roar_shockwave_frost_glow.png"
+        },
+        "scorch": {
+          "base": "tensura_hearthwright:textures/vfx/boss_combat/roar_shockwave_scorch.png",
+          "emissive": "tensura_hearthwright:textures/vfx/boss_combat/roar_shockwave_scorch_glow.png"
+        },
+        "elemental": {
+          "base": "tensura_hearthwright:textures/vfx/boss_combat/roar_shockwave_elemental.png",
+          "emissive": "tensura_hearthwright:textures/vfx/boss_combat/roar_shockwave_elemental_glow.png"
+        },
+        "chaos": {
+          "base": "tensura_hearthwright:textures/vfx/boss_combat/roar_shockwave_chaos.png",
+          "emissive": "tensura_hearthwright:textures/vfx/boss_combat/roar_shockwave_chaos_glow.png"
+        },
+        "earth": {
+          "base": "tensura_hearthwright:textures/vfx/boss_combat/roar_shockwave_earth.png",
+          "emissive": "tensura_hearthwright:textures/vfx/boss_combat/roar_shockwave_earth_glow.png"
+        },
+        "wind": {
+          "base": "tensura_hearthwright:textures/vfx/boss_combat/roar_shockwave_wind.png",
+          "emissive": "tensura_hearthwright:textures/vfx/boss_combat/roar_shockwave_wind_glow.png"
+        },
+        "sky": {
+          "base": "tensura_hearthwright:textures/vfx/boss_combat/roar_shockwave_sky.png",
+          "emissive": "tensura_hearthwright:textures/vfx/boss_combat/roar_shockwave_sky_glow.png"
+        }
+      }
+    },
+    "ground_fissure": {
+      "anchor": "world_ground_at_impact",
+      "axis": "+Y up",
+      "units": "12.6 model pixels nominal radius; scale to target radius",
+      "events": {
+        "seismic_slam": "slam_open",
+        "fissure_active": "fissure_loop",
+        "fissure_end": "close"
+      },
+      "notes": "Keep world-level, add +0.02 blocks lift to avoid terrain z-fighting; adapter may place multiple copies on cliff levels.",
+      "geometry": "tensura_hearthwright:geo/vfx/ground_fissure.geo.json",
+      "animation": "tensura_hearthwright:animations/vfx/ground_fissure.animation.json",
+      "clip_prefix": "animation.hearthwright.ground_fissure.",
+      "textures": {
+        "storm": {
+          "base": "tensura_hearthwright:textures/vfx/boss_combat/ground_fissure_storm.png",
+          "emissive": "tensura_hearthwright:textures/vfx/boss_combat/ground_fissure_storm_glow.png"
+        },
+        "frost": {
+          "base": "tensura_hearthwright:textures/vfx/boss_combat/ground_fissure_frost.png",
+          "emissive": "tensura_hearthwright:textures/vfx/boss_combat/ground_fissure_frost_glow.png"
+        },
+        "scorch": {
+          "base": "tensura_hearthwright:textures/vfx/boss_combat/ground_fissure_scorch.png",
+          "emissive": "tensura_hearthwright:textures/vfx/boss_combat/ground_fissure_scorch_glow.png"
+        },
+        "elemental": {
+          "base": "tensura_hearthwright:textures/vfx/boss_combat/ground_fissure_elemental.png",
+          "emissive": "tensura_hearthwright:textures/vfx/boss_combat/ground_fissure_elemental_glow.png"
+        },
+        "chaos": {
+          "base": "tensura_hearthwright:textures/vfx/boss_combat/ground_fissure_chaos.png",
+          "emissive": "tensura_hearthwright:textures/vfx/boss_combat/ground_fissure_chaos_glow.png"
+        },
+        "earth": {
+          "base": "tensura_hearthwright:textures/vfx/boss_combat/ground_fissure_earth.png",
+          "emissive": "tensura_hearthwright:textures/vfx/boss_combat/ground_fissure_earth_glow.png"
+        },
+        "wind": {
+          "base": "tensura_hearthwright:textures/vfx/boss_combat/ground_fissure_wind.png",
+          "emissive": "tensura_hearthwright:textures/vfx/boss_combat/ground_fissure_wind_glow.png"
+        },
+        "sky": {
+          "base": "tensura_hearthwright:textures/vfx/boss_combat/ground_fissure_sky.png",
+          "emissive": "tensura_hearthwright:textures/vfx/boss_combat/ground_fissure_sky_glow.png"
+        }
+      }
+    },
+    "elemental_spire": {
+      "anchor": "world_ground_at_target",
+      "axis": "+Y up",
+      "units": "15 model pixels nominal height; scale Y for pillar height; X/Z for area radius",
+      "events": {
+        "pillar_telegraph_complete": "erupt",
+        "pillar_active": "pillar_loop",
+        "pillar_end": "retract"
+      },
+      "notes": "Seven independent tapered spires, may place multiple clusters. No block placement or collision in this asset.",
+      "geometry": "tensura_hearthwright:geo/vfx/elemental_spire.geo.json",
+      "animation": "tensura_hearthwright:animations/vfx/elemental_spire.animation.json",
+      "clip_prefix": "animation.hearthwright.elemental_spire.",
+      "textures": {
+        "storm": {
+          "base": "tensura_hearthwright:textures/vfx/boss_combat/elemental_spire_storm.png",
+          "emissive": "tensura_hearthwright:textures/vfx/boss_combat/elemental_spire_storm_glow.png"
+        },
+        "frost": {
+          "base": "tensura_hearthwright:textures/vfx/boss_combat/elemental_spire_frost.png",
+          "emissive": "tensura_hearthwright:textures/vfx/boss_combat/elemental_spire_frost_glow.png"
+        },
+        "scorch": {
+          "base": "tensura_hearthwright:textures/vfx/boss_combat/elemental_spire_scorch.png",
+          "emissive": "tensura_hearthwright:textures/vfx/boss_combat/elemental_spire_scorch_glow.png"
+        },
+        "elemental": {
+          "base": "tensura_hearthwright:textures/vfx/boss_combat/elemental_spire_elemental.png",
+          "emissive": "tensura_hearthwright:textures/vfx/boss_combat/elemental_spire_elemental_glow.png"
+        },
+        "chaos": {
+          "base": "tensura_hearthwright:textures/vfx/boss_combat/elemental_spire_chaos.png",
+          "emissive": "tensura_hearthwright:textures/vfx/boss_combat/elemental_spire_chaos_glow.png"
+        },
+        "earth": {
+          "base": "tensura_hearthwright:textures/vfx/boss_combat/elemental_spire_earth.png",
+          "emissive": "tensura_hearthwright:textures/vfx/boss_combat/elemental_spire_earth_glow.png"
+        },
+        "wind": {
+          "base": "tensura_hearthwright:textures/vfx/boss_combat/elemental_spire_wind.png",
+          "emissive": "tensura_hearthwright:textures/vfx/boss_combat/elemental_spire_wind_glow.png"
+        },
+        "sky": {
+          "base": "tensura_hearthwright:textures/vfx/boss_combat/elemental_spire_sky.png",
+          "emissive": "tensura_hearthwright:textures/vfx/boss_combat/elemental_spire_sky_glow.png"
+        }
+      }
+    },
+    "chaos_rift": {
+      "anchor": "world_effect_center",
+      "axis": "+Y up",
+      "units": "11 model pixels nominal radius; scale to desired gravity-field radius",
+      "events": {
+        "phase3_ultimate_begin": "rift_open",
+        "phase3_ultimate_active": "rift_sustain",
+        "phase3_ultimate_end": "rift_collapse"
+      },
+      "notes": "Chaos default; seven alternative texture palettes available for adaptation. No physics or gravity code; persistent visual origin captured by caller.",
+      "geometry": "tensura_hearthwright:geo/vfx/chaos_rift.geo.json",
+      "animation": "tensura_hearthwright:animations/vfx/chaos_rift.animation.json",
+      "clip_prefix": "animation.hearthwright.chaos_rift.",
+      "textures": {
+        "storm": {
+          "base": "tensura_hearthwright:textures/vfx/boss_combat/chaos_rift_storm.png",
+          "emissive": "tensura_hearthwright:textures/vfx/boss_combat/chaos_rift_storm_glow.png"
+        },
+        "frost": {
+          "base": "tensura_hearthwright:textures/vfx/boss_combat/chaos_rift_frost.png",
+          "emissive": "tensura_hearthwright:textures/vfx/boss_combat/chaos_rift_frost_glow.png"
+        },
+        "scorch": {
+          "base": "tensura_hearthwright:textures/vfx/boss_combat/chaos_rift_scorch.png",
+          "emissive": "tensura_hearthwright:textures/vfx/boss_combat/chaos_rift_scorch_glow.png"
+        },
+        "elemental": {
+          "base": "tensura_hearthwright:textures/vfx/boss_combat/chaos_rift_elemental.png",
+          "emissive": "tensura_hearthwright:textures/vfx/boss_combat/chaos_rift_elemental_glow.png"
+        },
+        "chaos": {
+          "base": "tensura_hearthwright:textures/vfx/boss_combat/chaos_rift_chaos.png",
+          "emissive": "tensura_hearthwright:textures/vfx/boss_combat/chaos_rift_chaos_glow.png"
+        },
+        "earth": {
+          "base": "tensura_hearthwright:textures/vfx/boss_combat/chaos_rift_earth.png",
+          "emissive": "tensura_hearthwright:textures/vfx/boss_combat/chaos_rift_earth_glow.png"
+        },
+        "wind": {
+          "base": "tensura_hearthwright:textures/vfx/boss_combat/chaos_rift_wind.png",
+          "emissive": "tensura_hearthwright:textures/vfx/boss_combat/chaos_rift_wind_glow.png"
+        },
+        "sky": {
+          "base": "tensura_hearthwright:textures/vfx/boss_combat/chaos_rift_sky.png",
+          "emissive": "tensura_hearthwright:textures/vfx/boss_combat/chaos_rift_sky_glow.png"
+        }
+      }
+    }
+  }
+}

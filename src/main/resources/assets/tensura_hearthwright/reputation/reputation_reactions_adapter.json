@@ -1,0 +1,130 @@
+{
+  "schema_version": 1,
+  "scope": "visual only, no entity replacement, no network or gameplay mutation",
+  "animation_prefix": "animation.humanoid_mca.reputation.",
+  "assets": {
+    "canonical": "humanoid_mca/animations/reputation_reactions.animation.json",
+    "approved_humanoid": "humanoid_mca/animations/reputation_reactions_approved_rig.animation.json",
+    "approved_attachments": "humanoid_mca/animations/reputation_reactions_attachments.animation.json"
+  },
+  "canonical_to_approved_bones": {
+    "head": "head",
+    "body": "body",
+    "right_arm": "arm_right",
+    "left_arm": "arm_left",
+    "right_leg": "leg_right",
+    "left_leg": "leg_left"
+  },
+  "expected_pivots_px_y_up_front_negative_z": {
+    "body": [
+      0,
+      24,
+      0
+    ],
+    "head": [
+      0,
+      24,
+      0
+    ],
+    "right_arm": [
+      5,
+      22,
+      0
+    ],
+    "left_arm": [
+      -5,
+      22,
+      0
+    ],
+    "right_leg": [
+      1.9,
+      12,
+      0
+    ],
+    "left_leg": [
+      -1.9,
+      12,
+      0
+    ]
+  },
+  "expected_approved_parent_relationships": {
+    "body": "root",
+    "head": "body",
+    "right_arm": "body",
+    "left_arm": "body",
+    "right_leg": "root",
+    "left_leg": "root"
+  },
+  "transforms": "Local bone rotations degrees and positions model pixels; replace idle pose channels (not additive); blend back to baseline. Keep original visual scale, yaw, entity identity and collision. On non-GeckoLib MCA skeleton, remap axes/pivots and parent relations before applying; do not blindly alias to Java parts.",
+  "rig_constraint": "six rigid vanilla-style bones; kneeling approximates a folded-leg pose, no anatomical knee joint available. No mesh alterations.",
+  "binding": "approved clothing and base receive same alias clip, accessory-only geometry receives attachment clip (body/head tracks); original child transform chain naturally moves hair horns ears wings tail. Do not apply both sets to a shared skeleton.",
+  "reaction_direction": "face sovereign or threat using existing render yaw; no entity rotation in these assets; inspect weapon in hand space",
+  "sequencing": {
+    "kneel": [
+      "kneel_enter",
+      "kneel_loop",
+      "kneel_exit"
+    ],
+    "full_body_priority": "Yield to locomotion, hit, airborne, combat and transformation; controller runs one reaction at a time. Use loop boundaries to exit kneel or crossfade from current sampled pose if interrupted. Restart neutral on cancellation.",
+    "transition_ticks": {
+      "idle_to_reaction": 3,
+      "reaction_to_idle": 4,
+      "kneel_enter_to_loop": 0,
+      "kneel_loop_to_exit_at_seam": 0
+    }
+  },
+  "weapon_anchor": {
+    "canonical_bone": "right_arm",
+    "approved_bone": "arm_right",
+    "approximate_hand_end_model_pixels": [
+      6,
+      12,
+      0
+    ],
+    "optional_prop": "existing held item renderer only; actual held item transform comes from posed arm; no dropped/replaced item"
+  },
+  "clips": {
+    "kneel_enter": {
+      "seconds": 1.2,
+      "ticks": 24,
+      "loop": false,
+      "asset_id": "animation.humanoid_mca.reputation.kneel_enter"
+    },
+    "kneel_loop": {
+      "seconds": 3.2,
+      "ticks": 64,
+      "loop": true,
+      "asset_id": "animation.humanoid_mca.reputation.kneel_loop"
+    },
+    "kneel_exit": {
+      "seconds": 1.25,
+      "ticks": 25,
+      "loop": false,
+      "asset_id": "animation.humanoid_mca.reputation.kneel_exit"
+    },
+    "bow_deep": {
+      "seconds": 2.0,
+      "ticks": 40,
+      "loop": false,
+      "asset_id": "animation.humanoid_mca.reputation.bow_deep"
+    },
+    "salute_guard": {
+      "seconds": 1.65,
+      "ticks": 33,
+      "loop": false,
+      "asset_id": "animation.humanoid_mca.reputation.salute_guard"
+    },
+    "cower_fear": {
+      "seconds": 2.4,
+      "ticks": 48,
+      "loop": false,
+      "asset_id": "animation.humanoid_mca.reputation.cower_fear"
+    },
+    "weapon_present_legend": {
+      "seconds": 2.8,
+      "ticks": 56,
+      "loop": false,
+      "asset_id": "animation.humanoid_mca.reputation.weapon_present_legend"
+    }
+  }
+}

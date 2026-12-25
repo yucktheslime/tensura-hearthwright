@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "tensura_hearthwright:true_dragon",
+    "tensura_hearthwright:secondary_dragon",
+    "tensura_hearthwright:dragon_hatchling"
+  ]
+}
