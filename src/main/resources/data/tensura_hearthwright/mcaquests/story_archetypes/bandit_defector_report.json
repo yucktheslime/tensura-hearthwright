@@ -1,0 +1,23 @@
+{
+  "format_version": 2,
+  "id": "tensura_hearthwright:bandit_defector_report",
+  "enabled": true,
+  "category": "safety",
+  "lifestyle_tags": [
+    "watch",
+    "community"
+  ],
+  "trigger_circumstances": [
+    "tensura_hearthwright:bandit_defector_report"
+  ],
+  "participant_roles": [
+    "giver"
+  ],
+  "location_mode": "village",
+  "base_weight": 1,
+  "opportunities": [
+    "tensura_hearthwright:bandit_defector_report"
+  ],
+  "cooldown_ticks": 168000,
+  "narrative_complexity_min": 0
+}
