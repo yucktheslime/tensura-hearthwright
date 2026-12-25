@@ -24,6 +24,10 @@ public abstract class McaRoleplayDialogueMixin {
         if(!start&&!event){RoleplayDialogueService.clear(player);return;}
         ci.cancel(); // Reserved protocol never falls through to arbitrary native MCA actions.
         if(npc.isHostile()||!RoleplayDialogueService.eligible(player,npc)){RoleplayDialogueService.clear(player);return;}
+        if(start && McaAddonRoleplayBridge.questsInstalled()){
+            if(RoleplayDialogueService.canOpen(player,npc))McaAddonRoleplayBridge.openNativeCommission(player,npc,RoleplaySavedData.get(player.serverLevel()).binding(npc.getUUID()));
+            return;
+        }
         var view=start?RoleplayDialogueService.open(player,npc):RoleplayDialogueService.choose(player,npc,question,answer);
         if(view==null)return;
         if("main".equals(view.question())){

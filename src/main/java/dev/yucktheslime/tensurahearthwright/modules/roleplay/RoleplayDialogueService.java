@@ -16,24 +16,24 @@ public final class RoleplayDialogueService {
     public static boolean eligible(ServerPlayer player,Mob npc) {
         return player.isAlive() && !player.isSpectator() && npc.isAlive() && !npc.isBaby()
                 && npc.level()==player.level() && npc.distanceToSqr(player)<=64
-                && npc.getTarget()==null && McaBridge.isMcaVillager(npc)
+                && npc.getTarget()==null && McaBridge.isMcaVillagerAdult(npc)
                 && McaBridge.getHearts(npc,player)>-40 && npc.hasLineOfSight(player);
     }
     public static boolean canOpen(ServerPlayer p,Mob npc) {
         if(!eligible(p,npc))return false;
         RoleplaySavedData data=RoleplaySavedData.get(p.serverLevel());
         DialogueTree tree=RoleplayCatalog.get(data.binding(npc.getUUID()));
-        return tree!=null && data.canUpdate(new RoleplaySavedData.Key(p.getUUID(),npc.getUUID(),tree.id()));
+        return tree!=null && (McaAddonRoleplayBridge.questsInstalled() || data.canUpdate(new RoleplaySavedData.Key(p.getUUID(),npc.getUUID(),tree.id())));
     }
     public static View open(ServerPlayer p,Mob npc) {
-        if(!canOpen(p,npc))return null;
+        if(!McaAddonRoleplayBridge.useStandaloneQuestEngine()||!canOpen(p,npc))return null;
         RoleplaySavedData data=RoleplaySavedData.get(p.serverLevel());
         DialogueTree tree=RoleplayCatalog.get(data.binding(npc.getUUID()));
         QuestProgress progress=data.get(new RoleplaySavedData.Key(p.getUUID(),npc.getUUID(),tree.id()));
         return view(p,npc,tree,tree.entry(progress.phase(),progress.terminalNode()),progress);
     }
     public static View choose(ServerPlayer p,Mob npc,String question,String answer) {
-        if(!canOpen(p,npc)){clear(p);return null;}
+        if(!McaAddonRoleplayBridge.useStandaloneQuestEngine()||!canOpen(p,npc)){clear(p);return null;}
         DialogueSession session=map(p).get(p.getUUID());
         if(session==null)return null;
         Optional<Choice> option=session.validate(npc.getUUID(),question,answer,p.serverLevel().getGameTime());

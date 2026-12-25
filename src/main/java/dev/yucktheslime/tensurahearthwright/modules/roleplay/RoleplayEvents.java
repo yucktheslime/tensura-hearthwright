@@ -16,8 +16,9 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 
 public final class RoleplayEvents {
-    @SubscribeEvent public static void reload(AddReloadListenerEvent event){event.addListener(new RoleplayCatalog());}
-    @SubscribeEvent public static void death(LivingDeathEvent event){
+    @SubscribeEvent public static void reload(AddReloadListenerEvent event){McaAddonRoleplayBridge.prepareNativeEvents();event.addListener(new RoleplayCatalog());}
+    @SubscribeEvent(priority=net.neoforged.bus.api.EventPriority.LOWEST) public static void death(LivingDeathEvent event){
+        if(!McaAddonRoleplayBridge.useStandaloneQuestEngine())return;
         if(event.getSource().getEntity() instanceof ServerPlayer player && event.getEntity()!=player)
             RoleplaySavedData.get(player.serverLevel()).recordKill(player.getUUID(),BuiltInRegistries.ENTITY_TYPE.getKey(event.getEntity().getType()).toString());
     }
@@ -34,12 +35,13 @@ public final class RoleplayEvents {
                 }).executes(ctx->{
                     var npc=EntityArgument.getEntity(ctx,"npc");
                     String tree=StringArgumentType.getString(ctx,"tree");
-                    if(!(npc instanceof Mob mob)||mob.isBaby()||!npc.isAlive()||!McaBridge.isMcaVillager(npc)||RoleplayCatalog.get(tree)==null
+                    if(!(npc instanceof Mob mob)||mob.isBaby()||!npc.isAlive()||!McaBridge.isMcaVillagerAdult(npc)||RoleplayCatalog.get(tree)==null
                             || !(npc.level() instanceof net.minecraft.server.level.ServerLevel level)
                             || !RoleplaySavedData.get(level).bind(npc.getUUID(),tree)){
                         ctx.getSource().sendFailure(Component.literal("Invalid NPC/tree or binding unavailable."));return 0;
                     }
-                    ctx.getSource().sendSuccess(()->Component.literal("Bound roleplay event: "+tree),false);return 1;
+                    boolean nativeQueued="watch_patrol".equals(tree) && McaAddonRoleplayBridge.publishPatrolRequest(level,npc,ctx.getSource().getEntity() instanceof ServerPlayer p ? p.getUUID():null);
+                    ctx.getSource().sendSuccess(()->Component.literal("Bound roleplay event: "+tree+(nativeQueued?" (native quest event queued)":"")),false);return 1;
                 })))));
     }
 }

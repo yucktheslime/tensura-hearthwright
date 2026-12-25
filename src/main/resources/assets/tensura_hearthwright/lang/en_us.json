@@ -1,4 +1,11 @@
 {
+  "hearthwright.roleplay.watch_patrol.title": "A Safer Road",
+  "hearthwright.roleplay.watch_patrol.offer": "The watch has asked for a volunteer. Will you clear three of the restless dead?",
+  "hearthwright.roleplay.watch_patrol.accept": "The watch appreciates it. Return when the patrol is complete.",
+  "hearthwright.roleplay.watch_patrol.decline": "Then the watch will look for another volunteer.",
+  "hearthwright.roleplay.watch_patrol.progress": "Please return once your patrol is finished.",
+  "hearthwright.roleplay.watch_patrol.ready": "Three less threats on our roads. Thank you.",
+  "hearthwright.roleplay.watch_patrol.complete": "I'll remember what you did for the village.",
   "hearthwright.roleplay.events": "World events",
   "itemGroup.tensura_hearthwright": "Tensura Hearthwright",
   "entity.tensura_hearthwright.true_dragon": "True Dragon",

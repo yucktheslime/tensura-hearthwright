@@ -33,3 +33,8 @@ Pilot admin setup (permission level 2): bind one real existing adult MCA village
 
 ## Manual client gate
 Verify actual MCA 7.7.36-beta.3 native choice render and return; a neutral adult, two players, hostility, stale answer/other NPC, after reload, save/restart, optional MCA absent. Test full installed pack before main merge. Pure Java contract tests do not verify actual rendered UI or runtime mixin success.
+
+## Native add-on delegation (Esau's actual pack)
+When MCA: Quests 2.0.6 is present, it owns quest progress and payouts. Standalone kill progress is disabled when either Quests or Conversations is loaded. With Conversations 2.1.3 present we leave its existing UI alone; it already integrates with native Quests, Crime, Kingdoms and Capitals. The pilot has companion-native definition and story archetype files under `data/tensura_hearthwright/mcaquests/{quests,story_archetypes}`, both validated against the exact add-on's bundled JSON schemas. The explicit admin offer publishes `tensura_hearthwright:watch_patrol_requested` through the native narrative API, deduplicated by the actual giver UUID. No automatic fake raid is generated. If Conversations is absent but Quests is present, the base MCA menu can open the native commission via the exact public API. No duplicate reward path. An unavailable optional API fails closed, not into a second quest engine.
+
+The two native JSON definitions are a starting point, not proof of native quest generation or client display; actual pack compile and graphical test remain mandatory. For the full catalog, Gemini should author native Quests narrative graphs and Conversations topics and localizations instead of new competing menus. See MCA_ADDON_INTEGRATION.md.

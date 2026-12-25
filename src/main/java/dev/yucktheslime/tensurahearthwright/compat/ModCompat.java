@@ -16,7 +16,7 @@ public final class ModCompat {
 
     public static boolean isFtbQuestsLoaded() { return ModList.get().isLoaded("ftbquests"); }
     public static boolean isDragonSurvivalLoaded() { return ModList.get().isLoaded("dragonsurvival"); }
-    public static boolean isMcaKingdomsLoaded() { return ModList.get().isLoaded("mca_kingdoms"); }
+    public static boolean isMcaKingdomsLoaded() { return isAnyLoaded("mcakingdoms", "mca_kingdoms"); }
     public static boolean isWarNNobilityLoaded() { return ModList.get().isLoaded("warnnobility"); }
     public static boolean isPoliticsModLoaded() { return ModList.get().isLoaded("politicsmod"); }
     public static boolean isCityBuilderLoaded() { return ModList.get().isLoaded("citybuilder"); }
@@ -30,7 +30,7 @@ public final class ModCompat {
 
     // v0.5.0 Soft Coexistence Add-ons (zero static links)
     public static boolean isMcaSocialExpansionLoaded() {
-        return isAnyLoaded("mca_social_expansion", "mca_se", "mcase");
+        return isAnyLoaded("mcasocial", "mca_social_expansion", "mca_se", "mcase");
     }
 
     public static boolean isIronsPocketsLoaded() {

@@ -15,7 +15,7 @@ public abstract class McaRoleplayQuestionMixin {
     @Shadow public abstract String getName();
     @Inject(method="getValidAnswers",at=@At("RETURN"),cancellable=true,require=0)
     private void tensuraHearthwright$eventMenu(ServerPlayer p,VillagerEntityMCA npc,CallbackInfoReturnable<List<String>> ci){
-        if("main".equals(getName()) && !npc.isHostile() && RoleplayDialogueService.canOpen(p,npc)){
+        if(SuperPatchMixinPlugin.roleplayHooksVerified() && !McaAddonRoleplayBridge.conversationsInstalled() && "main".equals(getName()) && !npc.isHostile() && RoleplayDialogueService.canOpen(p,npc)){
             List<String> result=new ArrayList<>(ci.getReturnValue());
             if(!result.contains(RoleplayDialogueService.MENU))result.add(0,RoleplayDialogueService.MENU);
             ci.setReturnValue(result);
