@@ -12,6 +12,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.npc.VillagerProfession;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -37,9 +38,13 @@ public final class RoadProbe {
             npc.setPos(pos.getX()+0.5,pos.getY(),pos.getZ()+0.5);
             h.assertTrue(level.addFreshEntity(npc),"MCA fixture could not enter world");
             npc.setCustomName(Component.literal("Road Test Adventurer"));
+            // A deterministic real native unemployed fixture, never changing production workers.
+            npc.getClass().getMethod("setProfession",VillagerProfession.class).invoke(npc,VillagerProfession.NONE);
             var uuid=npc.getUUID();
             String name=npc.getDisplayName().getString();
-            var profession=npc.getClass().getMethod("getProfessionId").invoke(npc);
+            var profession=npc.getClass().getMethod("getProfessionId");
+            h.assertTrue(profession.invoke(npc).equals(ResourceLocation.parse("minecraft:none")),"Native unemployed fixture missing");
+            Object clothes=npc.getClass().getMethod("getClothes").invoke(npc);
             var residence=npc.getClass().getMethod("getResidency").invoke(npc);
             var home=residence.getClass().getMethod("getHomeVillage");
             var originalHome=(Optional<?>)home.invoke(residence);
@@ -49,7 +54,17 @@ public final class RoadProbe {
             h.assertTrue(RoadAdventurers.isAdventurer(npc),"Persistent road role not observable");
             h.assertTrue(npc.getUUID().equals(uuid)&&level.getEntity(uuid)==npc,"Adventurer replaced native MCA entity");
             h.assertTrue(npc.getDisplayName().getString().equals(name),"Native name was altered");
-            h.assertTrue(profession.equals(npc.getClass().getMethod("getProfessionId").invoke(npc)),"Native profession was overwritten");
+            var adventurerId=ResourceLocation.parse("mca:adventurer");
+            h.assertTrue(RoadAdventurers.usesNativeAdventurerJob(npc)&&adventurerId.equals(profession.invoke(npc)),"Real MCA Adventurer career was not assigned");
+            h.assertTrue(Boolean.TRUE.equals(npc.getClass().getMethod("isProfessionImportant").invoke(npc)),"MCA does not recognize native Adventurer job as important");
+            Object relationships=npc.getClass().getMethod("getRelationships").invoke(npc);
+            Object family=relationships.getClass().getMethod("getFamilyEntry").invoke(relationships);
+            h.assertTrue(adventurerId.equals(family.getClass().getMethod("getProfessionId").invoke(family)),"Native saved family occupation did not become Adventurer");
+            h.assertTrue("mca.adventurer".equals(family.getClass().getMethod("getProfessionName").invoke(family)),"Native MCA occupation UI key missing");
+            h.assertTrue(clothes.equals(npc.getClass().getMethod("getClothes").invoke(npc)),"Existing native outfit not retained");
+            npc.getPersistentData().remove("hearthwright_road_adventurer");
+            h.assertTrue(RoadAdventurers.isAdventurer(npc),"A native existing Adventurer must be recognized without Hearthwright tag");
+            h.assertTrue(RoadAdventurers.tryAssignAdventurer(npc),"Native career could not retain persistent road role");
             h.assertTrue(originalHome.equals(home.invoke(residence)),"Native home registration was altered");
             CompoundTag saved=npc.saveWithoutId(new CompoundTag());
             h.assertTrue(saved.toString().contains("hearthwright_road_adventurer"),"Actual entity NBT omitted role");
@@ -61,6 +76,10 @@ public final class RoadProbe {
             h.assertTrue(RoadAdventurers.currentDestination(npc).isEmpty(),"Assignment fabricated route");
             boolean installed=ModList.get().isLoaded("atarikafa_roads");
             h.assertTrue(RoadAdventurers.roadIntegrationAvailable()==installed,"Exact optional road binding did not match installed stack");
+            // Check the same native actor after an explicit in-game/editor-style profession change.
+            npc.getClass().getMethod("setProfession",VillagerProfession.class).invoke(npc,VillagerProfession.FARMER);
+            RoadAdventurers.tryAssignAdventurer(npc);
+            h.assertTrue(ResourceLocation.parse("minecraft:farmer").equals(profession.invoke(npc)),"Existing paid occupation was overwritten by role assignment");
             h.succeed();
         }catch(ReflectiveOperationException ex){throw new IllegalStateException(ex);}
         finally{npc.discard();}
