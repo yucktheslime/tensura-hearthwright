@@ -2,6 +2,7 @@ package dev.yucktheslime.tensurahearthwright.modules.weapons;
 
 import dev.yucktheslime.tensurahearthwright.TensuraHearthwrightMod;
 import dev.yucktheslime.tensurahearthwright.compat.McaBridge;
+import dev.yucktheslime.tensurahearthwright.compat.TensuraBridge;
 import dev.yucktheslime.tensurahearthwright.compat.ModCompat;
 import dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig;
 import dev.yucktheslime.tensurahearthwright.modules.nemesis.NemesisData;
@@ -60,6 +61,9 @@ public final class WeaponLegendHandler {
     private static final Map<UUID, Long> RECENT_EXPLODED_ITEMS = new ConcurrentHashMap<>();
     private static final Map<UUID, Long> VILLAGER_REACTION_COOLDOWN = new ConcurrentHashMap<>();
     private static int tickCounter = 0;
+    // Item expiration can be extended by other subscribers. Do not expose a live/extended item as a LOST legend.
+    private record PendingExpiry(ServerLevel level, ItemExpireEvent event, UUID legendId) {}
+    private static final java.util.ArrayDeque<PendingExpiry> PENDING_EXPIRY=new java.util.ArrayDeque<>();
 
     private WeaponLegendHandler() {}
 
@@ -102,7 +106,10 @@ public final class WeaponLegendHandler {
         int threshold = SuperPatchConfig.WEAPON_LEGENDS_AWAKEN_KILLS.get();
         boolean justAwakened = false;
 
-        if (!updated.awakened() && updated.kills() >= threshold) {
+        boolean rareBossAwakening = !updated.awakened() && victim != null && directMelee
+            && WeaponTraitHandler.boss(victim) && WeaponTraitHandler.eligibleEnemy(holder,victim)
+            && level.random.nextDouble() < WeaponTraitConfig.BOSS_AWAKEN_CHANCE.get();
+        if (!updated.awakened() && (updated.kills() >= threshold || rareBossAwakening)) {
             // Authentically preserve the identity of the threshold-crossing victim in the permanent title.
             updated=awakenWeapon(level,holder,weapon,updated,victim,false,"");
             justAwakened=true;
@@ -117,14 +124,15 @@ public final class WeaponLegendHandler {
 
     private static WeaponLegendComponent awakenWeapon(ServerLevel level, LivingEntity holder, ItemStack weapon,
             WeaponLegendComponent current, LivingEntity victim, boolean admin, String requestedPower) {
+        if(current.legendId().equals(WeaponLegendComponent.ZERO_UUID))
+            current=new WeaponLegendComponent(UUID.randomUUID(),current.kills(),current.bossKills(),current.awakened(),
+                current.legendTitle(),current.alignment(),current.originalOwnerName(),current.lastHolderName());
         var existing=weapon.getOrDefault(ModDataComponents.WEAPON_TRAITS.get(),WeaponTraitsComponent.EMPTY);
         String power=LegacyWeaponRules.existingMajor(existing.traits());
         // Automatic powers obey the ordinary trait-progression toggle; explicit OP selection is a test override.
         if (power.isEmpty() && WeaponTraitHandler.majorEnabled()
             && (WeaponTraitConfig.get(WeaponTraitConfig.PROGRESSION) || admin && !requestedPower.isEmpty())) {
-            String type = victim == null ? "" : WeaponTraitHandler.exactType(victim);
-            String variant = victim == null ? "" : WeaponTraitHandler.exactVariant(victim);
-            String selected=requestedPower.isEmpty()?LegacyWeaponRules.select(current.legendId(),type,variant):requestedPower;
+            String selected=requestedPower.isEmpty()?LegacyWeaponRules.select(current.legendId(),WeaponTraitConfig.get(WeaponTraitConfig.EXPANDED_POWERS)):requestedPower;
             if (WeaponTraitHandler.grantMajor(holder,weapon,current,selected)) power=selected;
         }
         String title=LegacyWeaponRules.title(WeaponLegendComponent.defaultTitleFor(current.alignment()),power,
@@ -164,12 +172,83 @@ public final class WeaponLegendHandler {
     @SubscribeEvent
     public static void registerLegendAwaken(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("hearthwright")
-            .then(Commands.literal("legend").requires(src->src.hasPermission(2))
-                .then(Commands.literal("awaken")
+            .then(Commands.literal("legend")
+                .then(Commands.literal("awaken").requires(src->src.hasPermission(2))
                     .executes(ctx->commandAwaken(ctx.getSource(),""))
                     .then(Commands.argument("power",StringArgumentType.word())
                         .suggests((ctx,builder)->SharedSuggestionProvider.suggest(LegacyWeaponRules.MAJOR_IDS,builder))
-                        .executes(ctx->commandAwaken(ctx.getSource(),StringArgumentType.getString(ctx,"power")))))));
+                        .executes(ctx->commandAwaken(ctx.getSource(),StringArgumentType.getString(ctx,"power")))))
+                .then(Commands.literal("forge")
+                    .executes(ctx->commandForge(ctx.getSource(),false))
+                    .then(Commands.literal("confirm").executes(ctx->commandForge(ctx.getSource(),true))))));
+    }
+
+    /** Player-initiated gamble. Preview is free, every valid confirmed attempt spends only native magicules. */
+    private static int commandForge(CommandSourceStack source, boolean confirm) {
+        if (!(source.getEntity() instanceof ServerPlayer player) || player.isSpectator()) {
+            source.sendFailure(Component.literal("Forge as a player holding a single named weapon.")); return 0;
+        }
+        if (!SuperPatchConfig.WEAPON_LEGENDS_ENABLED.get() || !WeaponTraitConfig.get(WeaponTraitConfig.FORGE_ENABLED)
+                || !WeaponTraitHandler.majorEnabled() || !WeaponTraitConfig.get(WeaponTraitConfig.PROGRESSION)) {
+            source.sendFailure(Component.literal("Legendary magicule forging or trait progression is disabled.")); return 0;
+        }
+        double cost=WeaponTraitConfig.FORGE_COST.get(), chance=WeaponTraitConfig.FORGE_CHANCE.get();
+        double available=TensuraBridge.getMagicules(player).orElse(-1d);
+        if (!confirm) {
+            source.sendSuccess(()->Component.literal("Forge gamble: costs "+(long)cost+" native magicules per attempt; "
+                +(chance*100d)+"% awakening chance. Current magicules: "+(available<0?"unavailable":Long.toString((long)available))
+                +". Hold one named unawakened weapon and run /hearthwright legend forge confirm. Failures consume the cost."),false);
+            return 1;
+        }
+        ItemStack weapon=player.getMainHandItem();
+        if (weapon.getCount()!=1 || !WeaponLegendComponent.isEligibleNamedWeapon(weapon)
+                || weapon.getItem() instanceof net.minecraft.world.item.ArmorItem) {
+            source.sendFailure(Component.literal("Hold one eligible custom-named weapon.")); return 0;
+        }
+        WeaponLegendComponent current=weapon.get(ModDataComponents.WEAPON_LEGEND.get());
+        if(current!=null && current.awakened()) {
+            source.sendFailure(Component.literal("This legend is already awakened; forging cannot reroll it.")); return 0;
+        }
+        var existing=weapon.getOrDefault(ModDataComponents.WEAPON_TRAITS.get(),WeaponTraitsComponent.EMPTY);
+        if(existing.traits().size()>=WeaponTraitsComponent.MAX_TRAITS
+                &&LegacyWeaponRules.existingMajor(existing.traits()).isEmpty()) {
+            source.sendFailure(Component.literal("This weapon has no available major-power slot; no magicules consumed."));return 0;
+        }
+        // Validate exact original serialization before the irreversible in-game cost.
+        ServerLevel level=player.serverLevel();
+        if(NemesisHandler.TagHelper.saveStack(level,weapon).isEmpty()) {
+            source.sendFailure(Component.literal("Weapon cannot be serialized; no magicules consumed.")); return 0;
+        }
+        if (!Double.isFinite(available) || available<cost || !TensuraBridge.spendMagicules(player,cost)) {
+            source.sendFailure(Component.literal("Not enough native Tensura magicules (requires "+(long)cost+"), or native API unavailable.")); return 0;
+        }
+        double after=TensuraBridge.getMagicules(player).orElse(Double.NaN);
+        double debited=available-after;
+        // A reflective setter reporting success is not proof of a real native sacrifice.
+        // Confirm it synchronously before any random reward; refund only observed partial debit.
+        double tolerance=Math.min(cost*.001d,Math.max(1e-6,Math.ulp(available)*4d));
+        if(!Double.isFinite(debited)||debited<=0||Math.abs(debited-cost)>tolerance){
+            if(Double.isFinite(debited)&&debited>0)TensuraBridge.restoreMagicules(player,debited);
+            source.sendFailure(Component.literal("Native magicule debit could not be verified; no weapon awakened."));
+            return 0;
+        }
+        if (level.random.nextDouble()>=chance) {
+            source.sendFailure(Component.literal("The forge failed. "+(long)cost+" native magicules sacrificed; your weapon and kill history remain intact."));
+            return 0;
+        }
+        if(current==null)current=WeaponLegendComponent.fresh(ReawakeningHandler.stripTitlePrefix(player.getDisplayName().getString()));
+        ItemStack candidate=weapon.copy();
+        // Forge has no imaginary final victim or administrative decree.
+        var result=awakenWeapon(level,player,candidate,current,null,false,"");
+        if(!persistLegend(level,player,candidate,result)) {
+            TensuraBridge.restoreMagicules(player,cost);
+            source.sendFailure(Component.literal("Recovery snapshot failed; no weapon changed; native cost refunded within capacity."));
+            return 0;
+        }
+        player.setItemSlot(EquipmentSlot.MAINHAND,candidate);
+        announceAwakening(level,player,candidate,result);
+        source.sendSuccess(()->Component.literal("Forge succeeded; "+(long)cost+" native magicules sacrificed. Real kills: "+result.kills()),false);
+        return 1;
     }
 
     private static int commandAwaken(CommandSourceStack source,String power) {
@@ -252,7 +331,24 @@ public final class WeaponLegendHandler {
         ItemEntity ie = event.getEntity();
         if (!(ie.level() instanceof ServerLevel level)) return;
         if (!SuperPatchConfig.WEAPON_LEGENDS_ENABLED.get()) return;
-        markLostIfAwakened(level, ie.getItem());
+        var comp=ie.getItem().get(ModDataComponents.WEAPON_LEGEND.get());
+        if(comp!=null&&comp.awakened())PENDING_EXPIRY.addLast(new PendingExpiry(level,event,comp.legendId()));
+    }
+
+    private static void settleExpirations(MinecraftServer server){
+        while(!PENDING_EXPIRY.isEmpty()){
+            var pending=PENDING_EXPIRY.removeFirst();
+            var entity=pending.event().getEntity();
+            if(pending.level().getServer()!=server || (pending.event().getExtraLife()>0 && entity.getAge()<entity.lifespan) || !entity.isRemoved()
+                    || entity.getRemovalReason()!=Entity.RemovalReason.DISCARDED)continue;
+            var stack=entity.getItem();
+            var comp=stack.get(ModDataComponents.WEAPON_LEGEND.get());
+            if(stack.isEmpty()||comp==null||!comp.awakened()||!pending.legendId().equals(comp.legendId()))continue;
+            long now=server.overworld().getGameTime();
+            Long picked=RECENT_PICKUPS.get(comp.legendId());
+            if(picked!=null&&now-picked<=5L)continue;
+            markLostIfAwakened(pending.level(),stack);
+        }
     }
 
     /**
@@ -369,7 +465,8 @@ public final class WeaponLegendHandler {
 
         WeaponLegendRegistry.LegendRecord rec = claimed.get();
         ItemStack stack = ItemStack.parseOptional(level.registryAccess(), rec.itemSnapshot());
-        if (stack.isEmpty()) {
+        var storedLegend=stack.get(ModDataComponents.WEAPON_LEGEND.get());
+        if (stack.isEmpty() || storedLegend==null || !storedLegend.awakened() || !storedLegend.legendId().equals(rec.legendId())) {
             reg.markLost(rec.legendId(), level.getServer().overworld().getGameTime());
             return Optional.empty();
         }
@@ -388,7 +485,26 @@ public final class WeaponLegendHandler {
     }
 
     @SubscribeEvent
+    public static void onRareLegendCarrier(net.neoforged.neoforge.event.tick.EntityTickEvent.Post event) {
+        if (!(event.getEntity() instanceof net.minecraft.world.entity.Mob mob)
+                || !(mob instanceof net.minecraft.world.entity.monster.Enemy)
+                || !(mob.level() instanceof ServerLevel level) || !mob.isAlive() || mob.tickCount>2
+                || !SuperPatchConfig.WEAPON_LEGENDS_ENABLED.get()
+                || !WeaponTraitConfig.get(WeaponTraitConfig.LOST_ENEMY_ENABLED)
+                || !mob.getMainHandItem().isEmpty() || McaBridge.isMcaVillager(mob)
+                || mob instanceof net.minecraft.world.entity.TamableAnimal
+                || WeaponTraitHandler.dragon(mob)) return;
+        var data=mob.getPersistentData();
+        if(data.getBoolean("hearthwright_lost_carrier_checked"))return;
+        data.putBoolean("hearthwright_lost_carrier_checked",true);
+        if(mob.getRandom().nextDouble()>=WeaponTraitConfig.LOST_ENEMY_CHANCE.get())return;
+        // Already spawned on the authoritative server, and no occupied hand to overwrite.
+        tryResurfaceOnNpc(level,mob,true).ifPresent(rec->mob.setDropChance(EquipmentSlot.MAINHAND,2f));
+    }
+
+    @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
+        settleExpirations(event.getServer());
         if (!SuperPatchConfig.WEAPON_LEGENDS_ENABLED.get() || !ModCompat.isMcaLoaded()) return;
         tickCounter++;
         if (tickCounter % 40 != 0) return;
