@@ -73,6 +73,14 @@ public final class RaceColorLock {
         return app != null && (norm(app.subtypeId()).startsWith("slime:") || norm(app.raceId()).contains("slime"));
     }
 
+    /** The slime colors of Tensura: Reincarnated: regular, black, blue, brown, cyan, gray, green, light gray, lime, magenta, metal, golden metal, orange, pink, purple, red, white, yellow. */
+    private static final int[] TENSURA_SLIMES = {0x8FB4D8, 0x3A3638, 0x5C74C8, 0x8A5A3E, 0x4FB8A0, 0x7C7874, 0x5AB446, 0xB4AEA6, 0x9CC842, 0xC86AB4, 0xA8B0B6, 0xE0BE5A, 0xE89A48, 0xE89AA4, 0x9060A4, 0xD45A48, 0xECE6DE, 0xE6C04C};
+
+    /** One of them, always the same for the same villager. */
+    public static int tensuraSlime(java.util.UUID id) {
+        return TENSURA_SLIMES[Math.floorMod(id.getLeastSignificantBits() ^ id.getMostSignificantBits(), TENSURA_SLIMES.length)];
+    }
+
     static int[] slimeHair() { return SLIME.hair().clone(); }
 
     /** True if this color is one of the fixed slime hair colors that v0.6.6 and older wrote as an MCA dye. */

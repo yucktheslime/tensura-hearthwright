@@ -41,8 +41,19 @@ public final class ModCompat {
         return isAnyLoaded("smallcolonies", "small_colonies");
     }
 
+    private static volatile Boolean mcaColonyIntegration;
+
+    /** The mod by BahaBlastMC that hires MCA villagers and returns citizens. */
     public static boolean isMcaColonyIntegrationLoaded() {
-        return isAnyLoaded("mca_colony_integration", "mcacolonyintegration", "mca_colonies");
+        Boolean known = mcaColonyIntegration;
+        if (known != null) return known;
+        ModList list = ModList.get();
+        if (list == null) return false;
+        // Its mod id isn't written on its page, so its display name counts as well. "MCA x Minecolonies Integration" is a different mod.
+        boolean found = isAnyLoaded("mca_colony_compat", "mca_colony_integration", "mcacolonyintegration")
+            || list.getMods().stream().anyMatch(m -> "mca colony integration".equalsIgnoreCase(m.getDisplayName().trim()));
+        mcaColonyIntegration = found;
+        return found;
     }
 
     public static boolean isApotheosisLoaded() {

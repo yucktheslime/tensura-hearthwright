@@ -46,9 +46,10 @@ public final class TornadoRenderer extends EntityRenderer<TornadoEntity> {
         int[] tint = switch (e.style()) {
             case WIND -> new int[] {232, 242, 240, 160, 138, 110};
             case FIRE -> new int[] {255, 120, 40, 255, 225, 120};
+            case WATER -> new int[] {150, 226, 232, 24, 96, 132};
             case VOID -> new int[] {150, 70, 225, 40, 12, 70};
         };
-        if (e.style() != TornadoEntity.Style.WIND) light = net.minecraft.client.renderer.LightTexture.FULL_BRIGHT;
+        if (e.style() != TornadoEntity.Style.WIND && e.style() != TornadoEntity.Style.WATER) light = net.minecraft.client.renderer.LightTexture.FULL_BRIGHT;
         for (float[] shell : SHELLS) {
             for (int row = 0; row < ROWS; row++) {
                 for (int side = 0; side < SIDES; side++) {

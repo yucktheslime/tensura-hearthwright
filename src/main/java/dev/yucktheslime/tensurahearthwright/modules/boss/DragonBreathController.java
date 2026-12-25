@@ -231,6 +231,8 @@ public final class DragonBreathController {
         );
         List<LivingEntity> candidates = level.getEntitiesOfClass(LivingEntity.class, scanBox,
             e -> e.isAlive() && e != caster && !caster.isAlliedTo(e)
+                && !(caster instanceof dev.yucktheslime.tensurahearthwright.entity.dragon.TrueDragonEntity td
+                    && dev.yucktheslime.tensurahearthwright.compat.learned.SpellLearningEvents.isProtected(td,e))
                 && !dev.yucktheslime.tensurahearthwright.modules.dragon.IafTrueDragonBreath.isProtectedTarget(caster, e)
                 && !(e instanceof Player p && (p.isCreative() || p.isSpectator())));
 

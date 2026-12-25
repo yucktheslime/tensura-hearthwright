@@ -93,7 +93,8 @@ public final class DescendantReputationHandler {
             if (parent == null) continue; // Parent offline: do NOT mark reputationApplied
 
             Optional<Integer> villageRepOpt = McaBridge.getHomeVillageReputation(villager, parent);
-            int baseRep = villageRepOpt.orElse(0);
+            if (villageRepOpt.isEmpty()) continue; // no home village yet: keep it for later instead of using it up on nothing
+            int baseRep = villageRepOpt.get();
             int bonus = (int) Math.round(baseRep * ratio);
             if (bonus != 0) {
                 int clamped = Math.max(-50, Math.min(100, bonus));

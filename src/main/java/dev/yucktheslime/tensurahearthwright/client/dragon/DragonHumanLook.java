@@ -12,6 +12,21 @@ record DragonHumanLook(String key, String skin, String clothes, String hairStyle
     static final DragonHumanLook WIND = new DragonHumanLook("elemental_wind", "female/2", "female/archer/0", "female/15", 0xFFE6D8, 0xA6E6CE, 0xEAF6EE, 0x86CDB6);
     static final DragonHumanLook EARTH = new DragonHumanLook("elemental_earth", "male/2", "male/miner/0", "male/12", 0xC98E66, 0x6B4226, 0xD2A85C, 0x7A5636);
     static final DragonHumanLook SKY = new DragonHumanLook("elemental_sky", "female/2", "female/archer/2", "female/16", 0xFFE4D2, 0x5B9CF0, 0xE8B848, 0x3F7FDC);
+    static final DragonHumanLook WATER = new DragonHumanLook("elemental_water", "male/2", "male/cartographer/1", "male/16", 0xF2D6C4, 0x1F8E9C, 0xA8F4E8, 0x14687A);
+
+    /** An ascended Ice and Fire dragon as a person. Colors follow its element; the body follows the dragon's own sex. */
+    static DragonHumanLook wyvern(String affinity, boolean woman) {
+        return switch (affinity) {
+            case "scorch" -> person(SCORCH, woman, "female/guard/3", "female/9", "male/guard/3", "male/9");
+            case "frost" -> person(FROST, woman, "female/cleric/3", "female/12", "male/cleric/2", "male/4");
+            default -> person(STORM, woman, "female/guard/2", "female/11", "male/guard/4", "male/7");
+        };
+    }
+
+    private static DragonHumanLook person(DragonHumanLook colors, boolean woman, String womanClothes, String womanHair, String manClothes, String manHair) {
+        return new DragonHumanLook(colors.key, woman ? "female/2" : "male/2", woman ? womanClothes : manClothes, woman ? womanHair : manHair,
+                colors.skinRgb, colors.hairRgb, colors.hornRgb, colors.scaleRgb);
+    }
 
     /** Changes body, hairstyle, clothes and skin tone. Eyes, hair, horns and tail keep the dragon's colors. */
     DragonHumanLook with(DragonLookChoice c) {
@@ -33,6 +48,7 @@ record DragonHumanLook(String key, String skin, String clothes, String hairStyle
             case "elemental_wind" -> WIND;
             case "elemental_earth" -> EARTH;
             case "elemental_sky" -> SKY;
+            case "elemental_water" -> WATER;
             default -> species.startsWith("elemental") ? ELEMENTAL : STORM;
         };
     }

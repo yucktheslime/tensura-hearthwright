@@ -35,7 +35,7 @@ final class DragonTransformSpellVfx {
         baseRadius=Math.max(.5f,Math.min(10f,baseRadius));
         ElementalAffinity element=ElementalAffinity.fromId(rawElement);
         ResourceLocation atlas=ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID,
-            "textures/vfx/circle_"+element.id()+".png");
+            "textures/vfx/circle_"+(rawElement.equals("water")||rawElement.equals(DragonSigil.RAINBOW)?rawElement:element.id())+".png");
         float r=Math.max(.12f,Math.min(12f,Math.max(.5f,baseRadius)*f.scale()));
         int a=Math.min(235,Math.max(0,Math.round(235*f.alpha())));
         if(a==0)return;

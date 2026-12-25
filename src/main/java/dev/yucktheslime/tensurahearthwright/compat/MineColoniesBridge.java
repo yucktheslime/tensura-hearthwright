@@ -43,6 +43,20 @@ public final class MineColoniesBridge {
         return available && entity != null && abstractCitizenCls.isInstance(entity);
     }
 
+    /** "colony/citizen" number, or null while MineColonies hasn't linked this body yet. */
+    static String citizenKey(Entity entity) {
+        if (!isColonyCitizen(entity)) return null;
+        try {
+            Object data = abstractCitizenCls.getMethod("getCitizenData").invoke(entity);
+            if (data == null) return null;
+            Object colony = Class.forName("com.minecolonies.api.colony.ICivilianData").getMethod("getColony").invoke(data);
+            Object number = Class.forName("com.minecolonies.api.colony.ICivilianData").getMethod("getId").invoke(data);
+            return colony == null ? null : Class.forName("com.minecolonies.api.colony.IColony").getMethod("getID").invoke(colony) + "/" + number;
+        } catch (ReflectiveOperationException | LinkageError t) {
+            return null;
+        }
+    }
+
     public static boolean isColonyGuard(Entity entity) {
         ensureInit();
         if (!isColonyCitizen(entity)) return false;

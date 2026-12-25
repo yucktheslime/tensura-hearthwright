@@ -148,7 +148,6 @@ public final class IafWyvernAscension {
         }
         // Sync after spawn/late tracking/reloads and changed config; no gameplay evidence is sent.
         if(e.tickCount%100==0)SyncWyvernAscensionPayload.broadcast(e);
-        IafTrueDragonBreath.tick(e);
     }
     @SubscribeEvent public static void tracking(PlayerEvent.StartTracking event){
         if(event.getEntity() instanceof ServerPlayer p&&event.getTarget() instanceof LivingEntity e&&isIafWyvern(e))

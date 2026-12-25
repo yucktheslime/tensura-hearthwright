@@ -2,6 +2,7 @@ package dev.yucktheslime.tensurahearthwright.client.dragon;
 
 import dev.yucktheslime.tensurahearthwright.entity.dragon.TrueDragonEntity;
 import dev.yucktheslime.tensurahearthwright.modules.dragon.look.DragonLookChoice;
+import dev.yucktheslime.tensurahearthwright.modules.dragon.look.DragonLookHandler;
 import dev.yucktheslime.tensurahearthwright.network.DragonLookPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -9,6 +10,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.List;
@@ -16,12 +18,12 @@ import java.util.List;
 /** The menu for a True Dragon's human form. Changes show on the dragon right away and are only saved with Done. */
 public final class DragonLookScreen extends Screen {
     private static final int ROW = 24;
-    private final TrueDragonEntity dragon;
+    private final LivingEntity dragon;
     private final DragonLookChoice before;
     private DragonLookChoice now;
     private boolean saved;
 
-    private DragonLookScreen(TrueDragonEntity dragon, DragonLookChoice current) {
+    private DragonLookScreen(LivingEntity dragon, DragonLookChoice current) {
         super(Component.literal("Human form"));
         this.dragon = dragon;
         this.before = current;
@@ -30,13 +32,13 @@ public final class DragonLookScreen extends Screen {
 
     public static void receive(DragonLookPayload p) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || !(mc.level.getEntity(p.dragon()) instanceof TrueDragonEntity dragon)) return;
+        if (mc.level == null || !(mc.level.getEntity(p.dragon()) instanceof LivingEntity dragon)) return;
         DragonLookChoice.write(dragon, p.choice());
         if (p.open()) mc.setScreen(new DragonLookScreen(dragon, p.choice()));
     }
 
     /** What the arrows start from: the player's choice so far, or the dragon's own look. */
-    private DragonLookChoice shown() { return now != null ? now : DragonHumanLook.of(dragon.getSpecies()).asChoice(); }
+    private DragonLookChoice shown() { return now != null ? now : (dragon instanceof TrueDragonEntity ours ? DragonHumanLook.of(ours.getSpecies()) : IafPersonRenderer.look(dragon)).asChoice(); }
 
     private void set(DragonLookChoice c) {
         now = c;
@@ -81,6 +83,14 @@ public final class DragonLookScreen extends Screen {
         addRenderableWidget(Button.builder(Component.literal(">"), b -> change.accept(1)).bounds(x + 130, y, 20, 20).build());
     }
 
+    /** Vanilla blurs and dims everything behind a menu, which also dulled the preview. A plain see-through panel keeps it clear. */
+    @Override
+    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partial) {
+        g.fill(0, 0, width, height, 0x66101418);
+        int x = width / 2 - 130, y = Math.max(30, height / 2 - 70);
+        g.fill(x - 2, y - 2, x + 122, y + 152, 0xFF8FA0B2);
+    }
+
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
         super.render(g, mouseX, mouseY, partial);
@@ -92,7 +102,7 @@ public final class DragonLookScreen extends Screen {
 
     @Override
     public void tick() {
-        if (dragon.isRemoved() || !dragon.isHumanoidForm()) onClose();
+        if (dragon.isRemoved() || DragonLookHandler.person(dragon) == null) onClose();
     }
 
     @Override

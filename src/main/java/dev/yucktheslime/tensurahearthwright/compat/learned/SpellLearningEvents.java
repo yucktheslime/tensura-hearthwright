@@ -44,11 +44,11 @@ public final class SpellLearningEvents {
             NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST,false,dc,SpellLearningEvents::protectSpellVictim);
         }catch(Throwable t){TensuraHearthwrightMod.LOGGER.warn("[SpellLearning] Native Iron cast event unavailable; teaching disabled: {}",t.toString());}
     }
-    private static boolean enabled(){
+    static boolean enabled(){
         try{return ModCompat.isIronsSpellbooksLoaded()&&SpellLearningConfig.get(SpellLearningConfig.ENABLED);}
         catch(RuntimeException e){return false;}
     }
-    private static boolean adultMca(LivingEntity e){
+    static boolean adultMca(LivingEntity e){
         return McaBridge.isMcaVillagerAdult(e)&&HumanoidSocialGate.canUseHumanoidSocial(e);
     }
     /** Permanent Tensura magical naming evidence, not vanilla name tag, following, or temporary summon. */
@@ -73,6 +73,8 @@ public final class SpellLearningEvents {
             return u.equals(persistent.getUUID("namer"))?u:null;
         }catch(Throwable e){return null;}
     }
+    /** The player who gave this villager a magical name, or null. */
+    public static UUID namerOf(LivingEntity actor){return adultMca(actor)?teacherOf(actor):null;}
     public static boolean isProtected(LivingEntity caster,LivingEntity target){
         if(caster==null||target==null||caster==target||caster.isAlliedTo(target)||target.isAlliedTo(caster))return true;
         UUID owner=teacherOf(caster), other=teacherOf(target);
@@ -99,9 +101,30 @@ public final class SpellLearningEvents {
                      ||DragonHumanizationService.supported(mob)&&SpellLearningConfig.enabled(SpellLearningConfig.DRAGON_TEACHING)))
                 .stream().filter(mob->player.getUUID().equals(teacherOf(mob))&&mob.hasLineOfSight(player))
                 .sorted(java.util.Comparator.comparingDouble(mob->mob.distanceToSqr(player))).limit(12)
-                .forEach(mob->SpellLearningLedger.witness(mob,player.getUUID(),id,lv,now));
+                
+                .forEach(mob->{
+                    int before=SpellLearningLedger.studied(mob,player.getUUID(),id);
+                    boolean learned=SpellLearningLedger.witness(mob,player.getUUID(),id,lv,now);
+                    SpellTeachingTalk.afterLesson(mob,player,id,before,learned);
+                });
+            SpellTeachingTalk.refusals(player,id);
         }catch(Throwable t){TensuraHearthwrightMod.LOGGER.debug("[SpellLearning] Witness rejected: {}",t.toString());}
     }
+    /** The strict native bridge confirms successful NPC cast discharge. Named students may
+     * witness their actual NPC namer too; no fake player event or arbitrary owner promotion. */
+    public static void witnessNpcCast(LivingEntity caster,String id,int level) {
+        if(caster==null||caster instanceof net.minecraft.world.entity.player.Player||caster.level().isClientSide||!enabled()
+            ||!caster.isAlive()||!IronsSpellsBridge.isExactEnabled(id))return;
+        long now=caster.level().getGameTime();
+        caster.level().getEntitiesOfClass(Mob.class,caster.getBoundingBox().inflate(12d),
+            mob->mob!=caster&&mob.isAlive()&&mob.distanceToSqr(caster)<=144d
+                &&adultMca(mob)&&SuperPatchConfig.IRONS_SPELLS_MCA_BRIDGE_ENABLED.get()
+                &&SpellLearningConfig.enabled(SpellLearningConfig.NPC_TEACHING))
+            .stream().filter(mob->caster.getUUID().equals(teacherOf(mob))&&mob.hasLineOfSight(caster))
+            .sorted(java.util.Comparator.comparingDouble(mob->mob.distanceToSqr(caster))).limit(12)
+            .forEach(mob->SpellLearningLedger.witness(mob,caster.getUUID(),id,level,now));
+    }
+
     private static void protectSpellVictim(Event event){
         try{
             if(!(event instanceof net.neoforged.neoforge.event.entity.living.LivingEvent living)
@@ -139,13 +162,14 @@ public final class SpellLearningEvents {
             if(stack.isEmpty())continue;
             var found=readScroll(stack);
             if(found==null||!SpellLearningLedger.learn(mob,found.id(),found.level(),"found_scroll",null))continue;
+            SpellTeachingTalk.foundScroll(mob,teacherOf(mob),found.id());
             stack.shrink(1);
             if(stack.isEmpty())item.discard();else item.setItem(stack);
             break;
         }
     }
-    private record ScrollSpell(String id,int level){}
-    private static ScrollSpell readScroll(ItemStack stack){
+    record ScrollSpell(String id,int level){}
+    static ScrollSpell readScroll(ItemStack stack){
         try{
             Class<?> scroll=Class.forName("io.redspace.ironsspellbooks.api.item.IScroll");
             if(!scroll.isInstance(stack.getItem()))return null;

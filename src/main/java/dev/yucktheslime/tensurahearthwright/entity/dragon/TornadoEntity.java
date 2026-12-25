@@ -30,7 +30,7 @@ import java.util.UUID;
 
 /** A funnel made by a dragon: wind, fire, or a void vortex that drags people in instead of lifting them. It chases the target, pulls in and lifts whoever it catches, then throws them. It never breaks blocks. */
 public class TornadoEntity extends Entity {
-    public enum Style { WIND, FIRE, VOID }
+    public enum Style { WIND, FIRE, VOID, WATER }
 
     private static final EntityDataAccessor<Integer> STYLE = SynchedEntityData.defineId(TornadoEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> HEIGHT = SynchedEntityData.defineId(TornadoEntity.class, EntityDataSerializers.FLOAT);
@@ -168,6 +168,11 @@ public class TornadoEntity extends Entity {
         for (int i = 0; i < count; i++) {
             double a = this.random.nextDouble() * Math.PI * 2, d = r * (0.8 + this.random.nextDouble());
             double x = getX() + Math.cos(a) * d, z = getZ() + Math.sin(a) * d, y = getY() + this.random.nextDouble() * funnelHeight() * 0.15;
+            if (style() == Style.WATER) {
+                this.level().addParticle(ParticleTypes.SPLASH, x, y + 0.2, z, -Math.sin(a) * 0.4, 0.4, Math.cos(a) * 0.4);
+                if (i % 3 == 0) this.level().addParticle(ParticleTypes.CLOUD, x, y, z, -Math.sin(a) * 0.25, 0.08, Math.cos(a) * 0.25);
+                continue;
+            }
             if (style() != Style.WIND) {
                 this.level().addParticle(style() == Style.FIRE ? ParticleTypes.FLAME : ParticleTypes.REVERSE_PORTAL, x, y + 0.2, z, -Math.sin(a) * 0.2, 0.2, Math.cos(a) * 0.2);
                 continue;

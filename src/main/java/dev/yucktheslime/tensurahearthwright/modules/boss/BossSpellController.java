@@ -22,6 +22,10 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+import dev.yucktheslime.tensurahearthwright.compat.learned.DragonCombatSpellPolicy;
+import dev.yucktheslime.tensurahearthwright.compat.learned.SpellLearningEvents;
+import dev.yucktheslime.tensurahearthwright.compat.learned.SpellLearningConfig;
+import dev.yucktheslime.tensurahearthwright.entity.dragon.TrueDragonEntity;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -98,6 +102,7 @@ public final class BossSpellController {
                                                        BossAction action, ElementalAffinity element) {
         if (level == null || boss == null || action == null) return null;
         ElementalAffinity elem = element == null ? ElementalAffinity.ELEMENTAL : element;
+        if(boss instanceof TrueDragonEntity td) elem=DragonCombatSpellPolicy.actionElement(action,td.getElementalAffinity(),elem);
         SpellCircleRenderData cue = null;
         if (action.spellCircleAnchor() != null && !isDelegatedBreath(action)) {
             float radius = action == BossAction.ULTIMATE_ROAR_CAST ? 9.5f :
@@ -141,6 +146,14 @@ public final class BossSpellController {
                                             BossAction action, ElementalAffinity element, BossPhase phase) {
         if (level == null || boss == null || action == null) return;
         ElementalAffinity elem = element == null ? ElementalAffinity.ELEMENTAL : element;
+        if(boss instanceof TrueDragonEntity td) elem=DragonCombatSpellPolicy.actionElement(action,td.getElementalAffinity(),elem);
+        if(boss instanceof TrueDragonEntity td){
+            if(target==null||!DragonCombatSpellPolicy.mayTarget(td,target,true))return;
+            if(SpellLearningConfig.enabled(SpellLearningConfig.DRAGON_COMBAT)&&td.isHumanoidForm()){
+                if(DragonCombatSpellPolicy.allowsTacticalAction(true,action))DragonCombatSpellPolicy.tryHumanSpell(td,target);
+                return; // no simultaneous native elemental/breath payload or fake player cast
+            }
+        }
         double dmgScale = phase.damageMultiplier();
         BossCombatVfxData.EffectType vfxType = BossCombatVfxData.forBossAction(action, phase);
         Vec3 vfxOrigin = (target != null && (vfxType == BossCombatVfxData.EffectType.GROUND_FISSURE || vfxType == BossCombatVfxData.EffectType.ELEMENTAL_SPIRE))
@@ -162,14 +175,14 @@ public final class BossSpellController {
                              action == BossAction.SEISMIC_SLAM ? 11.0 : 8.0) * dmgScale;
 
         // Action-specific tactical effects
-        boolean allowBlockBreak = SuperPatchConfig.BOSS_ALLOW_DESTRUCTIVE_ANTI_CHEESE.get()
+        boolean allowBlockBreak = !(boss instanceof TrueDragonEntity td && td.isPactBound()) && SuperPatchConfig.BOSS_ALLOW_DESTRUCTIVE_ANTI_CHEESE.get()
             && level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING);
 
         switch (action) {
             case TAIL_WHIP_GUARD_BREAK -> {
                 // Breaks shields on blocking players within 7.5 blocks!
                 for (LivingEntity victim : DragonMeleeReach.usesGiantReach(boss, action)
-                        ? DragonMeleeReach.nearbyGiantTargets(level, boss, action)
+                        ? DragonMeleeReach.nearbyGiantTargets(level, boss, action).stream().filter(e -> !(boss instanceof TrueDragonEntity td && SpellLearningEvents.isProtected(td,e))).toList()
                         : nearbyTargets(level, boss, 7.5)) {
                     if (victim instanceof Player p && p.isBlocking()) {
                         p.disableShield();
@@ -180,7 +193,7 @@ public final class BossSpellController {
             }
             case WING_BUFFET -> {
                 for (LivingEntity victim : DragonMeleeReach.usesGiantReach(boss, action)
-                        ? DragonMeleeReach.nearbyGiantTargets(level, boss, action)
+                        ? DragonMeleeReach.nearbyGiantTargets(level, boss, action).stream().filter(e -> !(boss instanceof TrueDragonEntity td && SpellLearningEvents.isProtected(td,e))).toList()
                         : nearbyTargets(level, boss, 10.0)) {
                     victim.hurt(boss.damageSources().mobAttack(boss), (float) (baseDamage * 0.85));
                     pushAway(boss.position(), victim, 2.1, 0.65);
@@ -193,7 +206,7 @@ public final class BossSpellController {
                 AABB airBox = new AABB(center.x - 16.0, boss.getY() - 2.0, center.z - 16.0,
                                        center.x + 16.0, center.y + 20.0, center.z + 16.0);
                 List<LivingEntity> airVictims = level.getEntitiesOfClass(LivingEntity.class, airBox,
-                    e -> e.isAlive() && e != boss && !boss.isAlliedTo(e)
+                    e -> e.isAlive() && e != boss && !boss.isAlliedTo(e) && !(boss instanceof TrueDragonEntity td && SpellLearningEvents.isProtected(td,e))
                         && !(e instanceof Player p && (p.isCreative() || p.isSpectator())));
                 for (LivingEntity victim : airVictims) {
                     if (victim instanceof Player p && p.isFallFlying()) {
@@ -236,7 +249,7 @@ public final class BossSpellController {
                     ? td.getBreathResource() : new DragonBreathResource(150.0, 0.35, elem);
                 breathRes.setAffinity(elem);
                 DragonBreathController.executeBreathDischarge(level, boss, breathRes, mode, phase, humanoid, scale);
-                if (phase.tier() >= 2 && ModCompat.isIronsSpellbooksLoaded() && target != null) {
+                if (!(boss instanceof TrueDragonEntity) && phase.tier() >= 2 && ModCompat.isIronsSpellbooksLoaded() && target != null) {
                     trySoftIronsCast(boss, target, elem);
                 }
             }
@@ -245,7 +258,7 @@ public final class BossSpellController {
                 Vec3 origin = target != null && action == BossAction.MAGIC_CIRCLE_BARRAGE ? target.position() : boss.position();
                 applyElementalPayload(level, boss, origin, radius, baseDamage, elem);
                 // Optional Iron's Spells soft-bridge cast in Phase 2/3
-                if (phase.tier() >= 2 && ModCompat.isIronsSpellbooksLoaded() && target != null) {
+                if (!(boss instanceof TrueDragonEntity) && phase.tier() >= 2 && ModCompat.isIronsSpellbooksLoaded() && target != null) {
                     trySoftIronsCast(boss, target, elem);
                 }
             }
@@ -292,7 +305,7 @@ public final class BossSpellController {
                     LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(level);
                     if (bolt != null) {
                         bolt.moveTo(victim.position());
-                        bolt.setVisualOnly(false);
+                        bolt.setVisualOnly(boss instanceof TrueDragonEntity td && td.isPactBound());
                         level.addFreshEntity(bolt);
                     }
                     victim.hurt(boss.damageSources().lightningBolt(), (float) (baseDamage * 0.75));
@@ -344,7 +357,7 @@ public final class BossSpellController {
                 case WIND, SKY, ELEMENTAL -> WindSpells.choose(boss, target, elem == ElementalAffinity.ELEMENTAL);
                 default -> "irons_spellbooks:magic_arrow";
             };
-            IronsSpellsBridge.tryCastAllowedSpell(boss, target, List.of(spellId), 3);
+            IronsSpellsBridge.tryCastAllowedSpell(boss, target, List.of(WaterSpells.orWater(boss, spellId)), 3);
         } catch (Throwable ignored) {
         }
     }
@@ -357,7 +370,7 @@ public final class BossSpellController {
         AABB box = new AABB(center.x - radius, center.y - 4.0, center.z - radius,
                             center.x + radius, center.y + 6.0, center.z + radius);
         return level.getEntitiesOfClass(LivingEntity.class, box,
-            e -> e.isAlive() && e != boss && !boss.isAlliedTo(e) && !(e instanceof Player p && (p.isCreative() || p.isSpectator())));
+            e -> e.isAlive() && e != boss && !boss.isAlliedTo(e) && !(boss instanceof TrueDragonEntity td && SpellLearningEvents.isProtected(td,e)) && !(e instanceof Player p && (p.isCreative() || p.isSpectator())));
     }
 
     private static void pushAway(Vec3 origin, LivingEntity victim, double horiz, double vert) {

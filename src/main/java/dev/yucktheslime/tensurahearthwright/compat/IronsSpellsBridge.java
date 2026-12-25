@@ -211,54 +211,18 @@ public final class IronsSpellsBridge {
     }
 
     /**
-     * Attempts to cast one spell from the resolved pool (allowlist + wildcards + add-on expansion, minus blocklist),
-     * picked at random, toward the target. Unrecognized spell IDs are skipped safely with a one-time warning.
+     * Attempts one concrete caller-approved spell through the strict native MOB lifecycle.
+     * Never expands the caller's pool into unrelated add-on spells.
      */
     public static boolean tryCastAllowedSpell(LivingEntity caster, LivingEntity target, List<? extends String> allowedSpellIds, int spellLevel) {
-        ensureInit();
-        if (!available || caster == null || target == null) {
-            return false;
+        if (caster == null || target == null || allowedSpellIds == null || !isAvailable()) return false;
+        List<String> exact = new ArrayList<>();
+        for (String id : allowedSpellIds) {
+            if (id != null && isExactEnabled(id)) exact.add(id);
         }
-        Level level = caster.level();
-        if (level.isClientSide) return false;
-
-        List<Object> pool = resolveSpellPool(allowedSpellIds);
-        if (pool.isEmpty()) return false;
-
-        // Rotate caster to face target eye position
-        double dx = target.getX() - caster.getX();
-        double dy = target.getEyeY() - caster.getEyeY();
-        double dz = target.getZ() - caster.getZ();
-        double horiz = Math.sqrt(dx * dx + dz * dz);
-        float yRot = (float) (Math.atan2(dz, dx) * (180.0 / Math.PI)) - 90.0f;
-        float xRot = (float) (-(Math.atan2(dy, horiz) * (180.0 / Math.PI)));
-        caster.setYRot(yRot);
-        caster.setYHeadRot(yRot);
-        caster.setXRot(xRot);
-
-        List<Object> order = new ArrayList<>(pool);
-        Collections.shuffle(order, new java.util.Random(caster.getRandom().nextLong()));
-        for (Object spell : order) {
-            Object magicData = null;
-            try {
-                magicData = magicDataMobCtor.newInstance(true);
-                if (spellOnCast5Method != null) {
-                    spellOnCast5Method.invoke(spell, level, Math.max(1, spellLevel), caster, castSourceMob, magicData);
-                } else {
-                    spellOnCast4Method.invoke(spell, level, Math.max(1, spellLevel), caster, magicData);
-                }
-                return true;
-            } catch (Throwable t) {
-                TensuraHearthwrightMod.LOGGER.debug("[IronsSpellsBridge] Skipped Iron's Spell {} for {}: {}", spellIdOf(spell), caster.getName().getString(), t.getMessage());
-            } finally {
-                if (magicData != null && magicDataResetCastingStateMethod != null) {
-                    try {
-                        magicDataResetCastingStateMethod.invoke(magicData);
-                    } catch (Throwable ignored) {
-                    }
-                }
-            }
-        }
+        if (exact.isEmpty()) return false;
+        Collections.shuffle(exact, new java.util.Random(caster.getRandom().nextLong()));
+        for (String id : exact) if (tryCastExactSpell(caster, target, id, spellLevel)) return true;
         return false;
     }
 
@@ -347,6 +311,21 @@ public final class IronsSpellsBridge {
         catch (Throwable unavailable) { return false; }
     }
 
+    /** Only policy permission: this never teaches or casts a spell. Exact native registry and denylist
+     * are authoritative; wildcard permissions are never stored in individual NPC ledgers. */
+    public static boolean isVillagerSpellAllowed(String id) {
+        if (!isExactEnabled(id)) return false;
+        for (String pattern : readList(SuperPatchConfig.IRONS_SPELLS_ALLOWED_SPELLS)) {
+            if (pattern != null && matchesPattern(pattern.trim().toLowerCase(Locale.ROOT), id)) return true;
+        }
+        if (!readBool(SuperPatchConfig.IRONS_SPELLS_ALLOW_ADDON_SPELLS, true)) return false;
+        // The registry already proves this is an enabled Iron spell. Including installed add-ons
+        // by their registered namespace handles new spell-only add-ons without a guessed ID list.
+        int at = id.indexOf(':');
+        String namespace = id.substring(0, at);
+        return !namespace.equals("irons_spellbooks") && ModList.get().isLoaded(namespace);
+    }
+
     private static List<String> exactIdCache = List.of();
     private static long exactIdCacheTime;
     public static synchronized List<String> enabledSpellIds() {
@@ -421,6 +400,7 @@ public final class IronsSpellsBridge {
             // which spends player mana and sends player-only packets; do not fire a second spell on exception.
             committed = true;
             spellOnCast5Method.invoke(spell,caster.level(),actualLevel,caster,castSourceMob,data);
+            dev.yucktheslime.tensurahearthwright.compat.learned.SpellLearningEvents.witnessNpcCast(caster,id,actualLevel);
             return true;
         } catch (Throwable err) {
             TensuraHearthwrightMod.LOGGER.debug("[IronsSpellsBridge] Exact MOB spell {} skipped: {}",id,err.toString());

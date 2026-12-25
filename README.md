@@ -1,9 +1,7 @@
 # Tensura Hearthwright
 
-NeoForge 1.21.1 add-on (Java 21, NeoForge 21.1.211) tying together Tensura: Reincarnated, MCA Reborn, Iron's Spells, Ice and Fire CE and MineColonies features, with zero entity replacement.
+Private development repository. Minecraft 1.21.1 NeoForge 21.1.211, Java 21.
 
-This is the 0.6.7 source behind `tensura_hearthwright-0.6.7-rodwave-learning.jar` (backlog build + rare egg drops + Rod Wave's spell-learning patch). Newer staged patches (reputation fixes, Water dragon, Ice and Fire human form, canon race parts) live in Jetpost notes and still need merging.
+This branch imports the exact merged-backend v0.6.7 source archive (SHA-256 a34b56babb8191b4a4150d464181ee81709b3966b7f51e9e6bf874bcb149a477), with only this README and .gitignore added. It is the installed playtest baseline, not a release claiming all gameplay defects are fixed. Keep new changes on separate review branches. Gemini reviews before merges; coordinate ownership in Jetpost. Approved dragon/egg assets remain unchanged unless Esau explicitly approves changes.
 
-Work on a branch and open a pull request. Don't change the approved True Dragon and egg shapes, colors, textures or animations.
-
-Build: `./gradlew build` with Java 21.
+Build: Java 21, Gradle wrapper; do not commit dependency JARs, personal settings, game logs, or worlds.

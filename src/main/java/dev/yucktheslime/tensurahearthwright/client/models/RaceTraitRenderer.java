@@ -48,6 +48,7 @@ public final class RaceTraitRenderer {
                 case "body" -> { if (model.body.visible) draw(spec, model.body, HearthwrightAnchorMath.AnchorOffset.ZERO, pose, buffers, light, overlay, skin, hair, eye, accent, ticks, gliding); }
                 case "limbs" -> {
                     for (ModelPart part : List.of(model.leftArm, model.rightArm, model.leftLeg, model.rightLeg)) {
+                        if (spec.slot().startsWith("feet") && (part == model.leftArm || part == model.rightArm)) continue; // feet_ parts
                         if (part.visible) draw(spec, part, HearthwrightAnchorMath.AnchorOffset.ZERO, pose, buffers, light, overlay, skin, hair, eye, accent, ticks, gliding);
                     }
                 }
@@ -95,6 +96,7 @@ public final class RaceTraitRenderer {
                               boolean allowBeard) {
         List<String> ids = ModularTraitCatalog.resolve(race, subtype, secondary, humanoid, adult,
                 appearance.selected(), appearance.nativeHair(), appearance.nativeHairId());
+        if (allowBeard) ids = dragonewtMen(ids); // allowBeard is only true for grown men
         boolean blob = ids.contains("slime_blob_core");
         if (blob) {
             pose.pushPose();
@@ -191,6 +193,7 @@ public final class RaceTraitRenderer {
                                    HearthwrightBodyProfile.Geometry g, boolean bodySwapped,
                                    PoseStack pose, MultiBufferSource buffers, int light, int overlay,
                                    int color, float ticks, boolean gliding) {
+        if (isArm && spec.slot().startsWith("feet")) return; // feet_ parts go on legs only
         if (!HearthwrightAnchorMath.shouldRenderAnchor(part.visible, bodySwapped, false)) return;
         var offset = HearthwrightAnchorMath.computeLimbTraitOffset(g, leftSide, isArm);
         drawColor(spec, part, offset, pose, buffers, light, overlay, color, ticks, gliding);
@@ -220,5 +223,17 @@ public final class RaceTraitRenderer {
         if (spec.id().equals("slime_blob_core")) argb = slimeCoreColor(argb);
         part.render(pose, buffers.getBuffer(type), light, overlay, argb);
         pose.popPose();
+    }
+
+    /** Grown dragonewt men stay lizard-headed and only gain wings. Women keep the human look with horns, wings and tail. */
+    static List<String> dragonewtMen(List<String> ids) {
+        if (!ids.contains("horns_dragon_swept") || !ids.contains("tail_dragon_scaled")) return ids;
+        List<String> out = new java.util.ArrayList<>(List.of("crest_lizard_ridges", "face_lizard_eyes", "feet_lizard_webbed"));
+        for (String id : ids) {
+            var spec = TraitModelRegistry.specs().get(id);
+            if (spec != null && !id.startsWith("horns_dragon_swept") && !List.of("hair", "gel", "ears", "beard", "markings").contains(spec.slot()) && !out.contains(id)) out.add(id);
+        }
+        if (!out.contains("wings_dragon_leathery")) out.add("wings_dragon_leathery");
+        return out;
     }
 }
