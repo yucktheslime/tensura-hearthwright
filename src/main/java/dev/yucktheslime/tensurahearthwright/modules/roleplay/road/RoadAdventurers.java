@@ -28,6 +28,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -50,6 +51,8 @@ public final class RoadAdventurers {
     private static final long JOURNEY_LIFE=72_000, RETRY=2_400, ARRIVAL_REST=12_000;
     private static final int MAX_TRAVELERS_PER_PULSE=4, MAX_CANDIDATES_PER_PULSE=32;
     private static final Map<ServerLevel,Long> LAST_DEPARTURE=new WeakHashMap<>();
+    private static final Map<ServerLevel,LinkedHashMap<Integer,Long>> HOME_DEPARTURES=new WeakHashMap<>();
+    private record Home(int id,boolean raid) {}
     private RoadAdventurers(){}
 
     /** Optional exact Roads API is available; an individual trip also requires real cached road evidence. */
@@ -60,7 +63,7 @@ public final class RoadAdventurers {
         return entity!=null&&McaBridge.isMcaVillager(entity)&&entity.getPersistentData().getBoolean(ROLE);
     }
 
-    /** Real native free adult only; ordinary automatic assignment is additionally gated by a road route. */
+    /** Real unattached adult only; a native resident must be unemployed and retain their home. */
     public static boolean tryAssignAdventurer(Entity entity){
         if(!(entity instanceof Mob mob)||!(entity.level() instanceof ServerLevel)||!free(mob))return false;
         entity.getPersistentData().putBoolean(ROLE,true);
@@ -107,9 +110,16 @@ public final class RoadAdventurers {
             ||McaBridge.getFollowingPlayerUuid(mob).isPresent()
             ||mob instanceof AbstractVillager trader&&trader.getTradingPlayer()!=null)return false;
         try {
-            if(Boolean.TRUE.equals(invoke(mob,"isHostile")))return false;
-            Object residence=invoke(mob,"getResidency"), brain=invoke(mob,"getVillagerBrain");
-            if(!empty(invoke(residence,"getHomeVillage"))||!empty(invoke(residence,"getHome")))return false;
+            if(Boolean.TRUE.equals(invoke(mob,"isHostile"))||!(mob.level() instanceof ServerLevel level)
+                ||level.isRaided(mob.blockPosition()))return false;
+            Optional<Home> home=home(mob,level);
+            if(home.isEmpty()||home.get().raid)return false;
+            if(home.get().id>=0){
+                // A resident keeps the same native home; only actually unemployed adults take a round trip.
+                String profession=McaBridge.getProfessionId(mob).map(Object::toString).orElse("");
+                if(!profession.equals("minecraft:none")&&!profession.equals("minecraft:nitwit"))return false;
+            }
+            Object brain=invoke(mob,"getVillagerBrain");
             if(!"MOVE".equals(String.valueOf(invoke(brain,"getMoveState")))
                 ||!"NONE".equals(String.valueOf(invoke(brain,"getCurrentJob")))
                 ||!empty(invoke(brain,"getJobAssigner"))||Boolean.TRUE.equals(invoke(brain,"isPanicking")))return false;
@@ -120,6 +130,20 @@ public final class RoadAdventurers {
             Object conversation=mob.getClass().getField("conversationManager").get(mob);
             return empty(invoke(conversation,"getCurrentMessage"));
         } catch(ReflectiveOperationException|RuntimeException|LinkageError ex) { return false; }
+    }
+    /** Home ID is a native saved village ID, not a home assigned by Hearthwright. */
+    private static Optional<Home> home(Mob mob,ServerLevel level){
+        try {
+            Object residency=invoke(mob,"getResidency");
+            Object answer=invoke(residency,"getHomeVillage");
+            if(!(answer instanceof Optional<?> village))return Optional.empty();
+            if(village.isEmpty())return empty(invoke(residency,"getHome"))?Optional.of(new Home(-1,false)):Optional.empty();
+            Object nativeVillage=village.get();
+            if(!Boolean.TRUE.equals(invoke(nativeVillage,"isVillage"))
+                ||!(invoke(nativeVillage,"getCenter") instanceof Vec3i center))return Optional.empty();
+            int id=(int)invoke(nativeVillage,"getId");
+            return id<0?Optional.empty():Optional.of(new Home(id,level.isRaided(new BlockPos(center))));
+        }catch(ReflectiveOperationException|RuntimeException|LinkageError ex){return Optional.empty();}
     }
     private static Object invoke(Object target,String method)throws ReflectiveOperationException {
         if(target==null)throw new ReflectiveOperationException("Missing native MCA value");
@@ -171,6 +195,11 @@ public final class RoadAdventurers {
         return false;
     }
     private static boolean startJourney(ServerLevel level,Mob mob,long now){
+        Optional<Home> residence=home(mob,level);
+        if(residence.isEmpty()||residence.get().raid)return false;
+        int homeId=residence.get().id;
+        LinkedHashMap<Integer,Long> hometowns=HOME_DEPARTURES.computeIfAbsent(level,l->new LinkedHashMap<>());
+        if(homeId>=0&&hometowns.getOrDefault(homeId,0L)>now)return false;
         Optional<AtariRoads.Spot> found=AtariRoads.nearest(level,mob.getBlockX(),mob.getBlockZ());
         if(found.isEmpty())return false;
         AtariRoads.Spot spot=found.get(); RoadRoutePlanner.Route road=spot.route();
@@ -179,6 +208,7 @@ public final class RoadAdventurers {
             level.random.nextInt(8)==0,level.random.nextBoolean());
         if(pick.isEmpty())return false;
         RoadRoutePlanner.End destination=pick.get();
+        if(homeId>=0&&!RoadRoutePlanner.residentMayDepart(road,destination,spot.index(),from,to,homeId))return false;
         RoadRoutePlanner.End origin=road.direction(destination)==1?road.from():road.to();
         RoadRoutePlanner.Sample last=road.destination(destination);
         // Dungeon roads are only an approach: require an already-loaded physical walkable endpoint.
@@ -189,10 +219,16 @@ public final class RoadAdventurers {
         if(!isAdventurer(mob)&&!tryAssignAdventurer(mob))return false;
         CompoundTag journey=new CompoundTag();
         putEnd(journey,"from",origin); putEnd(journey,"to",destination);
+        journey.putInt("home",homeId);
+        journey.putBoolean("returning",false);
         journey.putString("dimension",level.dimension().location().toString());
         journey.putLong("destination",new BlockPos(last.x(),last.y()+1,last.z()).asLong());
         journey.putLong("expires",now+JOURNEY_LIFE);
         mob.getPersistentData().put(ROUTE,journey);
+        if(homeId>=0){
+            hometowns.put(homeId,now+48_000);
+            while(hometowns.size()>128)hometowns.remove(hometowns.keySet().iterator().next());
+        }
         advance(level,mob,now);
         return true;
     }
@@ -206,8 +242,13 @@ public final class RoadAdventurers {
     private static void advance(ServerLevel level,Mob mob,long now){
         CompoundTag data=mob.getPersistentData(),trip=data.getCompound(ROUTE);
         if(currentDestination(mob).isEmpty()){stopTrip(mob,now+RETRY);return;}
-        // A quest, fight, family, native job, home, conversation or player interaction always wins.
-        if(busy(mob,now)||!free(mob)||playerNear(level,mob))return;
+        // A quest, fight, family, native job, raid, conversation or player interaction always wins.
+        if(busy(mob,now)||!free(mob)||playerNear(level,mob)||trip.getLong("restUntil")>now)return;
+        Optional<Home> residence=home(mob,level);
+        // Native home is never reassigned or removed. If MCA changes it itself, abandon our own itinerary.
+        if(residence.isEmpty()||!trip.contains("home",Tag.TAG_INT)||residence.get().id!=trip.getInt("home")){
+            stopTrip(mob,now+RETRY);return;
+        }
         if(!loadedEnvelope(level,mob,mob.blockPosition()))return;
         Optional<AtariRoads.Spot> found=AtariRoads.nearest(level,mob.getBlockX(),mob.getBlockZ());
         if(found.isEmpty())return;
@@ -223,7 +264,16 @@ public final class RoadAdventurers {
             // Arrival means actual position at the loaded endpoint, not a countdown or virtual move.
             if(mob.distanceToSqr(goal.getX()+0.5,goal.getY(),goal.getZ()+0.5)>9)return;
             if(target.dungeon())data.putLong(RUIN,now+2400);
-            stopTrip(mob,now+ARRIVAL_REST);
+            if(trip.getInt("home")>=0&&!trip.getBoolean("returning")){
+                // Round trip: reverse the same actual road, not a new random destination or teleport.
+                RoadRoutePlanner.Sample homeEnd=road.destination(origin);
+                putEnd(trip,"from",target);putEnd(trip,"to",origin);
+                trip.putLong("destination",new BlockPos(homeEnd.x(),homeEnd.y()+1,homeEnd.z()).asLong());
+                trip.putBoolean("returning",true);
+                trip.putLong("restUntil",now+600);
+                trip.putLong("expires",now+JOURNEY_LIFE);
+                data.put(ROUTE,trip);
+            }else stopTrip(mob,now+ARRIVAL_REST);
             return;
         }
         try {
@@ -305,7 +355,7 @@ public final class RoadAdventurers {
             .then(Commands.literal("assign").then(Commands.argument("npc",EntityArgument.entity()).executes(ctx->{
                 Entity npc=EntityArgument.getEntity(ctx,"npc");
                 if(!tryAssignAdventurer(npc)){
-                    ctx.getSource().sendFailure(Component.literal("Only free, home-less adult MCA NPCs without family or active duties can become adventurers."));return 0;
+                    ctx.getSource().sendFailure(Component.literal("Only unattached adult MCA NPCs without family, active duties or raids (home-free or unemployed residents) can become adventurers."));return 0;
                 }
                 ctx.getSource().sendSuccess(()->Component.literal("Existing MCA NPC assigned Adventurer role; native identity unchanged."),false);return 1;
             }))));
