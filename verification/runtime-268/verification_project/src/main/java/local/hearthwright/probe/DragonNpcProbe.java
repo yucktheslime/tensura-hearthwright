@@ -108,6 +108,11 @@ public final class DragonNpcProbe {
             l.getChunk(cp.x,cp.z);
         }
         var d=dragon(h,species,new BlockPos(8,21,12),false);h.assertTrue(d.getSpecies().equals(species),"Wrong configured dragon lineage");
+        // Combat may legitimately choose human form for Self-Shapers. This flight-only fixture
+        // explicitly represents a vessel-bound dragon with no corridor or vessel, so the actual AI
+        // remains in the correct form instead of randomly testing form switching in this test.
+        var formFacts=d.getPersistentData().getCompound("tensura_hearthwright:dragon_humanization_v1");formFacts.putString("aptitude","VESSEL_BOUND");d.getPersistentData().put("tensura_hearthwright:dragon_humanization_v1",formFacts);
+        if(fixes())h.assertTrue(!(Boolean)call("modules.dragon.DragonHumanizationService","mayEnterHumanoid",new Class<?>[]{LivingEntity.class},d),"Flight fixture should be ineligible for humanoid form");
         var actor=new LoggingFake(l,"DragonTarget");position(h,actor,new BlockPos(48,21,12)); actor.setGameMode(GameType.SURVIVAL);
         l.addNewPlayer(actor); // official fake server fixture bypasses client-only login packets, not account access
         double[] min={40.0}, maxY={d.getY()};boolean[] saw=new boolean[4];int[] ticks={0};
@@ -299,6 +304,26 @@ public final class DragonNpcProbe {
             l.getEntitiesOfClass(TrueDragonEntity.class,actor.getBoundingBox().inflate(10),d->d.getSpecies().equals("elemental_wind")).forEach(Entity::discard);
             log("Actual Wind egg right-click: correct registered lineage, duplicate rejected without consuming, death opens seat");h.succeed();
         }finally{actor.remove(Entity.RemovalReason.DISCARDED);}});
+    }
+
+    @GameTest(template="flight_floor",timeoutTicks=1000,batch="autonomous_form_probe")
+    public static void actualAutonomousCombatFormShift(GameTestHelper h){
+        if(!fixes()){h.succeed();return;}
+        var l=h.getLevel();raisedFloor(h);
+        // A legitimate covered arena where the dragon can fight on foot rather than circling into the air.
+        for(int x=0;x<60;x++)for(int z=0;z<30;z++)l.setBlockAndUpdate(h.absolutePos(new BlockPos(x,32,z)),net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+        var d=dragon(h,"chaos",new BlockPos(8,21,12),false);
+        call("modules.dragon.DragonHumanizationService","letShapeItself",new Class<?>[]{LivingEntity.class},d);
+        h.assertTrue((Boolean)call("modules.dragon.DragonHumanizationService","mayEnterHumanoid",new Class<?>[]{LivingEntity.class},d),"Self-shaper fixture eligible gate did not bind");
+        UUID identity=d.getUUID();var actor=new LoggingFake(l,"FormTarget");position(h,actor,new BlockPos(26,21,12));actor.setGameMode(GameType.SURVIVAL);l.addNewPlayer(actor);
+        boolean[] saw={false,false,false};int[] ticks={0},first={-1},last={-1};
+        h.onEachTick(()->{ticks[0]++;if(d.getTarget()==actor)saw[0]=true;
+            if(d.isHumanoidForm()&&!saw[1]){saw[1]=true;first[0]=ticks[0];d.setHealth(d.getMaxHealth()*.25f);log("actual combat self-shaper chose humanoid t="+first[0]+"; fixture applies low health 25% to test tactical return");}
+            if(saw[1]&&!d.isHumanoidForm()&&!saw[2]){saw[2]=true;last[0]=ticks[0];}
+        });
+        h.runAfterDelay(950,()->{try{log("actual combat autonomous form shift target="+saw[0]+" humanoid="+saw[1]+" t="+first[0]+" low-health return="+saw[2]+" t="+last[0]);
+            h.assertTrue(saw[0]&&saw[1]&&saw[2],"Self-shaping combat did not complete both tactical forms");h.assertTrue(identity.equals(d.getUUID()),"Combat transformation changed UUID");h.succeed();
+        }finally{actor.remove(Entity.RemovalReason.DISCARDED);d.discard();}});
     }
 
 }
