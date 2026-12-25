@@ -28,9 +28,9 @@ public final class HumanoidSocialGate {
     public enum PromotionStage {
         NOT_ELIGIBLE, DISABLED, NATURAL_HUMANOID, UNKNOWN,
         WILD, TAMED, NAMED, NAMED_NOT_BOUND, EVOLVED_UNBOUND_OR_UNNAMED,
-        EVOLVED_BEAST, HUMANOID_READY;
+        EVOLVED_BEAST, NAMED_HUMANOID, HUMANOID_READY;
         public boolean permitsSocial() {
-            return this == NATURAL_HUMANOID || this == HUMANOID_READY || this == DISABLED;
+            return this == NATURAL_HUMANOID || this == HUMANOID_READY || this == NAMED_HUMANOID || this == DISABLED;
         }
     }
     /** Immutable facts used by the pure policy. Current form is not an evolution proxy. */
@@ -77,8 +77,16 @@ public final class HumanoidSocialGate {
             return e.humanoidForm() && !e.explicitNonHumanoid()
                 ? PromotionStage.HUMANOID_READY : PromotionStage.EVOLVED_BEAST;
         }
+        // Goblins, orcs, slimes, ogres, lizardmen and all others except animals join in as soon as they have a name and a master, evolved or not.
+        if (e.magicallyNamed() && e.bound() && peopleShaped(e)) return PromotionStage.NAMED_HUMANOID;
         if (e.magicallyNamed()) return e.bound() ? PromotionStage.NAMED : PromotionStage.NAMED_NOT_BOUND;
         return e.bound() ? PromotionStage.TAMED : PromotionStage.WILD;
+    }
+
+    /** Every kind of monster, not only the ones on our lists. Its race says more than its entity, so that is asked first. */
+    private static boolean peopleShaped(Evidence e) {
+        if (e.explicitNonHumanoid()) return false;
+        return SocialShapes.joinsIn(e.race().isEmpty() ? e.entityType() : e.race());
     }
 
     private static boolean isKnownMonster(Evidence e, Policy p) {

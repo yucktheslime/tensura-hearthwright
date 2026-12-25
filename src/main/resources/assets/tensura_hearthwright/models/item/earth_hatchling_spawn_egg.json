@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "tensura_hearthwright:item/earth_hatchling_spawn_egg"
+  }
+}

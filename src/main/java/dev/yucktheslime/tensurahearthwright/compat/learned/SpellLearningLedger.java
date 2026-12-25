@@ -1,7 +1,6 @@
 package dev.yucktheslime.tensurahearthwright.compat.learned;
 
 import dev.yucktheslime.tensurahearthwright.compat.IronsSpellsBridge;
-import dev.yucktheslime.tensurahearthwright.compat.McaBridge;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -36,7 +35,7 @@ public final class SpellLearningLedger {
     }
     static boolean learn(LivingEntity who,String id,int level,String source,UUID teacher) {
         if(!valid(who)||!concrete(id)||!IronsSpellsBridge.isExactEnabled(id)
-            ||McaBridge.isMcaVillager(who)&&!IronsSpellsBridge.isVillagerSpellAllowed(id))return false;
+            ||SpellLearningEvents.isRecognizedSocialStudent(who)&&!IronsSpellsBridge.isVillagerSpellAllowed(id))return false;
         CompoundTag root=who.getPersistentData().getCompound(KEY), known=root.getCompound("learned");
         boolean existing=known.contains(id);
         int wanted=clampLevel(level);
@@ -53,17 +52,17 @@ public final class SpellLearningLedger {
         CompoundTag row=who.getPersistentData().getCompound(KEY).getCompound("study").getCompound(id);
         return row.hasUUID("teacher")&&teacher.equals(row.getUUID("teacher"))?row.getInt("count"):0;
     }
-    /** One observation per 40 ticks, three legit completed-cast events from same named master. */
+    /** Three distinct accepted cast dispatches by one real master. Duplicate callbacks in one tick do not count. */
     static boolean witness(LivingEntity who,UUID teacher,String id,int level,long now){
         if(!valid(who)||teacher==null||!concrete(id)||!IronsSpellsBridge.isExactEnabled(id)
             ||learnedLevel(who,id)>=clampLevel(level)
-            ||McaBridge.isMcaVillager(who)&&!IronsSpellsBridge.isVillagerSpellAllowed(id)) return false;
+            ||SpellLearningEvents.isRecognizedSocialStudent(who)&&!IronsSpellsBridge.isVillagerSpellAllowed(id)) return false;
         CompoundTag root=who.getPersistentData().getCompound(KEY), study=root.getCompound("study");
         if(!study.contains(id)&&study.getAllKeys().size()>=MAX_STUDIED)return false;
         CompoundTag row=study.getCompound(id);
         boolean same=row.hasUUID("teacher")&&teacher.equals(row.getUUID("teacher"));
         long prior=row.getLong("last");
-        if(same&&row.contains("last")&&now>=prior&&now-prior<40)return false;
+        if(same&&row.contains("last")&&now==prior)return false;
         int count=same?Math.max(0,Math.min(WITNESSES-1,row.getInt("count")))+1:1;
         row.putUUID("teacher",teacher);row.putLong("last",now);row.putInt("count",count);
         int observed=same?Math.min(clampLevel(level),clampLevel(row.getInt("level"))):clampLevel(level);

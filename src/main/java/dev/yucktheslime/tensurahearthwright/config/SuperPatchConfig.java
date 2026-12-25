@@ -179,6 +179,18 @@ public final class SuperPatchConfig {
     public static final ModConfigSpec.DoubleValue BOSS_PHASE3_HP_THRESHOLD;
     public static final ModConfigSpec.BooleanValue BOSS_ALLOW_DESTRUCTIVE_ANTI_CHEESE;
     public static final ModConfigSpec.DoubleValue BOSS_MAX_DPS_PERCENT_PER_SECOND;
+    public static final ModConfigSpec.DoubleValue TRUE_DRAGON_HEALTH;
+    public static final ModConfigSpec.BooleanValue TRUE_DRAGON_RIVALRY;
+    public static final ModConfigSpec.BooleanValue ONE_DRAGON_PER_LINEAGE;
+    public static final ModConfigSpec.DoubleValue DRAGON_FORM_DAYS;
+    public static final ModConfigSpec.DoubleValue PERSON_FORM_DAYS;
+    public static final ModConfigSpec.BooleanValue TRUE_DRAGON_TRUE_DAMAGE;
+    public static final ModConfigSpec.DoubleValue TRUE_DAMAGE_HEALTH_SHARE;
+    public static final ModConfigSpec.BooleanValue DRAGON_FIGHTS_SCAR_LAND;
+    public static final ModConfigSpec.BooleanValue NATURAL_VILLAGER_RACES;
+    public static final ModConfigSpec.DoubleValue HUMAN_VILLAGE_SHARE;
+    public static final ModConfigSpec.BooleanValue NAMED_EVOLUTION;
+    public static final ModConfigSpec.DoubleValue NAMED_EVOLUTION_MAGICULES;
 
     public static final ModConfigSpec.BooleanValue ELEMENTAL_AFFINITY_ENABLED;
     public static final ModConfigSpec.DoubleValue ELEMENTAL_WEAKNESS_MULTIPLIER;
@@ -519,6 +531,45 @@ public final class SuperPatchConfig {
         BOSS_MAX_DPS_PERCENT_PER_SECOND = b
             .comment("Rolling 20-tick (1-second) max HP damage fraction a True Dragon can take per second (0.0 disables cap; /kill and void always bypass).")
             .defineInRange("maxDpsPercentPerSecond", 0.12, 0.0, 1.0);
+        TRUE_DRAGON_HEALTH = b
+            .comment("Health of a grown Storm, Frost or Scorch True Dragon. The elemental ones get 1.15x, Chaos 1.5x, titled bosses more on top. Above 1024 this needs AttributeFix.")
+            .defineInRange("trueDragonHealth", 20000.0, 100.0, 500000.0);
+        TRUE_DRAGON_RIVALRY = b
+            .comment("Wild grown True Dragons attack other True Dragons near them, until one is beaten.")
+            .define("trueDragonRivalry", true);
+        ONE_DRAGON_PER_LINEAGE = b
+            .comment("Only one living True Dragon of each kind in the whole world. Commands can still make more, for testing.")
+            .define("oneTrueDragonPerLineage", true);
+        DRAGON_FORM_DAYS = b
+            .comment("Minecraft days a True Dragon that can take human form spends as a dragon before it changes by itself. 0 = never changes by itself.")
+            .defineInRange("daysInDragonForm", 3.0, 0.0, 1000.0);
+        PERSON_FORM_DAYS = b
+            .comment("Minecraft days it then spends as a person.")
+            .defineInRange("daysInHumanForm", 2.0, 0.05, 1000.0);
+        TRUE_DRAGON_TRUE_DAMAGE = b
+            .comment("In their last phase, the narrow breath ray and the ultimate roar of True Dragons ignore armor, enchantments and potions.")
+            .define("trueDamageEnabled", true);
+        TRUE_DAMAGE_HEALTH_SHARE = b
+            .comment("Those moves also take this share of the victim's full health.")
+            .defineInRange("trueDamageHealthShare", 0.05, 0.0, 0.5);
+        DRAGON_FIGHTS_SCAR_LAND = b
+            .comment("Fights with wild True Dragons burn, freeze or tear up natural ground. Never near villages or on built blocks. Also needs mobGriefing.")
+            .define("fightsScarTheLand", true);
+        b.pop();
+
+        b.push("naturalRaces");
+        NATURAL_VILLAGER_RACES = b
+            .comment("New villages can belong to goblins, orcs, slimes, dwarves, elves, beastfolk, ogres or lizardmen. Villagers that already exist never change.")
+            .define("enabled", true);
+        HUMAN_VILLAGE_SHARE = b
+            .comment("How many of the new villages are human.")
+            .defineInRange("humanVillageShare", 0.5, 0.0, 1.0);
+        NAMED_EVOLUTION = b
+            .comment("A villager of any race gets stronger when a strong player names it through Tensura, and goblins, orcs, ogres, lizardmen, lesser daemons and giants evolve.")
+            .define("namedVillagersEvolve", true);
+        NAMED_EVOLUTION_MAGICULES = b
+            .comment("Full magicules the player needs for that. A weaker one still gives the name and the bond.")
+            .defineInRange("magiculesToEvolve", 6000.0, 0.0, 1.0E9);
         b.pop();
 
         b.push("elementalAffinity");

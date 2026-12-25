@@ -131,7 +131,7 @@ public final class DragonHumanizationService {
         if(!p.aptitudeEnabled())return DragonState.isNativeTrueDragon(e); // native legacy pass-through only
         boolean ascended=DragonState.isNativeTrueDragon(e)||(p.iafEnabled()&&IafWyvernAscension.permanentlyAscended(e));
         if(IafWyvernAscension.isIafWyvern(e)&&!hasIafProjection(e))return false;
-        return DragonHumanizationRules.mayHumanize(ensureAptitude(e),trusted(e),ascended,hasSoulCorridor(e),hasBoundVessel(e),
+        return DragonHumanizationRules.mayHumanize(ensureAptitude(e),trusted(e)||owner(e)==null,ascended,hasSoulCorridor(e),hasBoundVessel(e),
             p.selfShaperEnabled(),p.corridorEnabled()&&p.vesselEnabled());
     }
     static boolean hasIafProjection(LivingEntity e){
@@ -150,6 +150,22 @@ public final class DragonHumanizationService {
             e.setData(ModAttachments.DRAGON_IDENTITY.get(),data);
         }
         return DragonFormAdapter.transitionEntity((ServerLevel)e.level(),e,humanoid);
+    }
+    /** For testing: this one shapes itself, without a vessel. */
+    public static void letShapeItself(LivingEntity e){
+        if(!server(e)||!supported(e)||ensureAptitude(e)==null)return;
+        var d=DragonState.read(e);d.putString("aptitude",Aptitude.SELF_SHAPER.name());DragonState.write(e,d);
+    }
+    /** The dragon's own decision, not a player's. A wild one that shapes itself needs nobody; an owned one still needs trust and what else applies. */
+    public static boolean changeByItself(LivingEntity e,boolean humanoid){
+        if(!server(e)||!supported(e)||e.isVehicle()||e.isPassenger()||humanoid&&!mayEnterHumanoid(e))return false;
+        if(e instanceof dev.yucktheslime.tensurahearthwright.entity.dragon.TrueDragonEntity d){d.ensureIdentityAttachment();return d.triggerFormShift(humanoid).success();}
+        if(!hasIafProjection(e))return false;
+        if(!identity(e).isPresent()){
+            var a=IafWyvernAscension.affinity(e);
+            e.setData(ModAttachments.DRAGON_IDENTITY.get(),DragonIdentityData.createFresh(e.getUUID(),a.id(),a));
+        }
+        return DragonFormAdapter.transitionEntity((ServerLevel)e.level(),e,humanoid).success();
     }
     private static DragonFormAdapter.TransitionResult rejected(String reason){
         return new DragonFormAdapter.TransitionResult(false,false,"",DragonIdentityData.EMPTY,reason);

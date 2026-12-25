@@ -10,6 +10,13 @@ import dev.yucktheslime.tensurahearthwright.modules.reawakening.ReawakeningHandl
 import dev.yucktheslime.tensurahearthwright.registry.ModAttachments;
 import dev.yucktheslime.tensurahearthwright.registry.ModDataComponents;
 import net.minecraft.ChatFormatting;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.bus.api.EventPriority;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
@@ -56,19 +63,21 @@ public final class WeaponLegendHandler {
 
     private WeaponLegendHandler() {}
 
-    @SubscribeEvent
+    @SubscribeEvent(priority=EventPriority.LOWEST)
     public static void onLivingDeath(LivingDeathEvent event) {
         if (!(event.getEntity().level() instanceof ServerLevel level)) return;
-        if (!SuperPatchConfig.WEAPON_LEGENDS_ENABLED.get()) return;
+        if (event.isCanceled() || WeaponTraitHandler.chaining() || !SuperPatchConfig.WEAPON_LEGENDS_ENABLED.get()) return;
         if (!(event.getSource().getEntity() instanceof LivingEntity attacker)) return;
 
         ItemStack weapon = attacker.getMainHandItem();
-        if (!WeaponLegendComponent.isEligibleNamedWeapon(weapon)) return;
+        if (weapon.getCount()!=1 || !WeaponLegendComponent.isEligibleNamedWeapon(weapon)) return;
 
         LivingEntity victim = event.getEntity();
-        boolean isBoss = victim.getMaxHealth() >= 100.0f;
+        boolean isBoss = WeaponTraitHandler.boss(victim) || victim.getMaxHealth() >= 100.0f;
         boolean killedInnocent = McaBridge.isMcaVillager(victim);
+        boolean crit=WeaponTraitHandler.consumeCriticalKill(attacker, victim, weapon, event.getSource());
         recordWeaponKill(level, attacker, weapon, isBoss, killedInnocent, victim, WeaponTraitHandler.isDirectMelee(event.getSource(),attacker));
+        if (crit) WeaponTraitHandler.queueGenocide(level,attacker,event);
     }
 
     public static WeaponLegendComponent recordWeaponKill(
@@ -94,47 +103,121 @@ public final class WeaponLegendHandler {
         boolean justAwakened = false;
 
         if (!updated.awakened() && updated.kills() >= threshold) {
-            updated = updated.awaken(WeaponLegendComponent.defaultTitleFor(updated.alignment()));
-            // Preserve all existing vanilla & Apotheosis components; only add UNBREAKABLE
-            if (!weapon.has(DataComponents.UNBREAKABLE)) {
-                weapon.set(DataComponents.UNBREAKABLE, new Unbreakable(true));
-            }
-            justAwakened = true;
+            // Authentically preserve the identity of the threshold-crossing victim in the permanent title.
+            updated=awakenWeapon(level,holder,weapon,updated,victim,false,"");
+            justAwakened=true;
+        } else {
+            weapon.set(ModDataComponents.WEAPON_LEGEND.get(),updated);
         }
-
-        weapon.set(ModDataComponents.WEAPON_LEGEND.get(), updated);
         WeaponTraitHandler.onLegendKill(holder,weapon,updated,victim,justAwakened,directMelee);
-
-        if (updated.awakened()) {
-            boolean heldByNemesis = !(holder instanceof ServerPlayer)
-                && holder.getData(ModAttachments.NEMESIS_DATA.get()).isBetrayed();
-            LegendState state = heldByNemesis ? LegendState.NEMESIS : LegendState.HELD;
-            Optional<CompoundTag> snap = NemesisHandler.TagHelper.saveStack(level, weapon);
-            WeaponLegendRegistry.get(level).upsert(new WeaponLegendRegistry.LegendRecord(
-                updated.legendId(),
-                snap.orElseGet(CompoundTag::new),
-                updated.kills(),
-                updated.legendTitle(),
-                updated.alignment(),
-                updated.originalOwnerName(),
-                state,
-                0L
-            ));
-        }
-
-        if (justAwakened) {
-            level.sendParticles(ParticleTypes.END_ROD, holder.getX(), holder.getY() + 1.2, holder.getZ(), 32, 0.6, 0.8, 0.6, 0.08);
-            level.playSound(null, holder.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.9f, 1.1f);
-            if (holder instanceof ServerPlayer sp) {
-                String wName = weapon.getHoverName().getString();
-                sp.sendSystemMessage(Component.literal(wName + " has awakened as an Unbreakable Legend (" + updated.legendTitle() + ")!")
-                    .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
-            }
-            TensuraHearthwrightMod.LOGGER.debug("[WeaponLegends] Awakened {} ({}) at {} kills",
-                weapon.getHoverName().getString(), updated.legendId(), updated.kills());
-        }
-
+        if(updated.awakened()) persistLegend(level,holder,weapon,updated);
+        if(justAwakened) announceAwakening(level,holder,weapon,updated);
         return updated;
+    }
+
+    private static WeaponLegendComponent awakenWeapon(ServerLevel level, LivingEntity holder, ItemStack weapon,
+            WeaponLegendComponent current, LivingEntity victim, boolean admin, String requestedPower) {
+        var existing=weapon.getOrDefault(ModDataComponents.WEAPON_TRAITS.get(),WeaponTraitsComponent.EMPTY);
+        String power=LegacyWeaponRules.existingMajor(existing.traits());
+        // Automatic powers obey the ordinary trait-progression toggle; explicit OP selection is a test override.
+        if (power.isEmpty() && WeaponTraitHandler.majorEnabled()
+            && (WeaponTraitConfig.get(WeaponTraitConfig.PROGRESSION) || admin && !requestedPower.isEmpty())) {
+            String type = victim == null ? "" : WeaponTraitHandler.exactType(victim);
+            String variant = victim == null ? "" : WeaponTraitHandler.exactVariant(victim);
+            String selected=requestedPower.isEmpty()?LegacyWeaponRules.select(current.legendId(),type,variant):requestedPower;
+            if (WeaponTraitHandler.grantMajor(holder,weapon,current,selected)) power=selected;
+        }
+        String title=LegacyWeaponRules.title(WeaponLegendComponent.defaultTitleFor(current.alignment()),power,
+            WeaponTraitHandler.legacyVictimName(victim),admin);
+        WeaponLegendComponent awakened=current.awaken(title);
+        // Modify only Hearthwright's own legend/traits and the vanilla unbreakable marker.
+        if (!weapon.has(DataComponents.UNBREAKABLE)) weapon.set(DataComponents.UNBREAKABLE,new Unbreakable(true));
+        weapon.set(ModDataComponents.WEAPON_LEGEND.get(),awakened);
+        return awakened;
+    }
+
+    private static void announceAwakening(ServerLevel level,LivingEntity holder,ItemStack weapon,WeaponLegendComponent awakened) {
+        level.sendParticles(ParticleTypes.END_ROD, holder.getX(), holder.getY() + 1.2, holder.getZ(), 32, 0.6, 0.8, 0.6, 0.08);
+        level.playSound(null, holder.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.9f, 1.1f);
+        if (holder instanceof ServerPlayer sp) {
+            sp.sendSystemMessage(Component.literal(weapon.getHoverName().getString()+" has awakened as an Unbreakable Legend ("+awakened.legendTitle()+")!")
+                .withStyle(ChatFormatting.GOLD,ChatFormatting.BOLD));
+        }
+        TensuraHearthwrightMod.LOGGER.debug("[WeaponLegends] Awakened {} ({}) at {} real kills",weapon.getHoverName().getString(),awakened.legendId(),awakened.kills());
+    }
+
+    private static boolean persistLegend(ServerLevel level, LivingEntity holder, ItemStack weapon, WeaponLegendComponent legend) {
+        boolean heldByNemesis = !(holder instanceof ServerPlayer) && holder.getData(ModAttachments.NEMESIS_DATA.get()).isBetrayed();
+        Optional<CompoundTag> snap = NemesisHandler.TagHelper.saveStack(level, weapon);
+        if (snap.isEmpty()) {
+            // Never replace a prior intact recovery record with an empty, failed serialization.
+            TensuraHearthwrightMod.LOGGER.warn("[WeaponLegends] Could not serialize active legend {}; kept existing registry record",legend.legendId());
+            return false;
+        }
+        WeaponLegendRegistry.get(level).upsert(new WeaponLegendRegistry.LegendRecord(
+            legend.legendId(),snap.get(),legend.kills(),legend.legendTitle(),legend.alignment(),legend.originalOwnerName(),
+            heldByNemesis?LegendState.NEMESIS:LegendState.HELD,0L));
+        return true;
+    }
+
+    /** Registered by the already registered WeaponLegendHandler, so no shared dragon/MCA command file edits are needed. */
+    @SubscribeEvent
+    public static void registerLegendAwaken(RegisterCommandsEvent event) {
+        event.getDispatcher().register(Commands.literal("hearthwright")
+            .then(Commands.literal("legend").requires(src->src.hasPermission(2))
+                .then(Commands.literal("awaken")
+                    .executes(ctx->commandAwaken(ctx.getSource(),""))
+                    .then(Commands.argument("power",StringArgumentType.word())
+                        .suggests((ctx,builder)->SharedSuggestionProvider.suggest(LegacyWeaponRules.MAJOR_IDS,builder))
+                        .executes(ctx->commandAwaken(ctx.getSource(),StringArgumentType.getString(ctx,"power")))))));
+    }
+
+    private static int commandAwaken(CommandSourceStack source,String power) {
+        if(!source.hasPermission(2) || !(source.getEntity() instanceof ServerPlayer player)) {
+            source.sendFailure(Component.literal("Use this OP-only command as a player holding your named weapon."));
+            return 0;
+        }
+        if(!SuperPatchConfig.WEAPON_LEGENDS_ENABLED.get()) {
+            source.sendFailure(Component.literal("Weapon Legends is disabled in the server config."));
+            return 0;
+        }
+        ItemStack weapon=player.getMainHandItem();
+        if(weapon.getCount()!=1 || !WeaponLegendComponent.isEligibleNamedWeapon(weapon) || weapon.getItem() instanceof net.minecraft.world.item.ArmorItem) {
+            source.sendFailure(Component.literal("Hold one eligible custom-named weapon in your main hand."));
+            return 0;
+        }
+        if(!power.isEmpty() && (!LegacyWeaponRules.isMajor(power)||!WeaponTraitHandler.majorEnabled())) {
+            source.sendFailure(Component.literal("Unknown major power, or the major-power module is disabled."));
+            return 0;
+        }
+        WeaponLegendComponent current=weapon.get(ModDataComponents.WEAPON_LEGEND.get());
+        if(current!=null&&current.awakened()) {
+            source.sendFailure(Component.literal("This weapon is already awakened; its original legacy remains intact."));
+            return 0;
+        }
+        var existing=weapon.getOrDefault(ModDataComponents.WEAPON_TRAITS.get(),WeaponTraitsComponent.EMPTY);
+        if(!power.isEmpty() && (!LegacyWeaponRules.existingMajor(existing.traits()).isEmpty()
+            || existing.traits().size()>=WeaponTraitsComponent.MAX_TRAITS)) {
+            source.sendFailure(Component.literal("This weapon already contains a major power or all trait slots are occupied."));
+            return 0;
+        }
+        if(current==null) current=WeaponLegendComponent.fresh(ReawakeningHandler.stripTitlePrefix(player.getDisplayName().getString()));
+        // Ensure the exact original stack, including other mods' components, is serializable before mutating it.
+        if(NemesisHandler.TagHelper.saveStack(player.serverLevel(),weapon).isEmpty()) {
+            source.sendFailure(Component.literal("This item could not be serialized; no awakening was performed."));
+            return 0;
+        }
+        // Explicit test awakening never modifies any real kill counters or invents a threshold-crossing victim.
+        ItemStack candidate=weapon.copy();
+        var result=awakenWeapon(player.serverLevel(),player,candidate,current,null,true,power);
+        if(!persistLegend(player.serverLevel(),player,candidate,result)) {
+            source.sendFailure(Component.literal("The recovery snapshot could not be saved; your original weapon was not changed."));
+            return 0;
+        }
+        player.setItemSlot(EquipmentSlot.MAINHAND,candidate);
+        announceAwakening(player.serverLevel(),player,candidate,result);
+        source.sendSuccess(()->Component.literal("Awakened held weapon. Real kill count: "+result.kills()+". Legacy: "+result.legendTitle()),true);
+        return 1;
     }
 
     @SubscribeEvent

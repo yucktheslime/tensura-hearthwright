@@ -7,8 +7,8 @@ public final class SpellLearningConfig {
     static {
         var b=new ModConfigSpec.Builder();
         ENABLED=b.define("enabled",true);
-        NPC_DISCOVERY=b.comment("Adult MCA villagers learn from unclaimed pickup-ready physical scrolls.").define("npcDiscovery",true);
-        NPC_TEACHING=b.comment("Adult magically named MCA villagers learn their permanent master's witnessed casts.").define("npcTeaching",true);
+        NPC_DISCOVERY=b.comment("Adult MCA or verified native social-adapter students learn from unclaimed pickup-ready physical scrolls.").define("npcDiscovery",true);
+        NPC_TEACHING=b.comment("Adult magically named MCA or verified social-adapter students learn from scrolls given by their master or witnessed casts.").define("npcTeaching",true);
         DRAGON_TEACHING=b.comment("Pact/owner-linked eligible dragons learn witnessed casts.").define("dragonTeaching",true);
         DRAGON_COMBAT=b.comment("Dragon combat form and strict elemental spell policy.").define("dragonCombat",true);
         SPEC=b.build();

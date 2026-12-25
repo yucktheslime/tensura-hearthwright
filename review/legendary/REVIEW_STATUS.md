@@ -1,0 +1,3 @@
+# Review status
+
+Four real Minecraft 1.21.1 NeoForge 21.1.211 GameTests passed on exact candidate JAR SHA-256 8e8ca2774f32a38ee71d2c927a25e6740cd7509a346b2f9694ee06658fa4a410. See GAME_RUNTIME_EVIDENCE.md and verification/runtime-probe. Complete original logs/test bundle is held in Esau's ChatGPT Library (archive SHA-256 12b1e74fdcefdb15758ee6f3da0de78c6073514dbe78ff4054ca196163f4372b). Runtime logs are intentionally not committed. Full pack, graphics, optional Tensura/Iron/IAF and NeoForge .268 unverified. Optional localization patch must be reviewed by Claude; it is not applied here. Do not merge until Gemini reviews.

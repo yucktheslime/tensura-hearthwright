@@ -84,7 +84,7 @@ public final class SignatureAttacks {
     }
 
     static boolean quiet(String clip) {
-        return clip == null || clip.isEmpty() || clip.equals("idle") || clip.equals("flight_hover");
+        return clip == null || clip.isEmpty() || clip.equals("idle") || clip.equals("flight_hover") || clip.equals("flight");
     }
 
     static boolean mayInterrupt(String clip) {
