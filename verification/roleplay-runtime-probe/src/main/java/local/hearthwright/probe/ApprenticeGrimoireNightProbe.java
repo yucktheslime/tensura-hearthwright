@@ -103,8 +103,12 @@ public final class ApprenticeGrimoireNightProbe {
                     h.assertTrue(herald != null && herald.isAlive() && !herald.isRemoved(),
                         "Midnight herald fixture missing or not alive at soul campfire for " + STORY_ID);
 
-                    Object activeQuest = heldMethod.invoke(activeRun);
-                    h.assertTrue(activeQuest != null, "Native active quest absent after camp acceptance");
+                    Object held = heldMethod.invoke(activeRun);
+                    h.assertTrue(held != null, "Native held quest absent after camp acceptance");
+                    Method nativeQuestMethod = held.getClass().getDeclaredMethod("quest");
+                    nativeQuestMethod.setAccessible(true);
+                    Object activeQuest = nativeQuestMethod.invoke(held);
+                    h.assertTrue(activeQuest != null, "Native ActiveQuest absent from real held wrapper");
                     int villageId = requireVillageId(activeQuest);
                     OptionalInt standingBefore = readVillageReputation(level.getServer(), player.getUUID(), villageId);
                     h.assertTrue(standingBefore.isPresent(), "Native village reputation absent before choice");

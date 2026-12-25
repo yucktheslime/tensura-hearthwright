@@ -57,6 +57,7 @@ def main() -> int:
 
     check("exact held accessor", 'getDeclaredMethod("held")' in src)
     check("held after camp before choice", src.index("enterMidnightCampMethod.invoke") < src.index("heldMethod.invoke") < src.index("requireVillageId(activeQuest)") < src.index("answerMethod.invoke"))
+    check("unwrap actual native ActiveQuest", 'getDeclaredMethod("quest")' in src and "nativeQuestMethod.invoke(held)" in src)
     check("standing baseline required", "standingBefore.isPresent()" in src)
     check("standing after required", "standingAfter.isPresent()" in src)
     check("no silent skip", "standing assertion skipped" not in src and "resolveHeldQuestVillageId" not in src)
