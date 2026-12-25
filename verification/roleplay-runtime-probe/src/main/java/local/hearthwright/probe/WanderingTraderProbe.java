@@ -4,6 +4,11 @@ import com.mojang.authlib.GameProfile;
 import dev.yucktheslime.tensurahearthwright.modules.roleplay.trader.*;
 import dev.yucktheslime.tensurahearthwright.modules.roleplay.road.RoadAdventurers;
 import dev.yucktheslime.tensurahearthwright.modules.roleplay.road.RoadMerchantEvidence;
+import dev.yucktheslime.tensurahearthwright.modules.roleplay.routing.BossAftermathQuests;
+import dev.yucktheslime.tensurahearthwright.compat.McaBridge;
+import dev.yucktheslime.tensurahearthwright.modules.goblin.GoblinKidnappingService;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
@@ -117,6 +122,7 @@ public final class WanderingTraderProbe {
             cls.getMethod("processBuilding",BlockPos.class).invoke(manager,bed);
             var npc=(AgeableMob)BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse("mca:male_villager")).create(level);
             h.assertTrue(npc!=null,"Native adult settlement resident missing");npc.setAge(0);npc.setPersistenceRequired();
+            if(road)npc.setNoAi(true); // disposable resident remains in its genuine home during remote fixture initialization
             var pos=origin.offset(4,1,3);npc.setPos(pos.getX()+.5,pos.getY(),pos.getZ()+.5);
             h.assertTrue(level.addFreshEntity(npc),"Could not add actual resident");
             npc.getBrain().setMemory(MemoryModuleType.HOME,GlobalPos.of(level.dimension(),bed.east()));
@@ -152,8 +158,9 @@ public final class WanderingTraderProbe {
                     h.assertTrue(WanderingTraderTrigger.offerFor(level,ledger,merchant,witness,level.getGameTime())==null,"Remote witness produced an offer");
                     witness.setPos(npc.getX(),npc.getY(),npc.getZ()+1);
                     h.assertTrue(WanderingTraderTrigger.offerFor(level,ledger,merchant,null,level.getGameTime())==null,"No witness produced an offer");
+                    assertReady(h,level,ledger,merchant,witness,npc,expected);
                     UUID circumstance=WanderingTraderTrigger.offerFor(level,ledger,merchant,witness,level.getGameTime());
-                    h.assertTrue(circumstance!=null,"Real observed "+expected+" did not publish native supply report; current claim="+ledger.claimFor(original));
+                    h.assertTrue(circumstance!=null,"All named merchant gates passed, native publication declined for "+expected+"; current claim="+ledger.claimFor(original)+", world claims="+ledger.entityCount());
                     h.assertTrue(ledger.claimFor(original).source()==expected&&ledger.claimFor(original).circumstance().equals(circumstance),"Actual merchant source/claim not persisted");
                     h.assertTrue(WanderingTraderTrigger.offerFor(level,ledger,merchant,witness,level.getGameTime())==null,"Same live merchant produced second offer");
                     h.runAfterDelay(220,()->{
@@ -191,6 +198,47 @@ public final class WanderingTraderProbe {
                 }catch(ReflectiveOperationException|RuntimeException ex){restoreRoad[0].run();merchant.discard();npc.discard();witness.discard();release.run();throw new IllegalStateException(ex);}
             });
         }catch(ReflectiveOperationException|RuntimeException ex){release.run();throw new IllegalStateException(ex);}
+    }
+
+    /** Every stable production gate checked against real actor/resident/world state before publishing. */
+    private static void assertReady(GameTestHelper h,ServerLevel level,WanderingTraderData ledger,Mob merchant,
+            ServerPlayer witness,Mob npc,WanderingTraderPolicy.SourceKind expected)throws ReflectiveOperationException{
+        var trigger=WanderingTraderTrigger.class;
+        var enabled=trigger.getDeclaredMethod("enabled");enabled.setAccessible(true);
+        var safe=trigger.getDeclaredMethod("safeWitness",ServerLevel.class,ServerPlayer.class);safe.setAccessible(true);
+        var hurt=trigger.getDeclaredMethod("recentlyHurt",LivingEntity.class);hurt.setAccessible(true);
+        boolean loaded=level.getEntity(merchant.getUUID())==merchant&&merchant.level()==level&&level.isLoaded(merchant.blockPosition());
+        boolean witnessSafe=Boolean.TRUE.equals(safe.invoke(null,level,witness));
+        boolean nearWitness=merchant.distanceToSqr(witness)<=WanderingTraderPolicy.PLAYER_SCAN_RADIUS*WanderingTraderPolicy.PLAYER_SCAN_RADIUS;
+        var visible=level.getEntitiesOfClass(Mob.class,witness.getBoundingBox().inflate(40),m->m==npc).contains(npc);
+        boolean adult=npc.isAlive()&&!npc.isBaby()&&McaBridge.isMcaVillagerAdult(npc)&&!GoblinKidnappingService.isRestrainedCaptive(npc);
+        boolean calm=npc.getTarget()==null&&!Boolean.TRUE.equals(hurt.invoke(null,npc))&&!(npc instanceof AbstractVillager trading&&trading.getTradingPlayer()!=null);
+        boolean welcomes=BossAftermathQuests.residentWelcomes(npc,witness);
+        var residence=npc.getClass().getMethod("getResidency").invoke(npc);
+        var home=(Optional<?>)residence.getClass().getMethod("getHomeVillage").invoke(residence);
+        h.assertTrue(home.isPresent(),"Merchant gate: native resident's actual home missing");
+        var actual=home.get();int village=(int)actual.getClass().getMethod("getId").invoke(actual);
+        var center=new BlockPos((net.minecraft.core.Vec3i)actual.getClass().getMethod("getCenter").invoke(actual));
+        boolean nearHome=village>=0&&npc.blockPosition().closerThan(center,64)
+            &&center.closerThan(merchant.blockPosition(),Math.sqrt(WanderingTraderPolicy.SETTLEMENT_PROXIMITY_SQ));
+        var sourceNow=WanderingTraderTrigger.classify(merchant);
+        CompoundTag saved=ledger.save(new CompoundTag(),level.registryAccess());
+        // Real serialized production ledger is tested on a private copy, never reserving/publishing a second live claim.
+        var checkLedger=WanderingTraderData.load(saved,level.registryAccess());
+        boolean budget=checkLedger.reserve(merchant.getUUID(),village,expected,level.getGameTime());
+        var api=Class.forName("dev.otectus.mcaquests.api.narrative.NarrativeApi");
+        var live=(List<?>)api.getMethod("liveCircumstances",net.minecraft.server.MinecraftServer.class).invoke(null,level.getServer());
+        var localNative=(List<?>)api.getMethod("liveCircumstancesForSettlement",net.minecraft.server.MinecraftServer.class,ResourceLocation.class,int.class)
+            .invoke(null,level.getServer(),level.dimension().location(),village);
+        System.out.println("[MERCHANT_PROBE_GATES] source="+sourceNow+", expected="+expected+", loaded="+loaded+", witnessSafe="+witnessSafe
+            +", nearWitness="+nearWitness+", residentVisible="+visible+", residentTicking="+level.isPositionEntityTicking(npc.blockPosition())
+            +", adult="+adult+", calm="+calm+", welcomes="+welcomes+", village="+village+", center="+center
+            +", residentPos="+npc.blockPosition()+", merchantPos="+merchant.blockPosition()+", nearHome="+nearHome
+            +", actualLedgerCanReserve="+budget+", existingClaims="+saved+", nativeLiveGlobal="+live.size()+", nativeLiveLocal="+localNative.size());
+        h.assertTrue(Boolean.TRUE.equals(enabled.invoke(null))&&WanderingTraderQuestBridge.isDefinitionResolved(level),"Merchant gate: config/native quest API not ready");
+        h.assertTrue(loaded&&sourceNow==expected&&witnessSafe&&nearWitness,"Merchant gate: actual active source/witness qualification failed");
+        h.assertTrue(visible&&adult&&calm&&welcomes&&nearHome,"Merchant gate: actual resident/settlement qualification failed");
+        h.assertTrue(ledger==WanderingTraderData.get(level)&&!ledger.hasSeen(merchant.getUUID())&&budget,"Merchant gate: actual world ledger reservation rejected");
     }
 
     /** Native cached road and selected itinerary fixture, as in the existing physical road GameTest. */
