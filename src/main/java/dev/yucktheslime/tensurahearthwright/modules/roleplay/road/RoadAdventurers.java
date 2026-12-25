@@ -37,7 +37,7 @@ import java.util.WeakHashMap;
 
 /**
  * World-local Adventurer role layered onto native MCA villagers. No entity construction,
- * profession replacement, despawn, village removal, teleportation, loot or player awards.
+ * living employment replacement, despawn, village removal, teleportation, loot or player awards.
  * The role persists on the original NPC; roads only provide optional movement destinations.
  * Ordinary town trips need two different MCA towns; rare dungeon trips use a real planned road endpoint.
  */
@@ -47,6 +47,7 @@ public final class RoadAdventurers {
     private static final String ROUTE="hearthwright_road_journey";
     private static final String NEXT="hearthwright_road_next_attempt";
     private static final String BUSY="hearthwright_expedition_busy_until";
+    private static final String APPROACH_BUSY="hearthwright_approach_busy_until";
     private static final String RUIN="hearthwright_road_dungeon_arrived_until";
     private static final long JOURNEY_LIFE=72_000, RETRY=2_400, ARRIVAL_REST=12_000;
     private static final int MAX_TRAVELERS_PER_PULSE=4, MAX_CANDIDATES_PER_PULSE=32;
@@ -60,12 +61,18 @@ public final class RoadAdventurers {
 
     /** Persistent role, deliberately independent of temporary navigation and expedition ownership. */
     public static boolean isAdventurer(Entity entity){
-        return entity!=null&&McaBridge.isMcaVillager(entity)&&entity.getPersistentData().getBoolean(ROLE);
+        return entity!=null&&McaBridge.isMcaVillager(entity)
+            &&(entity.getPersistentData().getBoolean(ROLE)||McaAdventurerCareer.nativeCareer(entity));
     }
 
-    /** Real unattached adult only; a native resident must be unemployed and retain their home. */
+    /** Real native Adventurer job is visible through MCA's existing profession and family UI. */
+    public static boolean usesNativeAdventurerJob(Entity entity){return McaAdventurerCareer.nativeCareer(entity);}
+
+    /** Real unattached adult only; no living employment is overwritten and existing home is retained. */
     public static boolean tryAssignAdventurer(Entity entity){
         if(!(entity instanceof Mob mob)||!(entity.level() instanceof ServerLevel)||!free(mob))return false;
+        // An actual unemployed NPC gains MCA's existing Adventurer career. Existing workers keep their jobs.
+        McaAdventurerCareer.adoptIfUnemployed(mob);
         entity.getPersistentData().putBoolean(ROLE,true);
         return true;
     }
@@ -102,7 +109,53 @@ public final class RoadAdventurers {
         return currentDestination(entity).isPresent()&&entity.getPersistentData().getCompound(ROUTE).getBoolean("toDungeon");
     }
 
-    /** No call to MCA to remove a home, unlink family, abandon work, or change its native profession. */
+    /** A separate scoped pause avoids boss-quest cleanup releasing an approach expedition (and vice versa). */
+    public static void setDungeonApproachBusy(Entity entity,boolean busy){
+        if(entity==null||!(entity.level() instanceof ServerLevel level))return;
+        if(busy&&isAdventurer(entity))entity.getPersistentData().putLong(APPROACH_BUSY,level.getGameTime()+JOURNEY_LIFE);
+        else if(!busy)entity.getPersistentData().remove(APPROACH_BUSY);
+    }
+    private record VerifiedApproach(RoadRoutePlanner.Route route,int index,RoadRoutePlanner.End target,BlockPos physical){}
+    /** Reconfirm the persisted itinerary against the actual cached AtariKafa endpoint, every time it matters.
+     * A stale flag, merely recent arrival, or absent/cold native road cache never creates a candidate. */
+    private static Optional<VerifiedApproach> approach(Entity entity,long minRemaining){
+        if(!(entity instanceof Mob mob)||!(mob.level() instanceof ServerLevel level)||!roadIntegrationAvailable()||!isOnDungeonRoute(mob))return Optional.empty();
+        CompoundTag trip=mob.getPersistentData().getCompound(ROUTE);
+        if(minRemaining<0||trip.getLong("expires")-level.getGameTime()<minRemaining)return Optional.empty();
+        BlockPos saved=currentDestination(mob).orElse(null);
+        if(saved==null)return Optional.empty();
+        var found=AtariRoads.nearest(level,mob.getBlockX(),mob.getBlockZ());
+        if(found.isEmpty())return Optional.empty();
+        var spot=found.get();var route=spot.route();
+        var origin=end(trip,"from");var target=end(trip,"to");
+        if(!target.dungeon()||origin.equals(target)||route.direction(origin)==0||route.direction(target)==0)return Optional.empty();
+        var sample=route.destination(target);
+        if(saved.getX()!=sample.x()||saved.getZ()!=sample.z()||saved.getY()!=sample.y()+1)return Optional.empty();
+        BlockPos physical=standing(level,sample);
+        if(physical==null)return Optional.empty();
+        return Optional.of(new VerifiedApproach(route,spot.index(),target,physical));
+    }
+    /** Verified loaded physical approach; the road tag is not evidence of an occupied/generated dungeon. */
+    public static Optional<BlockPos> verifiedDungeonApproach(Entity entity,long minRemaining){
+        return approach(entity,minRemaining).map(VerifiedApproach::physical);
+    }
+    /** Issue only a bounded real native MCA road waypoint; do not advance the saved itinerary or mark arrival. */
+    public static boolean guideDungeonApproach(Entity entity,BlockPos expected){
+        if(!(entity instanceof Mob mob)||!(mob.level() instanceof ServerLevel level)||!free(mob))return false;
+        var route=approach(entity,0);
+        if(route.isEmpty()||!route.get().physical().equals(expected))return false;
+        var verified=route.get();var next=RoadRoutePlanner.next(verified.route(),verified.index(),verified.target(),mob.getX(),mob.getZ());
+        if(next.isEmpty())return false;
+        BlockPos goal=standing(level,next.get().target());
+        if(goal==null||!loadedEnvelope(level,mob,goal))return false;
+        if(next.get().arrived())return mob.distanceToSqr(goal.getX()+0.5,goal.getY(),goal.getZ()+0.5)<=9;
+        try{
+            mob.getClass().getMethod("moveTowards",BlockPos.class,float.class,int.class).invoke(mob,goal,0.8F,1);
+            return true;
+        }catch(ReflectiveOperationException|RuntimeException|LinkageError ex){return false;}
+    }
+
+    /** No call to MCA to remove a home, unlink family, abandon work, or overwrite an existing job. */
     private static boolean free(Mob mob){
         if(!mob.isAlive()||mob.isBaby()||mob.isSleeping()||mob.isPassenger()||mob.isVehicle()
             ||mob.getHealth()<mob.getMaxHealth()*0.6F||!McaBridge.isMcaVillagerAdult(mob)
@@ -116,8 +169,7 @@ public final class RoadAdventurers {
             if(home.isEmpty()||home.get().raid)return false;
             if(home.get().id>=0){
                 // A resident keeps the same native home; only actually unemployed adults take a round trip.
-                String profession=McaBridge.getProfessionId(mob).map(Object::toString).orElse("");
-                if(!profession.equals("minecraft:none")&&!profession.equals("minecraft:nitwit"))return false;
+                if(!McaAdventurerCareer.unemployed(mob)&&!McaAdventurerCareer.nativeCareer(mob))return false;
             }
             Object brain=invoke(mob,"getVillagerBrain");
             if(!"MOVE".equals(String.valueOf(invoke(brain,"getMoveState")))
@@ -150,7 +202,7 @@ public final class RoadAdventurers {
         return target.getClass().getMethod(method).invoke(target);
     }
     private static boolean empty(Object o){return o instanceof Optional<?> optional&&optional.isEmpty();}
-    private static boolean busy(Entity e,long now){return e.getPersistentData().getLong(BUSY)>now;}
+    private static boolean busy(Entity e,long now){return e.getPersistentData().getLong(BUSY)>now||e.getPersistentData().getLong(APPROACH_BUSY)>now;}
 
     @SubscribeEvent public static void tick(ServerTickEvent.Post event) {
         ServerLevel level=event.getServer().overworld();
@@ -216,7 +268,7 @@ public final class RoadAdventurers {
         if(destination.dungeon()&&standing(level,last)==null)return false;
         var next=RoadRoutePlanner.next(road,spot.index(),destination,mob.getX(),mob.getZ());
         if(next.isEmpty()||next.get().arrived()||standing(level,next.get().target())==null)return false;
-        if(!isAdventurer(mob)&&!tryAssignAdventurer(mob))return false;
+        if(!tryAssignAdventurer(mob))return false; // also safely upgrades existing unemployed role holders
         CompoundTag journey=new CompoundTag();
         putEnd(journey,"from",origin); putEnd(journey,"to",destination);
         journey.putInt("home",homeId);
@@ -350,6 +402,7 @@ public final class RoadAdventurers {
                 Entity npc=EntityArgument.getEntity(ctx,"npc");
                 String dest=currentDestination(npc).map(p->p.getX()+", "+p.getY()+", "+p.getZ()).orElse("none");
                 ctx.getSource().sendSuccess(()->Component.literal("Adventurer="+isAdventurer(npc)
+                    +" | native Adventurer job="+usesNativeAdventurerJob(npc)
                     +" | expedition eligible="+expeditionEligible(npc)+" | destination="+dest),false);return 1;
             })))
             .then(Commands.literal("assign").then(Commands.argument("npc",EntityArgument.entity()).executes(ctx->{
@@ -357,7 +410,9 @@ public final class RoadAdventurers {
                 if(!tryAssignAdventurer(npc)){
                     ctx.getSource().sendFailure(Component.literal("Only unattached adult MCA NPCs without family, active duties or raids (home-free or unemployed residents) can become adventurers."));return 0;
                 }
-                ctx.getSource().sendSuccess(()->Component.literal("Existing MCA NPC assigned Adventurer role; native identity unchanged."),false);return 1;
+                ctx.getSource().sendSuccess(()->Component.literal(usesNativeAdventurerJob(npc)
+                    ?"Native MCA Adventurer job assigned; identity and home unchanged."
+                    :"Adventurer road role assigned without overwriting existing employment."),false);return 1;
             }))));
     }
 }

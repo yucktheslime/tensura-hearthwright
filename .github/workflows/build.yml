@@ -2,7 +2,7 @@ name: Build the mod
 # Runs on GitHub's own machines whenever this branch changes. It uses the free minutes of the account and nothing else.
 on:
   push:
-    branches: [claude/tonight, rodwave/roleplay-ci, rodwave/roleplay-next-rc, rodwave/roleplay-12-rc, rodwave/hearthwright-playable-rc]
+    branches: [claude/tonight, rodwave/roleplay-ci, rodwave/roleplay-next-rc, rodwave/roleplay-12-rc, rodwave/hearthwright-playable-rc, rodwave/hearthwright-native-rc]
   workflow_dispatch:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -157,7 +157,7 @@ jobs:
           import pathlib, re
           log = pathlib.Path('roleplay.log').read_text(errors='replace')
           counts = [int(n) for n in re.findall(r'All (\d+) required tests passed', log)]
-          assert counts and max(counts) >= 9, 'Expected at least nine real roleplay tests'
+          assert counts and max(counts) >= 15, 'Expected at least fifteen real roleplay tests'
           assert 'BUILD SUCCESSFUL' in log, 'Missing successful Gradle result'
           assert 'RuntimeDistCleaner' not in log, 'Unexpected distribution cleaner error'
           P

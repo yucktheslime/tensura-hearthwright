@@ -1,9 +1,15 @@
 # Road adventurers (native MCA, optional AtariKafa Roads)
 
-This is a new server-only Adventurer **role**, not a replacement MCA entity or profession.
-The assigned villager retains its native UUID, name, profession, family, home and MCA
-interaction system. Its native profession is not overwritten. Native right-click
-also shows a brief "Adventurer" route callout without canceling the normal interaction.
+This reuses MCA's real, already-registered **Adventurer** job (`mca:adventurer`).
+It is not a duplicate registry entry or replacement entity. Genuine unemployed adults
+without native job-site memory or prior villager XP can take that native job; an existing
+working profession is never overwritten. Existing native Adventurers are recognized
+even without a Hearthwright role tag. The actual MCA family-tree/editor job is
+Adventurer and retains the native icon; a persisted Hearthwright expedition/road role
+continues to track its travel. Native right-click also shows a brief route callout
+without canceling the normal interaction. The original villager's UUID, name, family,
+home, clothes and MCA interactions remain; an employed, home-free traveler can retain
+a separate road role without changing their existing profession.
 
 ## What actually happens
 
@@ -33,7 +39,8 @@ also shows a brief "Adventurer" route callout without canceling the normal inter
   travelers are processed in a pulse. Resident departures have a two-game-day
   per-town in-memory cooldown (maximum 128 entries); entity route and cooldown
   are persisted in native entity NBT, and each leg is capped at three game days.
-* Existing native guards keep their own combat AI. A non-guard adventurer can
+* Existing native guards and the actual MCA Adventurer job keep their native combat AI.
+  A non-guard overlay-only road traveler can
   defend against an actual hostile monster that dealt positive damage, using
   a bounded vanilla melee goal and the existing MCA target bridge. It never
   targets a player or neutral creature as a consequence of this feature.
@@ -46,6 +53,24 @@ also shows a brief "Adventurer" route callout without canceling the normal inter
   `roadIntegrationAvailable()`. The busy marker expires after three game days
   if an external session crashes. On an actual arrival at a dungeon approach,
   a local and bounded evidence marker is available for additional quest wiring.
+
+## Verified native MCA Adventurer job
+
+MCA Reborn 7.7.36-beta.3 file 8658484, SHA-256 `de4763d34a41cb84ffa392b87cdb23191beddda2323b56552a1a2fcd7c436fc3`.
+Actual artifact exposes `net.conczin.mca.registry.ProfessionsMCA.ADVENTURER`,
+registered under `mca:adventurer`, included in native CAN_NOT_TRADE, IS_IMPORTANT,
+and NEEDS_NO_HOME sets. Its native family occupation resolver uses the profession ID,
+English translation `entity.minecraft.villager.mca.adventurer` = Adventurer, and
+native `ProfessionIcons` maps `mca.adventurer` to a map item. No added modded job enum,
+texture, string, or registry entry. Native `VillagerEntityMCA.setProfession` updates
+VillagerData and family-tree occupation, refreshes native brain by copying current
+memory, and may select new clothes; the adapter preserves exact existing clothes via
+verified `getClothes`/`setClothes(String)`. Existing home village and bed memory are
+checked after assignment. Exact Residency.tick bypasses new home-seeking for the native
+no-home Adventurer but does not leave an existing village; native village update keeps
+existing HOME memory. No Hearthwright home clearing. Native Adventurer idle/self-defense
+packages already exist (native interact/random stroll/set walk target/enter building,
+native melee self-defense), so the fallback hostile-damage goal does not duplicate them.
 
 ## Verified dependency binding
 

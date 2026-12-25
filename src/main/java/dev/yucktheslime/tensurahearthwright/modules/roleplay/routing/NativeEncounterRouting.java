@@ -11,10 +11,12 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import java.io.IOException;
 import java.util.Set;
+import java.util.Optional;
 
 /** Native entry points. No periodic scanning, no forced chunks, no NPC replacement. */
 @EventBusSubscriber(modid=TensuraHearthwrightMod.MOD_ID)
@@ -43,7 +45,11 @@ public final class NativeEncounterRouting {
         "tensura_neb:carrion","tensura_neb:luminous_valentine","tensura_neb:rimuru_ogre_fight","tensura_neb:veldora"
     );
     public static boolean isBossEvidenceType(String id){
-        return CATALOG!=null&&BOSS_DEATHS.contains(id)&&CATALOG.lookup(id,NativeEncounterRouting::registered).status()==WorldEventRouting.Status.CANDIDATE;
+        return id!=null&&CATALOG!=null&&BOSS_DEATHS.contains(id)&&ModList.get().isLoaded(id.substring(0,id.indexOf(':')))&&CATALOG.lookup(id,NativeEncounterRouting::registered).status()==WorldEventRouting.Status.CANDIDATE;
+    }
+    /** A matching loaded boss registry and explicit semantic death-family binding must both exist. */
+    public static Optional<NativeStoryRoutes.Match> storyCandidate(String id,WorldEventRouting.Evidence facts){
+        return !isBossEvidenceType(id)?Optional.empty():NativeStoryRoutes.select(CATALOG,id,NativeEncounterRouting::registered,ModList.get()::isLoaded,facts);
     }
     @SubscribeEvent(priority=EventPriority.LOWEST)
     public static void death(LivingDeathEvent event){
