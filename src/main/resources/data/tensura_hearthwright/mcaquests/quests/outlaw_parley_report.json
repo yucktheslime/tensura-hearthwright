@@ -1,0 +1,41 @@
+{
+  "format_version": 1,
+  "id": "tensura_hearthwright:outlaw_parley_report",
+  "enabled": true,
+  "weight": 1,
+  "category": "safety",
+  "difficulty": "easy",
+  "repeat": {
+    "type": "once"
+  },
+  "giver": {
+    "adult_only": true
+  },
+  "title": "A Surrendered Outlaw",
+  "dialogue": {
+    "offer": "Word reached the square that an outlaw laid down arms nearby. Check in with me once you have seen to the road.",
+    "accept": "Keep your distance if their temper flares. Let me know when the report is ready.",
+    "decline": "Fair enough. The watch will keep an eye on the road.",
+    "in_progress": "Any word on that surrendered outlaw yet?",
+    "ready": "Good, you made it back in one piece. Let us close the report.",
+    "complete": "Noted. Thank you for helping keep the village calm."
+  },
+  "objectives": [
+    {
+      "type": "talk",
+      "text": "Report back to the villager about the surrendered outlaw"
+    }
+  ],
+  "rewards": {
+    "emeralds": 2,
+    "hearts": 3
+  },
+  "narrative": {
+    "archetype": "tensura_hearthwright:outlaw_parley_report",
+    "circumstance_category": "safety",
+    "allow_random_direct_offer": false,
+    "allow_emergent_opportunity": true,
+    "ownership": "personal",
+    "discovery_channel": "conversation"
+  }
+}

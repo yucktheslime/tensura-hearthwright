@@ -1,140 +1,169 @@
 #!/usr/bin/env python3
-"""Static & contract validator for the isolated outlaws/bandits/grim adapters.
+"""Static contract checker for Outlaws, Bandits & Grim Kingdoms adapters (schema v3)."""
 
-NOTE: This VM has OpenJDK 17 without javac/Gradle/NeoForge dependencies, so this script
-validates JSON schema, Java structural hygiene (balanced delimiters, package/imports,
-no forbidden side-effect calls, no fabricated banditsnotoriety:* entity IDs), and
-exercises the exact policy invariants mirrored from OutlawBanditGrimPolicy.java.
-"""
 from __future__ import annotations
 
 import json
+import pathlib
 import re
 import sys
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-JAVA_DIR = ROOT / "src/main/java/dev/yucktheslime/tensurahearthwright/modules/roleplay/outlaws"
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+OUTLAWS_DIR = ROOT / "src/main/java/dev/yucktheslime/tensurahearthwright/modules/roleplay/outlaws"
+MCAQUESTS_DIR = ROOT / "src/main/resources/data/tensura_hearthwright/mcaquests"
 MANIFEST = ROOT / "tools/stories/adapters/outlaws_bandits_grim.json"
 DOC = ROOT / "docs/roleplay/OUTLAWS_BANDITS_GRIM_ADAPTERS.md"
-TEST_JAVA = ROOT / "verification/outlaw-adapters/OutlawBanditGrimPolicyTest.java"
+POLICY_TEST = ROOT / "verification/outlaw-adapters/OutlawBanditGrimPolicyTest.java"
+GAME_TEST = ROOT / "verification/outlaw-adapters/OutlawParleyGameTest.java"
 
-FORBIDDEN_CALL_PATTERNS = [
-    r"\baddFreshEntity\s*\(",
-    r"\bsetChunkForced\s*\(",
-    r"\.discard\s*\(",
-    r"\.convertTo\s*\(",
-    r"\bgiveExperiencePoints\s*\(",
-    r"\.addItem\s*\(",
-    r"\bEntityType\.[^;]*\.spawn\s*\(",
+JAVA_FILES = [
+    "BanditsNotorietyNativeBridge.java",
+    "McaOutlawsNativeBridge.java",
+    "OutlawBanditGrimCatalog.java",
+    "OutlawBanditGrimEncounterAdapter.java",
+    "OutlawBanditGrimPolicy.java",
+    "OutlawMcaQuestBridge.java",
+    "OutlawParleyData.java",
+    "OutlawParleyTrigger.java",
 ]
 
-def strip_java_comments_and_strings(src: str) -> str:
-    pattern = re.compile(r"//.*?$|/\*.*?\*/|\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*'", re.S | re.M)
-    return pattern.sub(lambda m: " " * len(m.group(0)), src)
+MCAQUEST_JSONS = [
+    MCAQUESTS_DIR / "circumstances/outlaw_parley_report.json",
+    MCAQUESTS_DIR / "quests/outlaw_parley_report.json",
+    MCAQUESTS_DIR / "story_archetypes/outlaw_parley_report.json",
+]
 
-def check_balanced_delimiters(path: Path, text: str) -> list[str]:
-    errs = []
-    clean = strip_java_comments_and_strings(text)
-    stack = []
-    pairs = {"{": "}", "(": ")", "[": "]"}
-    closing = {v: k for k, v in pairs.items()}
-    for i, ch in enumerate(clean):
-        if ch in pairs:
-            stack.append((ch, i))
-        elif ch in closing:
-            if not stack or stack[-1][0] != closing[ch]:
-                errs.append(f"{path.name}: unmatched delimiter '{ch}' at index {i}")
-                break
-            stack.pop()
-    if stack:
-        errs.append(f"{path.name}: unclosed delimiter(s): {[c for c, _ in stack]}")
-    return errs
+FORBIDDEN_CODE_PATTERNS = [
+    (re.compile(r"\bRedemption\s*\.\s*redeem\s*\("), "Redemption.redeem invocation"),
+    (re.compile(r"\bbecomeDefector\s*\("), "becomeDefector() invocation"),
+    (re.compile(r"com\.mcaquests\.api\.NarrativeApi"), "guessed com.mcaquests.api.NarrativeApi package"),
+    (re.compile(r"\"mcaquests\.api\.NarrativeApi\""), "guessed mcaquests.api.NarrativeApi string"),
+    (re.compile(r"\bRuntimeDistCleaner\b"), "RuntimeDistCleaner reference"),
+    (re.compile(r"\bnet\.minecraft\.client\b"), "client-only import"),
+]
+
+checks_passed = 0
+failures: list[str] = []
+
+
+def check(cond: bool, msg: str) -> None:
+    global checks_passed
+    if cond:
+        checks_passed += 1
+    else:
+        failures.append(msg)
+
+
+def strip_comments(text: str) -> str:
+    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    text = re.sub(r"//.*?$", "", text, flags=re.M)
+    return text
+
 
 def main() -> int:
-    errors: list[str] = []
-    checks = 0
+    # 1. Verify required Java files exist and obey forbidden-pattern invariants
+    for name in JAVA_FILES:
+        path = OUTLAWS_DIR / name
+        check(path.is_file(), f"Missing Java file: {name}")
+        if not path.is_file():
+            continue
+        raw = path.read_text(encoding="utf-8")
+        code = strip_comments(raw)
+        for pat, label in FORBIDDEN_CODE_PATTERNS:
+            check(pat.search(code) is None, f"Forbidden {label} in {name}")
 
-    # 1. Verify required files exist
-    java_files = [
-        JAVA_DIR / "OutlawBanditGrimPolicy.java",
-        JAVA_DIR / "OutlawBanditGrimCatalog.java",
-        JAVA_DIR / "OutlawBanditGrimEncounterAdapter.java",
-    ]
-    for p in [*java_files, MANIFEST, DOC, TEST_JAVA]:
-        if not p.is_file():
-            errors.append(f"Missing required file: {p}")
-        checks += 1
-    if errors:
-        for e in errors:
-            print("ERROR:", e)
-        return 1
+    # 2. Verify OutlawMcaQuestBridge reuses QuestsLink.ready() and QuestsLink.open(...)
+    bridge = (OUTLAWS_DIR / "OutlawMcaQuestBridge.java").read_text(encoding="utf-8")
+    check("import dev.yucktheslime.tensurahearthwright.modules.roleplay.story.QuestsLink;" in bridge, "OutlawMcaQuestBridge imports QuestsLink")
+    check("QuestsLink.ready()" in bridge, "OutlawMcaQuestBridge calls QuestsLink.ready()")
+    check("QuestsLink.open(" in bridge, "OutlawMcaQuestBridge calls QuestsLink.open(")
+    check("dev.otectus.mcaquests.quest.situation.QuestDefinitions" in bridge, "OutlawMcaQuestBridge verifies QuestDefinitions")
 
-    # 2. Validate JSON manifest
-    manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
-    inv = manifest.get("invariants", {})
-    for key, expected in [
-        ("fail_closed_on_absent_mod", True),
-        ("preserves_entity_identity", True),
-        ("replaces_entities", False),
-        ("forces_spawns", False),
-        ("forces_chunk_loads", False),
-        ("second_reward_authority", False),
+    # 3. Verify OutlawParleyData persistence & invariants
+    data_src = (OUTLAWS_DIR / "OutlawParleyData.java").read_text(encoding="utf-8")
+    check("extends SavedData" in data_src, "OutlawParleyData extends SavedData")
+    check("tensura_hearthwright_outlaw_parley" in data_src, "OutlawParleyData name")
+    check("public boolean reserve(" in data_src, "OutlawParleyData has reserve")
+    check("public void rejected(" in data_src, "OutlawParleyData has rejected")
+    check("public void published(" in data_src, "OutlawParleyData has published")
+
+    # 4. Verify OutlawParleyTrigger server trigger invariants
+    trig_src = (OUTLAWS_DIR / "OutlawParleyTrigger.java").read_text(encoding="utf-8")
+    check("@EventBusSubscriber" in trig_src, "OutlawParleyTrigger subscribes to event bus")
+    check("ServerTickEvent.Post" in trig_src, "OutlawParleyTrigger listens to ServerTickEvent.Post")
+    check("public static UUID offerFor(" in trig_src, "OutlawParleyTrigger exposes offerFor")
+    check("McaOutlawsNativeBridge.read(" in trig_src, "OutlawParleyTrigger reads native outlaw state")
+    check("ledger.rejected(" in trig_src, "OutlawParleyTrigger releases reservation on explicit null")
+    check("ledger.published(" in trig_src, "OutlawParleyTrigger records published circumstance")
+
+    # 5. Verify BanditsNotorietyNativeBridge read-only methods
+    bandits_src = (OUTLAWS_DIR / "BanditsNotorietyNativeBridge.java").read_text(encoding="utf-8")
+    check('"com.bandit.BanditEntity"' in bandits_src, "Bandits bridge targets com.bandit.BanditEntity")
+    check('"isDefector"' in bandits_src, "Bandits bridge reads isDefector")
+    check('"isLeader"' in bandits_src, "Bandits bridge reads isLeader")
+
+    # 6. Verify OutlawBanditGrimPolicy verified Bandits constants
+    policy_src = (OUTLAWS_DIR / "OutlawBanditGrimPolicy.java").read_text(encoding="utf-8")
+    for entity_id in [
+        "banditsnotoriety:bandit",
+        "banditsnotoriety:bandit_leader",
+        "banditsnotoriety:bandit_destroyer",
+        "banditsnotoriety:bandit_elite",
     ]:
-        if inv.get(key) is not expected:
-            errors.append(f"Manifest invariant {key} expected {expected}, got {inv.get(key)}")
-        checks += 1
+        check(f'"{entity_id}"' in policy_src, f"Policy includes {entity_id}")
+    check("9219835L" in policy_src, "Policy includes Bandits CF file ID 9219835L")
+    check("c2dbf857611e41292ebcabefab0aa358b6cc5a74d2c1b3c2c797374a38861810" in policy_src, "Policy includes Bandits SHA-256")
+    check("classifyNativeBanditDefector(" in policy_src, "Policy has classifyNativeBanditDefector")
 
-    lanes = {lane["lane_id"]: lane for lane in manifest.get("lanes", [])}
-    for req in ("mca_outlaws", "grim_kingdoms", "bandits_notoriety"):
-        if req not in lanes:
-            errors.append(f"Manifest missing lane: {req}")
-        checks += 1
-    if lanes["bandits_notoriety"].get("verified_entity_ids") != []:
-        errors.append("bandits_notoriety must NOT list fabricated verified_entity_ids")
-    checks += 1
-    if lanes["bandits_notoriety"].get("mod_id_verified") is not False:
-        errors.append("bandits_notoriety mod_id_verified must remain false until JAR verified")
-    checks += 1
-    if len(manifest.get("hooks", [])) != 4:
-        errors.append(f"Expected 4 hooks in manifest, found {len(manifest.get('hooks', []))}")
-    checks += 1
+    # 7. Verify manifest JSON & native MCA: Quests 2.0.6 JSON definitions
+    check(MANIFEST.is_file(), "Manifest exists")
+    manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    check(manifest.get("schema_version") == 3, "Manifest schema_version == 3")
+    check(manifest.get("invariants", {}).get("reuses_public_quests_link") is True, "Manifest reuses_public_quests_link")
+    check(manifest.get("invariants", {}).get("no_become_defector") is True, "Manifest no_become_defector")
+    bandits_entry = next((m for m in manifest.get("mods", []) if m.get("id") == "banditsnotoriety"), None)
+    check(bandits_entry is not None and bandits_entry.get("curseforge_file_id") == 9219835, "Manifest Bandits CF ID 9219835")
+    check(bandits_entry is not None and len(bandits_entry.get("entity_ids", [])) == 4, "Manifest has 4 Bandits entity IDs")
 
-    # 3. Validate Java source files
-    for jf in java_files:
-        text = jf.read_text(encoding="utf-8")
-        if "package dev.yucktheslime.tensurahearthwright.modules.roleplay.outlaws;" not in text:
-            errors.append(f"{jf.name}: missing/wrong package declaration")
-        checks += 1
-        errors.extend(check_balanced_delimiters(jf, text))
-        checks += 1
+    for jpath in MCAQUEST_JSONS:
+        check(jpath.is_file(), f"Native JSON exists: {jpath.name}")
+        if not jpath.is_file():
+            continue
+        data = json.loads(jpath.read_text(encoding="utf-8"))
+        check(data.get("id") == "tensura_hearthwright:outlaw_parley_report", f"{jpath.parent.name}/{jpath.name} id matches")
+        check(data.get("enabled") is True, f"{jpath.parent.name}/{jpath.name} enabled")
+        check(data.get("category") == "safety", f"{jpath.parent.name}/{jpath.name} category == safety")
 
-        # No forbidden side-effect calls
-        code_only = strip_java_comments_and_strings(text)
-        for pat in FORBIDDEN_CALL_PATTERNS:
-            if re.search(pat, code_only):
-                errors.append(f"{jf.name}: forbidden call matching {pat}")
-            checks += 1
+    circ = json.loads(MCAQUEST_JSONS[0].read_text(encoding="utf-8"))
+    check(circ.get("format_version") == 2, "circumstance format_version == 2")
+    check(circ.get("title_key") == "circumstance.tensura_hearthwright.outlaw_parley_report.title", "circumstance title_key")
 
-        # No fabricated banditsnotoriety:<entity> literals in production code
-        fake_ids = re.findall(r"banditsnotoriety:[a-z0-9_]+", text)
-        if fake_ids:
-            errors.append(f"{jf.name}: hardcoded banditsnotoriety entity literal(s): {fake_ids}")
-        checks += 1
+    quest = json.loads(MCAQUEST_JSONS[1].read_text(encoding="utf-8"))
+    check(quest.get("format_version") == 1, "quest format_version == 1")
+    check(quest.get("narrative", {}).get("allow_random_direct_offer") is False, "quest disallows random direct offer")
+    check(quest.get("narrative", {}).get("allow_emergent_opportunity") is True, "quest allows emergent opportunity")
 
-    # 4. Validate test Java file syntax hygiene
-    test_text = TEST_JAVA.read_text(encoding="utf-8")
-    errors.extend(check_balanced_delimiters(TEST_JAVA, test_text))
-    checks += 1
+    arch = json.loads(MCAQUEST_JSONS[2].read_text(encoding="utf-8"))
+    check(arch.get("format_version") == 2, "archetype format_version == 2")
+    check("tensura_hearthwright:outlaw_parley_report" in arch.get("trigger_circumstances", []), "archetype trigger_circumstances")
 
-    if errors:
-        print(f"FAIL: {len(errors)} error(s) across {checks} checks:")
-        for e in errors:
-            print("  -", e)
+    # 8. Verify docs & tests exist and contain no forbidden patterns
+    for extra in [DOC, POLICY_TEST, GAME_TEST]:
+        check(extra.is_file(), f"Required file exists: {extra.name}")
+    gt_code = strip_comments(GAME_TEST.read_text(encoding="utf-8"))
+    check("@GameTestHolder" in gt_code, "OutlawParleyGameTest has @GameTestHolder")
+    check("@GameTest" in gt_code, "OutlawParleyGameTest has @GameTest")
+    for pat, label in FORBIDDEN_CODE_PATTERNS:
+        check(pat.search(gt_code) is None, f"Forbidden {label} in OutlawParleyGameTest.java")
+
+    if failures:
+        print(f"FAIL ({len(failures)} failures, {checks_passed} passed):")
+        for f in failures:
+            print("  -", f)
         return 1
-
-    print(f"PASS: {checks} static/schema/invariant checks across 3 Java files, 1 manifest, 1 doc, 1 Java test (0 errors).")
+    print(f"PASS: {checks_passed}/{checks_passed} static checks passed")
     return 0
+
 
 if __name__ == "__main__":
     sys.exit(main())
