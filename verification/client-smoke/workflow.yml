@@ -1,0 +1,84 @@
+# STAGED TEMPLATE ONLY. Copy into .github/workflows/client-title-smoke.yml
+# only when owner/team approves a manual workflow run. No push/PR trigger.
+name: Hearthwright graphical client smoke
+on:
+  workflow_dispatch:
+    inputs:
+      artifact_run_id:
+        description: Successful build run containing the exact hearthwright binary
+        type: string
+        default: '51841348407'
+        required: true
+      expected_sha256:
+        description: Expected candidate jar SHA256
+        type: string
+        default: '69f04cbf17737cc724218183380794a41feb904c6e4cb9cfb66f462472ea4bb8'
+        required: true
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: hearthwright-client-smoke
+  cancel-in-progress: false
+jobs:
+  graphical:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/mods
+          key: client-smoke-${{ hashFiles('verification/client-smoke/build.gradle', 'verification/roleplay-runtime-probe/staged_mods.json') }}
+          restore-keys: |
+            roleplay-
+            server-
+            gradle-
+      - uses: actions/download-artifact@v7
+        with:
+          name: hearthwright
+          path: candidate
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.artifact_run_id }}
+      - name: Verify exact candidate and pinned minimal dependency closure
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha256 }}
+        run: |
+          mkdir -p client-smoke-report client-smoke-deps
+          python3 - <<'PY'
+          import hashlib, os, pathlib, re
+          paths = list(pathlib.Path('candidate').glob('*.jar'))
+          assert len(paths) == 1, 'Expected one exact candidate JAR'
+          actual = hashlib.sha256(paths[0].read_bytes()).hexdigest()
+          expected = os.environ['EXPECTED_SHA'].lower()
+          assert re.fullmatch(r'[a-f0-9]{64}', expected) and actual == expected, 'Candidate hash mismatch'
+          print(paths[0], actual)
+          pathlib.Path('client-smoke-report/artifact-verification.txt').write_text(f'{paths[0]} {actual} {paths[0].stat().st_size} bytes\n')
+          PY
+          python3 .github/scripts/fetch_mods.py ~/mods/pinned mca-neoforge geckolib
+          cp ~/mods/pinned/{mca-neoforge,geckolib}*.jar "$PWD/client-smoke-deps/"
+          HEARTHWRIGHT_STAGED_MODS=verification/roleplay-runtime-probe/staged_mods.json python3 .github/scripts/fetch_mods.py ~/mods/pinned-roleplay all
+          cp ~/mods/pinned-roleplay/*.jar "$PWD/client-smoke-deps/"
+      - name: Install isolated virtual display and Mesa software graphics
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libglx-mesa0 mesa-utils imagemagick x11-utils
+      - name: One official NeoForge graphical development launch
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          export JAVA_HOME=$JAVA_HOME_21_X64 PATH=$JAVA_HOME_21_X64/bin:$PATH
+          CANDIDATE="$(find "$PWD/candidate" -maxdepth 1 -type f -name '*.jar' -print -quit)"
+          test -n "$CANDIDATE"
+          export CANDIDATE PROBE_DEPENDENCIES="$PWD/client-smoke-deps"
+          xvfb-run --auto-servernum --server-args="-screen 0 1280x720x24 -ac +extension GLX +render -noreset" bash verification/client-smoke/capture.sh
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: hearthwright-client-smoke-evidence
+          path: client-smoke-report/
+          if-no-files-found: warn
+          retention-days: 3
