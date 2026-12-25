@@ -1,0 +1,252 @@
+{
+  "id": "two_houses_one_letter",
+  "event": 20,
+  "prose": "Family #20 Two-Houses Marriage Pact/Secret Rival; a staged blackmailer with a letter pressures adult MCA family negotiations. No relationship status, marriage, spouse identity or polygamy state is changed by the story.",
+  "title": "Two Houses, One Letter",
+  "notice": "A rival promises to publish a private letter unless two families agree to a payment before an intended marriage.",
+  "category": "family",
+  "difficulty": "medium",
+  "when": {
+    "time": "day",
+    "weight": 5,
+    "rest_days": 14
+  },
+  "site": {
+    "near": 42,
+    "far": 76,
+    "fire": "minecraft:campfire"
+  },
+  "party": {
+    "leader": {
+      "kind": "outlaw",
+      "holds": "minecraft:crossbow",
+      "health": 62,
+      "names": [
+        "Courier Bryn",
+        "Vessa Lorne",
+        "Rival Penwick",
+        "Arlen Wren",
+        "Maris Thorn",
+        "Soren Paper-Seal",
+        "Dale Wick",
+        "Calder Myles"
+      ]
+    },
+    "others": [
+      {
+        "kind": "outlaw",
+        "holds": "minecraft:crossbow",
+        "count": 2
+      }
+    ]
+  },
+  "days_to_finish": 3,
+  "giver": {
+    "hook": "There's trouble over the marriage agreement. A letter no one was meant to read.",
+    "offer": "Two of our houses are discussing a marriage, and a rival's courier, {leader_name}, says the letter they hold will end it. Their escort waits at a fire to the {direction}. Both intended spouses are adults; the decision belongs to them. Will you deal with the blackmail before either is forced into something?",
+    "accept": "Do not promise a spouse's hand. Get the private document out of the bargaining, or make the courier leave.",
+    "decline": "We'll ask the families to postpone their talks. No one should sign under pressure.",
+    "failed": "The courier departed without our answer. Nobody can undo the distrust the threat planted."
+  },
+  "leader": {
+    "hostile": "You'll get no letter from a dead courier!",
+    "busy": "Your friend is answering the demand. Wait outside.",
+    "poor": "Three gold at the very least. The letter isn't free."
+  },
+  "start": "go_out",
+  "steps": {
+    "go_out": {
+      "giver": "The letter-holder is outside the village. We need an answer before the families meet.",
+      "goal": {
+        "is": "found",
+        "text": "Meet the letter-holder"
+      },
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        },
+        {
+          "if": "found",
+          "go": "parley"
+        }
+      ]
+    },
+    "parley": {
+      "leader": "I carry a letter that could ruin the agreement, {player_name}. Perhaps the families should have asked the intended spouses. Or perhaps they should pay me. Do you want a private return, a public hearing, or the embarrassment to be mine rather than yours?",
+      "choices": [
+        {
+          "id": "privacy",
+          "say": "Give back the letter privately.",
+          "hint": "Seek a resolution without exposing the couple.",
+          "go": "terms"
+        },
+        {
+          "id": "witness",
+          "say": "Let both adults decide in peace.",
+          "hint": "Ask the courier to accept a neutral witness.",
+          "go": "witness_terms"
+        },
+        {
+          "id": "dowry",
+          "say": "Name the price for retrieving it.",
+          "hint": "Purchase the letter without buying a marriage.",
+          "go": "terms"
+        },
+        {
+          "id": "scandal",
+          "say": "I'll buy it to expose them.",
+          "hint": "Exchange coin for compromising material.",
+          "go": "scandal",
+          "price": {
+            "item": "minecraft:emerald",
+            "count": 4
+          }
+        },
+        {
+          "id": "attack",
+          "say": "[Draw your weapon]",
+          "hint": "Recover control of the letters by force.",
+          "go": "fight"
+        }
+      ],
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        }
+      ]
+    },
+    "terms": {
+      "leader": "Three gold ingots for the courier and their guards. After that the two houses can make their own decisions. Or persuade us to leave with nothing but a promise that the letter will not be used against us.",
+      "choices": [
+        {
+          "id": "buy",
+          "say": "Pay three gold; seal the letter.",
+          "hint": "Buy the document and keep it private.",
+          "go": "letter_returned",
+          "price": {
+            "item": "minecraft:gold_ingot",
+            "count": 3
+          }
+        },
+        {
+          "id": "frighten",
+          "say": "Leave the letter and walk away.",
+          "hint": "A persuasive show of strength or local reputation.",
+          "go": "letter_returned",
+          "needs": "stronger_or_known"
+        },
+        {
+          "id": "attack",
+          "say": "No gold for a threat. Fight me.",
+          "hint": "Defeat the courier.",
+          "go": "fight"
+        }
+      ],
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        }
+      ]
+    },
+    "witness_terms": {
+      "leader": "A witness, then. No marriage pledge, no public reading. I'll tell both houses the private letter stays with its author. But only if we walk away without pursuit.",
+      "choices": [
+        {
+          "id": "promise",
+          "say": "Agreed. The authors choose.",
+          "hint": "A negotiated withdrawal; native families decide later.",
+          "go": "consent"
+        },
+        {
+          "id": "attack",
+          "say": "I won't let you leave unchallenged.",
+          "hint": "Fight the courier.",
+          "go": "fight"
+        }
+      ],
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        }
+      ]
+    },
+    "fight": {
+      "party": "fight",
+      "giver": "Their crew opened fire. The people involved are not the enemy; keep the fighting away from them.",
+      "goal": {
+        "is": "leader_down",
+        "text": "Defeat the blackmail courier"
+      },
+      "then": [
+        {
+          "if": "leader_down",
+          "go": "courier_scattered"
+        }
+      ]
+    }
+  },
+  "endings": {
+    "consent": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "Tell the two adults their words have not been sold. Neither house has won the right to choose for them.",
+      "giver": "The letter is safe and the courier's demand ended.",
+      "close": "Both houses can speak to their own family now. You protected the chance for consent.",
+      "standing": 18,
+      "hearts": 12,
+      "xp": 85,
+      "title": {
+        "id": "witness_of_the_hearth",
+        "name": "Witness of the Hearth"
+      },
+      "audiences": {
+        "local_community": 6
+      }
+    },
+    "letter_returned": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "Sealed and returned. We will not carry it farther.",
+      "giver": "You kept the writing private.",
+      "close": "Whatever these people choose, that is worth more than a public scandal.",
+      "standing": 13,
+      "hearts": 8,
+      "xp": 60
+    },
+    "scandal": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "Here is the private writing. Sell it or read it aloud, but leave us out of it.",
+      "giver": "You acquired the letter for exposure instead of protecting the family.",
+      "close": "I cannot trust you with another confidence.",
+      "standing": -20,
+      "giver_hearts": -14,
+      "xp": 50,
+      "spoils": [
+        {
+          "item": "minecraft:gold_ingot",
+          "count": 5
+        }
+      ],
+      "audiences": {
+        "criminal_underworld": 7,
+        "local_community": -8
+      }
+    },
+    "courier_scattered": {
+      "outcome": "partial_success",
+      "party": "leave",
+      "leader": "Fall back! Leave the satchel!",
+      "giver": "The armed courier dispersed. The letter will not be carried by that crew.",
+      "close": "A fight has ended their demand; it has not decided a marriage. Thank you for ending the threat.",
+      "standing": 8,
+      "hearts": 6,
+      "xp": 70,
+      "money": "medium"
+    }
+  }
+}

@@ -1,0 +1,291 @@
+{
+  "id": "covenant_of_the_four_lamps",
+  "event": 22,
+  "prose": "Family #22 Elemental Spirit Covenant & Sanctuary Trial; staged human illusionist caretaker/intermediary and wardens, not elemental entities. Actual elemental pact, altar, magicule-siphon effects and leyline detection deferred.",
+  "title": "Covenant of the Four Lamps",
+  "notice": "A shrine keeper's delegates argue over what may be offered to the elements without endangering the nearby village.",
+  "category": "religion",
+  "difficulty": "hard",
+  "when": {
+    "time": "day",
+    "weight": 5,
+    "rest_days": 12
+  },
+  "site": {
+    "near": 48,
+    "far": 78,
+    "fire": "minecraft:soul_campfire"
+  },
+  "party": {
+    "leader": {
+      "kind": "trickster",
+      "holds": "minecraft:bow",
+      "health": 86,
+      "names": [
+        "Veyla Four-Lamps",
+        "Caretaker Nym",
+        "Renn Reedfire",
+        "Auren Drift",
+        "Sister Isel",
+        "Othran Glint",
+        "Keeper Iona",
+        "Thess Emberglass"
+      ]
+    },
+    "others": [
+      {
+        "kind": "outlaw",
+        "holds": "minecraft:crossbow",
+        "count": 3
+      }
+    ]
+  },
+  "days_to_finish": 3,
+  "giver": {
+    "hook": "The shrine's keepers have raised a blue fire and are arguing about who controls it.",
+    "offer": "A covenant keeper, {leader_name}, has brought their wardens to a blue fire to the {direction}. People are afraid the shrine's rites will turn against us. Negotiate a sanctuary rule or challenge the keeper, but do not promise anyone an elemental bond.",
+    "accept": "Take what you need to speak safely. That fire is a meeting place, not a proven spirit altar.",
+    "decline": "Then I'll ask the village to leave the keeper's fire alone until the quarrel passes.",
+    "failed": "The keeper's fire went dark before a covenant was agreed. We still don't know what their next pilgrimage will bring."
+  },
+  "leader": {
+    "hostile": "The covenant is broken. Wardens, defend me!",
+    "busy": "Wait until {player_name} has made their offering.",
+    "poor": "A gift of materials is worth more than a hollow ritual."
+  },
+  "start": "go_out",
+  "steps": {
+    "go_out": {
+      "giver": "Follow the blue smoke to the keeper's camp.",
+      "goal": {
+        "is": "found",
+        "text": "Meet the four-lamp keeper"
+      },
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        },
+        {
+          "if": "found",
+          "go": "parley"
+        }
+      ]
+    },
+    "parley": {
+      "leader": "Fire, water, stone, wind. Four lamps, four ways to listen. The village asked for safety, and the pilgrims asked for a place to study. What covenant should we take away from this meeting?",
+      "choices": [
+        {
+          "id": "nonlethal",
+          "say": "Trial of restraint. No lives taken.",
+          "hint": "A controlled duel with the keeper.",
+          "go": "trial"
+        },
+        {
+          "id": "charter",
+          "say": "Protect the shrine with a public oath.",
+          "hint": "Choose a public sanctuary agreement.",
+          "go": "oath_terms"
+        },
+        {
+          "id": "essence",
+          "say": "Trade materials for ritual notes.",
+          "hint": "A tangible offering for safe study notes.",
+          "go": "notes_terms"
+        },
+        {
+          "id": "shatter",
+          "say": "Sell me the rite; I'll sell its secrets.",
+          "hint": "Sacrifice the keeper's trust for private profit.",
+          "go": "secret_sold",
+          "price": {
+            "item": "minecraft:emerald",
+            "count": 4
+          }
+        },
+        {
+          "id": "attack",
+          "say": "[Draw your weapon]",
+          "hint": "Break the gathering by force.",
+          "go": "fight"
+        }
+      ],
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        }
+      ]
+    },
+    "oath_terms": {
+      "leader": "Our pilgrims need a place where no challenger is bound or harmed by a teacher. Your village needs all rites held away from its doors. Can those two promises coexist?",
+      "choices": [
+        {
+          "id": "public_oath",
+          "say": "Yes. Consent, distance and no coercion.",
+          "hint": "A public sanctuary promise.",
+          "go": "oath_sworn"
+        },
+        {
+          "id": "attack",
+          "say": "Your vows are worthless. Fight me.",
+          "hint": "Fight the shrine party.",
+          "go": "fight"
+        }
+      ],
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        }
+      ]
+    },
+    "notes_terms": {
+      "leader": "Bring me four lapis lazuli for our inks, and I'll return the ordinary materials and notes we can spare. A book does not grant a spirit pact or power by itself.",
+      "choices": [
+        {
+          "id": "pay",
+          "say": "Four lapis for the notes.",
+          "hint": "Costs four lapis; receives modest ritual supplies.",
+          "go": "notes_traded",
+          "price": {
+            "item": "minecraft:lapis_lazuli",
+            "count": 4
+          }
+        },
+        {
+          "id": "attack",
+          "say": "I demand the rite, not a trade.",
+          "hint": "Start combat.",
+          "go": "fight"
+        }
+      ],
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        }
+      ]
+    },
+    "trial": {
+      "party": "duel",
+      "giver": "The keeper accepted a trial of restraint. Respect the one-on-one challenge.",
+      "goal": {
+        "is": "leader_down",
+        "text": "Win the keeper's nonlethal trial"
+      },
+      "then": [
+        {
+          "if": "leader_down",
+          "go": "trial_won"
+        }
+      ]
+    },
+    "fight": {
+      "party": "fight",
+      "giver": "The wardens and keeper are at arms. Stop the gathering before they bring the quarrel home.",
+      "goal": {
+        "is": "leader_down",
+        "text": "Defeat the hostile keeper"
+      },
+      "then": [
+        {
+          "if": "leader_down",
+          "go": "lamps_dark"
+        }
+      ]
+    }
+  },
+  "endings": {
+    "trial_won": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "You held the covenant of steel. Your restraint is a better lesson than any ceremony.",
+      "giver": "The keeper yielded without bloodshed. That is worth more than a threat.",
+      "close": "The lamps may stand or go; nobody was sacrificed to them.",
+      "standing": 18,
+      "hearts": 10,
+      "xp": 95,
+      "title": {
+        "id": "lamp_covenant_keeper",
+        "name": "Lamp-Covenant Keeper"
+      },
+      "audiences": {
+        "religious_institution": 7,
+        "local_community": 4
+      }
+    },
+    "oath_sworn": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "Consent and distance. I will take that oath to the next gathering.",
+      "giver": "A sanctuary promise made without claiming power over spirits.",
+      "close": "May it be the first calm meeting of many.",
+      "standing": 17,
+      "hearts": 11,
+      "xp": 80,
+      "audiences": {
+        "religious_institution": 8,
+        "royal_authority": 3
+      }
+    },
+    "notes_traded": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "Ink for ink. Remember: notes describe a rite, not a power you already own.",
+      "giver": "The keeper parted with study supplies and asked for no dangerous vows.",
+      "close": "A careful bargain, and no new danger to our homes.",
+      "standing": 10,
+      "hearts": 6,
+      "xp": 55,
+      "spoils": [
+        {
+          "item": "minecraft:book",
+          "count": 2
+        },
+        {
+          "item": "minecraft:amethyst_shard",
+          "count": 4
+        }
+      ],
+      "audiences": {
+        "artisan_guild": 4
+      }
+    },
+    "secret_sold": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "Take these ritual supplies. Don't tell the pilgrims who paid for them.",
+      "giver": "You traded private rites instead of bringing the village a clear promise.",
+      "close": "I will not call that respect for the sanctuary.",
+      "standing": -16,
+      "giver_hearts": -8,
+      "xp": 50,
+      "spoils": [
+        {
+          "item": "minecraft:gold_ingot",
+          "count": 4
+        },
+        {
+          "item": "minecraft:amethyst_shard",
+          "count": 8
+        }
+      ],
+      "audiences": {
+        "criminal_underworld": 6,
+        "religious_institution": -9
+      }
+    },
+    "lamps_dark": {
+      "outcome": "partial_success",
+      "party": "leave",
+      "leader": "The gathering is over. Leave the lamps!",
+      "giver": "The keeper's crew scattered and the blue fire is quiet.",
+      "close": "The threat is ended for now. We still have no sanctuary covenant.",
+      "standing": 7,
+      "hearts": 4,
+      "xp": 80,
+      "money": "medium"
+    }
+  }
+}
