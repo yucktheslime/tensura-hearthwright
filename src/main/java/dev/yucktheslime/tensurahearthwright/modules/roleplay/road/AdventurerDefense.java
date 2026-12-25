@@ -17,9 +17,9 @@ import java.util.WeakHashMap;
 
 /** Defensive melee only after actual damage by a nearby hostile mob. Native MCA guards remain native. */
 @EventBusSubscriber(modid=TensuraHearthwrightMod.MOD_ID)
-final class AdventurerDefense {
+public final class AdventurerDefense {
     private static final Map<PathfinderMob,Threat> THREATS=new WeakHashMap<>();
-    private record Threat(UUID attacker,long until) {}
+    private record Threat(UUID attacker,long until,boolean weAssigned) {}
     private AdventurerDefense(){}
     @SubscribeEvent
     public static void damaged(LivingDamageEvent.Post event){
@@ -32,11 +32,11 @@ final class AdventurerDefense {
         LivingEntity previous=McaBridge.getCurrentAttackTarget(mob);
         if(previous!=null&&previous!=attacker)return; // Do not hijack real native or other combat.
         Threat old=THREATS.get(mob);
-        if(previous!=null&&old==null)return; // Native behavior already chose a target; leave it alone.
-        THREATS.put(mob,new Threat(attacker.getUUID(),level.getGameTime()+200));
+        boolean ours=previous==null||(old!=null&&old.attacker.equals(attacker.getUUID())&&old.weAssigned);
+        THREATS.put(mob,new Threat(attacker.getUUID(),level.getGameTime()+200,ours));
         if(mob.goalSelector.getAvailableGoals().stream().noneMatch(g->g.getGoal() instanceof DefendGoal))
             mob.goalSelector.addGoal(4,new DefendGoal(mob));
-        McaBridge.setAttackTarget(mob,attacker);
+        if(ours)McaBridge.setAttackTarget(mob,attacker);
     }
     private static final class DefendGoal extends MeleeAttackGoal {
         private final PathfinderMob mob;
@@ -51,7 +51,7 @@ final class AdventurerDefense {
                 ||!RoadAdventurers.isAdventurer(mob)||!target.isAlive()||!(target instanceof Enemy)
                 ||mob.distanceToSqr(target)>144||mob.isAlliedTo(target)||target.isAlliedTo(mob)){
                 THREATS.remove(mob);
-                McaBridge.clearAttackTargetIfMatches(mob,t.attacker);return false;
+                if(t.weAssigned)McaBridge.clearAttackTargetIfMatches(mob,t.attacker);return false;
             }
             return true;
         }
