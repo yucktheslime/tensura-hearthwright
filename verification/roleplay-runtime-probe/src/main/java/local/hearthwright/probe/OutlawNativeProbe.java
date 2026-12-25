@@ -2,6 +2,14 @@ package local.hearthwright.probe;
 
 import com.mojang.authlib.GameProfile;
 import dev.yucktheslime.tensurahearthwright.modules.roleplay.outlaws.*;
+import dev.yucktheslime.tensurahearthwright.compat.McaBridge;
+import dev.yucktheslime.tensurahearthwright.modules.goblin.GoblinKidnappingService;
+import dev.yucktheslime.tensurahearthwright.modules.roleplay.story.QuestsLink;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.AbstractIllager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
@@ -97,19 +105,25 @@ public final class OutlawNativeProbe {
             witness.setPos(npc.getX(),npc.getY(),npc.getZ()+1);
             // Create an unarmed native Pillager fixture without spawn-finalizing weapons, conversion, or native surrender mutation.
             var outlaw=EntityType.PILLAGER.create(level);
-            h.assertTrue(outlaw!=null,"Native outlaw entity missing");outlaw.setNoAi(true);
+            h.assertTrue(outlaw!=null,"Native outlaw entity missing");outlaw.setNoAi(true);outlaw.setPersistenceRequired();
             outlaw.setPos(witness.getX()+2,witness.getY(),witness.getZ());
             h.assertTrue(level.addFreshEntity(outlaw),"Could not add native outlaw fixture");
             var original=outlaw.getUUID();
+            // Production scans loaded actors periodically, not synchronously on entity creation.
+            // Remote forced chunks need a real entity-manager/MCA settlement update window.
+            h.runAfterDelay(220,()->{
+            try{
+            witness.setPos(npc.getX(),npc.getY(),npc.getZ()+1);
             var state=McaOutlawsNativeBridge.read(outlaw);
             h.assertTrue(state.apiAvailable()&&state.surrendered()&&!state.angry()&&!state.lastStand()&&state.looksSurrendered(),"Native 0.3.1 surrender rules did not recognize live unarmed fixture: "+state);
             var ledger=OutlawParleyData.get(level);long now=level.getGameTime();
+            assertRealReady(h,level,outlaw,witness,npc,ledger);
             witness.setPos(npc.getX()+300,npc.getY(),npc.getZ());
             h.assertTrue(OutlawParleyTrigger.offerFor(level,ledger,outlaw,witness,now)==null,"Remote witness published native offer");
             witness.setPos(npc.getX(),npc.getY(),npc.getZ()+1);
             h.assertTrue(OutlawParleyTrigger.offerFor(level,ledger,outlaw,null,now)==null,"Missing witness published native offer");
             UUID circumstance=OutlawParleyTrigger.offerFor(level,ledger,outlaw,witness,now);
-            h.assertTrue(circumstance!=null,"Real surrendered native outlaw did not publish native report");
+            h.assertTrue(circumstance!=null,"All observer gates passed but MCA rejected native report; ledger claim="+ledger.claimFor(original)+", claims="+ledger.size());
             h.assertTrue(OutlawParleyTrigger.offerFor(level,ledger,outlaw,witness,now)==null,"Same live outlaw UUID produced duplicate circumstance");
             h.assertTrue(outlaw.isAlive()&&level.getEntity(original)==outlaw,"Live outlaw identity changed");
             h.runAfterDelay(220,()->{
@@ -140,6 +154,44 @@ public final class OutlawNativeProbe {
                 }catch(ReflectiveOperationException ex){throw new IllegalStateException(ex);}
                 finally{outlaw.discard();npc.discard();witness.discard();release.run();}
             });
+            }catch(ReflectiveOperationException|RuntimeException ex){outlaw.discard();npc.discard();witness.discard();release.run();throw new IllegalStateException(ex);}
+            });
         }catch(ReflectiveOperationException|RuntimeException ex){release.run();throw new IllegalStateException(ex);}
     }
+    /** Assert actual production gate inputs with names; no synthetic native claims or bypass. */
+    private static void assertRealReady(GameTestHelper h,ServerLevel level,AbstractIllager outlaw,ServerPlayer witness,Mob npc,OutlawParleyData ledger)
+            throws ReflectiveOperationException {
+        var trigger=OutlawParleyTrigger.class;
+        var enabled=trigger.getDeclaredMethod("enabled");enabled.setAccessible(true);
+        var safe=trigger.getDeclaredMethod("safeWitness",ServerLevel.class,ServerPlayer.class);safe.setAccessible(true);
+        var welcome=trigger.getDeclaredMethod("welcomes",Mob.class,ServerPlayer.class);welcome.setAccessible(true);
+        var hurt=trigger.getDeclaredMethod("recentlyHurt",LivingEntity.class);hurt.setAccessible(true);
+        var state=McaOutlawsNativeBridge.read(outlaw);
+        boolean loaded=outlaw.level()==level&&level.isLoaded(outlaw.blockPosition())&&level.getEntity(outlaw.getUUID())==outlaw;
+        boolean witnessSafe=Boolean.TRUE.equals(safe.invoke(null,level,witness));
+        boolean nativeCalm=outlaw.getTarget()==null&&!outlaw.isAggressive()&&!Boolean.TRUE.equals(hurt.invoke(null,outlaw));
+        boolean residentCalm=npc.getTarget()==null&&!Boolean.TRUE.equals(hurt.invoke(null,npc));
+        boolean residentVisible=level.getEntitiesOfClass(Mob.class,witness.getBoundingBox().inflate(OutlawParleyTrigger.RESIDENT_RANGE),
+            e->e.getUUID().equals(npc.getUUID())).contains(npc);
+        boolean residentAdult=npc.isAlive()&&!npc.isBaby()&&McaBridge.isMcaVillagerAdult(npc)&&!GoblinKidnappingService.isRestrainedCaptive(npc);
+        boolean residentWelcomes=Boolean.TRUE.equals(welcome.invoke(null,npc,witness));
+        var residence=npc.getClass().getMethod("getResidency").invoke(npc);
+        var home=(java.util.Optional<?>)residence.getClass().getMethod("getHomeVillage").invoke(residence);
+        h.assertTrue(home.isPresent(),"Observer gate: actual home missing after entity initialization");
+        var village=home.get();int villageId=(int)village.getClass().getMethod("getId").invoke(village);
+        var center=new BlockPos((net.minecraft.core.Vec3i)village.getClass().getMethod("getCenter").invoke(village));
+        boolean nearHome=villageId>=0&&center.closerThan(outlaw.blockPosition(),OutlawParleyTrigger.VILLAGE_RADIUS)&&npc.blockPosition().closerThan(center,64);
+        boolean nearWitness=outlaw.distanceToSqr(witness)<=OutlawParleyTrigger.OUTLAW_RANGE*OutlawParleyTrigger.OUTLAW_RANGE;
+        System.out.println("[OUTLAW_PROBE_GATES] now="+level.getGameTime()+", actorLoaded="+loaded+", witnessSafe="+witnessSafe
+            +", nativeCalm="+nativeCalm+", nativeState="+state+", visibleResident="+residentVisible+", adultResident="+residentAdult
+            +", residentCalm="+residentCalm+", welcomes="+residentWelcomes+", home="+villageId+", center="+center
+            +", nearHome="+nearHome+", nearWitness="+nearWitness+", existingClaims="+ledger.size());
+        h.assertTrue(Boolean.TRUE.equals(enabled.invoke(null))&&QuestsLink.ready()&&OutlawMcaQuestBridge.isDefinitionLoaded(OutlawParleyTrigger.QUEST),"Observer gate: stories or native quest API/definition unavailable");
+        h.assertTrue(loaded,"Observer gate: native actor not registered as loaded in its own level");
+        h.assertTrue(nearWitness&&witness.serverLevel()==level&&witnessSafe,"Observer gate: unsafe/distant witness");
+        h.assertTrue(nativeCalm&&state.apiAvailable()&&state.surrendered()&&!state.angry()&&!state.lastStand()&&state.canBeDisarmed()&&state.unarmed()&&state.looksSurrendered(),"Observer gate: native actor is not actually calm/surrendered: "+state);
+        h.assertTrue(residentVisible&&residentAdult&&residentCalm&&residentWelcomes&&nearHome,"Observer gate: real MCA adult/residency/relationship qualification failed");
+        h.assertTrue(!ledger.claimed(outlaw.getUUID()),"Observer gate: unexpected preexisting actor claim");
+    }
+
 }
