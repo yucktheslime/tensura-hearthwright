@@ -84,6 +84,38 @@ public final class WeaponTraitHandler {
     private static boolean directMelee(DamageSource source,LivingEntity attacker){
         return source.getDirectEntity()==attacker&&(source.is(DamageTypes.PLAYER_ATTACK)||source.is(DamageTypes.MOB_ATTACK)||source.is(DamageTypes.MOB_ATTACK_NO_AGGRO));
     }
+    /**
+     * The stack that dealt this blow, or EMPTY when it was not a weapon hit. Swings count as before. So do the shots of a held bow,
+     * gun or staff, a thrown trident, and swings that a combat mod reports with its own physical damage type.
+     * A snowball thrown with a legendary sword in hand, a pet's bite or a summoned creature never count.
+     */
+    static ItemStack weaponOf(DamageSource source,LivingEntity attacker){
+        ItemStack held=attacker.getMainHandItem();
+        if(directMelee(source,attacker))return held;
+        if(source.getEntity()!=attacker)return ItemStack.EMPTY;
+        Entity direct=source.getDirectEntity();
+        boolean modded=source.typeHolder().unwrapKey().map(k->!"minecraft".equals(k.location().getNamespace())).orElse(false);
+        if(direct==null||direct==attacker)
+            return modded&&(LegendWeapons.shoots(held)||direct==attacker&&source.is(net.neoforged.neoforge.common.Tags.DamageTypes.IS_PHYSICAL))?held:ItemStack.EMPTY;
+        if(direct instanceof LivingEntity||!(modded||direct instanceof net.minecraft.world.entity.projectile.Projectile
+                ||source.is(net.minecraft.tags.DamageTypeTags.IS_PROJECTILE)))return ItemStack.EMPTY;
+        ItemStack fired=source.getWeaponItem();
+        if(fired==null||fired.isEmpty())return LegendWeapons.shoots(held)?held:ItemStack.EMPTY;
+        // A thrown trident carries the real stack; an arrow only carries a copy of the bow, so the bow must still be in hand.
+        if(direct instanceof net.minecraft.world.entity.projectile.ThrownTrident)return fired;
+        var shot=fired.get(ModDataComponents.WEAPON_LEGEND.get());var now=held.get(ModDataComponents.WEAPON_LEGEND.get());
+        if(shot!=null&&shot.awakened())return now!=null&&shot.legendId().equals(now.legendId())?held:ItemStack.EMPTY;
+        return ItemStack.isSameItem(fired,held)&&(now==null||!now.awakened())?held:ItemStack.EMPTY;
+    }
+    static boolean isWeaponHit(DamageSource source,LivingEntity attacker){return !weaponOf(source,attacker).isEmpty();}
+    /** A shot has no falling critical hit. A fully drawn bow counts as one; anything else that flies gets a one in four chance. */
+    static boolean criticalShot(DamageSource source,LivingEntity attacker){
+        if(directMelee(source,attacker)||!isWeaponHit(source,attacker))return false;
+        Entity direct=source.getDirectEntity();
+        if(direct instanceof net.minecraft.world.entity.projectile.AbstractArrow arrow
+                &&!(direct instanceof net.minecraft.world.entity.projectile.ThrownTrident))return arrow.isCritArrow();
+        return attacker.getRandom().nextFloat()<.25f;
+    }
     static WeaponTraitsComponent active(ItemStack stack){
         WeaponLegendComponent l=stack.get(ModDataComponents.WEAPON_LEGEND.get());
         return l!=null&&l.awakened()&&stack.getCount()==1?stack.get(ModDataComponents.WEAPON_TRAITS.get()):null;
@@ -96,7 +128,7 @@ public final class WeaponTraitHandler {
     @SubscribeEvent(priority=EventPriority.HIGHEST)
     public static void onDeathWard(LivingDeathEvent event){ LegendarySignaturePowers.deathWard(event); }
     @SubscribeEvent(priority=EventPriority.LOWEST)
-    public static void onSignatureHit(LivingDamageEvent.Post event){ LegendarySignaturePowers.confirmedHit(event); }
+    public static void onSignatureHit(LivingDamageEvent.Post event){ LegendarySignaturePowers.confirmedHit(event); LegendVfx.edge(event); }
     @SubscribeEvent(priority=EventPriority.HIGH)
     public static void onSignatureMitigation(LivingDamageEvent.Pre event){ LegendarySignaturePowers.capture(event); LegendarySignaturePowers.mitigate(event); }
 
@@ -209,7 +241,12 @@ public final class WeaponTraitHandler {
         LAST_CRIT.set(new CriticalProof(player.getUUID(),living.getUUID(),legend.legendId(),player.level().getGameTime()));
     }
     static boolean consumeCriticalKill(LivingEntity holder, LivingEntity victim, ItemStack weapon, DamageSource source) {
-        if (!majorEnabled() || chaining() || !directMelee(source,holder)) return false;
+        if (!majorEnabled() || chaining()) return false;
+        if (!directMelee(source,holder)) {
+            var shotTraits=active(weapon);
+            return weaponOf(source,holder)==weapon&&shotTraits!=null&&shotTraits.level("genocide")>0
+                &&eligibleEnemy(holder,victim)&&criticalShot(source,holder);
+        }
         CriticalProof proof=LAST_CRIT.get();
         if (proof == null || !holder.getUUID().equals(proof.attacker()) || !victim.getUUID().equals(proof.victim())) return false;
         LAST_CRIT.remove();
@@ -226,6 +263,7 @@ public final class WeaponTraitHandler {
     public static void onConfirmedKills(ServerTickEvent.Post event) {
         abortUnconfirmedEdgeTransactions();
         LegendarySignaturePowers.flush(event.getServer());
+        LegendVfx.tick(event.getServer());
         while (!PENDING_GENOCIDE.isEmpty()) {
             PendingGenocide pending=PENDING_GENOCIDE.removeFirst();
             LivingEntity victim=pending.death().getEntity();
@@ -246,25 +284,29 @@ public final class WeaponTraitHandler {
                  && LegacyWeaponRules.exactMatch(type,variant,exactType(e),exactVariant(e))
                  && LegacyWeaponRules.inRange(e.distanceToSqr(victim),radius) && eligibleEnemy(holder,e));
         int slain=0;
+        var fallen=new ArrayList<net.minecraft.world.phys.Vec3>();
         CHAINING.set(true);
         try {
             for (LivingEntity target: targets) {
                 if (!target.isAlive()) continue;
+                var where=LegendVfx.middle(target);
                 target.kill();
                 if (!target.isAlive()) {
-                    slain++;
+                    slain++;fallen.add(where);
                     level.sendParticles(ParticleTypes.SMOKE,target.getX(),target.getY()+target.getBbHeight()/2,target.getZ(),14,.4,.5,.4,.03);
                 }
             }
         } finally { CHAINING.remove(); }
+        LegendVfx.play(holder,victim,"genocide",LegendVfxCue.HIT,fallen);
         if (slain>0 && holder instanceof ServerPlayer player)
             player.displayClientMessage(Component.literal("Genocide: "+slain+" matching enemies slain").withStyle(ChatFormatting.DARK_RED),true);
     }
 
     private static void majorKillEffects(LivingEntity holder, LivingEntity victim, WeaponTraitsComponent before) {
         if (!majorEnabled() || !eligibleEnemy(holder,victim)) return;
-        if (before.level("life_reaver")>0) holder.heal(holder.getMaxHealth()*.4f);
+        if (before.level("life_reaver")>0) {holder.heal(holder.getMaxHealth()*.4f);LegendVfx.play(holder,victim,"life_reaver",LegendVfxCue.HIT);}
         if (before.level("abyssal_feast")>0) {
+            LegendVfx.play(holder,victim,"abyssal_feast",LegendVfxCue.HIT);
             double energy=TensuraBridge.getMagicules(victim).orElse(0);
             if (Double.isFinite(energy)&&energy>0) TensuraBridge.restoreMagicules(holder,Math.min(2500d,energy*.25));
         }
@@ -287,6 +329,7 @@ public final class WeaponTraitHandler {
             pulseEffect(holder,MobEffects.REGENERATION,5);
         }
         LegendarySignaturePowers.held(holder,traits);
+        LegendVfx.held(holder,traits);
         if (traits.level("skyfall")>0) {
             pulseEffect(holder,MobEffects.MOVEMENT_SPEED,3);
             pulseEffect(holder,MobEffects.DIG_SPEED,3);
@@ -296,9 +339,8 @@ public final class WeaponTraitHandler {
     @SubscribeEvent(priority=EventPriority.LOWEST)
     public static void onTrueEdge(LivingIncomingDamageEvent event) {
         LivingEntity victim=event.getEntity();
-        if (!majorEnabled() || victim.level().isClientSide || !(event.getSource().getEntity() instanceof LivingEntity holder)
-                || !directMelee(event.getSource(),holder)) return;
-        var traits=active(holder.getMainHandItem());
+        if (!majorEnabled() || victim.level().isClientSide || !(event.getSource().getEntity() instanceof LivingEntity holder)) return;
+        var traits=active(weaponOf(event.getSource(),holder));
         if(traits==null)return;
         boolean sever=traits.level("absolute_severance")>0,shatter=traits.level("aegis_shatter")>0,
             edge=traits.level("true_edge")>0,spirit=traits.level("spirit_bane")>0&&LegendarySignaturePowers.spirit(victim);
@@ -366,7 +408,7 @@ public final class WeaponTraitHandler {
             frame=ledger.begin(event.getContainer(),victim,event.getSource(),event.getOriginalDamage());
         }
         if(!enabled()||!(event.getSource().getEntity() instanceof LivingEntity holder)
-            ||!directMelee(event.getSource(),holder)||holder==victim||holder.isAlliedTo(victim)
+            ||weaponOf(event.getSource(),holder)!=holder.getMainHandItem()||holder==victim||holder.isAlliedTo(victim)
             ||!ElementalEdgeSettlement.finitePositive(event.getNewDamage()))return;
         ItemStack weapon=holder.getMainHandItem();WeaponTraitsComponent c=active(weapon);if(c==null)return;
         boolean ally=c.level("oathbound")>0&&namedAlly(holder,victim);

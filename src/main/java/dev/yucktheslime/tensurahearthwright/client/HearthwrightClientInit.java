@@ -43,6 +43,8 @@ public final class HearthwrightClientInit {
         SyncSpellCirclePayload.setClientCueReceiver(SpellCircleClientRenderer::acceptCue);
         NeoForge.EVENT_BUS.addListener(SpellCircleClientRenderer::onRenderLevelStage);
         NeoForge.EVENT_BUS.addListener(BossVfxClientRenderer::onRenderLevelStage);
+        dev.yucktheslime.tensurahearthwright.network.LegendVfxPayload.setClientReceiver(dev.yucktheslime.tensurahearthwright.client.weapon.LegendVfxRenderer::accept);
+        NeoForge.EVENT_BUS.addListener(dev.yucktheslime.tensurahearthwright.client.weapon.LegendVfxRenderer::onRenderLevelStage);
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.RenderLivingEvent.Pre.class, HearthwrightBodyLayer::onRenderLivingPre);
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.RenderLivingEvent.Post.class, HearthwrightBodyLayer::onRenderLivingPost);
         // v0.6.3 unified spring-damper body physics (OG MCA / TOI torso response; Hearthwright voxel body consumes the solver via HearthwrightMotionBridge)

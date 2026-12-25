@@ -105,15 +105,17 @@ final class LegendarySignaturePowers {
         }
         if(!WeaponTraitHandler.majorEnabled()||WeaponTraitHandler.chaining())return;
         LivingEntity holder=null,mirrorShooter=null;
+        ItemStack weapon=ItemStack.EMPTY;
         var source=event.getSource();
-        if(source.getEntity() instanceof LivingEntity attacker && WeaponTraitHandler.isDirectMelee(source,attacker)){
-            holder=attacker;
-        }else if(source.is(DamageTypeTags.IS_PROJECTILE)&&source.getEntity() instanceof LivingEntity shooter
-                &&Float.isFinite(event.getNewDamage())&&event.getNewDamage()>0){
-            holder=event.getEntity();mirrorShooter=shooter;
+        // A mirror takes the shot before the shot's own powers are looked at.
+        if(source.is(DamageTypeTags.IS_PROJECTILE)&&source.getEntity() instanceof LivingEntity shooter
+                &&Float.isFinite(event.getNewDamage())&&event.getNewDamage()>0&&mirrors(event.getEntity(),shooter)){
+            holder=event.getEntity();mirrorShooter=shooter;weapon=holder.getMainHandItem();
+        }else if(source.getEntity() instanceof LivingEntity attacker){
+            weapon=WeaponTraitHandler.weaponOf(source,attacker);
+            if(!weapon.isEmpty())holder=attacker;
         }
         if(holder==null)return;
-        var weapon=holder.getMainHandItem();
         var legend=weapon.get(ModDataComponents.WEAPON_LEGEND.get());
         var traits=WeaponTraitHandler.active(weapon);
         if(legend==null||traits==null)return;
@@ -137,6 +139,10 @@ final class LegendarySignaturePowers {
         }
         frame.trySettle();frame.reserve(new StrikeProof(holder,weapon,legend.legendId(),powers,mirrorShooter,mirrorDamage));
     }
+    private static boolean mirrors(LivingEntity holder,LivingEntity shooter){
+        var traits=WeaponTraitHandler.active(holder.getMainHandItem());
+        return traits!=null&&traits.level("mirror_reflection")>0&&WeaponTraitHandler.eligibleEnemy(holder,shooter);
+    }
     static void confirmedHit(LivingDamageEvent.Post event) {
         if(!(event.getEntity().level() instanceof ServerLevel level)||!level.getServer().isSameThread())return;
         var ledger=PROOFS.get();if(ledger==null)return;
@@ -145,7 +151,7 @@ final class LegendarySignaturePowers {
         var proof=frame.takePayment();if(ledger.isEmpty())PROOFS.remove();
         if(proof==null||!WeaponTraitHandler.majorEnabled()||WeaponTraitHandler.chaining())return;
         LivingEntity holder=proof.holder(),victim=event.getEntity();
-        if(holder.getMainHandItem()!=proof.weapon())return;
+        if((proof.mirrorShooter()!=null?holder.getMainHandItem():WeaponTraitHandler.weaponOf(event.getSource(),holder))!=proof.weapon())return;
         var legend=proof.weapon().get(ModDataComponents.WEAPON_LEGEND.get());
         var traits=WeaponTraitHandler.active(proof.weapon());
         if(legend==null||traits==null||!proof.legendId().equals(legend.legendId()))return;
@@ -164,7 +170,7 @@ final class LegendarySignaturePowers {
                 String key=holder.getUUID()+":"+legend.legendId();
                 var data=victim.getPersistentData();
                 if(key.equals(data.getString(SENTENCE))){data.remove(SENTENCE);execute=true;}
-                else{data.putString(SENTENCE,key);particles(level,victim,ParticleTypes.SOUL,12);continue;}
+                else{data.putString(SENTENCE,key);LegendVfx.play(holder,victim,"death_sentence",LegendVfxCue.HIT);particles(level,victim,ParticleTypes.SOUL,12);continue;}
             }
             if("final_judgment".equals(power)){
                 if(!victim.isAlive()||strong(victim)||victim.getHealth()>victim.getMaxHealth()*.2f)continue;
@@ -175,7 +181,7 @@ final class LegendarySignaturePowers {
                 c.hits=(c.hits+1)%step;if(c.hits!=0)continue;
             }
             if("law_of_collapse".equals(power)){
-                if(!criticalProof(holder,victim,legend.legendId()))continue;
+                if(!criticalProof(holder,victim,legend.legendId())&&!WeaponTraitHandler.criticalShot(event.getSource(),holder))continue;
                 Counter c=counter(holder,legend.legendId(),power);long now=level.getGameTime();
                 if(now<c.ready)continue;c.ready=now+20;
             }
@@ -201,7 +207,7 @@ final class LegendarySignaturePowers {
     }
     static void queueKill(ServerLevel level,LivingEntity holder,ItemStack weapon,LivingDeathEvent event){
         if(!WeaponTraitHandler.majorEnabled()||WeaponTraitHandler.chaining()||event.isCanceled()||KILLS.size()>=MAX_QUEUED
-                ||!WeaponTraitHandler.isDirectMelee(event.getSource(),holder))return;
+                ||WeaponTraitHandler.weaponOf(event.getSource(),holder)!=weapon)return;
         var legend=weapon.get(ModDataComponents.WEAPON_LEGEND.get());var traits=WeaponTraitHandler.active(weapon);
         if(legend==null||traits==null)return;
         List<String> powers=LegacyWeaponRules.existingMajors(traits.traits()).stream().filter(LegendarySignaturePowers::isKill).toList();
@@ -226,14 +232,19 @@ final class LegendarySignaturePowers {
             var victim=k.death().getEntity();
             if(k.level().getServer()!=server||k.death().isCanceled()||victim.isAlive()||k.holder().level()!=k.level()
                     ||!k.holder().isAlive()||!WeaponTraitHandler.majorEnabled()
-                    ||k.holder().getMainHandItem()!=k.weapon()||!WeaponTraitHandler.eligibleEnemy(k.holder(),victim))continue;
+                    ||WeaponTraitHandler.weaponOf(k.death().getSource(),k.holder())!=k.weapon()||!WeaponTraitHandler.eligibleEnemy(k.holder(),victim))continue;
             var legend=k.weapon().get(ModDataComponents.WEAPON_LEGEND.get());
             var traits=WeaponTraitHandler.active(k.weapon());
             if(legend==null||traits==null||!legend.legendId().equals(k.legendId()))continue;
             WeaponTraitHandler.withChain(()->{for(String power:k.powers())if(traits.level(power)>0)applyKill(k,victim,power);});
         }
     }
+    /** The effect players see is reported around the real work, from positions read before it. */
     private static void apply(Attack a) {
+        LegendVfx.begin(a.level(),a.holder(),a.victim(),a.power(),a.execute()&&"death_sentence".equals(a.power())?LegendVfxCue.SECOND:LegendVfxCue.HIT);
+        try{applyPower(a);}finally{LegendVfx.end();}
+    }
+    private static void applyPower(Attack a) {
         var target=a.victim();
         var level=a.level();
         float scale=a.amount();
@@ -338,7 +349,7 @@ final class LegendarySignaturePowers {
     private static ArrayList<LivingEntity> nearby(Attack a,double radius,boolean primary) {
         return enemies(a.level(),a.holder(),a.victim(),radius,primary);
     }
-    private static ArrayList<LivingEntity> enemies(ServerLevel level,LivingEntity holder,LivingEntity center,double radius,boolean primary) {
+    static ArrayList<LivingEntity> enemies(ServerLevel level,LivingEntity holder,LivingEntity center,double radius,boolean primary) {
         var out=new ArrayList<LivingEntity>(MAX_TARGETS);
         level.getEntities(EntityTypeTest.forClass(LivingEntity.class),center.getBoundingBox().inflate(radius),
             e->e.isAlive()&&(primary||e!=center)&&e.distanceToSqr(center)<=radius*radius
@@ -378,7 +389,7 @@ final class LegendarySignaturePowers {
             particles(level,holder,ParticleTypes.LARGE_SMOKE,12);return;
         }
     }
-    private static ArrayList<LivingEntity> allies(ServerLevel level,LivingEntity holder,double radius){
+    static ArrayList<LivingEntity> allies(ServerLevel level,LivingEntity holder,double radius){
         var out=new ArrayList<LivingEntity>(MAX_TARGETS);
         level.getEntities(EntityTypeTest.forClass(LivingEntity.class),holder.getBoundingBox().inflate(radius),
             e->e.isAlive()&&e!=holder&&e.distanceToSqr(holder)<=radius*radius&&friend(holder,e),out,MAX_TARGETS);
@@ -399,6 +410,10 @@ final class LegendarySignaturePowers {
     }
     private static final String ASPECT="hearthwright_predator_aspect";
     private static void applyKill(KillProof k,LivingEntity victim,String power){
+        LegendVfx.begin(k.level(),k.holder(),victim,power,"winters_grasp".equals(power)||"plague_bearer".equals(power)?LegendVfxCue.SECOND:LegendVfxCue.HIT);
+        try{applyKillPower(k,victim,power);}finally{LegendVfx.end();}
+    }
+    private static void applyKillPower(KillProof k,LivingEntity victim,String power){
         var holder=k.holder();var level=k.level();
         var a=new Attack(level,holder,victim,k.legendId(),power,0f,false);
         float blast=Math.min(60f,6f+victim.getMaxHealth()*.25f); // Claude's authored elemental kill burst
@@ -445,6 +460,11 @@ final class LegendarySignaturePowers {
         entity.hurtMarked=true;
     }
     private static void particles(ServerLevel level,LivingEntity target,ParticleOptions kind,int count) {
+        LegendVfx.touch(target);
+        if(LegendVfx.enabled()){ // the custom effect carries the show; keep a pinch of vanilla particles, without the two big ones that would cover it
+            if(kind==ParticleTypes.SONIC_BOOM||kind==ParticleTypes.EXPLOSION)return;
+            count=Math.max(1,count/3);
+        }
         level.sendParticles(kind,target.getX(),target.getY()+target.getBbHeight()*.5,target.getZ(),count,.35,.45,.35,.025);
     }
     private static void effect(LivingEntity target,Holder<MobEffect> status,int duration,int amplifier) {
@@ -454,7 +474,10 @@ final class LegendarySignaturePowers {
         if(!WeaponTraitHandler.majorEnabled()||event.getEntity().level().isClientSide
                 ||event.getSource().getEntity()==null||!Float.isFinite(event.getNewDamage())||event.getNewDamage()<=0)return;
         var traits=WeaponTraitHandler.active(event.getEntity().getMainHandItem());
-        if(traits!=null&&traits.level("adaptive_aegis")>0)event.setNewDamage(event.getNewDamage()*.25f);
+        if(traits!=null&&traits.level("adaptive_aegis")>0){
+            event.setNewDamage(event.getNewDamage()*.25f);
+            LegendVfx.play(event.getEntity(),event.getSource().getEntity() instanceof LivingEntity attacker?attacker:event.getEntity(),"adaptive_aegis",LegendVfxCue.HIT);
+        }
     }
     static void deathWard(LivingDeathEvent event) {
         LivingEntity holder=event.getEntity();
@@ -474,12 +497,23 @@ final class LegendarySignaturePowers {
         event.setCanceled(true);
         if(dawn){holder.clearFire();effect(holder,MobEffects.REGENERATION,200,2);effect(holder,MobEffects.DAMAGE_RESISTANCE,100,3);
             for(var e:enemies(level,holder,holder,6,false))if(!strong(e))pushToward(e,holder,-1.6,.2);}
+        LegendVfx.play(holder,holder,dawn?"second_dawn":"death_ward",LegendVfxCue.HIT);
         particles(level,holder,ParticleTypes.TOTEM_OF_UNDYING,dawn?90:30);
     }
     private static void refresh(LivingEntity target,Holder<MobEffect> status,int duration,int amplifier) {
         MobEffectInstance prior=target.getEffect(status);
         if(prior==null||prior.getAmplifier()<amplifier
                 ||prior.getAmplifier()==amplifier&&prior.getDuration()<=5)effect(target,status,duration,amplifier);
+    }
+    /** Two powers are only awake part of the time; the rest always show while held. */
+    static boolean showsWhileHeld(LivingEntity holder,String power){
+        if("predators_gluttony".equals(power))
+            return !holder.getMainHandItem().getOrDefault(DataComponents.CUSTOM_DATA,CustomData.EMPTY).copyTag().getString(ASPECT).isEmpty();
+        if(!"blood_tempo".equals(power))return true;
+        var legend=holder.getMainHandItem().get(ModDataComponents.WEAPON_LEGEND.get());
+        if(legend==null)return false;
+        Counter c=COUNTERS.get(new CounterKey(holder.getUUID(),legend.legendId(),power));
+        return c!=null&&c.tempo>0&&holder.level().getGameTime()<c.until;
     }
     static void held(LivingEntity holder,WeaponTraitsComponent traits){
         if(!(holder.level() instanceof ServerLevel level)||holder.tickCount%20!=0)return;

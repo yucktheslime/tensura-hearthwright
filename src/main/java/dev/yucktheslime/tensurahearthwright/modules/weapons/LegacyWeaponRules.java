@@ -36,6 +36,18 @@ public final class LegacyWeaponRules {
     public static final int MAX_MAJOR=3, MAX_TOTAL=6;
 
 
+    private static final List<String> SHOOTER_WORDS = List.of("bow", "gun", "rifle", "pistol", "revolver", "musket", "blunderbuss", "flintlock", "cannon", "launcher",
+        "staff", "wand", "scepter", "sceptre", "grimoire", "spellbook", "slingshot", "blowgun", "blowpipe", "railgun");
+    /** Does an item's own id say that it shoots or casts? For modded guns and staves that share no class with the vanilla bow. */
+    public static boolean shooterName(String path) {
+        if (path == null) return false;
+        for (String word : path.toLowerCase(java.util.Locale.ROOT).split("[^a-z]+")) {
+            if (word.equals("rainbow") || word.equals("elbow") || word.equals("oxbow") || word.equals("quarterstaff") || word.equals("bowstaff")) continue;
+            for (String end : SHOOTER_WORDS) if (word.endsWith(end)) return true;
+        }
+        return false;
+    }
+
     public static boolean isMajor(String id) { return id != null && MAJOR_IDS.contains(id); }
 
     /** Every new UUID makes a weighted random roll; names, victim types and variants are LORE ONLY. */
