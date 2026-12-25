@@ -40,6 +40,12 @@ public final class SuperPatchConfig {
     public static final ModConfigSpec.IntValue GOBLIN_RAID_MIN_COOLDOWN_TICKS;
     public static final ModConfigSpec.BooleanValue GOBLIN_RAID_MALE_ONLY;
 
+    // Stories: quests with a camp outside the village, a leader to talk to and several endings (needs MCA: Quests)
+    public static final ModConfigSpec.BooleanValue STORIES_ENABLED;
+    public static final ModConfigSpec.DoubleValue STORY_CHANCE_PER_MINUTE;
+    public static final ModConfigSpec.DoubleValue STORY_REST_DAYS;
+    public static final ModConfigSpec.IntValue STORY_MAX_AT_ONCE;
+
     // v0.6.1 Chaos Dragon Egg ritual (player-only Ender Dragon Egg charging)
     public static final ModConfigSpec.BooleanValue CHAOS_RITUAL_ENABLED;
     public static final ModConfigSpec.IntValue CHAOS_RITUAL_REQUIRED_CHARGE;
@@ -799,6 +805,21 @@ public final class SuperPatchConfig {
         GOBLIN_MALE_CHANCE = b
             .comment("Male probability for Goblin offspring when goblinInheritanceEnabled is true (default 0.90).")
             .defineInRange("goblinMaleChance", 0.90, 0.0, 1.0);
+        b.pop();
+
+        b.push("stories");
+        STORIES_ENABLED = b
+            .comment("Let villagers call players for help with a story of their own: a camp outside the village, a leader to talk to, several endings. Needs MCA: Quests. Operators can always start one with /hearthwright_story start.")
+            .define("enabled", true);
+        STORY_CHANCE_PER_MINUTE = b
+            .comment("Chance per minute that a story begins while a player is in a village where nothing else is going on (0.04 = about once in 25 minutes).")
+            .defineInRange("chancePerMinute", 0.04, 0.0, 1.0);
+        STORY_REST_DAYS = b
+            .comment("In-game days a village stays quiet after a story. Each story also has its own, longer rest before it comes back to the same village.")
+            .defineInRange("villageRestDays", 2.0, 0.0, 100.0);
+        STORY_MAX_AT_ONCE = b
+            .comment("How many stories can go on in the world at the same time.")
+            .defineInRange("maxAtOnce", 2, 1, 16);
         b.pop();
 
         b.push("unifiedBodyPhysics");

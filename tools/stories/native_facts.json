@@ -1,0 +1,1063 @@
+{
+ "mod": "mcaquests 2.0.6 for Minecraft 1.21.1",
+ "objectives": {
+  "mcaquests:bountiful_bounties": {
+   "count": false
+  },
+  "mcaquests:break_block": {
+   "block": false,
+   "count": false,
+   "tag": false
+  },
+  "mcaquests:breed_animals": {
+   "animal": true,
+   "count": false,
+   "entity": false,
+   "near": false,
+   "radius": false,
+   "tag": false
+  },
+  "mcaquests:build_near_location": {
+   "anchor": true,
+   "block": false,
+   "building_type": false,
+   "count": false,
+   "location": true,
+   "minimum_level": false,
+   "pos": false,
+   "radius": false,
+   "selection": false,
+   "tag": false,
+   "villager": false
+  },
+  "mcaquests:craft_commission": {
+   "consume": false,
+   "count": false,
+   "item": false,
+   "party_roles": false,
+   "spec": false,
+   "tag": false,
+   "track_as_heirloom": false,
+   "upfront_quote": false
+  },
+  "mcaquests:craft_item": {
+   "count": false,
+   "item": false,
+   "tag": false
+  },
+  "mcaquests:cure_villager": {
+   "cure_item": false,
+   "item": false,
+   "tag": false,
+   "villager": false
+  },
+  "mcaquests:defend_location": {
+   "allow_non_lethal": false,
+   "anchor": true,
+   "building_type": false,
+   "count": false,
+   "entity": false,
+   "location": true,
+   "minimum_level": false,
+   "pos": false,
+   "radius": false,
+   "selection": false,
+   "tag": false,
+   "threat": true,
+   "villager": false
+  },
+  "mcaquests:defend_villager": {
+   "allow_non_lethal": false,
+   "count": false,
+   "entity": false,
+   "radius": false,
+   "tag": false,
+   "threat": true,
+   "villager": false
+  },
+  "mcaquests:deliver_to_villager": {
+   "consume": false,
+   "count": false,
+   "destination": false,
+   "item": false,
+   "mode": true,
+   "profession": false,
+   "recipient": true,
+   "relation": false,
+   "require": false,
+   "role": false,
+   "tag": false,
+   "uuid": false
+  },
+  "mcaquests:enter_structure": {
+   "structure": false,
+   "structure_tag": false
+  },
+  "mcaquests:escort_entity": {
+   "anchor": true,
+   "building_type": false,
+   "destination": true,
+   "follow": false,
+   "lead": false,
+   "min_journey": false,
+   "minimum_level": false,
+   "pos": false,
+   "radius": false,
+   "selection": false,
+   "stage_until_near": false,
+   "villager": false,
+   "wait_distance": false
+  },
+  "mcaquests:fieldwork_study": {
+   "anchor": true,
+   "building_type": false,
+   "default_publication": false,
+   "discovery_id": true,
+   "location": false,
+   "minimum_level": false,
+   "pos": false,
+   "radius": false,
+   "revised_travel_ticks": false,
+   "route_from": false,
+   "route_to": false,
+   "selection": false,
+   "unique_world_discovery": false,
+   "villager": false
+  },
+  "mcaquests:find_missing_relative": {
+   "biome": false,
+   "discover_radius": false,
+   "min_distance": false,
+   "relative": true,
+   "spawn_distance": false,
+   "structure": false,
+   "structure_tag": false,
+   "tag": false
+  },
+  "mcaquests:fish_item": {
+   "count": false,
+   "item": false,
+   "tag": false
+  },
+  "mcaquests:ftbq_complete_quest": {
+   "already_complete": false,
+   "display_name": false,
+   "quest": true
+  },
+  "mcaquests:heal_entity": {
+   "below_health_fraction": false,
+   "consume": false,
+   "count": false,
+   "item": false,
+   "tag": false,
+   "villager": false
+  },
+  "mcaquests:install_at_site": {
+   "anchor": true,
+   "block": false,
+   "building_type": false,
+   "count": false,
+   "installer_role": false,
+   "location": true,
+   "minimum_level": false,
+   "mitigates_cause_category": false,
+   "payee_role": false,
+   "pos": false,
+   "radius": false,
+   "selection": false,
+   "settlement_id": false,
+   "tag": false,
+   "villager": false
+  },
+  "mcaquests:interact_block": {
+   "block": false,
+   "count": false,
+   "tag": false
+  },
+  "mcaquests:investigate_clue": {
+   "clue_tag": false,
+   "count": false,
+   "location": false,
+   "witness": false
+  },
+  "mcaquests:item_delivery": {
+   "consume": false,
+   "count": false,
+   "destination": false,
+   "item": true
+  },
+  "mcaquests:kill_entity": {
+   "allow_non_lethal": false,
+   "count": false,
+   "entity": false,
+   "exclude_entity_tags": false,
+   "tag": false
+  },
+  "mcaquests:negotiate_agreement": {
+   "count": false,
+   "counterparty": true,
+   "min_hearts": false,
+   "min_skill_level": false,
+   "skill": false,
+   "topic_tag": false
+  },
+  "mcaquests:obtain_item": {
+   "count": false,
+   "item": false,
+   "tag": false
+  },
+  "mcaquests:place_block": {
+   "block": false,
+   "count": false,
+   "tag": false
+  },
+  "mcaquests:profession_commission": {
+   "consume": false,
+   "count": false,
+   "item": false,
+   "profession_category": false,
+   "requirements": false,
+   "tag": false
+  },
+  "mcaquests:protect_entity": {
+   "duration_ticks": false,
+   "fail_on_death": false,
+   "near_radius": false,
+   "require_near_player": false,
+   "villager": false
+  },
+  "mcaquests:reach_location": {
+   "anchor": true,
+   "building_type": false,
+   "location": true,
+   "min_journey": false,
+   "minimum_level": false,
+   "pos": false,
+   "radius": false,
+   "selection": false,
+   "villager": false
+  },
+  "mcaquests:redeem_character": {
+   "archetypes": false,
+   "count": false,
+   "entity": false,
+   "near": false,
+   "radius": false,
+   "tag": false,
+   "target": false
+  },
+  "mcaquests:sleep_or_rest": {
+   "require_morning": false
+  },
+  "mcaquests:social_activity": {
+   "activity_tag": false,
+   "count": false,
+   "host": false,
+   "location": false
+  },
+  "mcaquests:surrender_mob": {
+   "archetypes": false,
+   "count": false,
+   "entity": false,
+   "near": false,
+   "radius": false,
+   "tag": false
+  },
+  "mcaquests:talk_to_profession": {
+   "at_location_of": false,
+   "count": false,
+   "profession": true
+  },
+  "mcaquests:tame_animal": {
+   "animal": true,
+   "count": false,
+   "entity": false,
+   "near": false,
+   "radius": false,
+   "tag": false
+  },
+  "mcaquests:townstead_building_registered": {
+   "building_type": true,
+   "count": false,
+   "minimum_level": false,
+   "minimum_size": false,
+   "require_new_or_upgraded": false
+  },
+  "mcaquests:townstead_change": {
+   "amount": true,
+   "baseline_on_accept": false,
+   "direction": true,
+   "maximum_final": false,
+   "minimum_final": false,
+   "missing": false,
+   "operator": true,
+   "path": true,
+   "source": true,
+   "target": false,
+   "value": false
+  },
+  "mcaquests:townstead_hangout_visit": {},
+  "mcaquests:townstead_healthy_residents": {
+   "energy_min": false,
+   "hold_ticks": false,
+   "hunger_min": false,
+   "last_known_max_age_days": false,
+   "minimum_fraction": false,
+   "minimum_loaded_fraction": false,
+   "minimum_observed": false,
+   "require_not_collapsed": false,
+   "thirst_min": false
+  },
+  "mcaquests:townstead_need_band": {},
+  "mcaquests:townstead_order_configured": {
+   "item": false,
+   "minimum_target": false,
+   "mode": false,
+   "profession": false,
+   "require_unpaused": false
+  },
+  "mcaquests:townstead_player_career": {},
+  "mcaquests:townstead_profession_progress": {},
+  "mcaquests:townstead_schedule_streak": {
+   "activity": false,
+   "minimum_coverage": false,
+   "require_on_schedule": false,
+   "required_shifts": true,
+   "reset_on_miss": false,
+   "target": false
+  },
+  "mcaquests:townstead_spirit_progress": {},
+  "mcaquests:townstead_state": {
+   "hold_ticks": false,
+   "missing": false,
+   "operator": true,
+   "path": true,
+   "reset_on_false": false,
+   "source": true,
+   "target": false,
+   "value": false
+  },
+  "mcaquests:townstead_stock": {},
+  "mcaquests:townstead_villager_conversation": {},
+  "mcaquests:townstead_work_completed": {},
+  "mcaquests:trade_with_villager": {
+   "count": false,
+   "profession": false,
+   "villager": false
+  },
+  "mcaquests:use_item": {
+   "count": false,
+   "item": true,
+   "require_success": false
+  },
+  "mcaquests:visit_biome": {
+   "biome": false,
+   "tag": false
+  },
+  "mcaquests:visit_dimension": {
+   "dimension": true
+  },
+  "mcaquests:workstation_craft": {
+   "count": false,
+   "craft": true
+  }
+ },
+ "rewards": {
+  "mcakingdoms:faction_standing": {
+   "amount": true,
+   "description": false,
+   "kingdom": false,
+   "quiet": false,
+   "subject": false
+  },
+  "mcaquests:apprenticeship_grant": {
+   "category": true,
+   "rank": false
+  },
+  "mcaquests:audience_standing": {
+   "audience": true,
+   "delta": true,
+   "scope": false
+  },
+  "mcaquests:capital_chronicle": {
+   "fallback": false,
+   "herald": false,
+   "key": true
+  },
+  "mcaquests:capital_title": {
+   "female_title": false,
+   "title": true
+  },
+  "mcaquests:capital_villager_title": {
+   "title": true,
+   "villager": false
+  },
+  "mcaquests:command": {
+   "command": true
+  },
+  "mcaquests:currency": {
+   "difficulty": false,
+   "max": false,
+   "min": false
+  },
+  "mcaquests:divine_favor": {
+   "delta": false,
+   "god_id": true
+  },
+  "mcaquests:effect": {
+   "amplifier": false,
+   "duration": false,
+   "effect": true
+  },
+  "mcaquests:external_reward": {
+   "amount": false,
+   "label": true,
+   "state": false,
+   "unit": false
+  },
+  "mcaquests:ftbq_progress": {
+   "action": true,
+   "id": true
+  },
+  "mcaquests:grant_title": {
+   "scope": false,
+   "title": true
+  },
+  "mcaquests:hearts": {
+   "amount": true
+  },
+  "mcaquests:hearts_with_participants": {
+   "amount": true,
+   "include_residents": false
+  },
+  "mcaquests:hearts_with_sponsor": {
+   "amount": true
+  },
+  "mcaquests:item": {
+   "count": false,
+   "enchantments": false,
+   "item": true
+  },
+  "mcaquests:item_pool": {
+   "entries": true
+  },
+  "mcaquests:knowledge_unlock": {
+   "description_key": false,
+   "flag": true
+  },
+  "mcaquests:loot_table": {
+   "loot_table": true
+  },
+  "mcaquests:narrative_consequence": {
+   "circumstance_type": false,
+   "outcome_tag": false,
+   "progress_delta": false,
+   "severity_delta": false
+  },
+  "mcaquests:professional_recognition": {
+   "amount": false,
+   "category": true
+  },
+  "mcaquests:skill_training": {
+   "delta": false,
+   "fallback_xp": false,
+   "skill": true
+  },
+  "mcaquests:social_invitation": {
+   "activity_type": true,
+   "message_key": false
+  },
+  "mcaquests:townstead_needs": {
+   "amount": true,
+   "mode": false,
+   "need": true,
+   "target": false
+  },
+  "mcaquests:townstead_player_career_xp": {
+   "amount": true,
+   "career": true,
+   "respect_daily_cap": false
+  },
+  "mcaquests:townstead_profession_xp": {
+   "amount": true,
+   "profession": true,
+   "respect_daily_cap": false,
+   "target": false
+  },
+  "mcaquests:townstead_reaction": {
+   "phase": false,
+   "target": false,
+   "task": true
+  },
+  "mcaquests:townstead_skill": {
+   "force": false,
+   "forget": false,
+   "skill": true,
+   "target": false
+  },
+  "mcaquests:trade_agreement": {
+   "agreement_id": true,
+   "partner_category": false
+  },
+  "mcaquests:unlock": {
+   "target": true
+  },
+  "mcaquests:village_reputation": {
+   "amount": true
+  },
+  "mcaquests:xp": {
+   "amount": true
+  },
+  "mcaquests:xp_levels": {
+   "levels": true
+  },
+  "mcareputation:record_incident": {
+   "delta": false,
+   "incident": true,
+   "incident_profile": false,
+   "tags": false,
+   "visibility": false
+  },
+  "mcareputation:resolve_incident": {
+   "incident": false,
+   "resolution": false,
+   "status": false,
+   "tags": false
+  }
+ },
+ "conditions": {
+  "mcakingdoms:standing": {
+   "exclude": false,
+   "gate": false,
+   "include": false,
+   "settlement_id": false,
+   "standing": true,
+   "subject": false,
+   "when_unknown": false
+  },
+  "mcaquests:advancement": {
+   "advancement": true
+  },
+  "mcaquests:age_group": {
+   "groups": true
+  },
+  "mcaquests:apprenticeship": {
+   "category": true,
+   "rank": false
+  },
+  "mcaquests:audience_standing": {
+   "audience": true,
+   "max": false,
+   "min": false,
+   "scope": false
+  },
+  "mcaquests:biome": {
+   "biome": false,
+   "tag": false
+  },
+  "mcaquests:capital_allegiance": {
+   "match": false,
+   "present": false
+  },
+  "mcaquests:capital_interregnum": {
+   "present": false
+  },
+  "mcaquests:capital_present": {
+   "present": false,
+   "subject": false
+  },
+  "mcaquests:capital_relation": {
+   "other": false,
+   "present": false,
+   "state": true
+  },
+  "mcaquests:capital_role": {
+   "capital": false,
+   "present": false,
+   "role": true,
+   "subject": false
+  },
+  "mcaquests:circumstance_active": {
+   "category": false,
+   "circumstance_type": false,
+   "min_severity": false,
+   "same_settlement": false
+  },
+  "mcaquests:compat_capability": {
+   "capability": true,
+   "present": false,
+   "provider": true
+  },
+  "mcaquests:crime_status": {
+   "band": false,
+   "jailed": false,
+   "min_heat": false,
+   "wanted": false
+  },
+  "mcaquests:dimension": {
+   "dimension": true
+  },
+  "mcaquests:ftbq_chapter_completed": {
+   "chapter": true,
+   "when_missing": false
+  },
+  "mcaquests:ftbq_quest_completed": {
+   "quest": true,
+   "when_missing": false
+  },
+  "mcaquests:ftbq_task_completed": {
+   "task": true,
+   "when_missing": false
+  },
+  "mcaquests:giver_distance_from_any_village": {
+   "min_distance": false
+  },
+  "mcaquests:giver_distance_from_village": {
+   "min_distance": false,
+   "require_outside_border": false
+  },
+  "mcaquests:has_home": {
+   "value": false
+  },
+  "mcaquests:health_below": {
+   "threshold": true
+  },
+  "mcaquests:hearts": {
+   "max": false,
+   "min": false
+  },
+  "mcaquests:infected": {
+   "min_progress": false
+  },
+  "mcaquests:institutional_service_available": {},
+  "mcaquests:is_family_member": {
+   "relation": false
+  },
+  "mcaquests:is_player_spouse": {},
+  "mcaquests:item_held": {
+   "item": false,
+   "tag": false
+  },
+  "mcaquests:knowledge_flag": {
+   "flag": true
+  },
+  "mcaquests:mobcompat_character": {
+   "actor_types": false,
+   "adapters": false,
+   "archetypes": false,
+   "present": false,
+   "redeemed": false,
+   "redeemed_by_player": false,
+   "standings": false,
+   "sub_roles": false,
+   "surrender_stages": false
+  },
+  "mcaquests:mood": {
+   "max": false,
+   "min": false,
+   "moods": false
+  },
+  "mcaquests:npc_motivation": {
+   "category": false,
+   "goal_key": false,
+   "min_strength": false
+  },
+  "mcaquests:personality": {
+   "personalities": true
+  },
+  "mcaquests:player_level": {
+   "max": false,
+   "min": false
+  },
+  "mcaquests:profession": {
+   "professions": true
+  },
+  "mcaquests:profession_recognition": {
+   "category": true,
+   "min_score": false
+  },
+  "mcaquests:quest_abandoned": {
+   "quest": true,
+   "scope": false
+  },
+  "mcaquests:quest_completed": {
+   "quest": true,
+   "scope": false
+  },
+  "mcaquests:quest_declined": {
+   "quest": true,
+   "scope": false
+  },
+  "mcaquests:quest_failed": {
+   "quest": true,
+   "scope": false
+  },
+  "mcaquests:quest_not_completed": {
+   "quest": true,
+   "scope": false
+  },
+  "mcaquests:random_chance": {
+   "chance": true
+  },
+  "mcaquests:related_villager_status": {
+   "relation": true,
+   "status": true
+  },
+  "mcaquests:relationship_state": {
+   "states": true
+  },
+  "mcaquests:reputation_tier": {
+   "ladder": false,
+   "max_tier": false,
+   "min_tier": true
+  },
+  "mcaquests:time": {
+   "max": false,
+   "min": false,
+   "period": false
+  },
+  "mcaquests:townstead_authority": {
+   "allowed": false,
+   "capability": true,
+   "missing": false
+  },
+  "mcaquests:townstead_available": {
+   "capabilities": false,
+   "capability": false
+  },
+  "mcaquests:townstead_building": {
+   "building_type": true,
+   "count": false,
+   "minimum_level": false,
+   "minimum_size": false
+  },
+  "mcaquests:townstead_faction": {
+   "bands": false,
+   "kinds": false,
+   "minimum_legitimacy": false,
+   "missing": false
+  },
+  "mcaquests:townstead_profession_track": {
+   "minimum_max_tier": false,
+   "minimum_remaining_xp": false,
+   "missing": false,
+   "profession": false,
+   "target": false
+  },
+  "mcaquests:townstead_skill": {
+   "has": false,
+   "skill": true,
+   "target": false
+  },
+  "mcaquests:townstead_spirit": {
+   "classification": false,
+   "minimum_points": false,
+   "minimum_share": false,
+   "minimum_tier": false,
+   "primary": false,
+   "spirit": false
+  },
+  "mcaquests:townstead_value": {
+   "missing": false,
+   "operator": true,
+   "path": true,
+   "source": true,
+   "target": false,
+   "value": false
+  },
+  "mcaquests:verb_unlocked": {
+   "verb": true
+  },
+  "mcaquests:village_member": {
+   "value": false
+  },
+  "mcaquests:village_reputation": {
+   "max": false,
+   "min": false
+  },
+  "mcaquests:weather": {
+   "weather": true
+  },
+  "mcaquests:world_history": {
+   "category": false,
+   "for_player": false,
+   "same_settlement": false,
+   "tag": false
+  },
+  "mcareputation:has_incident": {
+   "incident": false,
+   "known_to_giver": false,
+   "negate": false,
+   "status": false,
+   "tags": false
+  },
+  "mcareputation:profile": {
+   "allow_partial_history": false,
+   "facets": false,
+   "min_recognition_tier": false,
+   "on_unavailable": false,
+   "recognition": false,
+   "scope": false
+  },
+  "mcareputation:villager_opinion": {
+   "basis": false,
+   "max_tier": false,
+   "min_tier": false
+  }
+ },
+ "audiences": [
+  "local_community",
+  "artisan_guild",
+  "royal_authority",
+  "criminal_underworld",
+  "foreign_kingdom",
+  "religious_institution"
+ ],
+ "categories": [
+  "food_supply",
+  "resource_shortage",
+  "infrastructure",
+  "safety",
+  "crime",
+  "health",
+  "economy",
+  "social",
+  "family",
+  "profession",
+  "politics",
+  "conflict",
+  "religion",
+  "scholarship",
+  "exploration",
+  "celebration",
+  "migration",
+  "custom"
+ ],
+ "outcomes": [
+  "none",
+  "success",
+  "partial_success",
+  "negotiated",
+  "failure",
+  "abandoned"
+ ],
+ "triggers": [
+  "all_required_complete",
+  "any_objective_complete",
+  "objective_complete",
+  "player_choice",
+  "circumstance_changed",
+  "time_elapsed",
+  "condition_met"
+ ],
+ "channels": [
+  "direct_offer",
+  "conversation",
+  "noticeboard",
+  "correspondence",
+  "exploration",
+  "autonomous_rumor"
+ ],
+ "ownership": [
+  "personal",
+  "shared_cooperative",
+  "settlement_wide",
+  "faction",
+  "competitive"
+ ],
+ "scopes": [
+  "world",
+  "dimension",
+  "settlement",
+  "faction",
+  "family",
+  "npc",
+  "region"
+ ],
+ "provenance": [
+  "observed_world",
+  "external_simulation",
+  "generated_narrative"
+ ],
+ "quest": {
+  "category": false,
+  "chain": false,
+  "conditions": false,
+  "dialogue": true,
+  "difficulty": false,
+  "enabled": false,
+  "failure": false,
+  "giver": true,
+  "guidance": false,
+  "id": true,
+  "institutional_commission": false,
+  "kingdom_lifecycle": false,
+  "local_route": false,
+  "narrative": false,
+  "objectives": false,
+  "offer_group": false,
+  "priority": false,
+  "repeat": false,
+  "reputation": false,
+  "rewards": false,
+  "template": false,
+  "title": false,
+  "turn_in": false,
+  "weight": false,
+  "weight_bonus": false
+ },
+ "narrative": {
+  "allow_emergent_opportunity": false,
+  "allow_random_direct_offer": false,
+  "archetype": false,
+  "audiences": false,
+  "cause": false,
+  "channels": false,
+  "chronicle": false,
+  "circumstance_category": false,
+  "craft_specification": false,
+  "discovery_channel": false,
+  "economic_binding": false,
+  "epistemic_output": false,
+  "exploration_prompt_key": false,
+  "fallback_learning_path": false,
+  "graph": false,
+  "informal_invitation": false,
+  "lifestyle_tags": false,
+  "mentor_taught": false,
+  "obligation_anchor": false,
+  "ownership": false,
+  "ownership_mode": false,
+  "receiver_policy": false,
+  "work_form": false
+ },
+ "node": {
+  "choices": false,
+  "complete_dialogue_key": false,
+  "consequences": false,
+  "execution_mode": false,
+  "id": true,
+  "objective_indices": false,
+  "objective_mode": false,
+  "outcome_rewards": false,
+  "required_count": false,
+  "substitutions": false,
+  "summary_key": false,
+  "terminal_outcome": false,
+  "title_key": false,
+  "transitions": false
+ },
+ "choice": {
+  "condition": false,
+  "consequences": false,
+  "id": true,
+  "label_key": true,
+  "next_node": false,
+  "outcome": false,
+  "skill_check": false,
+  "tooltip_key": false
+ },
+ "transition": {
+  "circumstance_status": false,
+  "condition": false,
+  "consequences": false,
+  "elapsed_ticks": false,
+  "objective_index": false,
+  "priority": false,
+  "target": true,
+  "trigger": false
+ },
+ "consequence": {
+  "circumstance_progress_delta": false,
+  "circumstance_severity_delta": false,
+  "delay_ticks": false,
+  "follow_up_archetype": false,
+  "history_category": false,
+  "knowledge_flag": false,
+  "message_key": false,
+  "outcome_tag": false,
+  "reputation_delta": false
+ },
+ "failure": {
+  "block_retry": false,
+  "deadline_ticks": false,
+  "deadline_time": false,
+  "fail_on_giver_death": false,
+  "fail_on_target_lost": false,
+  "failure_hearts": false,
+  "require_weather": false,
+  "retry_after": false
+ },
+ "circumstance": {
+  "auto_clear_conditions": false,
+  "category": true,
+  "contradiction_checks": false,
+  "cooldown_ticks": false,
+  "default_duration_ticks": false,
+  "default_scope": false,
+  "default_severity": false,
+  "default_urgency": false,
+  "description_key": false,
+  "enabled": false,
+  "escalation_rules": false,
+  "id": true,
+  "max_stage": false,
+  "potential_consequences": false,
+  "tags": false,
+  "title_key": false
+ },
+ "title": {
+  "name": true,
+  "scope": false
+ },
+ "pool_entry": {
+  "count": false,
+  "enchantments": false,
+  "item": true,
+  "weight": false
+ },
+ "dead_fields": {
+  "story_archetype": [
+   "trigger_events"
+  ],
+  "consequence": [
+   "history_category"
+  ]
+ },
+ "archetype": {
+  "autonomous_resolution": false,
+  "base_weight": false,
+  "category": false,
+  "consequences": false,
+  "cooldown_ticks": false,
+  "enabled": false,
+  "id": true,
+  "lifestyle_tags": false,
+  "location_mode": false,
+  "max_severity": false,
+  "min_severity": false,
+  "narrative_complexity_min": false,
+  "opportunities": true,
+  "participant_roles": false,
+  "profession_categories": false,
+  "required_capabilities": false,
+  "trigger_circumstances": false,
+  "trigger_events": false,
+  "trigger_motivations": false,
+  "weight_modifiers": false
+ },
+ "opportunity": {
+  "approach": true,
+  "competing_group": false,
+  "consequences": false,
+  "discovery_channel": false,
+  "duration_ticks": false,
+  "giver_role": false,
+  "informal_invitation": false,
+  "ownership": false,
+  "priority": false,
+  "quest": true,
+  "role_tags": false
+ },
+ "node_reputation_reward_pays": false
+}

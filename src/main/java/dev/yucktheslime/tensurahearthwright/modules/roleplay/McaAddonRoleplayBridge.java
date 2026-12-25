@@ -1,6 +1,7 @@
 package dev.yucktheslime.tensurahearthwright.modules.roleplay;
 
 import dev.yucktheslime.tensurahearthwright.TensuraHearthwrightMod;
+import dev.yucktheslime.tensurahearthwright.modules.roleplay.story.QuestsLink;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -8,7 +9,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.neoforged.fml.ModList;
-import java.lang.reflect.Method;
 import java.util.*;
 
 /**
@@ -19,10 +19,7 @@ import java.util.*;
 public final class McaAddonRoleplayBridge {
     private static final String MOD="tensura_hearthwright";
     private static final String QUESTS="dev.otectus.mcaquests.api.McaQuestsApi";
-    private static final String NARRATIVE="dev.otectus.mcaquests.api.narrative.NarrativeApi";
-    private static final ResourceLocation PATROL_EVENT=ResourceLocation.fromNamespaceAndPath(MOD,"watch_patrol_requested");
     private static final Set<String> warned=java.util.concurrent.ConcurrentHashMap.newKeySet();
-    private static volatile boolean eventRegistered;
     private McaAddonRoleplayBridge(){}
     public static boolean questsInstalled(){return ModList.get().isLoaded("mcaquests");}
     public static boolean conversationsInstalled(){return ModList.get().isLoaded("mcaconversations");}
@@ -32,15 +29,6 @@ public final class McaAddonRoleplayBridge {
     }
     private static void warn(String hook,Throwable t){
         if(warned.add(hook))TensuraHearthwrightMod.LOGGER.warn("[Roleplay] optional {} unavailable: {}",hook,t.toString());
-    }
-    /** Before native narrative reload: register a real, deduplicated event type. */
-    public static synchronized void prepareNativeEvents(){
-        if(!questsInstalled() || eventRegistered)return;
-        try{
-            api(NARRATIVE).getMethod("registerEventType",ResourceLocation.class,int.class,String.class,long.class,long.class,boolean.class)
-                .invoke(null,PATROL_EVENT,1,"safety",48000L,24000L,true);
-            eventRegistered=true;
-        }catch(ReflectiveOperationException|LinkageError|RuntimeException ex){warn("quests narrative registration",ex);}
     }
     /** Native Quests is the single authority for this quest when installed. */
     public static boolean openNativeCommission(ServerPlayer player,Entity npc,String tree){
@@ -53,26 +41,17 @@ public final class McaAddonRoleplayBridge {
         }catch(ReflectiveOperationException|LinkageError|RuntimeException ex){warn("quests commission",ex);return false;}
     }
     /** A quest giver is explicitly bound by an operator, or later by an actual Hearthwright world event.
+     * Opens the event itself (mcaquests/circumstances/watch_patrol.json). Publishing an event type is not enough: MCA: Quests 2.0.6
+     * makes offers for open circumstances only, and never reads a story archetype's trigger_events.
      * Do not fabricate witnessed danger, relationships or settlement IDs. */
-    public static NativePatrolPublication publishPatrolRequest(ServerLevel level, Entity npc, UUID requestingPlayer){
-        if(!questsInstalled())return NativePatrolPublication.UNAVAILABLE;
+    public static NativePatrolPublication publishPatrolRequest(ServerLevel level, Entity npc){
+        if(!QuestsLink.ready())return NativePatrolPublication.UNAVAILABLE;
         OptionalInt village=mcaVillageId(npc);
         if(village.isEmpty())return NativePatrolPublication.NO_VILLAGE;
-        prepareNativeEvents();
-        if(!eventRegistered)return NativePatrolPublication.UNAVAILABLE;
         try{
-            Map<String,String> payload=new HashMap<>(kingdomContext(level,npc));
-            payload.put("event_family","watch_patrol");
-            payload.put("request_origin","hearthwright_explicit_offer");
-            Method publish=api(NARRATIVE).getMethod("publishEvent",MinecraftServer.class,ResourceLocation.class,String.class,
-                    boolean.class,ResourceLocation.class,OptionalInt.class,BlockPos.class,List.class,List.class,Map.class,
-                    UUID.class,UUID.class,String.class);
-            String result=(String)publish.invoke(null,level.getServer(),PATROL_EVENT,MOD,true,level.dimension().location(),
-                    village,npc.blockPosition(),List.of(npc.getUUID()),
-                    requestingPlayer==null?List.of():List.of(requestingPlayer),Map.copyOf(payload),npc.getUUID(),null,
-                    "hearthwright:watch_patrol:"+npc.getUUID());
-            return NativePatrolPublication.fromNative(result);
-        }catch(ReflectiveOperationException|LinkageError|RuntimeException ex){warn("quests narrative publication",ex);return NativePatrolPublication.UNAVAILABLE;}
+            UUID event=QuestsLink.open(level,MOD+":watch_patrol","safety",village.getAsInt(),npc.getUUID(),72000L,"watch_patrol/"+npc.getUUID());
+            return event==null?NativePatrolPublication.DROPPED_BACKPRESSURE:NativePatrolPublication.QUEUED;
+        }catch(RuntimeException ex){warn("quests circumstance",ex);return NativePatrolPublication.UNAVAILABLE;}
     }
     private static OptionalInt mcaVillageId(Entity npc){
         try{

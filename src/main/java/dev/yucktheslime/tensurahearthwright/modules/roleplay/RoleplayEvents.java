@@ -16,7 +16,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 
 public final class RoleplayEvents {
-    @SubscribeEvent public static void reload(AddReloadListenerEvent event){McaAddonRoleplayBridge.prepareNativeEvents();event.addListener(new RoleplayCatalog());}
+    @SubscribeEvent public static void reload(AddReloadListenerEvent event){event.addListener(new RoleplayCatalog());}
     @SubscribeEvent(priority=net.neoforged.bus.api.EventPriority.LOWEST) public static void death(LivingDeathEvent event){
         if(!McaAddonRoleplayBridge.useStandaloneQuestEngine())return;
         if(event.getSource().getEntity() instanceof ServerPlayer player && event.getEntity()!=player)
@@ -44,7 +44,7 @@ public final class RoleplayEvents {
                         if(!"watch_patrol".equals(tree)){
                             ctx.getSource().sendFailure(Component.literal("This tree has no native quest adapter yet."));return 0;
                         }
-                        NativePatrolPublication status=McaAddonRoleplayBridge.publishPatrolRequest(level,npc,ctx.getSource().getEntity() instanceof ServerPlayer p ? p.getUUID():null);
+                        NativePatrolPublication status=McaAddonRoleplayBridge.publishPatrolRequest(level,npc);
                         if(!status.accepted()){
                             ctx.getSource().sendFailure(Component.literal(status.message()));return 0;
                         }

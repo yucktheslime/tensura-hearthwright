@@ -1,0 +1,166 @@
+{
+ "schema": 1,
+ "id": "ironclad_toll_bridge",
+ "quest": "tensura_hearthwright:ironclad_toll_bridge",
+ "circumstance": "tensura_hearthwright:ironclad_toll_bridge",
+ "category": "economy",
+ "title": "story.tensura_hearthwright.ironclad_toll_bridge.title",
+ "when": {
+  "time": "day",
+  "weight": 7,
+  "rest_days": 7,
+  "likelier_after": {
+   "goblin_raid": 1.5
+  }
+ },
+ "site": {
+  "near": 38,
+  "far": 66,
+  "fire": "minecraft:campfire"
+ },
+ "party": {
+  "leader": {
+   "kind": "hobgoblin",
+   "holds": "minecraft:iron_axe",
+   "health": 80,
+   "named": "toll_named",
+   "names": [
+    "Brak Ironfoot",
+    "Gorr Toll-Taker",
+    "Keth Half-Ear",
+    "Durn Red-Chain",
+    "Torg Road-Tax",
+    "Vexis the Bent",
+    "Marn Heavy-Hand",
+    "Solk Gate-Keep"
+   ]
+  },
+  "others": [
+   {
+    "kind": "outlaw",
+    "count": 4,
+    "holds": "minecraft:crossbow"
+   }
+  ]
+ },
+ "days_to_finish": 2,
+ "lines": {
+  "hook": "story.tensura_hearthwright.ironclad_toll_bridge.hook",
+  "offer": "story.tensura_hearthwright.ironclad_toll_bridge.offer",
+  "accept": "story.tensura_hearthwright.ironclad_toll_bridge.accept",
+  "decline": "story.tensura_hearthwright.ironclad_toll_bridge.decline",
+  "failed": "story.tensura_hearthwright.ironclad_toll_bridge.failed",
+  "hostile": "story.tensura_hearthwright.ironclad_toll_bridge.hostile",
+  "busy": "story.tensura_hearthwright.ironclad_toll_bridge.busy",
+  "poor": "story.tensura_hearthwright.ironclad_toll_bridge.poor"
+ },
+ "start": "go_out",
+ "steps": {
+  "go_out": {
+   "giver": "story.tensura_hearthwright.ironclad_toll_bridge.step.go_out.giver",
+   "goal": "found"
+  },
+  "parley": {
+   "giver": "story.tensura_hearthwright.ironclad_toll_bridge.step.go_out.giver",
+   "line": "story.tensura_hearthwright.ironclad_toll_bridge.step.parley.leader",
+   "choices": [
+    {
+     "id": "pay_toll",
+     "label": "story.tensura_hearthwright.ironclad_toll_bridge.step.parley.pay_toll",
+     "hint": "story.tensura_hearthwright.ironclad_toll_bridge.step.parley.pay_toll.hint",
+     "price": {
+      "item": "minecraft:emerald",
+      "count": 4
+     }
+    },
+    {
+     "id": "bluff_warden",
+     "label": "story.tensura_hearthwright.ironclad_toll_bridge.step.parley.bluff_warden",
+     "hint": "story.tensura_hearthwright.ironclad_toll_bridge.step.parley.bluff_warden.hint",
+     "needs": "stronger_or_known"
+    },
+    {
+     "id": "duel_cap",
+     "label": "story.tensura_hearthwright.ironclad_toll_bridge.step.parley.duel_cap",
+     "hint": "story.tensura_hearthwright.ironclad_toll_bridge.step.parley.duel_cap.hint"
+    },
+    {
+     "id": "smuggle_cut",
+     "label": "story.tensura_hearthwright.ironclad_toll_bridge.step.parley.smuggle_cut",
+     "hint": "story.tensura_hearthwright.ironclad_toll_bridge.step.parley.smuggle_cut.hint"
+    },
+    {
+     "id": "break_camp",
+     "label": "story.tensura_hearthwright.ironclad_toll_bridge.step.parley.break_camp",
+     "hint": "story.tensura_hearthwright.ironclad_toll_bridge.step.parley.break_camp.hint"
+    }
+   ]
+  },
+  "duel_step": {
+   "giver": "story.tensura_hearthwright.ironclad_toll_bridge.step.duel_step.giver",
+   "goal": "leader_down",
+   "party": "duel"
+  },
+  "fight": {
+   "giver": "story.tensura_hearthwright.ironclad_toll_bridge.step.fight.giver",
+   "goal": "leader_down",
+   "party": "fight"
+  },
+  "toll_named": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.ironclad_toll_bridge.end.toll_named.giver",
+   "close": "story.tensura_hearthwright.ironclad_toll_bridge.end.toll_named.close",
+   "party": "ally",
+   "line": "story.tensura_hearthwright.ironclad_toll_bridge.end.toll_named.leader",
+   "truce_days": 14
+  },
+  "charter_paid": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.ironclad_toll_bridge.end.charter_paid.giver",
+   "close": "story.tensura_hearthwright.ironclad_toll_bridge.end.charter_paid.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.ironclad_toll_bridge.end.charter_paid.leader",
+   "truce_days": 10
+  },
+  "checkpoint_yielded": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.ironclad_toll_bridge.end.checkpoint_yielded.giver",
+   "close": "story.tensura_hearthwright.ironclad_toll_bridge.end.checkpoint_yielded.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.ironclad_toll_bridge.end.checkpoint_yielded.leader"
+  },
+  "duel_opened": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.ironclad_toll_bridge.end.duel_opened.giver",
+   "close": "story.tensura_hearthwright.ironclad_toll_bridge.end.duel_opened.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.ironclad_toll_bridge.end.duel_opened.leader"
+  },
+  "toll_racket": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.ironclad_toll_bridge.end.toll_racket.giver",
+   "close": "story.tensura_hearthwright.ironclad_toll_bridge.end.toll_racket.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.ironclad_toll_bridge.end.toll_racket.leader",
+   "spoils": [
+    {
+     "item": "minecraft:emerald",
+     "count": 5
+    },
+    {
+     "item": "minecraft:iron_ingot",
+     "count": 4
+    }
+   ],
+   "giver_hearts": -8,
+   "village_hearts": -4
+  },
+  "barricade_broken": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.ironclad_toll_bridge.end.barricade_broken.giver",
+   "close": "story.tensura_hearthwright.ironclad_toll_bridge.end.barricade_broken.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.ironclad_toll_bridge.end.barricade_broken.leader"
+  }
+ }
+}

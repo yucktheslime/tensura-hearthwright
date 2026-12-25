@@ -1,0 +1,479 @@
+{
+ "format_version": 2,
+ "id": "tensura_hearthwright:midnight_wake",
+ "enabled": true,
+ "weight": 1,
+ "category": "story",
+ "difficulty": "hard",
+ "title": {
+  "translate": "story.tensura_hearthwright.midnight_wake.title"
+ },
+ "repeat": {
+  "type": "repeatable"
+ },
+ "giver": {
+  "adult_only": true,
+  "min_hearts": -20
+ },
+ "dialogue": {
+  "offer": {
+   "translate": "story.tensura_hearthwright.midnight_wake.offer",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "accept": {
+   "translate": "story.tensura_hearthwright.midnight_wake.accept"
+  },
+  "decline": {
+   "translate": "story.tensura_hearthwright.midnight_wake.decline"
+  },
+  "failed": {
+   "translate": "story.tensura_hearthwright.midnight_wake.failed"
+  },
+  "step.go_out": {
+   "translate": "story.tensura_hearthwright.midnight_wake.step.go_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.parley": {
+   "translate": "story.tensura_hearthwright.midnight_wake.step.go_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.challenge": {
+   "translate": "story.tensura_hearthwright.midnight_wake.step.go_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.fight": {
+   "translate": "story.tensura_hearthwright.midnight_wake.step.fight.giver"
+  },
+  "step.warded": {
+   "translate": "story.tensura_hearthwright.midnight_wake.end.warded.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "close.warded": {
+   "translate": "story.tensura_hearthwright.midnight_wake.end.warded.close"
+  },
+  "step.toll_paid": {
+   "translate": "story.tensura_hearthwright.midnight_wake.end.toll_paid.giver"
+  },
+  "close.toll_paid": {
+   "translate": "story.tensura_hearthwright.midnight_wake.end.toll_paid.close"
+  },
+  "step.steered_away": {
+   "translate": "story.tensura_hearthwright.midnight_wake.end.steered_away.giver"
+  },
+  "close.steered_away": {
+   "translate": "story.tensura_hearthwright.midnight_wake.end.steered_away.close"
+  },
+  "step.harvested": {
+   "translate": "story.tensura_hearthwright.midnight_wake.end.harvested.giver"
+  },
+  "close.harvested": {
+   "translate": "story.tensura_hearthwright.midnight_wake.end.harvested.close"
+  },
+  "in_progress": {
+   "translate": "story.tensura_hearthwright.midnight_wake.step.go_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "ready": {
+   "translate": "story.tensura_hearthwright.midnight_wake.end.warded.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "complete": {
+   "translate": "story.tensura_hearthwright.midnight_wake.end.warded.close"
+  }
+ },
+ "objectives": [
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "midnight_wake",
+   "goal": "found",
+   "text": "story.tensura_hearthwright.midnight_wake.step.go_out.goal"
+  },
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "midnight_wake",
+   "goal": "leader_down",
+   "text": "story.tensura_hearthwright.midnight_wake.step.fight.goal"
+  }
+ ],
+ "rewards": [
+  {
+   "type": "mcaquests:xp",
+   "amount": 15
+  }
+ ],
+ "reputation": {
+  "complete": {
+   "delta": 0
+  }
+ },
+ "turn_in": {
+  "mode": "original_giver"
+ },
+ "failure": {
+  "deadline_ticks": 48000,
+  "fail_on_giver_death": true,
+  "failure_hearts": -3
+ },
+ "narrative": {
+  "archetype": "tensura_hearthwright:midnight_wake",
+  "circumstance_category": "safety",
+  "lifestyle_tags": [
+   "story"
+  ],
+  "allow_random_direct_offer": false,
+  "allow_emergent_opportunity": true,
+  "ownership": "personal",
+  "discovery_channel": "conversation",
+  "graph": {
+   "entry": "go_out",
+   "allow_dynamic_substitution": false,
+   "nodes": [
+    {
+     "id": "go_out",
+     "objective_indices": [
+      0
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "midnight_wake",
+        "is": "hostile"
+       }
+      },
+      {
+       "target": "parley",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "midnight_wake",
+        "is": "found"
+       }
+      },
+      {
+       "target": "dawn_missed",
+       "trigger": "condition_met",
+       "priority": 80,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "midnight_wake",
+        "is": "dawn"
+       }
+      }
+     ]
+    },
+    {
+     "id": "parley",
+     "choices": [
+      {
+       "id": "ward",
+       "label_key": "story.tensura_hearthwright.midnight_wake.step.parley.ward",
+       "tooltip_key": "story.tensura_hearthwright.midnight_wake.step.parley.ward.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "midnight_wake",
+        "choice": "ward"
+       },
+       "next_node": "challenge"
+      },
+      {
+       "id": "toll",
+       "label_key": "story.tensura_hearthwright.midnight_wake.step.parley.toll",
+       "tooltip_key": "story.tensura_hearthwright.midnight_wake.step.parley.toll.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "midnight_wake",
+        "choice": "toll"
+       },
+       "next_node": "toll_paid"
+      },
+      {
+       "id": "relics",
+       "label_key": "story.tensura_hearthwright.midnight_wake.step.parley.relics",
+       "tooltip_key": "story.tensura_hearthwright.midnight_wake.step.parley.relics.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "midnight_wake",
+        "choice": "relics"
+       },
+       "next_node": "steered_away"
+      },
+      {
+       "id": "harvest",
+       "label_key": "story.tensura_hearthwright.midnight_wake.step.parley.harvest",
+       "tooltip_key": "story.tensura_hearthwright.midnight_wake.step.parley.harvest.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "midnight_wake",
+        "choice": "harvest"
+       },
+       "next_node": "harvested"
+      },
+      {
+       "id": "attack",
+       "label_key": "story.tensura_hearthwright.midnight_wake.step.parley.attack",
+       "tooltip_key": "story.tensura_hearthwright.midnight_wake.step.parley.attack.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "midnight_wake",
+        "choice": "attack"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "midnight_wake",
+        "is": "hostile"
+       }
+      },
+      {
+       "target": "dawn_missed",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "midnight_wake",
+        "is": "dawn"
+       }
+      }
+     ]
+    },
+    {
+     "id": "challenge",
+     "choices": [
+      {
+       "id": "attack",
+       "label_key": "story.tensura_hearthwright.midnight_wake.step.challenge.attack",
+       "tooltip_key": "story.tensura_hearthwright.midnight_wake.step.challenge.attack.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "midnight_wake",
+        "choice": "attack"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "midnight_wake",
+        "is": "hostile"
+       }
+      },
+      {
+       "target": "dawn_missed",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "midnight_wake",
+        "is": "dawn"
+       }
+      }
+     ]
+    },
+    {
+     "id": "fight",
+     "objective_indices": [
+      1
+     ],
+     "transitions": [
+      {
+       "target": "warded",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "midnight_wake",
+        "is": "leader_down"
+       }
+      },
+      {
+       "target": "warded",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "midnight_wake",
+        "is": "dawn"
+       }
+      }
+     ]
+    },
+    {
+     "id": "warded",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.warded",
+     "consequences": [
+      {
+       "reputation_delta": 18,
+       "outcome_tag": "warded"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 95
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 12
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "medium"
+      },
+      {
+       "type": "mcaquests:grant_title",
+       "title": "tensura_hearthwright:dawn_warden",
+       "scope": "village"
+      }
+     ]
+    },
+    {
+     "id": "toll_paid",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.toll_paid",
+     "consequences": [
+      {
+       "reputation_delta": 10,
+       "outcome_tag": "toll_paid"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 50
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 8
+      }
+     ]
+    },
+    {
+     "id": "steered_away",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.steered_away",
+     "consequences": [
+      {
+       "reputation_delta": 5,
+       "outcome_tag": "steered_away"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 45
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 5
+      }
+     ]
+    },
+    {
+     "id": "harvested",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.harvested",
+     "consequences": [
+      {
+       "reputation_delta": -18,
+       "outcome_tag": "harvested"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 50
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "criminal_underworld",
+       "delta": 6
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "religious_institution",
+       "delta": -8
+      }
+     ]
+    },
+    {
+     "id": "dawn_missed",
+     "terminal_outcome": "failure"
+    }
+   ]
+  }
+ }
+}

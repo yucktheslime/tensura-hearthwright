@@ -238,6 +238,22 @@ public final class GoblinKidnappingService {
             return GoblinSocietyRules.RescueOrderOutcome.ALREADY_RESCUED;
         }
 
+        LivingEntity living = recreate(level, data);
+        living.moveTo(spawnPos.getX() + 0.5, spawnPos.getY() + 0.2, spawnPos.getZ() + 0.5, 0.0f, 0.0f);
+        level.addFreshEntity(living);
+
+        saved.markRescued(data.villagerUuid());
+        level.sendParticles(ParticleTypes.HAPPY_VILLAGER, living.getX(), living.getY() + 1.2, living.getZ(), 16, 0.5, 0.6, 0.5, 0.08);
+        living.playSound(SoundEvents.VILLAGER_CELEBRATE, 1.0f, 1.0f);
+
+        if (player != null) {
+            awardRescueReputationAndGratitude(level, player, living, false);
+        }
+        return GoblinSocietyRules.RescueOrderOutcome.RESCUED;
+    }
+
+    /** The missing villager as they were when they were taken, same UUID, free, and not in the world yet. */
+    public static LivingEntity recreate(ServerLevel level, MissingPersonData data) {
         ResourceLocation typeRl = ResourceLocation.tryParse(data.entityTypeId());
         EntityType<?> type = typeRl != null && BuiltInRegistries.ENTITY_TYPE.containsKey(typeRl)
             ? BuiltInRegistries.ENTITY_TYPE.get(typeRl)
@@ -258,17 +274,7 @@ public final class GoblinKidnappingService {
             living.setCustomName(Component.literal(data.name()));
         }
         releaseCaptiveInPlace(living);
-        living.moveTo(spawnPos.getX() + 0.5, spawnPos.getY() + 0.2, spawnPos.getZ() + 0.5, 0.0f, 0.0f);
-        level.addFreshEntity(living);
-
-        saved.markRescued(data.villagerUuid());
-        level.sendParticles(ParticleTypes.HAPPY_VILLAGER, living.getX(), living.getY() + 1.2, living.getZ(), 16, 0.5, 0.6, 0.5, 0.08);
-        living.playSound(SoundEvents.VILLAGER_CELEBRATE, 1.0f, 1.0f);
-
-        if (player != null) {
-            awardRescueReputationAndGratitude(level, player, living, false);
-        }
-        return GoblinSocietyRules.RescueOrderOutcome.RESCUED;
+        return living;
     }
 
     /**
