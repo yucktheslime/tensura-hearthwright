@@ -185,6 +185,23 @@ public final class DragonNpcProbe {
                 h.assertTrue(type!=null,"Tensura entity registry missing "+species[i]);targets[i]=(LivingEntity)type.create(l);
                 h.assertTrue(targets[i]!=null,"Tensura fixture creation failed "+species[i]);position(h,targets[i],new BlockPos(2+i,1,2));
                 if(targets[i] instanceof net.minecraft.world.entity.Mob m){m.finalizeSpawn(l,l.getCurrentDifficultyAt(m.blockPosition()),net.minecraft.world.entity.MobSpawnType.COMMAND,null);m.setNoAi(true);}
+                if(species[i].equals("slime") && targets[i].isRemoved()){
+                    // Native finalizeSpawn may mark a slime removed (observed in the real 741496f9
+                    // server run before addFreshEntity). Select a viable freshly finalized specimen;
+                    // never clear the removal flag or bypass naming eligibility/cost.
+                    int attempts=1;
+                    while(targets[i].isRemoved() && attempts<32){
+                        log("native slime fixture removed during initialization, reason="+targets[i].getRemovalReason()+" roll="+attempts);
+                        targets[i]=(LivingEntity)type.create(l);
+                        h.assertTrue(targets[i]!=null,"Tensura slime fixture recreation failed");
+                        position(h,targets[i],new BlockPos(2+i,1,2));
+                        var mob=(net.minecraft.world.entity.Mob)targets[i];
+                        mob.finalizeSpawn(l,l.getCurrentDifficultyAt(mob.blockPosition()),net.minecraft.world.entity.MobSpawnType.COMMAND,null);
+                        mob.setNoAi(true);attempts++;
+                    }
+                    h.assertTrue(!targets[i].isRemoved(),"No naturally initialized live slime after "+attempts+" attempts");
+                    log("native slime fixture selected after "+attempts+" actual finalizeSpawn roll(s)");
+                }
                 if(species[i].equals("direwolf")) {
                    // Native alpha direwolf's canBeNamed rejects a stranger. Choose a normal naturally initialized
                    // pack member, never override native eligibility or fake committed name.
@@ -197,7 +214,7 @@ public final class DragonNpcProbe {
                      log("native direwolf fixture selected after "+attempts+" actual finalizeSpawn roll(s), isAlpha=false");
                    }catch(ReflectiveOperationException ex){throw new IllegalStateException(ex);}
                 }
-                h.assertTrue(l.addFreshEntity(targets[i]),"Tensura fixture join failed");targets[i].setHealth(Math.max(0.5f, targets[i].getMaxHealth()*.15f));
+                h.assertTrue(l.addFreshEntity(targets[i]),"Tensura fixture join failed "+species[i]+" removal="+targets[i].getRemovalReason());targets[i].setHealth(Math.max(0.5f, targets[i].getMaxHealth()*.15f));
             }
             h.runAfterDelay(5,()->{try{
                 Class<?> root=Class.forName("io.github.manasmods.tensura.network.c2s.RequestNamingMenuPacket"), type=Class.forName(root.getName()+"$NamingType");
