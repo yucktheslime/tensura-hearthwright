@@ -127,12 +127,11 @@ final class LegendVfx {
         for (int i = 0; i < p.length / 3; i++) { Vec3 v = points.get(i); p[i * 3] = v.x; p[i * 3 + 1] = v.y; p[i * 3 + 2] = v.z; }
         double dx = to.x - from.x, dz = to.z - from.z;
         if (holder == target || dx * dx + dz * dz < 1e-4) { Vec3 look = Vec3.directionFromRotation(0, holder.getYRot()); dx = look.x; dz = look.z; }
-        int follow = phase == LegendVfxCue.HELD ? holder.getId() : switch (power) {
-            case "death_sentence" -> phase == LegendVfxCue.HIT ? target.getId() : -1;
+        int follow = phase == LegendVfxCue.HELD ? holder.getId() : LegendVfxCue.onTarget(power, phase) ? target.getId() : switch (power) {
             case "adaptive_aegis", "death_ward", "second_dawn", "blood_tempo", "bulwark" -> holder.getId();
             default -> -1;
         };
-        LegendVfxCue cue = new LegendVfxCue(power, phase, follow, from.x, from.y, from.z, holder.getBbHeight(), to.x, to.y, to.z,
+        LegendVfxCue cue = new LegendVfxCue(power, phase, holder.getId(), follow, from.x, from.y, from.z, holder.getBbHeight(), to.x, to.y, to.z,
             target.getBbHeight(), target.getBbWidth(), radius(power), (float) Math.toDegrees(Math.atan2(dz, dx)), level.random.nextInt(), p);
         LegendVfxPayload.sendNear(level, cue);
         hear(level, holder.getUUID(), cue);
@@ -223,7 +222,7 @@ final class LegendVfx {
         if (power.equals("shadow_step")) p = new double[] {from.x, from.y + .9, from.z, to.x, to.y + .9, to.z};
         int phase = held ? LegendVfxCue.HELD : second ? LegendVfxCue.SECOND : LegendVfxCue.HIT;
         double dx = from == to ? look.x : to.x - from.x, dz = from == to ? look.z : to.z - from.z;
-        LegendVfxCue cue = new LegendVfxCue(power, phase, -1, from.x, from.y, from.z, 1.8f, to.x, to.y, to.z, 1.95f, .6f, Math.min(radius(power), 10),
+        LegendVfxCue cue = new LegendVfxCue(power, phase, -1, -1, from.x, from.y, from.z, 1.8f, to.x, to.y, to.z, 1.95f, .6f, Math.min(radius(power), 10),
             (float) Math.toDegrees(Math.atan2(dz, dx)), player.getRandom().nextInt(), p);
         LegendVfxPayload.sendNear(player.serverLevel(), cue);
         hear(player.serverLevel(), player.getUUID(), cue);

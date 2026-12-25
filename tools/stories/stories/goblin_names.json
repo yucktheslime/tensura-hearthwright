@@ -66,7 +66,7 @@
     },
     "fight": {
       "party": "fight",
-      "giver": "I can see smoke from here. Is it done? Tell me it's done.",
+      "giver": "I can see the smoke from here. Tell me they're backing down—please.",
       "goal": {"is": "leader_down", "text": "Defeat the goblin chief"},
       "then": [{"if": "leader_down", "go": "camp_broken"}]
     }
@@ -76,28 +76,28 @@
       "outcome": "success", "party": "ally",
       "leader": "You felt it, then. The Name I carried, I gave to myself. And you hand me a true one, as if it cost you nothing. ...{leader_name}. Yes. Spears down! From tonight we answer to {player_name}.",
       "giver": "The creek-watch says the whole pack went down on one knee. In front of you. What happened out there?",
-      "close": "A true Name... do you know what that takes out of the one who gives it? {leader_name}, then. I'll tell the council. And the tailor. {settlement_name} sleeps well tonight.",
+      "close": "A true Name... do you know what that pulls out of the one who gives it? {leader_name}, then. I'll tell the council before dusk. {settlement_name} sleeps well tonight.",
       "standing": 18, "hearts": 12, "xp": 80, "title": {"id": "name_giver", "name": "Name-Giver"}, "truce_days": 30
     },
     "charter_sworn": {
       "outcome": "success", "party": "ally",
       "leader": "One law. Equal. ...Then we are neighbors, {player_name}. {leader_name} remembers who said it first.",
       "giver": "The creek-watch saw {leader_name} lower their war-banners. Word travels fast—tell me what bargain you struck for {settlement_name}.",
-      "close": "One charter, goblin and townsfolk alike. Strange days... but better ones. {settlement_name} won't forget who made them.",
+      "close": "One law, goblin and townsfolk alike. Nobody outside these walls will believe it—until they see it hold. {settlement_name} won't forget who wrote it.",
       "standing": 15, "hearts": 12, "xp": 60, "title": {"id": "charter_keeper", "name": "Charter-Keeper"}, "truce_days": 30
     },
     "truce_sealed": {
       "outcome": "negotiated", "party": "leave",
       "leader": "Timber and pelts, and a line neither of us crosses. Done. Strike the camp!",
       "giver": "The creek-watch saw {leader_name} lower their war-banners. Word travels fast—tell me what bargain you struck for {settlement_name}.",
-      "close": "Timber at the gate and no spears in the dark. I can sell that to the council. Here, for your trouble.",
+      "close": "Timber at the gate and no spears in the dark. The council will take that deal without blinking. Here, for your trouble.",
       "standing": 8, "hearts": 6, "xp": 45, "money": "medium", "truce_days": 14
     },
     "wardens_hired": {
       "outcome": "negotiated", "party": "leave",
       "leader": "Coin first. Good. My spears walk your roads from tonight, and nobody touches your carts.",
       "giver": "The creek-watch saw {leader_name} lower their war-banners. Word travels fast—tell me what bargain you struck for {settlement_name}.",
-      "close": "Goblins guarding our road! My grandmother would faint. You've earned back what you paid, and a little more.",
+      "close": "Goblins walking our road watch! Never thought I'd live to see that. You've earned back what you paid, and a little more.",
       "standing": 5, "hearts": 5, "xp": 45, "money": "medium", "truce_days": 10
     },
     "tribute_taken": {
