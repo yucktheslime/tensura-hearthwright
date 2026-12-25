@@ -1,0 +1,260 @@
+{
+  "id": "direwolf_pack_war",
+  "event": 29,
+  "prose": "Event 29: shepherds and human scouts contest two reported wild packs. Native alpha taming, power cycles and territory migration remain adapter work; no forced names or animal speech.",
+  "title": "The Hound's Empty Collar",
+  "notice": "Two wild packs have crossed the same hunting trail. A shepherd and a rival tracker are going to settle the matter with spears.",
+  "category": "conflict",
+  "difficulty": "hard",
+  "when": {
+    "time": "day",
+    "weight": 6,
+    "rest_days": 8
+  },
+  "site": {
+    "near": 48,
+    "far": 96,
+    "fire": "minecraft:campfire"
+  },
+  "party": {
+    "leader": {
+      "kind": "outlaw",
+      "holds": "minecraft:iron_sword",
+      "health": 72,
+      "names": [
+        "Tarr Wolfthorn",
+        "Leda Thornfoot",
+        "Bram Ashrun",
+        "Hess Shadowtrack",
+        "Ivo Flint",
+        "Nim Trailson",
+        "Kaia Spruce",
+        "Jory Stonefang"
+      ]
+    },
+    "others": [
+      {
+        "kind": "outlaw",
+        "count": 2,
+        "holds": "minecraft:stone_sword"
+      }
+    ]
+  },
+  "days_to_finish": 3,
+  "giver": {
+    "hook": "We're finding prints from two packs by our sheep pens.",
+    "offer": "The hounds have vanished from the outer trail. One tracker, {leader_name}, wants to burn out every den before they return. The other hunters want a buffer instead. Take the trail {direction} to their camp and talk some sense into them.",
+    "accept": "A beast's bite is real. Don't promise to control an alpha you haven't tamed.",
+    "decline": "We'll keep the sheep close and hope those fires burn out.",
+    "failed": "The hunters scattered. No one agreed where the flock could graze."
+  },
+  "leader": {
+    "hostile": "You came for a fight, then you'll get one!",
+    "busy": "I am discussing the ridge with {player_name}.",
+    "poor": "A thin dog won't leave its prey for empty hands."
+  },
+  "start": "search",
+  "steps": {
+    "search": {
+      "giver": "The tracker built a small fire near the crossroads.",
+      "goal": {
+        "is": "found",
+        "text": "Find the tracker's contested camp"
+      },
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        },
+        {
+          "if": "found",
+          "go": "parley"
+        }
+      ]
+    },
+    "parley": {
+      "leader": "I lost a hound on the ridge; now the shepherds cry whenever a wolf howls. Would you feed the flock away from the den, pay me to stand watch, or tell us all to walk into the jaws?",
+      "choices": [
+        {
+          "id": "meat",
+          "say": "Use these rations away from the flock.",
+          "hint": "Give 8 cooked beef for a peaceful retreat.",
+          "go": "rations",
+          "price": {
+            "item": "minecraft:cooked_beef",
+            "count": 8
+          }
+        },
+        {
+          "id": "watch",
+          "say": "Hire your people to watch the trail.",
+          "hint": "Discuss honest terms for the hunters.",
+          "go": "wardens"
+        },
+        {
+          "id": "mark",
+          "say": "Share the tracks, not the trophies.",
+          "hint": "Ask for a marked hunting boundary.",
+          "go": "boundary"
+        },
+        {
+          "id": "bounty",
+          "say": "Sell the reports to the trophy hunters.",
+          "hint": "Take coin at the sheepkeepers' expense.",
+          "go": "poached"
+        },
+        {
+          "id": "force",
+          "say": "No more threats at the pens.",
+          "hint": "Defeat the hostile tracker.",
+          "go": "fight"
+        }
+      ],
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        }
+      ]
+    },
+    "wardens": {
+      "leader": "Guarding sheep pays little, and I have people of my own to feed. Six emeralds is a fair fee. I won't promise you command over any wild animal.",
+      "choices": [
+        {
+          "id": "fee",
+          "say": "Six emeralds. Guard the crossing.",
+          "hint": "Pay 6 emeralds for a truce.",
+          "go": "hired",
+          "price": {
+            "item": "minecraft:emerald",
+            "count": 6
+          }
+        },
+        {
+          "id": "noterm",
+          "say": "Then mark the ridge as off limits.",
+          "hint": "Propose a practical boundary instead.",
+          "go": "boundary"
+        }
+      ],
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        }
+      ]
+    },
+    "fight": {
+      "party": "fight",
+      "giver": "There is fighting on the trail. Deal with the tracker, not any passing wild beast.",
+      "goal": {
+        "is": "leader_down",
+        "text": "Defeat the hostile tracker"
+      },
+      "then": [
+        {
+          "if": "leader_down",
+          "go": "force"
+        }
+      ]
+    }
+  },
+  "endings": {
+    "rations": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "Good meat. We'll pull away from the flock and let the ridge alone.",
+      "giver": "My sheep have quiet again. Your food bought the trackers patience.",
+      "close": "Thank you for choosing a meal over another grave.",
+      "standing": 15,
+      "hearts": 11,
+      "xp": 70,
+      "truce_days": 8,
+      "title": {
+        "id": "pack_peacemaker",
+        "name": "Pack Peacemaker"
+      }
+    },
+    "hired": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "Fair fee. We'll keep our own spears out of your fields.",
+      "giver": "I saw the party leave peacefully. A local agreement beats another raid.",
+      "close": "Keep your eyes open on the trail, friend.",
+      "standing": 9,
+      "hearts": 7,
+      "xp": 50,
+      "money": "medium",
+      "truce_days": 8
+    },
+    "boundary": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "I'll mark the slopes our people should avoid. Leave the animals alone as long as they stay out of the pasture.",
+      "giver": "The tracker told us to take the old ridge path instead of the den trail.",
+      "close": "No enchanted collar, no forced name. Just room to live.",
+      "standing": 11,
+      "hearts": 7,
+      "xp": 60,
+      "truce_days": 8,
+      "one_of": [
+        {
+          "item": "minecraft:lead",
+          "weight": 6,
+          "count": 2
+        },
+        {
+          "item": "minecraft:name_tag",
+          "weight": 2
+        },
+        {
+          "item": "minecraft:golden_apple",
+          "weight": 1
+        }
+      ]
+    },
+    "poached": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "You only want the reports and a cut, then. Fine. It is your conscience.",
+      "giver": "The trophy buyers have been asking us about the ridge. A terrible way to make friends.",
+      "close": "If trouble follows those strangers here, you know who opened the door.",
+      "standing": -14,
+      "giver_hearts": -12,
+      "xp": 45,
+      "spoils": [
+        {
+          "item": "minecraft:emerald",
+          "count": 5
+        },
+        {
+          "item": "minecraft:leather",
+          "count": 4
+        }
+      ]
+    },
+    "force": {
+      "outcome": "partial_success",
+      "party": "leave",
+      "giver": "The tracker's band ran. We can tend the flock without their threats.",
+      "close": "You stopped the argument with steel. The actual wild packs are still out there.",
+      "standing": 5,
+      "hearts": 3,
+      "xp": 80,
+      "one_of": [
+        {
+          "item": "minecraft:iron_sword",
+          "weight": 5
+        },
+        {
+          "item": "minecraft:shield",
+          "weight": 3
+        },
+        {
+          "item": "minecraft:diamond_sword",
+          "weight": 1
+        }
+      ]
+    }
+  }
+}
