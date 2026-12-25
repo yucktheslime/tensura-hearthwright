@@ -49,7 +49,7 @@ public final class StoryEvents {
 
     @SubscribeEvent
     public static void onTarget(LivingChangeTargetEvent event) {
-        if (StoryStage.tagged(event.getEntity()) && !StoryStage.mayAttack(event.getEntity(), event.getNewAboutToBeSetTarget())) event.setCanceled(true);
+        if (!StoryStage.mayAttack(event.getEntity(), event.getNewAboutToBeSetTarget())) event.setCanceled(true);
     }
 
     @SubscribeEvent

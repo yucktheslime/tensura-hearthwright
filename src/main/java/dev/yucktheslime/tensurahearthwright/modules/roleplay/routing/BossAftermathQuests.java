@@ -5,6 +5,7 @@ import dev.yucktheslime.tensurahearthwright.compat.McaBridge;
 import dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig;
 import dev.yucktheslime.tensurahearthwright.modules.goblin.GoblinKidnappingService;
 import dev.yucktheslime.tensurahearthwright.modules.roleplay.story.QuestsLink;
+import dev.yucktheslime.tensurahearthwright.modules.roleplay.story.StoryDirector;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.resources.ResourceLocation;
@@ -22,8 +23,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * An actual, local native boss defeat may lead to a resident's request for a NEW boundary patrol.
- * It never marks a kill as completion, creates a boss, creates an NPC, pays a reward, or loads a chunk.
+ * An actual native boss defeat may lead to a matching authored story, or to a NEW local boundary patrol.
+ * This dispatcher never marks a kill as completion, creates an entity, pays a reward, or loads a chunk.
  * Native MCA: Quests still owns acceptance, objectives, and reward. Its offer is a public settlement concern:
  * any eligible nearby resident's customer may accept it, not a retroactive bounty reserved for the killer.
  */
@@ -42,14 +43,32 @@ public final class BossAftermathQuests {
         long now=level.getGameTime();
         if(now%100!=0||level.getDifficulty()==Difficulty.PEACEFUL||!enabled()||!QuestsLink.ready())return;
         EncounterEvidenceData ledger=EncounterEvidenceData.get(level);
-        int scans=0;
-        for(var death:ledger.recent().reversed()){
-            if(ledger.claimed(death.entity())||!recent(death,level,now))continue;
-            ServerPlayer player=server.getPlayerList().getPlayer(death.player());
-            if(player==null||player instanceof FakePlayer||!eligible(death,level,player,now))continue;
-            if(++scans>MAX_SCANS)return;
-            // One successful opening per scan. Existing offers stay native-owned and pressure stays bounded.
-            if(offerFor(level,ledger,death,player,now)!=null)return;
+        // At most four eligible records per scan; rotate through all recent records instead
+        // of starving older evidence behind the same four waiting for a story window.
+        var candidates=ledger.recent().reversed().stream()
+            .filter(death->!ledger.claimed(death.entity())&&death.position()!=null
+                &&NativeStoryRoutes.recent(death.tick(),now)&&NativeEncounterRouting.isBossEvidenceType(death.entityType()))
+            .filter(death->{var p=server.getPlayerList().getPlayer(death.player());
+                return p!=null&&!(p instanceof FakePlayer)&&p.serverLevel()==level&&p.isAlive()&&!p.isSpectator();}).toList();
+        if(candidates.isEmpty())return;
+        int offset=(int)Math.floorMod(now%600==0?now/600:now/100,(long)candidates.size());
+        for(int scans=0;scans<Math.min(MAX_SCANS,candidates.size());scans++){
+            var death=candidates.get((offset+scans)%candidates.size());
+            var player=server.getPlayerList().getPlayer(death.player());
+            if(player==null)continue;
+            StoryDirector.NativeOffer routed;
+            try{
+                // Site selection is the expensive step; attempt it only every 30 seconds.
+                routed=StoryDirector.offerNativeEncounter(level,ledger,death,player,now,now%600==0);
+            }catch(RuntimeException|LinkageError ex){
+                // Do not substitute a generic quest after an uncertain native-story attempt.
+                if(now%600==0)TensuraHearthwrightMod.LOGGER.warn("[Roleplay] native story selection unavailable: {}",ex.toString());
+                continue;
+            }
+            if(routed==StoryDirector.NativeOffer.STARTED)return;
+            if(routed==StoryDirector.NativeOffer.WAIT||ledger.claimed(death.entity()))continue;
+            // Unmapped, absent or late story: existing local aftermath remains available.
+            if(eligible(death,level,player,now)&&offerFor(level,ledger,death,player,now)!=null)return;
         }
     }
 
@@ -83,17 +102,17 @@ public final class BossAftermathQuests {
             return id<0?null:new Home(id,center);
         }catch(ReflectiveOperationException|RuntimeException|LinkageError ex){return null;}
     }
-    private static boolean welcomes(Mob npc,ServerPlayer player){
+    public static boolean residentWelcomes(Mob npc,ServerPlayer player){
         try{
             Object brain=npc.getClass().getMethod("getVillagerBrain").invoke(npc);
             Object memories=brain.getClass().getMethod("getMemoriesForPlayer",net.minecraft.world.entity.player.Player.class).invoke(brain,player);
             return memories!=null&&(int)memories.getClass().getMethod("getHearts").invoke(memories)>=-20;
         }catch(ReflectiveOperationException|RuntimeException|LinkageError ex){return false;}
     }
-    private static boolean definitionLoaded(){
+    public static boolean definitionLoaded(String quest){
         try{
             var definitions=Class.forName("dev.otectus.mcaquests.quest.situation.QuestDefinitions",false,BossAftermathQuests.class.getClassLoader());
-            Object result=definitions.getMethod("resolve",ResourceLocation.class).invoke(null,ResourceLocation.parse(QUEST));
+            Object result=definitions.getMethod("resolve",ResourceLocation.class).invoke(null,ResourceLocation.parse(quest));
             return result instanceof Optional<?> found&&found.isPresent();
         }catch(ReflectiveOperationException|RuntimeException|LinkageError ex){return false;}
     }
@@ -102,11 +121,11 @@ public final class BossAftermathQuests {
      */
     static UUID offerFor(ServerLevel level,EncounterEvidenceData ledger,EncounterEvidenceData.ObservedDeath death,ServerPlayer player,long now){
         if(level!=level.getServer().overworld()||level.getDifficulty()==Difficulty.PEACEFUL||!enabled()||!QuestsLink.ready()
-            ||ledger.claimed(death.entity())||!eligible(death,level,player,now)||!definitionLoaded())return null;
+            ||ledger.claimed(death.entity())||!eligible(death,level,player,now)||!definitionLoaded(QUEST))return null;
         BlockPos incident=BlockPos.of(death.position());
         var people=new java.util.ArrayList<>(level.getEntitiesOfClass(Mob.class,player.getBoundingBox().inflate(RESIDENT_RANGE),m->m.isAlive()&&!m.isBaby()
             &&McaBridge.isMcaVillagerAdult(m)&&!GoblinKidnappingService.isRestrainedCaptive(m)
-            &&m.getTarget()==null&&!recentlyHurt(m)&&welcomes(m,player)));
+            &&m.getTarget()==null&&!recentlyHurt(m)&&residentWelcomes(m,player)));
         people.sort(Comparator.comparingDouble(m->m.distanceToSqr(player)));
         for(Mob npc:people){
             Home home=home(npc);
