@@ -62,13 +62,13 @@
     },
     "fight": {
       "party": "fight",
-      "giver": "I heard shouting from the road. Please tell me the money is safe.",
+      "giver": "I heard shouting down the road—tell me they didn't bolt with the purse!",
       "goal": {"is": "leader_down", "text": "Defeat the crooked trader"},
       "then": [{"if": "leader_down", "go": "exposed_by_force"}]
     },
     "fight_for_loot": {
       "party": "fight",
-      "giver": "I heard shouting from the road. What did you say to them?",
+      "giver": "I heard steel and shouting down the road. What did you just start out there?",
       "goal": {"is": "leader_down", "text": "Defeat the trader and take the strongbox"},
       "then": [{"if": "leader_down", "go": "robbed"}]
     }
@@ -84,15 +84,15 @@
     },
     "licensed": {
       "outcome": "negotiated", "party": "leave",
-      "leader": "A licence. Me. Mother would weep. Very well—real goods, real prices, and {settlement_name} takes its share.",
+      "leader": "A license. On me. That's a fine joke—fine, then: real goods, real weights, and {settlement_name} takes its tariff.",
       "giver": "The auction's over and the crowd is buzzing. How did you settle things with {leader_name}?",
-      "close": "A licence? For {leader_name}? ...Well. A tariff is a tariff, and the market likes you for it.",
+      "close": "A license? For {leader_name}? ...Well. A tariff is a tariff, and the market's calmer for it.",
       "standing": 6, "hearts": 5, "xp": 45, "money": "easy", "audiences": {"artisan_guild": 6, "criminal_underworld": 4},
       "one_of": [{"item": "tensura:hell_moth_silk", "count": 2, "weight": 3}, {"item": "minecraft:spyglass", "weight": 2}, {"item": "minecraft:name_tag", "weight": 2}, {"item": "minecraft:saddle", "weight": 1}]
     },
     "quiet_cut": {
       "outcome": "negotiated", "party": "leave",
-      "leader": "A professional! The fakes go in the river, and here's your half. We never met.",
+      "leader": "A clever hand! The fakes go in the river, and here's your share. We never spoke.",
       "giver": "The auction's over and the crowd is buzzing. How did you settle things with {leader_name}?",
       "close": "The bad stock is gone and nobody lost face. I won't ask what you were paid.",
       "spoils": [{"item": "tensura:silver_coin", "count": 5}, {"item": "tensura:hell_moth_silk", "count": 1}],

@@ -76,7 +76,7 @@
       "outcome": "negotiated", "party": "leave",
       "leader": "The old road, then! It has better echoes. Here, a keepsake from the other side.",
       "giver": "I watched their lanterns turn away at the last bend. What did you give them?",
-      "close": "The old road... nobody lives there anymore. Clever. And I see you kept something for yourself.",
+      "close": "The old road... empty since my father's time. Clever—and I see you didn't walk away empty-handed either.",
       "spoils": [{"item": "tensura:magic_stone", "count": 1}, {"item": "minecraft:soul_lantern", "count": 2}],
       "standing": 5, "hearts": 5, "xp": 45
     },
