@@ -1,0 +1,252 @@
+{
+  "id": "daemon_gate_contract",
+  "event": 31,
+  "prose": "Gemini (hw_evt_31_daemon_gate_contract), PR #17 schema batch 3",
+  "title": "Salt-Line Pact",
+  "notice": "A robed herald is lighting a cold ring of candles outside the village, trying to bargain a dark pact before dawn.",
+  "category": "conflict",
+  "difficulty": "hard",
+  "when": {
+    "time": "night",
+    "weight": 5,
+    "rest_days": 10,
+    "likelier_after": {
+      "goblin_raid": 1.4
+    }
+  },
+  "site": {
+    "near": 44,
+    "far": 76,
+    "fire": "minecraft:soul_campfire"
+  },
+  "party": {
+    "leader": {
+      "kind": "herald",
+      "holds": "minecraft:netherite_sword",
+      "health": 90,
+      "names": [
+        "Malakor Cinder-Vow",
+        "Vespera Salt-Seal",
+        "Darius Ash-Clause",
+        "Nyx Wax-Oath",
+        "Kaelen Rift-Tongue",
+        "Sable Ink-Bond",
+        "Thorn Gate-Caller",
+        "Cyrus Bell-Toll"
+      ]
+    },
+    "others": [
+      {
+        "kind": "outlaw",
+        "count": 4,
+        "holds": "minecraft:crossbow"
+      }
+    ]
+  },
+  "days_to_finish": 2,
+  "giver": {
+    "hook": "{player_name}, the dogs won't cross the west fence. Someone drew a cold fire out there.",
+    "offer": "A herald named {leader_name} brought four armed escorts to the {direction} of {settlement_name}. They're whispering about opening a daemon-gate contract if the town doesn't sign tribute before morning.",
+    "accept": "Break that pact ring before sunrise. Pay the ward-salt, bluff them back, duel their herald, or cut the line in half.",
+    "decline": "Then keep iron under your pillow tonight.",
+    "failed": "Nobody dared leave their cellar after the bells rung at midnight. {settlement_name} feels colder already."
+  },
+  "leader": {
+    "hostile": "The ink is red enough already! Draw steel!",
+    "busy": "Hold your breath, {player_name}. A misread clause bites back.",
+    "poor": "Too thin for a salt-seal. Come back with real magicules or coin."
+  },
+  "start": "go_out",
+  "steps": {
+    "go_out": {
+      "giver": "Follow the pale smoke to the {direction}. Stop {leader_name} before the ink dries.",
+      "goal": {
+        "is": "found",
+        "text": "Reach the midnight pact ring"
+      },
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        },
+        {
+          "if": "found",
+          "go": "parley"
+        }
+      ]
+    },
+    "parley": {
+      "leader": "Right on the bell, {player_name}. {leader_name} holds a fair bargain—protection from the dark for a modest seal. Decide quickly; dawn waits for no soul.",
+      "choices": [
+        {
+          "id": "seal_with_stone",
+          "say": "[Arcane] Seal the ring with magic stone.",
+          "hint": "Costs 1 magic stone. Closes the pact cleanly.",
+          "price": {
+            "item": "tensura:magic_stone",
+            "count": 1
+          },
+          "go": "ring_sealed"
+        },
+        {
+          "id": "bluff_authority",
+          "say": "[Bluff] Royal wards bind this hill.",
+          "hint": "Needs greater strength or known standing.",
+          "needs": "stronger_or_known",
+          "go": "herald_retreated"
+        },
+        {
+          "id": "duel_herald",
+          "say": "[Heroic] Duel me to nullify the clause.",
+          "hint": "One-on-one duel against the herald.",
+          "go": "duel_step"
+        },
+        {
+          "id": "take_contract",
+          "say": "[Pragmatic] Take the coin, sign nothing.",
+          "hint": "Gain spoils. Standing drops hard.",
+          "go": "tainted_purse"
+        },
+        {
+          "id": "break_ring",
+          "say": "[Draw your weapon]",
+          "hint": "Shatter the pact camp by force.",
+          "go": "fight"
+        }
+      ],
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        }
+      ]
+    },
+    "duel_step": {
+      "party": "duel",
+      "giver": "You challenged {leader_name} inside the salt line? Keep your guard high!",
+      "goal": {
+        "is": "leader_down",
+        "text": "Defeat the herald in a duel"
+      },
+      "then": [
+        {
+          "if": "leader_down",
+          "go": "duel_broken"
+        }
+      ]
+    },
+    "fight": {
+      "party": "fight",
+      "giver": "Pale fire and crossbows! Scatter that ring before it catches!",
+      "goal": {
+        "is": "leader_down",
+        "text": "Defeat the herald and break the ring"
+      },
+      "then": [
+        {
+          "if": "leader_down",
+          "go": "ring_shattered"
+        }
+      ]
+    }
+  },
+  "endings": {
+    "ring_sealed": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "...The stone drank the clause whole. Smart move, {player_name}. We have no leverage left on this ground.",
+      "giver": "The dogs stepped right past the west fence at sunrise. Did the stone really kill the pact?",
+      "close": "Clean seal, quiet night, no blood spilled. The council won't forget what you spent to keep us safe.",
+      "standing": 24,
+      "hearts": 15,
+      "xp": 125,
+      "money": "medium",
+      "truce_days": 14,
+      "audiences": {
+        "royal_authority": 5,
+        "religious_institution": 4
+      },
+      "title": {
+        "id": "salt_sealer",
+        "name": "Salt-Sealer"
+      }
+    },
+    "herald_retreated": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "So the hill's already spoken for... no sense triggering a backlash. Roll the scroll, lads.",
+      "giver": "Every candle died at once and their tracks lead straight out of the valley. What did you tell them?",
+      "close": "You stood down a pact herald with nothing but nerve and name. Take the town's thanks.",
+      "standing": 18,
+      "hearts": 12,
+      "xp": 90,
+      "money": "easy",
+      "title": {
+        "id": "clause_breaker",
+        "name": "Clause-Breaker"
+      }
+    },
+    "duel_broken": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "Enough... the steel speaks louder than ink. The clause is void, {player_name}.",
+      "giver": "You answered a midnight pact with a single duel and walked back clean! Every guard wants to hear it.",
+      "close": "That broke the fear across the whole street. Take this bounty—you earned every emerald.",
+      "standing": 22,
+      "hearts": 14,
+      "xp": 115,
+      "money": "hard",
+      "title": {
+        "id": "oath_slayer",
+        "name": "Oath-Slayer"
+      }
+    },
+    "tainted_purse": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "No signature, just silence. Take the purse and tell your watch the fog cleared on its own.",
+      "giver": "The blue fire went out, yet half the village swears they saw you tuck a heavy black pouch inside your coat.",
+      "close": "You bought yourself quiet with someone else's unease. Folks won't trust your word soon.",
+      "spoils": [
+        {
+          "item": "minecraft:emerald",
+          "count": 6
+        },
+        {
+          "item": "minecraft:gold_ingot",
+          "count": 4
+        }
+      ],
+      "standing": -14,
+      "giver_hearts": -10,
+      "village_hearts": -5,
+      "xp": 55,
+      "audiences": {
+        "criminal_underworld": 6,
+        "royal_authority": -6,
+        "religious_institution": -6
+      }
+    },
+    "ring_shattered": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "Break the line! Save the scroll!",
+      "giver": "Cold ash and snapped candles—{settlement_name} breathes easy tonight. You shattered the whole ring?",
+      "close": "Rough work in the dark, and worth every bruise. Take the guard's reward.",
+      "standing": 18,
+      "hearts": 12,
+      "xp": 100,
+      "money": "medium",
+      "one_of": [
+        {
+          "item": "minecraft:gold_ingot",
+          "count": 4
+        },
+        {
+          "item": "minecraft:emerald",
+          "count": 4
+        }
+      ]
+    }
+  }
+}
