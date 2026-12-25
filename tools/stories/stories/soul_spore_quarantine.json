@@ -1,0 +1,234 @@
+{
+  "id": "soul_spore_quarantine",
+  "event": 23,
+  "prose": "Gemini (hw_evt_23_soul_spore_quarantine), PR #17 schema batch 3",
+  "title": "The Ash-Spore Watch",
+  "notice": "Sick travelers are camped outside the village edge, burning bitter herbs to keep a fever haze from spreading.",
+  "category": "health",
+  "difficulty": "medium",
+  "when": {
+    "time": "night",
+    "weight": 6,
+    "rest_days": 9
+  },
+  "site": {
+    "near": 38,
+    "far": 64,
+    "fire": "minecraft:soul_campfire"
+  },
+  "party": {
+    "leader": {
+      "kind": "mourner",
+      "holds": "minecraft:lantern",
+      "health": 65,
+      "names": [
+        "Mira Ash-Veil",
+        "Eldon Fever-Watch",
+        "Bess Quiet-Bell",
+        "Toby Pale-Cloth",
+        "Oda Bitter-Root",
+        "Hal Smoke-Tally",
+        "Wren Dusk-Nurse",
+        "Pell Salt-Rim"
+      ]
+    },
+    "others": [
+      {
+        "kind": "outlaw",
+        "count": 4,
+        "holds": "minecraft:iron_sword"
+      }
+    ]
+  },
+  "days_to_finish": 2,
+  "giver": {
+    "hook": "Stay downwind, {player_name}. A blue fire popped up outside the hedges tonight.",
+    "offer": "A quarantine keeper named {leader_name} stopped four sick guards to the {direction} of {settlement_name}. They're claiming a spore fever came off the marsh. We need to know if they need medicine—or if they're running a scare.",
+    "accept": "Keep a cloth over your mouth and check the blue fire to the {direction}. Bring back truth before panic empties the wells.",
+    "decline": "Then we bar the shutters and pray the wind shifts east.",
+    "failed": "Nobody slept after that smoke drifted in. Half the market packed up and left {settlement_name} at dawn."
+  },
+  "leader": {
+    "hostile": "Keep back! If you rush the fire, we break the line!",
+    "busy": "Step off, {player_name}. The fever tally comes first.",
+    "poor": "Not enough clean cloth or coin to carry us past the ridge."
+  },
+  "start": "go_out",
+  "steps": {
+    "go_out": {
+      "giver": "You'll see the blue fire to the {direction}. Speak to {leader_name} before anyone panics.",
+      "goal": {
+        "is": "found",
+        "text": "Approach the quarantine fire"
+      },
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        },
+        {
+          "if": "found",
+          "go": "parley"
+        },
+        {
+          "if": "dawn",
+          "go": "dawn_missed"
+        }
+      ]
+    },
+    "parley": {
+      "leader": "Stop there, {player_name}. Four steps back from the ash. {leader_name} isn't letting this dream-fever touch {settlement_name}'s wells—not if we stand here till morning.",
+      "choices": [
+        {
+          "id": "fund_salve",
+          "say": "[Mercy] Fund clean herbs and sealed water.",
+          "hint": "Costs 4 emeralds. Calms the camp cleanly.",
+          "price": {
+            "item": "minecraft:emerald",
+            "count": 4
+          },
+          "go": "fever_contained"
+        },
+        {
+          "id": "bring_stone",
+          "say": "[Scholar] Give a magic stone to burn haze.",
+          "hint": "Costs 1 magic stone. Clears the spore fog.",
+          "price": {
+            "item": "tensura:magic_stone",
+            "count": 1
+          },
+          "go": "haze_purged"
+        },
+        {
+          "id": "bluff_move",
+          "say": "[Bluff] Move camp—healers wait uphill.",
+          "hint": "Needs greater strength or known standing.",
+          "needs": "stronger_or_known",
+          "go": "relocated_clean"
+        },
+        {
+          "id": "break_line",
+          "say": "[Force] Scatter the camp before dawn.",
+          "hint": "Breaks the quarantine line by steel.",
+          "go": "fight"
+        }
+      ],
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        },
+        {
+          "if": "dawn",
+          "go": "dawn_missed"
+        }
+      ]
+    },
+    "fight": {
+      "party": "fight",
+      "giver": "Steel at the quarantine fire? End it quick—don't let the smoke scatter!",
+      "goal": {
+        "is": "leader_down",
+        "text": "Defeat the watch keeper and break the camp"
+      },
+      "then": [
+        {
+          "if": "leader_down",
+          "go": "watch_broken"
+        },
+        {
+          "if": "dawn",
+          "go": "dawn_held"
+        }
+      ]
+    }
+  },
+  "endings": {
+    "fever_contained": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "Clean water and bitter leaf. That'll hold the line until the fever breaks. {settlement_name} owes you a quiet morning.",
+      "giver": "The blue fire dimmed and nobody coughed in the square this dawn. Did {leader_name} take the supplies?",
+      "close": "Steady mercy beats rumor every time. Take this—our herbalist says you saved half a street.",
+      "standing": 16,
+      "hearts": 12,
+      "xp": 75,
+      "truce_days": 10,
+      "title": {
+        "id": "fever_warden",
+        "name": "Fever-Warden"
+      }
+    },
+    "haze_purged": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "Look at that—the ash went clear the second the stone warmed. You know your craft, {player_name}. We can walk home.",
+      "giver": "The heavy marsh smell vanished straight off the wind. What did you burn out there?",
+      "close": "A real magic stone spent to protect strangers. People in {settlement_name} won't forget that.",
+      "standing": 22,
+      "hearts": 15,
+      "xp": 110,
+      "money": "medium",
+      "truce_days": 14,
+      "title": {
+        "id": "spore_cleanser",
+        "name": "Spore-Cleanser"
+      }
+    },
+    "relocated_clean": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "Uphill air beats marsh fog. Come on, lads—we follow {player_name}'s word.",
+      "giver": "They broke camp quietly before the children woke up. Not a single window bolted.",
+      "close": "Clean command and a calm village. Here's our thanks from the town chest.",
+      "standing": 14,
+      "hearts": 10,
+      "xp": 70,
+      "money": "easy"
+    },
+    "watch_broken": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "Fall back into the dark!",
+      "giver": "The blue fire's out, though folks look nervous seeing blood on the hedge road. Was it really a threat?",
+      "close": "You cleared the road, even if the village doesn't love how loud it got.",
+      "standing": -4,
+      "giver_hearts": -2,
+      "village_hearts": -2,
+      "xp": 65,
+      "one_of": [
+        {
+          "item": "minecraft:iron_ingot",
+          "count": 3
+        },
+        {
+          "item": "minecraft:emerald",
+          "count": 2
+        }
+      ]
+    },
+    "dawn_missed": {
+      "outcome": "failure",
+      "party": "leave"
+    },
+    "dawn_held": {
+      "outcome": "partial_success",
+      "party": "leave",
+      "leader": "The sun's up. We are breaking camp, not admitting the danger is gone.",
+      "giver": "We saw the watch break at dawn. The spores are still a concern, but tonight's danger has passed.",
+      "close": "Thank you for holding the line. Keep these supplies; we'll watch for another outbreak.",
+      "giver_hearts": 3,
+      "xp": 25,
+      "one_of": [
+        {
+          "item": "minecraft:bread",
+          "count": 6
+        },
+        {
+          "item": "minecraft:iron_ingot",
+          "count": 2
+        }
+      ]
+    }
+  }
+}

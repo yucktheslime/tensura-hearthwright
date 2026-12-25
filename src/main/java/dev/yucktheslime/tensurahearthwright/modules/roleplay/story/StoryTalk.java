@@ -11,6 +11,7 @@ import dev.yucktheslime.tensurahearthwright.modules.roleplay.story.StoryScript.S
 import dev.yucktheslime.tensurahearthwright.network.StoryTalkPayload;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.ContainerHelper;
@@ -20,7 +21,9 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.WeakHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -31,7 +34,24 @@ final class StoryTalk {
     private record Pick(UUID player, String story, String choice) {}
     /** The answer being given at this moment. It has been checked and can be paid for. */
     private static Pick picking;
-    private static final Map<UUID, Long> clicked = new HashMap<>();
+    private static final Map<MinecraftServer, ClickWindow> clicks = new WeakHashMap<>();
+    private static final class ClickWindow {
+        long tick = Long.MIN_VALUE;
+        final Set<UUID> players = new HashSet<>();
+    }
+
+    private static boolean duplicateClick(ServerPlayer p) {
+        MinecraftServer server = p.serverLevel().getServer();
+        long tick = server.overworld().getGameTime();
+        synchronized (clicks) {
+            ClickWindow window = clicks.computeIfAbsent(server, ignored -> new ClickWindow());
+            if (window.tick != tick) {
+                window.tick = tick;
+                window.players.clear();
+            }
+            return !window.players.add(p.getUUID());
+        }
+    }
 
     private StoryTalk() {}
 
@@ -55,8 +75,7 @@ final class StoryTalk {
 
     /** Somebody right-clicked somebody from the camp. One click can arrive as two events. */
     static void click(ServerPlayer p, StoryRecord r, Entity who) {
-        Long last = clicked.put(p.getUUID(), p.serverLevel().getGameTime());
-        if (last != null && last == p.serverLevel().getGameTime()) return;
+        if (duplicateClick(p)) return;
         StoryScript s = StoryCatalog.get(r.story);
         if (s == null) return;
         String me = p.getGameProfile().getName();

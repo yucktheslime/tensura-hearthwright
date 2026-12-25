@@ -1,0 +1,439 @@
+{
+ "format_version": 2,
+ "id": "tensura_hearthwright:megalodon_charybdis",
+ "enabled": true,
+ "weight": 1,
+ "category": "story",
+ "difficulty": "hard",
+ "title": {
+  "translate": "story.tensura_hearthwright.megalodon_charybdis.title"
+ },
+ "repeat": {
+  "type": "repeatable"
+ },
+ "giver": {
+  "adult_only": true,
+  "min_hearts": -20
+ },
+ "dialogue": {
+  "offer": {
+   "translate": "story.tensura_hearthwright.megalodon_charybdis.offer",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "accept": {
+   "translate": "story.tensura_hearthwright.megalodon_charybdis.accept"
+  },
+  "decline": {
+   "translate": "story.tensura_hearthwright.megalodon_charybdis.decline"
+  },
+  "failed": {
+   "translate": "story.tensura_hearthwright.megalodon_charybdis.failed"
+  },
+  "step.search": {
+   "translate": "story.tensura_hearthwright.megalodon_charybdis.step.search.giver"
+  },
+  "step.parley": {
+   "translate": "story.tensura_hearthwright.megalodon_charybdis.step.search.giver"
+  },
+  "step.closure": {
+   "translate": "story.tensura_hearthwright.megalodon_charybdis.step.search.giver"
+  },
+  "step.fight": {
+   "translate": "story.tensura_hearthwright.megalodon_charybdis.step.fight.giver"
+  },
+  "step.supplied": {
+   "translate": "story.tensura_hearthwright.megalodon_charybdis.end.supplied.giver"
+  },
+  "close.supplied": {
+   "translate": "story.tensura_hearthwright.megalodon_charybdis.end.supplied.close"
+  },
+  "step.closed": {
+   "translate": "story.tensura_hearthwright.megalodon_charybdis.end.closed.giver"
+  },
+  "close.closed": {
+   "translate": "story.tensura_hearthwright.megalodon_charybdis.end.closed.close"
+  },
+  "step.salvage": {
+   "translate": "story.tensura_hearthwright.megalodon_charybdis.end.salvage.giver"
+  },
+  "close.salvage": {
+   "translate": "story.tensura_hearthwright.megalodon_charybdis.end.salvage.close"
+  },
+  "step.false_chart": {
+   "translate": "story.tensura_hearthwright.megalodon_charybdis.end.false_chart.giver"
+  },
+  "close.false_chart": {
+   "translate": "story.tensura_hearthwright.megalodon_charybdis.end.false_chart.close"
+  },
+  "step.force": {
+   "translate": "story.tensura_hearthwright.megalodon_charybdis.end.force.giver"
+  },
+  "close.force": {
+   "translate": "story.tensura_hearthwright.megalodon_charybdis.end.force.close"
+  },
+  "in_progress": {
+   "translate": "story.tensura_hearthwright.megalodon_charybdis.step.search.giver"
+  },
+  "ready": {
+   "translate": "story.tensura_hearthwright.megalodon_charybdis.end.supplied.giver"
+  },
+  "complete": {
+   "translate": "story.tensura_hearthwright.megalodon_charybdis.end.supplied.close"
+  }
+ },
+ "objectives": [
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "megalodon_charybdis",
+   "goal": "found",
+   "text": "story.tensura_hearthwright.megalodon_charybdis.step.search.goal"
+  },
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "megalodon_charybdis",
+   "goal": "leader_down",
+   "text": "story.tensura_hearthwright.megalodon_charybdis.step.fight.goal"
+  }
+ ],
+ "rewards": [
+  {
+   "type": "mcaquests:xp",
+   "amount": 15
+  }
+ ],
+ "reputation": {
+  "complete": {
+   "delta": 0
+  }
+ },
+ "turn_in": {
+  "mode": "original_giver"
+ },
+ "failure": {
+  "deadline_ticks": 96000,
+  "fail_on_giver_death": true,
+  "failure_hearts": -3
+ },
+ "narrative": {
+  "archetype": "tensura_hearthwright:megalodon_charybdis",
+  "circumstance_category": "exploration",
+  "lifestyle_tags": [
+   "story"
+  ],
+  "allow_random_direct_offer": false,
+  "allow_emergent_opportunity": true,
+  "ownership": "personal",
+  "discovery_channel": "conversation",
+  "graph": {
+   "entry": "search",
+   "allow_dynamic_substitution": false,
+   "nodes": [
+    {
+     "id": "search",
+     "objective_indices": [
+      0
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "megalodon_charybdis",
+        "is": "hostile"
+       }
+      },
+      {
+       "target": "parley",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "megalodon_charybdis",
+        "is": "found"
+       }
+      }
+     ]
+    },
+    {
+     "id": "parley",
+     "choices": [
+      {
+       "id": "supply",
+       "label_key": "story.tensura_hearthwright.megalodon_charybdis.step.parley.supply",
+       "tooltip_key": "story.tensura_hearthwright.megalodon_charybdis.step.parley.supply.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "megalodon_charybdis",
+        "choice": "supply"
+       },
+       "next_node": "supplied"
+      },
+      {
+       "id": "closure",
+       "label_key": "story.tensura_hearthwright.megalodon_charybdis.step.parley.closure",
+       "tooltip_key": "story.tensura_hearthwright.megalodon_charybdis.step.parley.closure.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "megalodon_charybdis",
+        "choice": "closure"
+       },
+       "next_node": "closure"
+      },
+      {
+       "id": "salvage",
+       "label_key": "story.tensura_hearthwright.megalodon_charybdis.step.parley.salvage",
+       "tooltip_key": "story.tensura_hearthwright.megalodon_charybdis.step.parley.salvage.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "megalodon_charybdis",
+        "choice": "salvage"
+       },
+       "next_node": "salvage"
+      },
+      {
+       "id": "sell",
+       "label_key": "story.tensura_hearthwright.megalodon_charybdis.step.parley.sell",
+       "tooltip_key": "story.tensura_hearthwright.megalodon_charybdis.step.parley.sell.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "megalodon_charybdis",
+        "choice": "sell"
+       },
+       "next_node": "false_chart"
+      },
+      {
+       "id": "force",
+       "label_key": "story.tensura_hearthwright.megalodon_charybdis.step.parley.force",
+       "tooltip_key": "story.tensura_hearthwright.megalodon_charybdis.step.parley.force.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "megalodon_charybdis",
+        "choice": "force"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "megalodon_charybdis",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "closure",
+     "choices": [
+      {
+       "id": "seal",
+       "label_key": "story.tensura_hearthwright.megalodon_charybdis.step.closure.seal",
+       "tooltip_key": "story.tensura_hearthwright.megalodon_charybdis.step.closure.seal.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "megalodon_charybdis",
+        "choice": "seal"
+       },
+       "next_node": "closed"
+      },
+      {
+       "id": "take",
+       "label_key": "story.tensura_hearthwright.megalodon_charybdis.step.closure.take",
+       "tooltip_key": "story.tensura_hearthwright.megalodon_charybdis.step.closure.take.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "megalodon_charybdis",
+        "choice": "take"
+       },
+       "next_node": "salvage"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "megalodon_charybdis",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "fight",
+     "objective_indices": [
+      1
+     ],
+     "transitions": [
+      {
+       "target": "force",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "megalodon_charybdis",
+        "is": "leader_down"
+       }
+      }
+     ]
+    },
+    {
+     "id": "supplied",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.supplied",
+     "consequences": [
+      {
+       "reputation_delta": 15,
+       "outcome_tag": "supplied"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 80
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 10
+      },
+      {
+       "type": "mcaquests:grant_title",
+       "title": "tensura_hearthwright:shore_guardian",
+       "scope": "village"
+      }
+     ]
+    },
+    {
+     "id": "closed",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.closed",
+     "consequences": [
+      {
+       "reputation_delta": 10,
+       "outcome_tag": "closed"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 65
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 7
+      }
+     ]
+    },
+    {
+     "id": "salvage",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.salvage",
+     "consequences": [
+      {
+       "reputation_delta": 5,
+       "outcome_tag": "salvage"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 50
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 4
+      },
+      {
+       "type": "mcaquests:item_pool",
+       "entries": [
+        {
+         "item": "minecraft:nautilus_shell",
+         "weight": 4
+        },
+        {
+         "item": "minecraft:iron_helmet",
+         "weight": 4
+        },
+        {
+         "item": "minecraft:diamond",
+         "weight": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "false_chart",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.false_chart",
+     "consequences": [
+      {
+       "reputation_delta": -18,
+       "outcome_tag": "false_chart"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 50
+      }
+     ]
+    },
+    {
+     "id": "force",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.force",
+     "consequences": [
+      {
+       "reputation_delta": 10,
+       "outcome_tag": "force"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 95
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 10
+      },
+      {
+       "type": "mcaquests:item_pool",
+       "entries": [
+        {
+         "item": "minecraft:trident",
+         "weight": 1
+        },
+        {
+         "item": "minecraft:shield",
+         "weight": 5
+        },
+        {
+         "item": "minecraft:iron_sword",
+         "weight": 4
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

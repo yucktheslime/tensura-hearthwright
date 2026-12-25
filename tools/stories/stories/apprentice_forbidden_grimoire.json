@@ -1,0 +1,259 @@
+{
+  "id": "apprentice_forbidden_grimoire",
+  "event": 6,
+  "prose": "Gemini (hw_evt_06_apprentice_forbidden_grimoire), PR #17 schema batch 4",
+  "title": "The Stolen Grimoire",
+  "notice": "A runaway apprentice took a restricted spellbook out of town and is practicing risky notes by a lone campfire.",
+  "category": "scholarship",
+  "difficulty": "medium",
+  "when": {
+    "time": "night",
+    "weight": 6,
+    "rest_days": 8
+  },
+  "site": {
+    "near": 36,
+    "far": 64,
+    "fire": "minecraft:soul_campfire"
+  },
+  "party": {
+    "leader": {
+      "kind": "herald",
+      "holds": "minecraft:book",
+      "health": 65,
+      "names": [
+        "Orin Chalk-Hand",
+        "Tamsin Red-Ink",
+        "Lark Folio-Run",
+        "Milo Wax-Spot",
+        "Eda Ash-Margin",
+        "Corin Quill-Cut",
+        "Sera Dusk-Chart",
+        "Nils Lamp-Burn"
+      ]
+    },
+    "others": [
+      {
+        "kind": "outlaw",
+        "count": 4,
+        "holds": "minecraft:iron_sword"
+      }
+    ]
+  },
+  "days_to_finish": 2,
+  "giver": {
+    "hook": "{player_name}, the study shelf's empty and sparks drifted off the west pasture tonight.",
+    "offer": "A runaway scribe named {leader_name} hired four guards and camped to the {direction} of {settlement_name} with a restricted grimoire. One miscast page could scorch half the barns before dawn.",
+    "accept": "Find their blue fire to the {direction}. Mentor them back safely, buy the volume back, or break the camp before something pops.",
+    "decline": "Then keep a bucket of water beside your bed tonight.",
+    "failed": "A burst of wild ash flattened two sheds before morning. Nobody knows where {leader_name} vanished with the book."
+  },
+  "leader": {
+    "hostile": "Nobody locks these pages away again! Stop them!",
+    "busy": "Hold on, {player_name}—don't bump the circle while the ink's warm.",
+    "poor": "Not enough coin or stone to trade away a year of study."
+  },
+  "start": "go_out",
+  "steps": {
+    "go_out": {
+      "giver": "Look for blue smoke to the {direction}. Talk {leader_name} down before a spell misfires.",
+      "goal": {
+        "is": "found",
+        "text": "Reach the runaway scribe's camp"
+      },
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        },
+        {
+          "if": "found",
+          "go": "parley"
+        },
+        {
+          "if": "dawn",
+          "go": "dawn_missed"
+        }
+      ]
+    },
+    "parley": {
+      "leader": "Stop there, {player_name}. I know what you're thinking, and no—I'm not handing this book back just so it can rot under lock and dust. What's your offer?",
+      "choices": [
+        {
+          "id": "trade_stone",
+          "say": "[Scholar] Offer a magic stone to swap.",
+          "hint": "Costs 1 magic stone. Safe return of book.",
+          "price": {
+            "item": "tensura:magic_stone",
+            "count": 1
+          },
+          "go": "book_returned"
+        },
+        {
+          "id": "bluff_master",
+          "say": "[Bluff] You're reading the seal backwards.",
+          "hint": "Needs greater strength or known standing.",
+          "needs": "stronger_or_known",
+          "go": "apprentice_humbled"
+        },
+        {
+          "id": "copy_pages",
+          "say": "[Pragmatic] Copy notes, share the spares.",
+          "hint": "Useful books for you. Elders disapprove.",
+          "go": "notes_copied"
+        },
+        {
+          "id": "seize_book",
+          "say": "[Draw your weapon]",
+          "hint": "Confiscate the grimoire by force.",
+          "go": "fight"
+        }
+      ],
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        },
+        {
+          "if": "dawn",
+          "go": "dawn_missed"
+        }
+      ]
+    },
+    "fight": {
+      "party": "fight",
+      "giver": "Sparks on the hill! End it quick and pull that book clear of the fire!",
+      "goal": {
+        "is": "leader_down",
+        "text": "Defeat the scribe and recover the book"
+      },
+      "then": [
+        {
+          "if": "leader_down",
+          "go": "book_seized"
+        },
+        {
+          "if": "dawn",
+          "go": "dawn_held"
+        }
+      ]
+    }
+  },
+  "endings": {
+    "book_returned": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "A real magic stone... fair trade. Take the grimoire back intact. I'll study the right way from now on.",
+      "giver": "Every page dry and not a single scorch mark on the binding. How'd you calm {leader_name} down?",
+      "close": "Spending real stone to save a stubborn apprentice—that's wisdom. Here's our gratitude.",
+      "standing": 20,
+      "hearts": 14,
+      "xp": 100,
+      "money": "medium",
+      "one_of": [
+        {
+          "item": "minecraft:book",
+          "count": 3
+        },
+        {
+          "item": "minecraft:diamond",
+          "count": 1
+        }
+      ],
+      "title": {
+        "id": "lore_mentor",
+        "name": "Lore-Mentor"
+      }
+    },
+    "apprentice_humbled": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "...Backwards? Curse it, no wonder the ink smoked blue. Take it, {player_name}. I'm packing up.",
+      "giver": "They trudged right back to the study desk looking pale as chalk! One sentence did all that?",
+      "close": "No bruised heads and no burned roofs. Take this for the sharp eye.",
+      "standing": 16,
+      "hearts": 11,
+      "xp": 80,
+      "money": "easy",
+      "one_of": [
+        {
+          "item": "minecraft:emerald",
+          "count": 4
+        },
+        {
+          "item": "minecraft:golden_apple",
+          "count": 1
+        }
+      ]
+    },
+    "notes_copied": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "Now that's a scholar's bargain. Take these spare pages and let me slip out before morning.",
+      "giver": "The book's still missing, yet you walked back smelling like fresh ink and lamp oil. Took a copy, didn't you?",
+      "close": "Useful reading, risky reputation.",
+      "spoils": [
+        {
+          "item": "minecraft:book",
+          "count": 5
+        },
+        {
+          "item": "minecraft:emerald",
+          "count": 3
+        }
+      ],
+      "standing": -7,
+      "giver_hearts": -5,
+      "village_hearts": -3,
+      "xp": 55,
+      "audiences": {
+        "criminal_underworld": 4,
+        "religious_institution": -4
+      }
+    },
+    "book_seized": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "Grab the satchel! Run!",
+      "giver": "The sparks died and the grimoire's back under lock. You broke up the whole camp?",
+      "close": "Hard lesson, safe village. Take this pay from the town vault.",
+      "standing": 15,
+      "hearts": 10,
+      "xp": 85,
+      "money": "medium",
+      "one_of": [
+        {
+          "item": "minecraft:diamond",
+          "count": 1
+        },
+        {
+          "item": "minecraft:emerald",
+          "count": 4
+        }
+      ]
+    },
+    "dawn_missed": {
+      "outcome": "failure",
+      "party": "leave"
+    },
+    "dawn_held": {
+      "outcome": "partial_success",
+      "party": "leave",
+      "leader": "The light is coming through. We will hide the grimoire rather than fight in the open.",
+      "giver": "The camp dispersed at first light. You delayed their plans, but the book still needs recovering.",
+      "close": "You've bought us time. Take these useful supplies, and we'll keep looking.",
+      "giver_hearts": 3,
+      "xp": 25,
+      "one_of": [
+        {
+          "item": "minecraft:bread",
+          "count": 6
+        },
+        {
+          "item": "minecraft:iron_ingot",
+          "count": 2
+        }
+      ]
+    }
+  }
+}

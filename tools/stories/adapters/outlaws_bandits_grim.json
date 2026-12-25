@@ -1,0 +1,98 @@
+{
+  "schema_version": 3,
+  "status": "verified_mcaoutlaws_bandits_and_questslink_trigger",
+  "target_base": "gemini/outlaws-bandits-grim-adapters",
+  "invariants": {
+    "fail_closed_on_missing_mod": true,
+    "fail_closed_on_missing_native_api": true,
+    "no_entity_replacement": true,
+    "no_redemption_redeem": true,
+    "no_become_defector": true,
+    "no_forced_spawns": true,
+    "no_chunk_forcing": true,
+    "no_second_reward_authority": true,
+    "reuses_public_quests_link": true,
+    "zero_guessed_narrative_api_packages": true,
+    "server_side_only": true,
+    "preserves_entity_uuid": true
+  },
+  "quests_link": {
+    "mod_id": "mcaquests",
+    "version": "2.0.6",
+    "wrapper_class": "dev.yucktheslime.tensurahearthwright.modules.roleplay.story.QuestsLink",
+    "native_api_class": "dev.otectus.mcaquests.api.narrative.NarrativeApi",
+    "definitions_class": "dev.otectus.mcaquests.quest.situation.QuestDefinitions",
+    "circumstance_id": "tensura_hearthwright:outlaw_parley_report",
+    "category": "safety",
+    "definitions": [
+      "src/main/resources/data/tensura_hearthwright/mcaquests/circumstances/outlaw_parley_report.json",
+      "src/main/resources/data/tensura_hearthwright/mcaquests/quests/outlaw_parley_report.json",
+      "src/main/resources/data/tensura_hearthwright/mcaquests/story_archetypes/outlaw_parley_report.json"
+    ]
+  },
+  "mods": [
+    {
+      "id": "mcaoutlaws",
+      "name": "MCA Illagers to Outlaws",
+      "version": "0.3.1",
+      "curseforge_file_id": 9304115,
+      "filename": "mcaoutlaws-neoforge-1.21.1-0.3.1.jar",
+      "bytes": 102216,
+      "sha256": "2908b3f91e366ece1beeaaf9e3c159886b5943ff4a9ec446552766239f7402fb",
+      "min_neoforge": "21.1.259",
+      "min_mca": "7.7",
+      "verification_status": "verified_from_jar_bytecode",
+      "entity_ids": [
+        "minecraft:pillager",
+        "minecraft:vindicator",
+        "minecraft:evoker",
+        "minecraft:illusioner"
+      ],
+      "non_surrendering_ids": [
+        "minecraft:evoker"
+      ],
+      "verified_read_methods": [
+        "com.tato.mcaoutlaws.OutlawRules.isSurrendered(Entity)",
+        "com.tato.mcaoutlaws.OutlawRules.isAngry(Entity)",
+        "com.tato.mcaoutlaws.OutlawRules.canBeDisarmed(Entity)",
+        "com.tato.mcaoutlaws.OutlawRules.isUnarmed(AbstractIllager)",
+        "com.tato.mcaoutlaws.OutlawRules.looksSurrendered(AbstractIllager)",
+        "com.tato.mcaoutlaws.LastStand.isLastStand(AbstractIllager)"
+      ],
+      "forbidden_mutations": [
+        "Redemption.redeem"
+      ]
+    },
+    {
+      "id": "banditsnotoriety",
+      "name": "Bandits: Notoriety",
+      "version": "1.0.0-beta.8",
+      "curseforge_file_id": 9219835,
+      "filename": "banditsnotoriety-1.0.0-beta.8.jar",
+      "bytes": 3597508,
+      "sha256": "c2dbf857611e41292ebcabefab0aa358b6cc5a74d2c1b3c2c797374a38861810",
+      "min_neoforge": "21.1.235",
+      "verification_status": "verified_from_jar_bytecode",
+      "entity_ids": [
+        "banditsnotoriety:bandit",
+        "banditsnotoriety:bandit_leader",
+        "banditsnotoriety:bandit_destroyer",
+        "banditsnotoriety:bandit_elite"
+      ],
+      "verified_read_methods": [
+        "com.bandit.BanditEntity.isDefector()Z",
+        "com.bandit.BanditEntity.isLeader()Z"
+      ],
+      "forbidden_mutations": [
+        "com.bandit.BanditEntity.becomeDefector()V"
+      ]
+    },
+    {
+      "id": "grim_kingdoms",
+      "name": "Grim Kingdoms: Lost Structures & Ruins",
+      "verification_status": "pending_local_jar_pin",
+      "namespace": "grim_kingdoms",
+      "notes": "Structure key namespace only; no fabricated entity IDs."
+    }
+  ]
+}

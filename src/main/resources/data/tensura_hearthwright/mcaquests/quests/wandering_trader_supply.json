@@ -1,0 +1,68 @@
+{
+  "format_version": 1,
+  "id": "tensura_hearthwright:wandering_trader_supply",
+  "enabled": true,
+  "weight": 1,
+  "category": "delivery",
+  "difficulty": "easy",
+  "repeat": {
+    "type": "once"
+  },
+  "giver": {
+    "adult_only": true
+  },
+  "title": {
+    "translate": "hearthwright.roleplay.wandering_trader_supply.title"
+  },
+  "dialogue": {
+    "offer": {
+      "translate": "hearthwright.roleplay.wandering_trader_supply.offer"
+    },
+    "accept": {
+      "translate": "hearthwright.roleplay.wandering_trader_supply.accept"
+    },
+    "decline": {
+      "translate": "hearthwright.roleplay.wandering_trader_supply.decline"
+    },
+    "in_progress": {
+      "translate": "hearthwright.roleplay.wandering_trader_supply.progress"
+    },
+    "ready": {
+      "translate": "hearthwright.roleplay.wandering_trader_supply.ready"
+    },
+    "complete": {
+      "translate": "hearthwright.roleplay.wandering_trader_supply.complete"
+    }
+  },
+  "objectives": [
+    {
+      "type": "mcaquests:item_delivery",
+      "item": "minecraft:emerald",
+      "count": 1,
+      "consume": true
+    }
+  ],
+  "rewards": [
+    {
+      "type": "mcaquests:item",
+      "item": "minecraft:bread",
+      "count": 4
+    },
+    {
+      "type": "mcaquests:xp",
+      "amount": 10
+    },
+    {
+      "type": "mcaquests:hearts",
+      "amount": 3
+    }
+  ],
+  "narrative": {
+    "archetype": "tensura_hearthwright:wandering_trader_supply",
+    "circumstance_category": "economy",
+    "allow_random_direct_offer": false,
+    "allow_emergent_opportunity": true,
+    "ownership": "personal",
+    "discovery_channel": "conversation"
+  }
+}

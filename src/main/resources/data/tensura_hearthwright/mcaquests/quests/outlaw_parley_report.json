@@ -1,0 +1,68 @@
+{
+  "format_version": 1,
+  "id": "tensura_hearthwright:outlaw_parley_report",
+  "enabled": true,
+  "weight": 1,
+  "category": "delivery",
+  "difficulty": "easy",
+  "repeat": {
+    "type": "once"
+  },
+  "giver": {
+    "adult_only": true
+  },
+  "title": {
+    "translate": "hearthwright.roleplay.outlaw_parley_report.title"
+  },
+  "dialogue": {
+    "offer": {
+      "translate": "hearthwright.roleplay.outlaw_parley_report.offer"
+    },
+    "accept": {
+      "translate": "hearthwright.roleplay.outlaw_parley_report.accept"
+    },
+    "decline": {
+      "translate": "hearthwright.roleplay.outlaw_parley_report.decline"
+    },
+    "in_progress": {
+      "translate": "hearthwright.roleplay.outlaw_parley_report.progress"
+    },
+    "ready": {
+      "translate": "hearthwright.roleplay.outlaw_parley_report.ready"
+    },
+    "complete": {
+      "translate": "hearthwright.roleplay.outlaw_parley_report.complete"
+    }
+  },
+  "objectives": [
+    {
+      "type": "mcaquests:item_delivery",
+      "item": "minecraft:paper",
+      "count": 1,
+      "consume": true
+    }
+  ],
+  "rewards": [
+    {
+      "type": "mcaquests:item",
+      "item": "minecraft:emerald",
+      "count": 2
+    },
+    {
+      "type": "mcaquests:xp",
+      "amount": 10
+    },
+    {
+      "type": "mcaquests:hearts",
+      "amount": 3
+    }
+  ],
+  "narrative": {
+    "archetype": "tensura_hearthwright:outlaw_parley_report",
+    "circumstance_category": "safety",
+    "allow_random_direct_offer": false,
+    "allow_emergent_opportunity": true,
+    "ownership": "personal",
+    "discovery_channel": "conversation"
+  }
+}

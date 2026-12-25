@@ -1,0 +1,137 @@
+{
+ "schema": 1,
+ "id": "church_inquisition",
+ "quest": "tensura_hearthwright:church_inquisition",
+ "circumstance": "tensura_hearthwright:church_inquisition",
+ "category": "religion",
+ "title": "story.tensura_hearthwright.church_inquisition.title",
+ "when": {
+  "time": "any",
+  "weight": 6,
+  "rest_days": 8
+ },
+ "site": {
+  "near": 36,
+  "far": 64,
+  "fire": "minecraft:soul_campfire"
+ },
+ "party": {
+  "leader": {
+   "kind": "herald",
+   "holds": "minecraft:iron_sword",
+   "health": 75,
+   "names": [
+    "Brother Aldous",
+    "Sister Maren",
+    "Deacon Corin",
+    "Warden Halsted",
+    "Canon Vesper",
+    "Prelate Orrin",
+    "Vicar Tessa",
+    "Bailiff Soren"
+   ]
+  },
+  "others": [
+   {
+    "kind": "outlaw",
+    "count": 4,
+    "holds": "minecraft:crossbow"
+   }
+  ]
+ },
+ "days_to_finish": 2,
+ "lines": {
+  "hook": "story.tensura_hearthwright.church_inquisition.hook",
+  "offer": "story.tensura_hearthwright.church_inquisition.offer",
+  "accept": "story.tensura_hearthwright.church_inquisition.accept",
+  "decline": "story.tensura_hearthwright.church_inquisition.decline",
+  "failed": "story.tensura_hearthwright.church_inquisition.failed",
+  "hostile": "story.tensura_hearthwright.church_inquisition.hostile",
+  "busy": "story.tensura_hearthwright.church_inquisition.busy",
+  "poor": "story.tensura_hearthwright.church_inquisition.poor"
+ },
+ "start": "go_out",
+ "steps": {
+  "go_out": {
+   "giver": "story.tensura_hearthwright.church_inquisition.step.go_out.giver",
+   "goal": "found"
+  },
+  "parley": {
+   "giver": "story.tensura_hearthwright.church_inquisition.step.go_out.giver",
+   "line": "story.tensura_hearthwright.church_inquisition.step.parley.leader",
+   "choices": [
+    {
+     "id": "pay_sanction",
+     "label": "story.tensura_hearthwright.church_inquisition.step.parley.pay_sanction",
+     "hint": "story.tensura_hearthwright.church_inquisition.step.parley.pay_sanction.hint",
+     "price": {
+      "item": "minecraft:emerald",
+      "count": 4
+     }
+    },
+    {
+     "id": "bluff_council",
+     "label": "story.tensura_hearthwright.church_inquisition.step.parley.bluff_council",
+     "hint": "story.tensura_hearthwright.church_inquisition.step.parley.bluff_council.hint",
+     "needs": "stronger_or_known"
+    },
+    {
+     "id": "take_bounty",
+     "label": "story.tensura_hearthwright.church_inquisition.step.parley.take_bounty",
+     "hint": "story.tensura_hearthwright.church_inquisition.step.parley.take_bounty.hint"
+    },
+    {
+     "id": "reject_warrant",
+     "label": "story.tensura_hearthwright.church_inquisition.step.parley.reject_warrant",
+     "hint": "story.tensura_hearthwright.church_inquisition.step.parley.reject_warrant.hint"
+    }
+   ]
+  },
+  "fight": {
+   "giver": "story.tensura_hearthwright.church_inquisition.step.fight.giver",
+   "goal": "leader_down",
+   "party": "fight"
+  },
+  "bond_posted": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.church_inquisition.end.bond_posted.giver",
+   "close": "story.tensura_hearthwright.church_inquisition.end.bond_posted.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.church_inquisition.end.bond_posted.leader",
+   "truce_days": 12
+  },
+  "warrant_dismissed": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.church_inquisition.end.warrant_dismissed.giver",
+   "close": "story.tensura_hearthwright.church_inquisition.end.warrant_dismissed.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.church_inquisition.end.warrant_dismissed.leader"
+  },
+  "bribe_taken": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.church_inquisition.end.bribe_taken.giver",
+   "close": "story.tensura_hearthwright.church_inquisition.end.bribe_taken.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.church_inquisition.end.bribe_taken.leader",
+   "spoils": [
+    {
+     "item": "minecraft:gold_ingot",
+     "count": 6
+    },
+    {
+     "item": "minecraft:emerald",
+     "count": 4
+    }
+   ],
+   "giver_hearts": -10,
+   "village_hearts": -5
+  },
+  "warrant_torn": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.church_inquisition.end.warrant_torn.giver",
+   "close": "story.tensura_hearthwright.church_inquisition.end.warrant_torn.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.church_inquisition.end.warrant_torn.leader"
+  }
+ }
+}

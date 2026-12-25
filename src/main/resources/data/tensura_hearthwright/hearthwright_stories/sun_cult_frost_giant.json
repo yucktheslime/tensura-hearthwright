@@ -1,0 +1,172 @@
+{
+ "schema": 1,
+ "id": "sun_cult_frost_giant",
+ "quest": "tensura_hearthwright:sun_cult_frost_giant",
+ "circumstance": "tensura_hearthwright:sun_cult_frost_giant",
+ "category": "politics",
+ "title": "story.tensura_hearthwright.sun_cult_frost_giant.title",
+ "when": {
+  "time": "day",
+  "weight": 5,
+  "rest_days": 10
+ },
+ "site": {
+  "near": 52,
+  "far": 96,
+  "fire": "minecraft:campfire"
+ },
+ "party": {
+  "leader": {
+   "kind": "herald",
+   "holds": "minecraft:shield",
+   "health": 76,
+   "names": [
+    "Varra Sunridge",
+    "Alen Snowpath",
+    "Isera Reedmark",
+    "Kell Dawn",
+    "Hadrin Stone",
+    "Pella Frost",
+    "Saffron Ember",
+    "Voss Alder"
+   ]
+  },
+  "others": [
+   {
+    "kind": "outlaw",
+    "count": 3,
+    "holds": "minecraft:stone_sword"
+   }
+  ]
+ },
+ "days_to_finish": 3,
+ "lines": {
+  "hook": "story.tensura_hearthwright.sun_cult_frost_giant.hook",
+  "offer": "story.tensura_hearthwright.sun_cult_frost_giant.offer",
+  "accept": "story.tensura_hearthwright.sun_cult_frost_giant.accept",
+  "decline": "story.tensura_hearthwright.sun_cult_frost_giant.decline",
+  "failed": "story.tensura_hearthwright.sun_cult_frost_giant.failed",
+  "hostile": "story.tensura_hearthwright.sun_cult_frost_giant.hostile",
+  "busy": "story.tensura_hearthwright.sun_cult_frost_giant.busy",
+  "poor": "story.tensura_hearthwright.sun_cult_frost_giant.poor"
+ },
+ "start": "search",
+ "steps": {
+  "search": {
+   "giver": "story.tensura_hearthwright.sun_cult_frost_giant.step.search.giver",
+   "goal": "found"
+  },
+  "parley": {
+   "giver": "story.tensura_hearthwright.sun_cult_frost_giant.step.search.giver",
+   "line": "story.tensura_hearthwright.sun_cult_frost_giant.step.parley.leader",
+   "choices": [
+    {
+     "id": "respect",
+     "label": "story.tensura_hearthwright.sun_cult_frost_giant.step.parley.respect",
+     "hint": "story.tensura_hearthwright.sun_cult_frost_giant.step.parley.respect.hint"
+    },
+    {
+     "id": "trade",
+     "label": "story.tensura_hearthwright.sun_cult_frost_giant.step.parley.trade",
+     "hint": "story.tensura_hearthwright.sun_cult_frost_giant.step.parley.trade.hint",
+     "price": {
+      "item": "minecraft:gold_ingot",
+      "count": 4
+     }
+    },
+    {
+     "id": "guard",
+     "label": "story.tensura_hearthwright.sun_cult_frost_giant.step.parley.guard",
+     "hint": "story.tensura_hearthwright.sun_cult_frost_giant.step.parley.guard.hint",
+     "price": {
+      "item": "minecraft:shield",
+      "count": 3
+     }
+    },
+    {
+     "id": "plunder",
+     "label": "story.tensura_hearthwright.sun_cult_frost_giant.step.parley.plunder",
+     "hint": "story.tensura_hearthwright.sun_cult_frost_giant.step.parley.plunder.hint"
+    },
+    {
+     "id": "force",
+     "label": "story.tensura_hearthwright.sun_cult_frost_giant.step.parley.force",
+     "hint": "story.tensura_hearthwright.sun_cult_frost_giant.step.parley.force.hint"
+    }
+   ]
+  },
+  "boundary": {
+   "giver": "story.tensura_hearthwright.sun_cult_frost_giant.step.search.giver",
+   "line": "story.tensura_hearthwright.sun_cult_frost_giant.step.boundary.leader",
+   "choices": [
+    {
+     "id": "same",
+     "label": "story.tensura_hearthwright.sun_cult_frost_giant.step.boundary.same",
+     "hint": "story.tensura_hearthwright.sun_cult_frost_giant.step.boundary.same.hint"
+    },
+    {
+     "id": "different",
+     "label": "story.tensura_hearthwright.sun_cult_frost_giant.step.boundary.different",
+     "hint": "story.tensura_hearthwright.sun_cult_frost_giant.step.boundary.different.hint",
+     "price": {
+      "item": "minecraft:gold_ingot",
+      "count": 4
+     }
+    }
+   ]
+  },
+  "fight": {
+   "giver": "story.tensura_hearthwright.sun_cult_frost_giant.step.fight.giver",
+   "goal": "leader_down",
+   "party": "fight"
+  },
+  "accord": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.sun_cult_frost_giant.end.accord.giver",
+   "close": "story.tensura_hearthwright.sun_cult_frost_giant.end.accord.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.sun_cult_frost_giant.end.accord.leader",
+   "truce_days": 10
+  },
+  "trade": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.sun_cult_frost_giant.end.trade.giver",
+   "close": "story.tensura_hearthwright.sun_cult_frost_giant.end.trade.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.sun_cult_frost_giant.end.trade.leader",
+   "truce_days": 10
+  },
+  "safewatch": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.sun_cult_frost_giant.end.safewatch.giver",
+   "close": "story.tensura_hearthwright.sun_cult_frost_giant.end.safewatch.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.sun_cult_frost_giant.end.safewatch.leader",
+   "truce_days": 10
+  },
+  "plunder": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.sun_cult_frost_giant.end.plunder.giver",
+   "close": "story.tensura_hearthwright.sun_cult_frost_giant.end.plunder.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.sun_cult_frost_giant.end.plunder.leader",
+   "spoils": [
+    {
+     "item": "minecraft:gold_ingot",
+     "count": 4
+    },
+    {
+     "item": "minecraft:emerald",
+     "count": 4
+    }
+   ],
+   "giver_hearts": -18
+  },
+  "force": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.sun_cult_frost_giant.end.force.giver",
+   "close": "story.tensura_hearthwright.sun_cult_frost_giant.end.force.close",
+   "party": "leave"
+  }
+ }
+}

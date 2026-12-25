@@ -1,0 +1,68 @@
+{
+  "format_version": 1,
+  "id": "tensura_hearthwright:bandit_defector_report",
+  "enabled": true,
+  "weight": 1,
+  "category": "delivery",
+  "difficulty": "easy",
+  "repeat": {
+    "type": "once"
+  },
+  "giver": {
+    "adult_only": true
+  },
+  "title": {
+    "translate": "hearthwright.roleplay.bandit_defector_report.title"
+  },
+  "dialogue": {
+    "offer": {
+      "translate": "hearthwright.roleplay.bandit_defector_report.offer"
+    },
+    "accept": {
+      "translate": "hearthwright.roleplay.bandit_defector_report.accept"
+    },
+    "decline": {
+      "translate": "hearthwright.roleplay.bandit_defector_report.decline"
+    },
+    "in_progress": {
+      "translate": "hearthwright.roleplay.bandit_defector_report.progress"
+    },
+    "ready": {
+      "translate": "hearthwright.roleplay.bandit_defector_report.ready"
+    },
+    "complete": {
+      "translate": "hearthwright.roleplay.bandit_defector_report.complete"
+    }
+  },
+  "objectives": [
+    {
+      "type": "mcaquests:item_delivery",
+      "item": "minecraft:book",
+      "count": 1,
+      "consume": true
+    }
+  ],
+  "rewards": [
+    {
+      "type": "mcaquests:item",
+      "item": "minecraft:emerald",
+      "count": 3
+    },
+    {
+      "type": "mcaquests:xp",
+      "amount": 12
+    },
+    {
+      "type": "mcaquests:hearts",
+      "amount": 4
+    }
+  ],
+  "narrative": {
+    "archetype": "tensura_hearthwright:bandit_defector_report",
+    "circumstance_category": "safety",
+    "allow_random_direct_offer": false,
+    "allow_emergent_opportunity": true,
+    "ownership": "personal",
+    "discovery_channel": "conversation"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "mods": [
+    {
+      "fileId": 9304115,
+      "fileName": "mcaoutlaws-neoforge-1.21.1-0.3.1.jar",
+      "sha256": "2908b3f91e366ece1beeaaf9e3c159886b5943ff4a9ec446552766239f7402fb",
+      "bytes": 102216
+    },
+    {
+      "fileId": 9219835,
+      "fileName": "banditsnotoriety-1.0.0-beta.8.jar",
+      "sha256": "c2dbf857611e41292ebcabefab0aa358b6cc5a74d2c1b3c2c797374a38861810",
+      "bytes": 3597508
+    }
+  ]
+}

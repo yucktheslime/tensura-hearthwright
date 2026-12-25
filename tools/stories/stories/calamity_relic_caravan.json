@@ -1,0 +1,230 @@
+{
+  "id": "calamity_relic_caravan",
+  "event": 5,
+  "prose": "Gemini (hw_evt_05_calamity_relic_caravan), PR #17 schema batch 4",
+  "title": "The Stalled Relic Caravan",
+  "notice": "A merchant crew guarding a sealed relic crate stopped outside town, nervous about ambushers watching the road.",
+  "category": "economy",
+  "difficulty": "medium",
+  "when": {
+    "time": "day",
+    "weight": 7,
+    "rest_days": 7
+  },
+  "site": {
+    "near": 36,
+    "far": 62,
+    "fire": "minecraft:campfire"
+  },
+  "party": {
+    "leader": {
+      "kind": "trickster",
+      "holds": "minecraft:iron_sword",
+      "health": 65,
+      "names": [
+        "Garrick Pack-Seal",
+        "Tessa Axle-Pin",
+        "Jorin Coin-Check",
+        "Pim Lead-Box",
+        "Oda Silk-Wrap",
+        "Hobb Lantern-Wick",
+        "Rina Way-Tally",
+        "Fenn Wheel-Brace"
+      ]
+    },
+    "others": [
+      {
+        "kind": "outlaw",
+        "count": 4,
+        "holds": "minecraft:crossbow"
+      }
+    ]
+  },
+  "days_to_finish": 2,
+  "giver": {
+    "hook": "{player_name}! A relic trader halted past the bend and won't roll an axle closer without guarantees.",
+    "offer": "A caravan broker named {leader_name} camped to the {direction} of {settlement_name} with a locked relic box and four jumpy guards. They think our road's rigged for an ambush—either calm them down, buy a share, or clear them out.",
+    "accept": "Check the caravan fire to the {direction} before they pack up and bypass our whole market.",
+    "decline": "Then we miss the season's best goods over one rumor.",
+    "failed": "The caravan turned around at dusk and took the high pass. Our stalls will feel that gap all week."
+  },
+  "leader": {
+    "hostile": "Hands off the lockbox! Shoot!",
+    "busy": "Easy, {player_name}—don't touch the crate till the guards step clear.",
+    "poor": "Not enough emerald to insure a single iron latch."
+  },
+  "start": "go_out",
+  "steps": {
+    "go_out": {
+      "giver": "You'll see {leader_name}'s lantern smoke to the {direction}. Bring that cargo into town intact.",
+      "goal": {
+        "is": "found",
+        "text": "Reach the stalled relic caravan"
+      },
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        },
+        {
+          "if": "found",
+          "go": "parley"
+        }
+      ]
+    },
+    "parley": {
+      "leader": "Stop right there, {player_name}. Four crossbows are already aimed at the brush. {leader_name} doesn't open this lockbox for just anyone—what's your angle?",
+      "choices": [
+        {
+          "id": "pay_escort",
+          "say": "[Merchant] Insure the crate safely.",
+          "hint": "Costs 3 emeralds. Cargo reaches market.",
+          "price": {
+            "item": "minecraft:emerald",
+            "count": 3
+          },
+          "go": "cargo_safe"
+        },
+        {
+          "id": "bluff_clear",
+          "say": "[Bluff] Watch already swept this road.",
+          "hint": "Needs greater strength or known standing.",
+          "needs": "stronger_or_known",
+          "go": "caravan_cleared"
+        },
+        {
+          "id": "skim_toll",
+          "say": "[Pragmatic] Charge a road-fee, let go.",
+          "hint": "Fast loot for you. Traders resent it.",
+          "go": "toll_taken"
+        },
+        {
+          "id": "seize_crate",
+          "say": "[Draw your weapon]",
+          "hint": "Take the relic crate by force.",
+          "go": "fight"
+        }
+      ],
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        }
+      ]
+    },
+    "fight": {
+      "party": "fight",
+      "giver": "Ambushers or fools—watch the crossbows at the bend!",
+      "goal": {
+        "is": "leader_down",
+        "text": "Defeat the broker and claim the cargo"
+      },
+      "then": [
+        {
+          "if": "leader_down",
+          "go": "cargo_taken"
+        }
+      ]
+    }
+  },
+  "endings": {
+    "cargo_safe": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "Fair bond. Tell the market stalls we're rolling straight in before noon.",
+      "giver": "First relic crate just rolled cleanly into the square! Our traders are grinning ear to ear.",
+      "close": "Honest trade keeps a village alive. Here's your cut and a useful blade for the road.",
+      "standing": 16,
+      "hearts": 11,
+      "xp": 80,
+      "money": "medium",
+      "one_of": [
+        {
+          "item": "minecraft:iron_sword",
+          "count": 1
+        },
+        {
+          "item": "minecraft:diamond",
+          "count": 1
+        }
+      ],
+      "audiences": {
+        "artisan_guild": 5
+      }
+    },
+    "caravan_cleared": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "If the watch already swept the brush, we're moving. Appreciate the straight word, {player_name}.",
+      "giver": "They didn't cost us a single copper in escort fees and the crates are already unpacked!",
+      "close": "Reputation buys safer roads than steel. Take this reward.",
+      "standing": 18,
+      "hearts": 12,
+      "xp": 90,
+      "money": "easy",
+      "one_of": [
+        {
+          "item": "minecraft:diamond",
+          "count": 1
+        },
+        {
+          "item": "minecraft:emerald",
+          "count": 4
+        }
+      ],
+      "title": {
+        "id": "caravan_shield",
+        "name": "Caravan-Shield"
+      }
+    },
+    "toll_taken": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "Steep road tax, partner. Take it and tell your watch we paid in full.",
+      "giver": "The trader finally rolled in, muttering about a greedy toll-taker outside the bend. Was that you?",
+      "close": "Good coin today, colder welcomes tomorrow.",
+      "spoils": [
+        {
+          "item": "minecraft:emerald",
+          "count": 5
+        },
+        {
+          "item": "minecraft:gold_ingot",
+          "count": 3
+        }
+      ],
+      "standing": -8,
+      "giver_hearts": -6,
+      "village_hearts": -3,
+      "xp": 45,
+      "audiences": {
+        "criminal_underworld": 4,
+        "artisan_guild": -5
+      }
+    },
+    "cargo_taken": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "Leave the wagon! Run!",
+      "giver": "The wagon's empty on the bend and folks saw you hauling the iron crate back alone. Careful how you spend that.",
+      "close": "Heavy haul, heavy rumors.",
+      "spoils": [
+        {
+          "item": "minecraft:diamond",
+          "count": 1
+        },
+        {
+          "item": "minecraft:emerald",
+          "count": 4
+        }
+      ],
+      "standing": -10,
+      "giver_hearts": -7,
+      "village_hearts": -4,
+      "xp": 75,
+      "audiences": {
+        "criminal_underworld": 5
+      }
+    }
+  }
+}

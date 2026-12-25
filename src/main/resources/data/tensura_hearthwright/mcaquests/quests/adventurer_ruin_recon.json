@@ -1,0 +1,107 @@
+{
+  "format_version": 1,
+  "id": "tensura_hearthwright:adventurer_ruin_recon",
+  "enabled": true,
+  "weight": 1,
+  "category": "combat",
+  "difficulty": "medium",
+  "repeat": {
+    "type": "once"
+  },
+  "giver": {
+    "adult_only": true
+  },
+  "title": {
+    "text": "An Adventurer's Ruin Reconnaissance"
+  },
+  "dialogue": {
+    "offer": {
+      "text": "There are signs of an old structure nearby. Let's go to the place I can verify and survey it together. We need not claim whatever lies deeper."
+    },
+    "accept": {
+      "text": "Stay near me. Once we are both at the same place, let us take five seconds to look around and verify our report. We have one day."
+    },
+    "decline": {
+      "text": "Another time, perhaps. I'll keep my eyes open."
+    },
+    "in_progress": {
+      "text": "We both need to examine the same verified place together for five uninterrupted seconds. Just passing nearby is not enough."
+    },
+    "ready": {
+      "text": "We've seen that part of the structure together. We can report precisely what we found, not what lies beyond it."
+    },
+    "complete": {
+      "text": "A careful survey beats a reckless hunt. Here's your share. I'd be glad to travel together again."
+    },
+    "failed": {
+      "text": "We missed the time we agreed on. Let's head safely onward. Maybe we'll go together another day."
+    }
+  },
+  "conditions": {
+    "type": "mcaquests:hearts",
+    "min": 0
+  },
+  "objectives": [
+    {
+      "type": "tensura_hearthwright:ruin_recon_arrival",
+      "text": "Survey the exact verified structure piece beside your adventurer for five consecutive seconds."
+    }
+  ],
+  "failure": {
+    "deadline_ticks": 24000,
+    "fail_on_giver_death": true
+  },
+  "rewards": [
+    {
+      "type": "mcaquests:item_pool",
+      "entries": [
+        {
+          "item": "minecraft:golden_apple",
+          "count": 2,
+          "weight": 32
+        },
+        {
+          "item": "minecraft:diamond",
+          "count": 3,
+          "weight": 32
+        },
+        {
+          "item": "minecraft:iron_pickaxe",
+          "weight": 22,
+          "enchantments": {
+            "minecraft:efficiency": 2
+          }
+        },
+        {
+          "item": "minecraft:diamond_pickaxe",
+          "weight": 10,
+          "enchantments": {
+            "minecraft:efficiency": 3
+          }
+        },
+        {
+          "item": "minecraft:totem_of_undying",
+          "weight": 3
+        },
+        {
+          "item": "minecraft:netherite_ingot",
+          "weight": 1
+        }
+      ]
+    },
+    {
+      "type": "mcaquests:xp",
+      "amount": 35
+    },
+    {
+      "type": "mcaquests:hearts",
+      "amount": 10
+    }
+  ],
+  "narrative": {
+    "allow_random_direct_offer": true,
+    "allow_emergent_opportunity": false,
+    "ownership": "personal",
+    "discovery_channel": "conversation"
+  }
+}

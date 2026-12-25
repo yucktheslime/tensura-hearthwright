@@ -1,0 +1,211 @@
+{
+  "id": "relic_commission",
+  "event": 17,
+  "prose": "Gemini (hw_evt_17_relic_commission), PR #17 schema batch 3",
+  "title": "The Forged Heirloom",
+  "notice": "A traveling broker is selling copies of a village heirloom, threatening the guild's reputation and a rich buyer's order.",
+  "category": "economy",
+  "difficulty": "easy",
+  "when": {
+    "time": "day",
+    "weight": 8,
+    "rest_days": 7
+  },
+  "site": {
+    "near": 34,
+    "far": 60,
+    "fire": "minecraft:campfire"
+  },
+  "party": {
+    "leader": {
+      "kind": "trickster",
+      "holds": "minecraft:golden_sword",
+      "health": 60,
+      "names": [
+        "Lark Gild-Tongue",
+        "Corin Stamp-Cut",
+        "Sera Tin-Leaf",
+        "Pim False-Mark",
+        "Orin Wax-Seal",
+        "Tessa Foil-Bright",
+        "Jem Brass-Charm",
+        "Nori Double-Die"
+      ]
+    },
+    "others": [
+      {
+        "kind": "outlaw",
+        "count": 4,
+        "holds": "minecraft:iron_sword"
+      }
+    ]
+  },
+  "days_to_finish": 2,
+  "giver": {
+    "hook": "{player_name}! Some peddler's passing off tin-dipped junk with our guild's own punch mark!",
+    "offer": "A broker named {leader_name} set up a roadside fire to the {direction} of {settlement_name}, hawking fake heirloom blades stamped with our smith's seal. If the buyer spots a copy, our whole commission dies.",
+    "accept": "Get to their fire before sunset. Seize the fake dies, buy them out, or make them regret touching our mark.",
+    "decline": "Then we spend the next year proving our own steel is real.",
+    "failed": "The buyer canceled the whole order. Nobody trusts a {settlement_name} guild stamp anymore."
+  },
+  "leader": {
+    "hostile": "You want the stamp? Pull it off my corpse!",
+    "busy": "Hold on, {player_name}—don't smudge the lacquer while it's wet.",
+    "poor": "Too light. A clean exit costs more than pocket lint."
+  },
+  "start": "go_out",
+  "steps": {
+    "go_out": {
+      "giver": "Look for smoke to the {direction}. {leader_name} won't stay put once the coins run dry.",
+      "goal": {
+        "is": "found",
+        "text": "Locate the forgery broker's camp"
+      },
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        },
+        {
+          "if": "found",
+          "go": "parley"
+        }
+      ]
+    },
+    "parley": {
+      "leader": "Ah, {player_name}! Come for a genuine relic, or just to admire the craft? Relax—people love a pretty story more than dull iron.",
+      "choices": [
+        {
+          "id": "buy_die",
+          "say": "[Merchant] Buy out the forging stamp.",
+          "hint": "Costs 3 emeralds. Recovers the seal cleanly.",
+          "price": {
+            "item": "minecraft:emerald",
+            "count": 3
+          },
+          "go": "stamp_bought"
+        },
+        {
+          "id": "bluff_inspector",
+          "say": "[Bluff] Bailiffs are already riding out.",
+          "hint": "Needs greater strength or known standing.",
+          "needs": "stronger_or_known",
+          "go": "forger_fled"
+        },
+        {
+          "id": "expose_public",
+          "say": "[Guild] Shatter the fakes and mark them.",
+          "hint": "Forces a quick fight to seize the dies.",
+          "go": "fight"
+        },
+        {
+          "id": "silent_cut",
+          "say": "[Pragmatic] Split the profit off-road.",
+          "hint": "You earn emeralds. Guild loses trust.",
+          "go": "quiet_cut"
+        }
+      ],
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        }
+      ]
+    },
+    "fight": {
+      "party": "fight",
+      "giver": "The broker's crew drew steel? Smash those fake dies and get out safe!",
+      "goal": {
+        "is": "leader_down",
+        "text": "Defeat the broker and seize the stamps"
+      },
+      "then": [
+        {
+          "if": "leader_down",
+          "go": "dies_seized"
+        }
+      ]
+    }
+  },
+  "endings": {
+    "stamp_bought": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "Fair enough. Here's the punch die and the last tin hilt. Pleasure doing honest business, for once.",
+      "giver": "Wait—is that our missing punch mark? Did you actually buy {leader_name} out?",
+      "close": "Cheap peace beats an ugly rumor. Our commission sails on schedule, and the guild owes you one.",
+      "standing": 12,
+      "hearts": 9,
+      "xp": 60,
+      "truce_days": 8,
+      "audiences": {
+        "artisan_guild": 5
+      }
+    },
+    "forger_fled": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "Bailiffs? Bah—not worth a rope. Take the stamp, {player_name}. We're ghosts.",
+      "giver": "They didn't even wait to finish packing the crate—our stamp was sitting right on the stone!",
+      "close": "Not a scratch on anyone and the mark's back in our vault. Take this for the quick thinking.",
+      "standing": 15,
+      "hearts": 10,
+      "xp": 70,
+      "money": "easy",
+      "title": {
+        "id": "seal_keeper",
+        "name": "Seal-Keeper"
+      }
+    },
+    "quiet_cut": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "Knew you had a sense for coin. Here's your half—and don't worry, our carts steer wide of {settlement_name}.",
+      "giver": "Those fakes vanished off our road, sure... funny how the merchant three towns east still saw our mark on a bad blade.",
+      "close": "You walked away heavier, and the guild took the bruise. Careful who you trust with a stamp.",
+      "spoils": [
+        {
+          "item": "minecraft:emerald",
+          "count": 5
+        },
+        {
+          "item": "minecraft:gold_ingot",
+          "count": 3
+        }
+      ],
+      "standing": -9,
+      "giver_hearts": -7,
+      "village_hearts": -3,
+      "xp": 45,
+      "audiences": {
+        "criminal_underworld": 5,
+        "artisan_guild": -5
+      }
+    },
+    "dies_seized": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "Leave the boxes! Run!",
+      "giver": "Smoke's gone and the stamp's back in one piece. You broke up the whole rack?",
+      "close": "That sends a clear message to every peddler on the road. Here—the buyer's bonus is yours.",
+      "standing": 16,
+      "hearts": 11,
+      "xp": 80,
+      "money": "medium",
+      "one_of": [
+        {
+          "item": "minecraft:gold_ingot",
+          "count": 3
+        },
+        {
+          "item": "minecraft:emerald",
+          "count": 3
+        }
+      ],
+      "title": {
+        "id": "mark_breaker",
+        "name": "Mark-Breaker"
+      }
+    }
+  }
+}
