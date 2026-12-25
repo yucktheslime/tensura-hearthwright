@@ -11,7 +11,7 @@ import java.util.List;
  */
 public final class OutlawBanditGrimCatalog {
 
-    public static final String HOOK_OUTLAW_PARLEY_REPORT = "hearthwright:outlaw_parley_report";
+    public static final String HOOK_OUTLAW_PARLEY_REPORT = "tensura_hearthwright:outlaw_parley_report";
     public static final String HOOK_OUTLAW_BOUNTY_FOLLOWUP = "hearthwright:outlaw_bounty_followup";
     public static final String HOOK_GRIM_KEEP_RECON = "hearthwright:grim_keep_recon";
     public static final String HOOK_BANDIT_RUMOR_INVESTIGATION = "hearthwright:bandit_rumor_investigation";
@@ -54,7 +54,7 @@ public final class OutlawBanditGrimCatalog {
                     true,
                     false,
                     "https://www.curseforge.com/minecraft/mc-mods/mca-illagers-to-outlaws",
-                    "Uses vanilla illager EntityType IDs (pillager, vindicator, evoker, illusioner); exact Java class/event API not decompiled from pack JAR."
+                    "Verified from mcaoutlaws-neoforge-1.21.1-0.3.1.jar (CF file 9304115): OutlawRules.isSurrendered/isAngry/canBeDisarmed/isUnarmed/looksSurrendered and LastStand.isLastStand. Redemption.redeem is intentionally excluded."
             ),
             new LaneDescriptor(
                     "grim_kingdoms",
@@ -65,18 +65,18 @@ public final class OutlawBanditGrimCatalog {
                     true,
                     true,
                     "https://www.curseforge.com/minecraft/mc-mods/grim-kingdoms-lost-structures-ruins",
-                    "Structure namespace grim_kingdoms verified (e.g., grim_kingdoms:blackridge_watch); Vanilla Edition adds zero new items/entities. Exact versions/filenames of the two installed Grim Kingdoms JARs need local pack inspection."
+                    "Structure namespace grim_kingdoms verified; exact local pack JAR filenames, modIds, and versions remain pending."
             ),
             new LaneDescriptor(
                     "bandits_notoriety",
                     "Bandits: Notoriety",
                     "1.0.0-beta.8",
-                    OutlawBanditGrimPolicy.BANDITS_NOTORIETY_MOD_ID_CANDIDATE,
+                    OutlawBanditGrimPolicy.BANDITS_NOTORIETY_MOD_ID,
+                    true,
+                    true,
                     false,
-                    false,
-                    false,
-                    "https://www.curseforge.com/minecraft/mc-mods/bandits-notoriety",
-                    "Jar prefix banditsnotoriety observed, but exact neoforge.mods.toml modId, entity IDs, and Defector/Notoriety Java APIs for 1.0.0-beta.8 are NOT publicly documented. Adapter stays strictly runtime-queried and fail-closed."
+                    "https://www.curseforge.com/minecraft/mc-mods/bandits-notoriety/files/9219835",
+                    "Verified from banditsnotoriety-1.0.0-beta.8.jar (CF file 9219835, SHA-256 c2dbf857611e41292ebcabefab0aa358b6cc5a74d2c1b3c2c797374a38861810): 4 entity IDs and read-only BanditEntity.isDefector()/isLeader(). Native defector mutation is intentionally excluded."
             )
     );
 
@@ -85,7 +85,7 @@ public final class OutlawBanditGrimCatalog {
                     HOOK_OUTLAW_PARLEY_REPORT,
                     "mca_outlaws",
                     "outlaw_parley_sighting",
-                    "hearthwright_story_or_mca_quests",
+                    "mca_quests_via_quests_link",
                     false,
                     false,
                     false,

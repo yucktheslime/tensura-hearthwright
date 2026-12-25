@@ -13,9 +13,10 @@ import net.neoforged.fml.ModList;
  * mod presence without replacing entities, forcing spawns/chunks, or creating a second reward
  * authority.
  *
- * <p>Integration point for Astra: call {@link #evaluateLoadedEntity} from an existing loaded
- * encounter callback or gossip/recon check, then route any returned {@link NativeEncounterOffer}
- * into MCA: Quests / Hearthwright's single authoritative quest bridge.
+ * <p>For {@code mcaoutlaws}, prefers {@link McaOutlawsNativeBridge#read(net.minecraft.world.entity.Entity)}
+ * over guessing from main-hand emptiness, and never calls {@code Redemption.redeem}.
+ * <p>For {@code banditsnotoriety}, prefers {@link BanditsNotorietyNativeBridge#read(net.minecraft.world.entity.Entity)}
+ * and never calls {@code becomeDefector()}.
  */
 public final class OutlawBanditGrimEncounterAdapter {
 
@@ -51,10 +52,21 @@ public final class OutlawBanditGrimEncounterAdapter {
         return ModList.get().isLoaded(OutlawBanditGrimPolicy.GRIM_KINGDOMS_NAMESPACE);
     }
 
-    public boolean isBanditsNotorietyCandidateLoaded() {
-        return ModList.get().isLoaded(OutlawBanditGrimPolicy.BANDITS_NOTORIETY_MOD_ID_CANDIDATE);
+    public boolean isBanditsNotorietyLoaded() {
+        return ModList.get().isLoaded(OutlawBanditGrimPolicy.BANDITS_NOTORIETY_MOD_ID);
     }
 
+    public boolean isBanditsNotorietyCandidateLoaded() {
+        return isBanditsNotorietyLoaded();
+    }
+
+    // This adapter is descriptor-only. Actual native publication is exclusively through
+    // OutlawParleyTrigger, with an observed live witness and the persisted world ledger.
+
+    /**
+     * Evaluator for loaded entities across {@code mcaoutlaws}, {@code banditsnotoriety},
+     * and {@code grim_kingdoms} structures.
+     */
     public Optional<NativeEncounterOffer> evaluateLoadedEntity(
             LivingEntity entity,
             boolean inCombat,
@@ -72,24 +84,57 @@ public final class OutlawBanditGrimEncounterAdapter {
         }
         String entityTypeId = key.toString();
         boolean registeredAtRuntime = BuiltInRegistries.ENTITY_TYPE.containsKey(key);
-        boolean unarmed = entity instanceof Mob mob && mob.getMainHandItem().isEmpty();
+        boolean mcaOutlawsLoaded = isMcaOutlawsLoaded();
+        boolean banditsLoaded = isBanditsNotorietyLoaded();
 
-        OutlawBanditGrimPolicy.EncounterObservation obs = new OutlawBanditGrimPolicy.EncounterObservation(
-                entity.getUUID(),
-                entityTypeId,
-                registeredAtRuntime,
-                entity.isAlive(),
-                inCombat,
-                unarmed,
-                effectiveHostility,
-                activeStructureKey,
-                isMcaOutlawsLoaded(),
-                isGrimKingdomsLoaded(),
-                isBanditsNotorietyCandidateLoaded(),
-                gameTick
-        );
+        OutlawBanditGrimPolicy.EncounterMatch match;
+        if (banditsLoaded && OutlawBanditGrimPolicy.isVerifiedBanditEntityId(entityTypeId)) {
+            OutlawBanditGrimPolicy.NativeBanditSnapshot banditState = BanditsNotorietyNativeBridge.read(entity);
+            match = OutlawBanditGrimPolicy.classifyNativeBanditDefector(
+                    entity.getUUID(),
+                    entityTypeId,
+                    registeredAtRuntime,
+                    entity.isAlive(),
+                    inCombat,
+                    effectiveHostility,
+                    parleyThreshold,
+                    activeStructureKey,
+                    true,
+                    banditState
+            );
+        } else if (mcaOutlawsLoaded && OutlawBanditGrimPolicy.isVerifiedOutlawIllagerId(entityTypeId)) {
+            OutlawBanditGrimPolicy.NativeOutlawSnapshot nativeState = McaOutlawsNativeBridge.read(entity);
+            match = OutlawBanditGrimPolicy.classifyNativeOutlawParley(
+                    entity.getUUID(),
+                    entityTypeId,
+                    registeredAtRuntime,
+                    entity.isAlive(),
+                    inCombat,
+                    effectiveHostility,
+                    parleyThreshold,
+                    activeStructureKey,
+                    true,
+                    nativeState
+            );
+        } else {
+            boolean unarmed = entity instanceof Mob mob && mob.getMainHandItem().isEmpty();
+            OutlawBanditGrimPolicy.EncounterObservation obs = new OutlawBanditGrimPolicy.EncounterObservation(
+                    entity.getUUID(),
+                    entityTypeId,
+                    registeredAtRuntime,
+                    entity.isAlive(),
+                    inCombat,
+                    unarmed,
+                    effectiveHostility,
+                    activeStructureKey,
+                    mcaOutlawsLoaded,
+                    isGrimKingdomsLoaded(),
+                    banditsLoaded,
+                    gameTick
+            );
+            match = OutlawBanditGrimPolicy.classify(obs, parleyThreshold);
+        }
 
-        OutlawBanditGrimPolicy.EncounterMatch match = OutlawBanditGrimPolicy.classify(obs, parleyThreshold);
         if (!OutlawBanditGrimPolicy.canOfferNativeQuest(match, inCombat, effectiveHostility, parleyThreshold)) {
             return Optional.empty();
         }

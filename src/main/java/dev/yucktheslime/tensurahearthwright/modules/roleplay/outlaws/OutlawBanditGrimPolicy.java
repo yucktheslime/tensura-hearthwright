@@ -10,34 +10,57 @@ import java.util.UUID;
 /**
  * Pure, dependency-free policy for recognizing real loaded encounters across:
  * <ul>
- *   <li>MCA Illagers to Outlaws ({@code mcaoutlaws}, 0.3.1, NeoForge 1.21.1)</li>
+ *   <li>MCA Illagers to Outlaws ({@code mcaoutlaws}, 0.3.1, CF file 9304115, NeoForge &gt;= 21.1.259)</li>
  *   <li>Grim Kingdoms: Lost Structures &amp; Ruins ({@code grim_kingdoms} namespace)</li>
- *   <li>Bandits: Notoriety (observed pack version {@code 1.0.0-beta.8}; runtime-queried only)</li>
+ *   <li>Bandits: Notoriety ({@code banditsnotoriety}, 1.0.0-beta.8, CF file 9219835, NeoForge &gt;= 21.1.235)</li>
  * </ul>
  *
  * <p>Hard invariants enforced here:
  * <ul>
  *   <li>Zero fabricated entity IDs or unverified third-party API calls.</li>
- *   <li>Zero entity replacement, forced spawning, chunk forcing, or second reward authority.</li>
- *   <li>Fail-closed on absent optional mods, active combat, or hostility above parley threshold.</li>
+ *   <li>Zero entity replacement (never invokes {@code Redemption.redeem} or {@code becomeDefector()}),
+ *       forced spawning, chunk forcing, or second reward authority.</li>
+ *   <li>Fail-closed on absent optional mods, unavailable native API, active combat,
+ *       native anger, last-stand state, non-defector bandit, or hostility above parley threshold.</li>
  *   <li>Identity-preserving: encounters track the live entity UUID and never clone it.</li>
  * </ul>
  */
 public final class OutlawBanditGrimPolicy {
 
-    /** Verified mod ID for MCA Illagers to Outlaws (CurseForge file mcaoutlaws-neoforge-1.21.1-0.3.1.jar). */
+    /** Verified mod ID for MCA Illagers to Outlaws (CurseForge file 9304115, mcaoutlaws-neoforge-1.21.1-0.3.1.jar). */
     public static final String MCA_OUTLAWS_MOD_ID = "mcaoutlaws";
     public static final String MCA_OUTLAWS_VERSION = "0.3.1";
+    public static final long MCA_OUTLAWS_CURSEFORGE_FILE_ID = 9304115L;
+    public static final String MCA_OUTLAWS_SHA256 = "2908b3f91e366ece1beeaaf9e3c159886b5943ff4a9ec446552766239f7402fb";
 
     /** Verified structure namespace for Grim Kingdoms (Vanilla Edition &amp; standard). */
     public static final String GRIM_KINGDOMS_NAMESPACE = "grim_kingdoms";
 
     /**
-     * Unverified runtime mod ID candidate for Bandits: Notoriety (derived from jar prefix only).
-     * Exact neoforge.mods.toml modId and entity IDs MUST be verified from the pack JAR before hardcoding.
+     * Verified mod ID and JAR metadata for Bandits: Notoriety 1.0.0-beta.8
+     * (CurseForge file 9219835, banditsnotoriety-1.0.0-beta.8.jar, 3,597,508 B,
+     * SHA-256 c2dbf857611e41292ebcabefab0aa358b6cc5a74d2c1b3c2c797374a38861810).
      */
-    public static final String BANDITS_NOTORIETY_MOD_ID_CANDIDATE = "banditsnotoriety";
+    public static final String BANDITS_NOTORIETY_MOD_ID = "banditsnotoriety";
     public static final String BANDITS_NOTORIETY_PACK_VERSION = "1.0.0-beta.8";
+    public static final long BANDITS_NOTORIETY_CURSEFORGE_FILE_ID = 9219835L;
+    public static final String BANDITS_NOTORIETY_SHA256 = "c2dbf857611e41292ebcabefab0aa358b6cc5a74d2c1b3c2c797374a38861810";
+
+    /**
+     * Backward-compatible alias retained for PR #35 callers.
+     */
+    public static final String BANDITS_NOTORIETY_MOD_ID_CANDIDATE = BANDITS_NOTORIETY_MOD_ID;
+
+    /**
+     * Exact verified entity-type IDs from Bandits: Notoriety 1.0.0-beta.8 tag inspection.
+     * Runtime callers MUST still verify presence in {@code BuiltInRegistries.ENTITY_TYPE}.
+     */
+    public static final Set<String> BANDITS_NOTORIETY_ENTITY_IDS = Set.of(
+            "banditsnotoriety:bandit",
+            "banditsnotoriety:bandit_leader",
+            "banditsnotoriety:bandit_destroyer",
+            "banditsnotoriety:bandit_elite"
+    );
 
     /**
      * Vanilla illager entity type IDs redrawn as MCA humans by mcaoutlaws without replacing entity IDs.
@@ -86,14 +109,50 @@ public final class OutlawBanditGrimPolicy {
         MATCHED_OUTLAW_UNARMED_PARLEY,
         MATCHED_GRIM_STRUCTURE_GUARD,
         MATCHED_BANDIT_RUNTIME_CANDIDATE,
+        MATCHED_BANDIT_DEFECTOR,
         IGNORED_INVALID_INPUT,
         IGNORED_DEAD_OR_DYING,
         IGNORED_MOD_ABSENT,
+        IGNORED_NATIVE_API_UNAVAILABLE,
         IGNORED_UNREGISTERED_ENTITY,
         IGNORED_NOT_IN_SCOPE,
         IGNORED_IN_COMBAT,
+        IGNORED_OUTLAW_ANGRY,
+        IGNORED_OUTLAW_LAST_STAND,
+        IGNORED_OUTLAW_NOT_SURRENDERED,
+        IGNORED_BANDIT_NOT_DEFECTOR,
         IGNORED_HOSTILE_ABOVE_THRESHOLD,
         IGNORED_COOLDOWN_ACTIVE
+    }
+
+    /**
+     * Read-only snapshot of verified native {@code com.tato.mcaoutlaws.OutlawRules} / {@code LastStand} state.
+     */
+    public record NativeOutlawSnapshot(
+            boolean apiAvailable,
+            boolean surrendered,
+            boolean angry,
+            boolean canBeDisarmed,
+            boolean unarmed,
+            boolean looksSurrendered,
+            boolean lastStand
+    ) {
+        public static NativeOutlawSnapshot unavailable() {
+            return new NativeOutlawSnapshot(false, false, false, false, false, false, false);
+        }
+    }
+
+    /**
+     * Read-only snapshot of verified native {@code com.bandit.BanditEntity} state.
+     */
+    public record NativeBanditSnapshot(
+            boolean apiAvailable,
+            boolean defector,
+            boolean leader
+    ) {
+        public static NativeBanditSnapshot unavailable() {
+            return new NativeBanditSnapshot(false, false, false);
+        }
     }
 
     /**
@@ -157,6 +216,10 @@ public final class OutlawBanditGrimPolicy {
         return MCA_OUTLAWS_ILLAGER_IDS.contains(normalize(entityTypeId));
     }
 
+    public static boolean isVerifiedBanditEntityId(String entityTypeId) {
+        return BANDITS_NOTORIETY_ENTITY_IDS.contains(normalize(entityTypeId));
+    }
+
     public static boolean canSurrenderReadOnly(String entityTypeId, boolean unarmed, boolean mcaOutlawsLoaded) {
         if (!mcaOutlawsLoaded || !unarmed) {
             return false;
@@ -174,18 +237,14 @@ public final class OutlawBanditGrimPolicy {
     }
 
     /**
-     * Bandits: Notoriety entity IDs are NOT hardcoded because exact 1.0.0-beta.8 registry IDs
-     * have not been verified from the pack JAR. Runtime callers MUST pass registeredAtRuntime=true
-     * after confirming the key exists in BuiltInRegistries.ENTITY_TYPE.
+     * Verifies a Bandits: Notoriety entity ID is in the verified 1.0.0-beta.8 ID set and
+     * confirmed present in {@code BuiltInRegistries.ENTITY_TYPE} at runtime.
      */
     public static boolean isRuntimeBanditCandidate(String entityTypeId, boolean banditsNotorietyLoaded, boolean registeredAtRuntime) {
         if (!banditsNotorietyLoaded || !registeredAtRuntime) {
             return false;
         }
-        String normalized = normalize(entityTypeId);
-        return normalized.startsWith(BANDITS_NOTORIETY_MOD_ID_CANDIDATE + ":")
-                && normalized.length() > (BANDITS_NOTORIETY_MOD_ID_CANDIDATE.length() + 1)
-                && !normalized.contains(" ");
+        return isVerifiedBanditEntityId(entityTypeId);
     }
 
     /**
@@ -204,6 +263,134 @@ public final class OutlawBanditGrimPolicy {
             return false;
         }
         return effectiveHostility < parleyThreshold;
+    }
+
+    /**
+     * Strict native Bandits: Notoriety gate: ONLY a verified, living, non-combat bandit entity
+     * whose native {@code com.bandit.BanditEntity.isDefector()} returns {@code true} may seed a
+     * rumor/investigation hook. Never calls {@code becomeDefector()}.
+     */
+    public static EncounterMatch classifyNativeBanditDefector(
+            UUID entityUuid,
+            String entityTypeId,
+            boolean registeredAtRuntime,
+            boolean alive,
+            boolean inCombat,
+            int effectiveHostility,
+            int parleyThreshold,
+            String activeStructureKey,
+            boolean banditsNotorietyLoaded,
+            NativeBanditSnapshot nativeState
+    ) {
+        String normalizedId = normalize(entityTypeId);
+        String normalizedStructure = normalize(activeStructureKey);
+        if (entityUuid == null || normalizedId.isEmpty()) {
+            return EncounterMatch.ignored(MatchReason.IGNORED_INVALID_INPUT, entityUuid, normalizedId, normalizedStructure);
+        }
+        if (!alive) {
+            return EncounterMatch.ignored(MatchReason.IGNORED_DEAD_OR_DYING, entityUuid, normalizedId, normalizedStructure);
+        }
+        if (!registeredAtRuntime) {
+            return EncounterMatch.ignored(MatchReason.IGNORED_UNREGISTERED_ENTITY, entityUuid, normalizedId, normalizedStructure);
+        }
+        if (!isVerifiedBanditEntityId(normalizedId)) {
+            return EncounterMatch.ignored(MatchReason.IGNORED_NOT_IN_SCOPE, entityUuid, normalizedId, normalizedStructure);
+        }
+        if (!banditsNotorietyLoaded) {
+            return EncounterMatch.ignored(MatchReason.IGNORED_MOD_ABSENT, entityUuid, normalizedId, normalizedStructure);
+        }
+        if (nativeState == null || !nativeState.apiAvailable()) {
+            return EncounterMatch.ignored(MatchReason.IGNORED_NATIVE_API_UNAVAILABLE, entityUuid, normalizedId, normalizedStructure);
+        }
+        if (inCombat) {
+            return EncounterMatch.ignored(MatchReason.IGNORED_IN_COMBAT, entityUuid, normalizedId, normalizedStructure);
+        }
+        if (!nativeState.defector()) {
+            return EncounterMatch.ignored(MatchReason.IGNORED_BANDIT_NOT_DEFECTOR, entityUuid, normalizedId, normalizedStructure);
+        }
+        if (effectiveHostility >= parleyThreshold) {
+            return EncounterMatch.ignored(MatchReason.IGNORED_HOSTILE_ABOVE_THRESHOLD, entityUuid, normalizedId, normalizedStructure);
+        }
+
+        return new EncounterMatch(
+                Lane.BANDITS_NOTORIETY_RUNTIME,
+                MatchReason.MATCHED_BANDIT_DEFECTOR,
+                entityUuid,
+                normalizedId,
+                normalizedStructure,
+                OutlawBanditGrimCatalog.HOOK_BANDIT_RUMOR_INVESTIGATION,
+                true,
+                false,
+                true,
+                false
+        );
+    }
+
+    /**
+     * Strict native MCA Outlaws gate: ONLY a recognized surrendered, non-angry, non-last-stand,
+     * non-combat loaded entity (with verified {@code OutlawRules} API available) may seed the
+     * local report/parley opportunity.
+     */
+    public static EncounterMatch classifyNativeOutlawParley(
+            UUID entityUuid,
+            String entityTypeId,
+            boolean registeredAtRuntime,
+            boolean alive,
+            boolean inCombat,
+            int effectiveHostility,
+            int parleyThreshold,
+            String activeStructureKey,
+            boolean mcaOutlawsLoaded,
+            NativeOutlawSnapshot nativeState
+    ) {
+        String normalizedId = normalize(entityTypeId);
+        String normalizedStructure = normalize(activeStructureKey);
+        if (entityUuid == null || normalizedId.isEmpty()) {
+            return EncounterMatch.ignored(MatchReason.IGNORED_INVALID_INPUT, entityUuid, normalizedId, normalizedStructure);
+        }
+        if (!alive) {
+            return EncounterMatch.ignored(MatchReason.IGNORED_DEAD_OR_DYING, entityUuid, normalizedId, normalizedStructure);
+        }
+        if (!registeredAtRuntime) {
+            return EncounterMatch.ignored(MatchReason.IGNORED_UNREGISTERED_ENTITY, entityUuid, normalizedId, normalizedStructure);
+        }
+        if (!isVerifiedOutlawIllagerId(normalizedId)) {
+            return EncounterMatch.ignored(MatchReason.IGNORED_NOT_IN_SCOPE, entityUuid, normalizedId, normalizedStructure);
+        }
+        if (!mcaOutlawsLoaded) {
+            return EncounterMatch.ignored(MatchReason.IGNORED_MOD_ABSENT, entityUuid, normalizedId, normalizedStructure);
+        }
+        if (nativeState == null || !nativeState.apiAvailable()) {
+            return EncounterMatch.ignored(MatchReason.IGNORED_NATIVE_API_UNAVAILABLE, entityUuid, normalizedId, normalizedStructure);
+        }
+        if (inCombat) {
+            return EncounterMatch.ignored(MatchReason.IGNORED_IN_COMBAT, entityUuid, normalizedId, normalizedStructure);
+        }
+        if (nativeState.angry()) {
+            return EncounterMatch.ignored(MatchReason.IGNORED_OUTLAW_ANGRY, entityUuid, normalizedId, normalizedStructure);
+        }
+        if (nativeState.lastStand()) {
+            return EncounterMatch.ignored(MatchReason.IGNORED_OUTLAW_LAST_STAND, entityUuid, normalizedId, normalizedStructure);
+        }
+        if (NON_SURRENDERING_OUTLAW_IDS.contains(normalizedId) || !nativeState.surrendered()) {
+            return EncounterMatch.ignored(MatchReason.IGNORED_OUTLAW_NOT_SURRENDERED, entityUuid, normalizedId, normalizedStructure);
+        }
+        if (effectiveHostility >= parleyThreshold) {
+            return EncounterMatch.ignored(MatchReason.IGNORED_HOSTILE_ABOVE_THRESHOLD, entityUuid, normalizedId, normalizedStructure);
+        }
+
+        return new EncounterMatch(
+                Lane.MCA_OUTLAWS,
+                MatchReason.MATCHED_OUTLAW_UNARMED_PARLEY,
+                entityUuid,
+                normalizedId,
+                normalizedStructure,
+                OutlawBanditGrimCatalog.HOOK_OUTLAW_PARLEY_REPORT,
+                true,
+                true,
+                true,
+                false
+        );
     }
 
     /**
@@ -226,8 +413,8 @@ public final class OutlawBanditGrimPolicy {
             return EncounterMatch.ignored(MatchReason.IGNORED_UNREGISTERED_ENTITY, obs.entityUuid(), entityId, structureKey);
         }
 
-        // Priority 1: Runtime-verified Bandits: Notoriety entity (no hardcoded fake IDs).
-        if (entityId.startsWith(BANDITS_NOTORIETY_MOD_ID_CANDIDATE + ":")) {
+        // Priority 1: Verified Bandits: Notoriety entity IDs (runtime-verified).
+        if (entityId.startsWith(BANDITS_NOTORIETY_MOD_ID + ":")) {
             if (!obs.banditsNotorietyLoaded()) {
                 return EncounterMatch.ignored(MatchReason.IGNORED_MOD_ABSENT, obs.entityUuid(), entityId, structureKey);
             }

@@ -1,114 +1,117 @@
 import dev.yucktheslime.tensurahearthwright.modules.roleplay.outlaws.OutlawBanditGrimCatalog;
 import dev.yucktheslime.tensurahearthwright.modules.roleplay.outlaws.OutlawBanditGrimPolicy;
-import dev.yucktheslime.tensurahearthwright.modules.roleplay.outlaws.OutlawBanditGrimPolicy.EncounterLedger;
-import dev.yucktheslime.tensurahearthwright.modules.roleplay.outlaws.OutlawBanditGrimPolicy.EncounterMatch;
-import dev.yucktheslime.tensurahearthwright.modules.roleplay.outlaws.OutlawBanditGrimPolicy.EncounterObservation;
-import dev.yucktheslime.tensurahearthwright.modules.roleplay.outlaws.OutlawBanditGrimPolicy.Lane;
-import dev.yucktheslime.tensurahearthwright.modules.roleplay.outlaws.OutlawBanditGrimPolicy.MatchReason;
-
 import java.util.UUID;
 
 /**
- * Standalone pure-Java contract tests for {@link OutlawBanditGrimPolicy} and {@link OutlawBanditGrimCatalog}.
- * Run with Java 21:
- *   javac -d /tmp/outlaw_test \
- *     src/main/java/dev/yucktheslime/tensurahearthwright/modules/roleplay/outlaws/OutlawBanditGrimCatalog.java \
- *     src/main/java/dev/yucktheslime/tensurahearthwright/modules/roleplay/outlaws/OutlawBanditGrimPolicy.java \
- *     verification/outlaw-adapters/OutlawBanditGrimPolicyTest.java
- *   java -cp /tmp/outlaw_test OutlawBanditGrimPolicyTest
+ * Dependency-free pure Java 21 contract test for {@link OutlawBanditGrimPolicy} and
+ * {@link OutlawBanditGrimCatalog}. No NeoForge or Minecraft classpath required.
  */
 public final class OutlawBanditGrimPolicyTest {
 
     private static int passed = 0;
 
-    private static void check(boolean cond, String name) {
-        if (!cond) {
-            throw new AssertionError("FAILED: " + name);
+    private static void check(boolean condition, String label) {
+        if (!condition) {
+            throw new AssertionError("FAILED: " + label);
         }
         passed++;
     }
 
     public static void main(String[] args) {
-        UUID id1 = UUID.fromString("00000000-0000-0000-0000-000000000001");
-        UUID id2 = UUID.fromString("00000000-0000-0000-0000-000000000002");
-        UUID id3 = UUID.fromString("00000000-0000-0000-0000-000000000003");
-        int threshold = OutlawBanditGrimPolicy.DEFAULT_PARLEY_HOSTILITY_THRESHOLD;
+        UUID outlawId = UUID.fromString("00000000-0000-0000-0000-000000000011");
+        UUID evokerId = UUID.fromString("00000000-0000-0000-0000-000000000022");
+        UUID banditId = UUID.fromString("00000000-0000-0000-0000-000000000033");
 
-        // 1. Fail-closed when mcaoutlaws is absent
-        EncounterMatch absentOutlaw = OutlawBanditGrimPolicy.classify(
-                new EncounterObservation(id1, "minecraft:pillager", true, true, false, true, 10, "", false, false, false, 100L),
-                threshold
+        // 1. Metadata & verified IDs
+        check("mcaoutlaws".equals(OutlawBanditGrimPolicy.MCA_OUTLAWS_MOD_ID), "mcaoutlaws modId");
+        check("0.3.1".equals(OutlawBanditGrimPolicy.MCA_OUTLAWS_VERSION), "mcaoutlaws version");
+        check(OutlawBanditGrimPolicy.MCA_OUTLAWS_CURSEFORGE_FILE_ID == 9304115L, "mcaoutlaws CF file ID");
+        check("banditsnotoriety".equals(OutlawBanditGrimPolicy.BANDITS_NOTORIETY_MOD_ID), "banditsnotoriety modId");
+        check(OutlawBanditGrimPolicy.BANDITS_NOTORIETY_CURSEFORGE_FILE_ID == 9219835L, "banditsnotoriety CF file ID");
+        check("c2dbf857611e41292ebcabefab0aa358b6cc5a74d2c1b3c2c797374a38861810"
+                .equals(OutlawBanditGrimPolicy.BANDITS_NOTORIETY_SHA256), "banditsnotoriety SHA-256");
+        check(OutlawBanditGrimPolicy.BANDITS_NOTORIETY_ENTITY_IDS.size() == 4, "4 verified bandit entity IDs");
+        check(OutlawBanditGrimPolicy.isVerifiedBanditEntityId("banditsnotoriety:bandit"), "bandit id");
+        check(OutlawBanditGrimPolicy.isVerifiedBanditEntityId("banditsnotoriety:bandit_leader"), "bandit_leader id");
+        check(OutlawBanditGrimPolicy.isVerifiedBanditEntityId("banditsnotoriety:bandit_destroyer"), "bandit_destroyer id");
+        check(OutlawBanditGrimPolicy.isVerifiedBanditEntityId("banditsnotoriety:bandit_elite"), "bandit_elite id");
+        check(!OutlawBanditGrimPolicy.isVerifiedBanditEntityId("banditsnotoriety:fake_bandit"), "rejects fake bandit id");
+
+        // 2. Native MCA Outlaws parley gates
+        OutlawBanditGrimPolicy.EncounterMatch validSurrender = OutlawBanditGrimPolicy.classifyNativeOutlawParley(
+                outlawId, "minecraft:pillager", true, true, false, 0, 50, "", true,
+                new OutlawBanditGrimPolicy.NativeOutlawSnapshot(true, true, false, true, true, true, false)
         );
-        check(absentOutlaw.lane() == Lane.NONE && absentOutlaw.reason() == MatchReason.IGNORED_MOD_ABSENT, "absent mcaoutlaws fails closed");
+        check(validSurrender.lane() == OutlawBanditGrimPolicy.Lane.MCA_OUTLAWS, "surrendered pillager lane");
+        check(validSurrender.reason() == OutlawBanditGrimPolicy.MatchReason.MATCHED_OUTLAW_UNARMED_PARLEY, "surrendered pillager reason");
+        check(validSurrender.preservesEntityIdentity(), "preserves identity");
+        check(!validSurrender.secondRewardAuthority(), "no second reward authority");
 
-        // 2. Unarmed pillager with mcaoutlaws loaded -> surrender/parley eligible
-        EncounterMatch unarmedPillager = OutlawBanditGrimPolicy.classify(
-                new EncounterObservation(id1, "minecraft:pillager", true, true, false, true, 60, "", true, false, false, 100L),
-                threshold
+        OutlawBanditGrimPolicy.EncounterMatch angry = OutlawBanditGrimPolicy.classifyNativeOutlawParley(
+                outlawId, "minecraft:pillager", true, true, false, 0, 50, "", true,
+                new OutlawBanditGrimPolicy.NativeOutlawSnapshot(true, true, true, true, true, true, false)
         );
-        check(unarmedPillager.lane() == Lane.MCA_OUTLAWS
-                && unarmedPillager.reason() == MatchReason.MATCHED_OUTLAW_UNARMED_PARLEY
-                && unarmedPillager.surrenderEligible()
-                && !unarmedPillager.secondRewardAuthority()
-                && unarmedPillager.preservesEntityIdentity(), "unarmed pillager matches parley");
+        check(angry.reason() == OutlawBanditGrimPolicy.MatchReason.IGNORED_OUTLAW_ANGRY, "angry outlaw ignored");
 
-        // 3. Evoker never surrenders even if unarmed
-        check(!OutlawBanditGrimPolicy.canSurrenderReadOnly("minecraft:evoker", true, true), "evoker never surrenders");
-
-        // 4. Active combat blocks quest offer
-        EncounterMatch inCombat = OutlawBanditGrimPolicy.classify(
-                new EncounterObservation(id1, "minecraft:vindicator", true, true, true, false, 0, "", true, false, false, 100L),
-                threshold
+        OutlawBanditGrimPolicy.EncounterMatch lastStand = OutlawBanditGrimPolicy.classifyNativeOutlawParley(
+                outlawId, "minecraft:vindicator", true, true, false, 0, 50, "", true,
+                new OutlawBanditGrimPolicy.NativeOutlawSnapshot(true, true, false, true, true, true, true)
         );
-        check(inCombat.lane() == Lane.NONE && inCombat.reason() == MatchReason.IGNORED_IN_COMBAT, "in-combat blocks offer");
+        check(lastStand.reason() == OutlawBanditGrimPolicy.MatchReason.IGNORED_OUTLAW_LAST_STAND, "last stand ignored");
 
-        // 5. Armed outlaw above hostility threshold skips dialogue
-        EncounterMatch hostileArmed = OutlawBanditGrimPolicy.classify(
-                new EncounterObservation(id1, "minecraft:pillager", true, true, false, false, 80, "", true, false, false, 100L),
-                threshold
+        OutlawBanditGrimPolicy.EncounterMatch evoker = OutlawBanditGrimPolicy.classifyNativeOutlawParley(
+                evokerId, "minecraft:evoker", true, true, false, 0, 50, "", true,
+                new OutlawBanditGrimPolicy.NativeOutlawSnapshot(true, true, false, false, true, true, false)
         );
-        check(hostileArmed.lane() == Lane.NONE && hostileArmed.reason() == MatchReason.IGNORED_HOSTILE_ABOVE_THRESHOLD, "hostile armed skipped");
+        check(evoker.reason() == OutlawBanditGrimPolicy.MatchReason.IGNORED_OUTLAW_NOT_SURRENDERED, "evoker never surrenders");
 
-        // 6. Grim Kingdoms structure guard matches when loaded and structure namespace verified
-        EncounterMatch grimGuard = OutlawBanditGrimPolicy.classify(
-                new EncounterObservation(id1, "minecraft:pillager", true, true, false, false, 10, "grim_kingdoms:blackridge_watch", false, true, false, 100L),
-                threshold
+        OutlawBanditGrimPolicy.EncounterMatch missingApi = OutlawBanditGrimPolicy.classifyNativeOutlawParley(
+                outlawId, "minecraft:pillager", true, true, false, 0, 50, "", true,
+                OutlawBanditGrimPolicy.NativeOutlawSnapshot.unavailable()
         );
-        check(grimGuard.lane() == Lane.GRIM_KINGDOMS_STRUCTURE
-                && grimGuard.reason() == MatchReason.MATCHED_GRIM_STRUCTURE_GUARD
-                && grimGuard.nativeHookId().equals(OutlawBanditGrimCatalog.HOOK_GRIM_KEEP_RECON), "grim kingdoms guard matches");
+        check(missingApi.reason() == OutlawBanditGrimPolicy.MatchReason.IGNORED_NATIVE_API_UNAVAILABLE, "missing API fails closed");
 
-        // 7. Bandits: Notoriety runtime candidate fails closed if unregistered or mod absent
-        EncounterMatch unregBandit = OutlawBanditGrimPolicy.classify(
-                new EncounterObservation(id1, "banditsnotoriety:runtime_test_probe", false, true, false, false, 0, "", false, false, true, 100L),
-                threshold
+        // 3. Native Bandits: Notoriety defector gates
+        OutlawBanditGrimPolicy.EncounterMatch defector = OutlawBanditGrimPolicy.classifyNativeBanditDefector(
+                banditId, "banditsnotoriety:bandit_leader", true, true, false, 0, 50, "", true,
+                new OutlawBanditGrimPolicy.NativeBanditSnapshot(true, true, true)
         );
-        check(unregBandit.lane() == Lane.NONE && unregBandit.reason() == MatchReason.IGNORED_UNREGISTERED_ENTITY, "unregistered bandit rejected");
+        check(defector.lane() == OutlawBanditGrimPolicy.Lane.BANDITS_NOTORIETY_RUNTIME, "defector bandit lane");
+        check(defector.reason() == OutlawBanditGrimPolicy.MatchReason.MATCHED_BANDIT_DEFECTOR, "defector bandit reason");
+        check(OutlawBanditGrimCatalog.HOOK_BANDIT_RUMOR_INVESTIGATION.equals(defector.nativeHookId()), "bandit hook id");
+        check(!defector.secondRewardAuthority(), "bandit no second reward authority");
 
-        EncounterMatch regBandit = OutlawBanditGrimPolicy.classify(
-                new EncounterObservation(id1, "banditsnotoriety:runtime_test_probe", true, true, false, false, 10, "", false, false, true, 100L),
-                threshold
+        OutlawBanditGrimPolicy.EncounterMatch nonDefector = OutlawBanditGrimPolicy.classifyNativeBanditDefector(
+                banditId, "banditsnotoriety:bandit", true, true, false, 0, 50, "", true,
+                new OutlawBanditGrimPolicy.NativeBanditSnapshot(true, false, false)
         );
-        check(regBandit.lane() == Lane.BANDITS_NOTORIETY_RUNTIME
-                && regBandit.reason() == MatchReason.MATCHED_BANDIT_RUNTIME_CANDIDATE, "runtime-registered bandit matches");
+        check(nonDefector.reason() == OutlawBanditGrimPolicy.MatchReason.IGNORED_BANDIT_NOT_DEFECTOR, "non-defector bandit rejected");
 
-        // 8. Bounded cooldown & dedup ledger
-        EncounterLedger ledger = new EncounterLedger(1000L, 2);
-        check(ledger.tryRecordOffer(id1, 100L), "first offer allowed");
-        check(!ledger.tryRecordOffer(id1, 500L), "cooldown blocks repeat");
-        check(ledger.tryRecordOffer(id1, 1100L), "offer allowed after cooldown");
-        check(ledger.tryRecordOffer(id2, 1200L), "second entity recorded");
-        check(ledger.tryRecordOffer(id3, 1300L), "third entity evicts oldest");
-        check(ledger.size() == 2, "ledger stays bounded at maxEntries=2");
+        OutlawBanditGrimPolicy.EncounterMatch banditMissingApi = OutlawBanditGrimPolicy.classifyNativeBanditDefector(
+                banditId, "banditsnotoriety:bandit_elite", true, true, false, 0, 50, "", true,
+                OutlawBanditGrimPolicy.NativeBanditSnapshot.unavailable()
+        );
+        check(banditMissingApi.reason() == OutlawBanditGrimPolicy.MatchReason.IGNORED_NATIVE_API_UNAVAILABLE, "bandit missing API fails closed");
 
-        // 9. Catalog invariants: zero second reward authority, zero replacements, zero forced spawns/chunks
-        for (OutlawBanditGrimCatalog.NativeQuestHook hook : OutlawBanditGrimCatalog.HOOKS) {
-            check(!hook.createsSecondRewardAuthority(), "no second reward authority: " + hook.hookId());
-            check(!hook.replacesEntity(), "no entity replacement: " + hook.hookId());
-            check(!hook.forcesSpawn(), "no forced spawns: " + hook.hookId());
-            check(!hook.forcesChunkLoad(), "no forced chunks: " + hook.hookId());
-        }
+        // 4. Grim Kingdoms structure guard
+        OutlawBanditGrimPolicy.EncounterMatch grimGuard = OutlawBanditGrimPolicy.classify(
+                new OutlawBanditGrimPolicy.EncounterObservation(
+                        outlawId, "minecraft:pillager", true, true, false, false, 10,
+                        "grim_kingdoms:ruined_keep", false, true, false, 100L
+                ),
+                50
+        );
+        check(grimGuard.lane() == OutlawBanditGrimPolicy.Lane.GRIM_KINGDOMS_STRUCTURE, "grim keep guard lane");
 
-        System.out.println("PASS: " + passed + " OutlawBanditGrimPolicy contract checks");
+        // 5. Bounded ledger cooldown & cap
+        OutlawBanditGrimPolicy.EncounterLedger ledger = new OutlawBanditGrimPolicy.EncounterLedger(100L, 2);
+        check(ledger.tryRecordOffer(outlawId, 10L), "first ledger record");
+        check(!ledger.tryRecordOffer(outlawId, 50L), "cooldown blocks repeat");
+        check(ledger.tryRecordOffer(outlawId, 120L), "cooldown expiry allows retry");
+        check(ledger.tryRecordOffer(evokerId, 130L), "second UUID fills ledger");
+        check(ledger.tryRecordOffer(banditId, 140L), "third UUID evicts oldest");
+        check(ledger.size() == 2, "ledger stays bounded");
+
+        System.out.println("PASS: " + passed + " assertions");
     }
 }

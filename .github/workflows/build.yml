@@ -139,6 +139,8 @@ jobs:
           if [ "$STACK" = expanded ]; then
             HEARTHWRIGHT_STAGED_MODS=verification/roleplay-runtime-probe/staged_roads.json python3 .github/scripts/fetch_mods.py ~/mods/pinned-roads all
             cp ~/mods/pinned-roads/*.jar "$PWD/roleplay-deps/"
+            HEARTHWRIGHT_STAGED_MODS=verification/roleplay-runtime-probe/staged_outlaw.json python3 .github/scripts/fetch_mods.py ~/mods/pinned-outlaw all
+            cp ~/mods/pinned-outlaw/*.jar "$PWD/roleplay-deps/"
           fi
       - name: Test native quest opportunities on a real server
         env:
@@ -157,7 +159,7 @@ jobs:
           import pathlib, re
           log = pathlib.Path('roleplay.log').read_text(errors='replace')
           counts = [int(n) for n in re.findall(r'All (\d+) required tests passed', log)]
-          assert counts and max(counts) >= 15, 'Expected at least fifteen real roleplay tests'
+          assert counts and max(counts) >= 20, 'Expected at least twenty real roleplay tests'
           assert 'BUILD SUCCESSFUL' in log, 'Missing successful Gradle result'
           assert 'RuntimeDistCleaner' not in log, 'Unexpected distribution cleaner error'
           P
