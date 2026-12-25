@@ -1,0 +1,132 @@
+{
+ "schema": 1,
+ "id": "soul_spore_quarantine",
+ "quest": "tensura_hearthwright:soul_spore_quarantine",
+ "circumstance": "tensura_hearthwright:soul_spore_quarantine",
+ "category": "health",
+ "title": "story.tensura_hearthwright.soul_spore_quarantine.title",
+ "when": {
+  "time": "night",
+  "weight": 6,
+  "rest_days": 9
+ },
+ "site": {
+  "near": 38,
+  "far": 64,
+  "fire": "minecraft:soul_campfire"
+ },
+ "party": {
+  "leader": {
+   "kind": "mourner",
+   "holds": "minecraft:lantern",
+   "health": 65,
+   "names": [
+    "Mira Ash-Veil",
+    "Eldon Fever-Watch",
+    "Bess Quiet-Bell",
+    "Toby Pale-Cloth",
+    "Oda Bitter-Root",
+    "Hal Smoke-Tally",
+    "Wren Dusk-Nurse",
+    "Pell Salt-Rim"
+   ]
+  },
+  "others": [
+   {
+    "kind": "outlaw",
+    "count": 4,
+    "holds": "minecraft:iron_sword"
+   }
+  ]
+ },
+ "days_to_finish": 2,
+ "lines": {
+  "hook": "story.tensura_hearthwright.soul_spore_quarantine.hook",
+  "offer": "story.tensura_hearthwright.soul_spore_quarantine.offer",
+  "accept": "story.tensura_hearthwright.soul_spore_quarantine.accept",
+  "decline": "story.tensura_hearthwright.soul_spore_quarantine.decline",
+  "failed": "story.tensura_hearthwright.soul_spore_quarantine.failed",
+  "hostile": "story.tensura_hearthwright.soul_spore_quarantine.hostile",
+  "busy": "story.tensura_hearthwright.soul_spore_quarantine.busy",
+  "poor": "story.tensura_hearthwright.soul_spore_quarantine.poor"
+ },
+ "start": "go_out",
+ "steps": {
+  "go_out": {
+   "giver": "story.tensura_hearthwright.soul_spore_quarantine.step.go_out.giver",
+   "goal": "found"
+  },
+  "parley": {
+   "giver": "story.tensura_hearthwright.soul_spore_quarantine.step.go_out.giver",
+   "line": "story.tensura_hearthwright.soul_spore_quarantine.step.parley.leader",
+   "choices": [
+    {
+     "id": "fund_salve",
+     "label": "story.tensura_hearthwright.soul_spore_quarantine.step.parley.fund_salve",
+     "hint": "story.tensura_hearthwright.soul_spore_quarantine.step.parley.fund_salve.hint",
+     "price": {
+      "item": "minecraft:emerald",
+      "count": 4
+     }
+    },
+    {
+     "id": "bring_stone",
+     "label": "story.tensura_hearthwright.soul_spore_quarantine.step.parley.bring_stone",
+     "hint": "story.tensura_hearthwright.soul_spore_quarantine.step.parley.bring_stone.hint",
+     "price": {
+      "item": "tensura:magic_stone",
+      "count": 1
+     }
+    },
+    {
+     "id": "bluff_move",
+     "label": "story.tensura_hearthwright.soul_spore_quarantine.step.parley.bluff_move",
+     "hint": "story.tensura_hearthwright.soul_spore_quarantine.step.parley.bluff_move.hint",
+     "needs": "stronger_or_known"
+    },
+    {
+     "id": "break_line",
+     "label": "story.tensura_hearthwright.soul_spore_quarantine.step.parley.break_line",
+     "hint": "story.tensura_hearthwright.soul_spore_quarantine.step.parley.break_line.hint"
+    }
+   ]
+  },
+  "fight": {
+   "giver": "story.tensura_hearthwright.soul_spore_quarantine.step.fight.giver",
+   "goal": "leader_down",
+   "party": "fight"
+  },
+  "fever_contained": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.soul_spore_quarantine.end.fever_contained.giver",
+   "close": "story.tensura_hearthwright.soul_spore_quarantine.end.fever_contained.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.soul_spore_quarantine.end.fever_contained.leader",
+   "truce_days": 10
+  },
+  "haze_purged": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.soul_spore_quarantine.end.haze_purged.giver",
+   "close": "story.tensura_hearthwright.soul_spore_quarantine.end.haze_purged.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.soul_spore_quarantine.end.haze_purged.leader",
+   "truce_days": 14
+  },
+  "relocated_clean": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.soul_spore_quarantine.end.relocated_clean.giver",
+   "close": "story.tensura_hearthwright.soul_spore_quarantine.end.relocated_clean.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.soul_spore_quarantine.end.relocated_clean.leader"
+  },
+  "watch_broken": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.soul_spore_quarantine.end.watch_broken.giver",
+   "close": "story.tensura_hearthwright.soul_spore_quarantine.end.watch_broken.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.soul_spore_quarantine.end.watch_broken.leader",
+   "giver_hearts": -2,
+   "village_hearts": -2
+  }
+ }
+}

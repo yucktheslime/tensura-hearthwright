@@ -2,7 +2,7 @@ name: Build the mod
 # Runs on GitHub's own machines whenever this branch changes. It uses the free minutes of the account and nothing else.
 on:
   push:
-    branches: [claude/tonight, rodwave/roleplay-ci, rodwave/roleplay-next-rc]
+    branches: [claude/tonight, rodwave/roleplay-ci, rodwave/roleplay-next-rc, rodwave/roleplay-12-rc]
   workflow_dispatch:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

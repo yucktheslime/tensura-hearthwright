@@ -1,0 +1,137 @@
+{
+ "schema": 1,
+ "id": "forbidden_press",
+ "quest": "tensura_hearthwright:forbidden_press",
+ "circumstance": "tensura_hearthwright:forbidden_press",
+ "category": "scholarship",
+ "title": "story.tensura_hearthwright.forbidden_press.title",
+ "when": {
+  "time": "night",
+  "weight": 6,
+  "rest_days": 8
+ },
+ "site": {
+  "near": 36,
+  "far": 64,
+  "fire": "minecraft:campfire"
+ },
+ "party": {
+  "leader": {
+   "kind": "herald",
+   "holds": "minecraft:book",
+   "health": 60,
+   "names": [
+    "Vane Ink-Thumb",
+    "Calla Fold-Sheet",
+    "Rusk Black-Lead",
+    "Dora Margin-Note",
+    "Finch Type-Case",
+    "Simeon Dusk-Page",
+    "Lina Thread-Bind",
+    "Oren Quiet-Press"
+   ]
+  },
+  "others": [
+   {
+    "kind": "outlaw",
+    "count": 4,
+    "holds": "minecraft:crossbow"
+   }
+  ]
+ },
+ "days_to_finish": 2,
+ "lines": {
+  "hook": "story.tensura_hearthwright.forbidden_press.hook",
+  "offer": "story.tensura_hearthwright.forbidden_press.offer",
+  "accept": "story.tensura_hearthwright.forbidden_press.accept",
+  "decline": "story.tensura_hearthwright.forbidden_press.decline",
+  "failed": "story.tensura_hearthwright.forbidden_press.failed",
+  "hostile": "story.tensura_hearthwright.forbidden_press.hostile",
+  "busy": "story.tensura_hearthwright.forbidden_press.busy",
+  "poor": "story.tensura_hearthwright.forbidden_press.poor"
+ },
+ "start": "go_out",
+ "steps": {
+  "go_out": {
+   "giver": "story.tensura_hearthwright.forbidden_press.step.go_out.giver",
+   "goal": "found"
+  },
+  "parley": {
+   "giver": "story.tensura_hearthwright.forbidden_press.step.go_out.giver",
+   "line": "story.tensura_hearthwright.forbidden_press.step.parley.leader",
+   "choices": [
+    {
+     "id": "license_press",
+     "label": "story.tensura_hearthwright.forbidden_press.step.parley.license_press",
+     "hint": "story.tensura_hearthwright.forbidden_press.step.parley.license_press.hint",
+     "price": {
+      "item": "minecraft:emerald",
+      "count": 3
+     }
+    },
+    {
+     "id": "bluff_inquest",
+     "label": "story.tensura_hearthwright.forbidden_press.step.parley.bluff_inquest",
+     "hint": "story.tensura_hearthwright.forbidden_press.step.parley.bluff_inquest.hint",
+     "needs": "stronger_or_known"
+    },
+    {
+     "id": "buy_copy",
+     "label": "story.tensura_hearthwright.forbidden_press.step.parley.buy_copy",
+     "hint": "story.tensura_hearthwright.forbidden_press.step.parley.buy_copy.hint"
+    },
+    {
+     "id": "seize_plates",
+     "label": "story.tensura_hearthwright.forbidden_press.step.parley.seize_plates",
+     "hint": "story.tensura_hearthwright.forbidden_press.step.parley.seize_plates.hint"
+    }
+   ]
+  },
+  "fight": {
+   "giver": "story.tensura_hearthwright.forbidden_press.step.fight.giver",
+   "goal": "leader_down",
+   "party": "fight"
+  },
+  "press_licensed": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.forbidden_press.end.press_licensed.giver",
+   "close": "story.tensura_hearthwright.forbidden_press.end.press_licensed.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.forbidden_press.end.press_licensed.leader",
+   "truce_days": 12
+  },
+  "press_yielded": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.forbidden_press.end.press_yielded.giver",
+   "close": "story.tensura_hearthwright.forbidden_press.end.press_yielded.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.forbidden_press.end.press_yielded.leader"
+  },
+  "secret_copy": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.forbidden_press.end.secret_copy.giver",
+   "close": "story.tensura_hearthwright.forbidden_press.end.secret_copy.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.forbidden_press.end.secret_copy.leader",
+   "spoils": [
+    {
+     "item": "minecraft:book",
+     "count": 4
+    },
+    {
+     "item": "minecraft:emerald",
+     "count": 2
+    }
+   ],
+   "giver_hearts": -5,
+   "village_hearts": -2
+  },
+  "press_broken": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.forbidden_press.end.press_broken.giver",
+   "close": "story.tensura_hearthwright.forbidden_press.end.press_broken.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.forbidden_press.end.press_broken.leader"
+  }
+ }
+}

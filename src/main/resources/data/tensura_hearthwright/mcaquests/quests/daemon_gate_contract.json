@@ -1,0 +1,508 @@
+{
+ "format_version": 2,
+ "id": "tensura_hearthwright:daemon_gate_contract",
+ "enabled": true,
+ "weight": 1,
+ "category": "story",
+ "difficulty": "hard",
+ "title": {
+  "translate": "story.tensura_hearthwright.daemon_gate_contract.title"
+ },
+ "repeat": {
+  "type": "repeatable"
+ },
+ "giver": {
+  "adult_only": true,
+  "min_hearts": -20
+ },
+ "dialogue": {
+  "offer": {
+   "translate": "story.tensura_hearthwright.daemon_gate_contract.offer",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "accept": {
+   "translate": "story.tensura_hearthwright.daemon_gate_contract.accept"
+  },
+  "decline": {
+   "translate": "story.tensura_hearthwright.daemon_gate_contract.decline"
+  },
+  "failed": {
+   "translate": "story.tensura_hearthwright.daemon_gate_contract.failed",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.go_out": {
+   "translate": "story.tensura_hearthwright.daemon_gate_contract.step.go_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.parley": {
+   "translate": "story.tensura_hearthwright.daemon_gate_contract.step.go_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.duel_step": {
+   "translate": "story.tensura_hearthwright.daemon_gate_contract.step.duel_step.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.fight": {
+   "translate": "story.tensura_hearthwright.daemon_gate_contract.step.fight.giver"
+  },
+  "step.ring_sealed": {
+   "translate": "story.tensura_hearthwright.daemon_gate_contract.end.ring_sealed.giver"
+  },
+  "close.ring_sealed": {
+   "translate": "story.tensura_hearthwright.daemon_gate_contract.end.ring_sealed.close"
+  },
+  "step.herald_retreated": {
+   "translate": "story.tensura_hearthwright.daemon_gate_contract.end.herald_retreated.giver"
+  },
+  "close.herald_retreated": {
+   "translate": "story.tensura_hearthwright.daemon_gate_contract.end.herald_retreated.close"
+  },
+  "step.duel_broken": {
+   "translate": "story.tensura_hearthwright.daemon_gate_contract.end.duel_broken.giver"
+  },
+  "close.duel_broken": {
+   "translate": "story.tensura_hearthwright.daemon_gate_contract.end.duel_broken.close"
+  },
+  "step.tainted_purse": {
+   "translate": "story.tensura_hearthwright.daemon_gate_contract.end.tainted_purse.giver"
+  },
+  "close.tainted_purse": {
+   "translate": "story.tensura_hearthwright.daemon_gate_contract.end.tainted_purse.close"
+  },
+  "step.ring_shattered": {
+   "translate": "story.tensura_hearthwright.daemon_gate_contract.end.ring_shattered.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "close.ring_shattered": {
+   "translate": "story.tensura_hearthwright.daemon_gate_contract.end.ring_shattered.close"
+  },
+  "in_progress": {
+   "translate": "story.tensura_hearthwright.daemon_gate_contract.step.go_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "ready": {
+   "translate": "story.tensura_hearthwright.daemon_gate_contract.end.ring_sealed.giver"
+  },
+  "complete": {
+   "translate": "story.tensura_hearthwright.daemon_gate_contract.end.ring_sealed.close"
+  }
+ },
+ "objectives": [
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "daemon_gate_contract",
+   "goal": "found",
+   "text": "story.tensura_hearthwright.daemon_gate_contract.step.go_out.goal"
+  },
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "daemon_gate_contract",
+   "goal": "leader_down",
+   "text": "story.tensura_hearthwright.daemon_gate_contract.step.duel_step.goal"
+  },
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "daemon_gate_contract",
+   "goal": "leader_down",
+   "text": "story.tensura_hearthwright.daemon_gate_contract.step.fight.goal"
+  }
+ ],
+ "rewards": [
+  {
+   "type": "mcaquests:xp",
+   "amount": 15
+  }
+ ],
+ "reputation": {
+  "complete": {
+   "delta": 0
+  }
+ },
+ "turn_in": {
+  "mode": "original_giver"
+ },
+ "failure": {
+  "deadline_ticks": 48000,
+  "fail_on_giver_death": true,
+  "failure_hearts": -3
+ },
+ "narrative": {
+  "archetype": "tensura_hearthwright:daemon_gate_contract",
+  "circumstance_category": "conflict",
+  "lifestyle_tags": [
+   "story"
+  ],
+  "allow_random_direct_offer": false,
+  "allow_emergent_opportunity": true,
+  "ownership": "personal",
+  "discovery_channel": "conversation",
+  "graph": {
+   "entry": "go_out",
+   "allow_dynamic_substitution": false,
+   "nodes": [
+    {
+     "id": "go_out",
+     "objective_indices": [
+      0
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "daemon_gate_contract",
+        "is": "hostile"
+       }
+      },
+      {
+       "target": "parley",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "daemon_gate_contract",
+        "is": "found"
+       }
+      }
+     ]
+    },
+    {
+     "id": "parley",
+     "choices": [
+      {
+       "id": "seal_with_stone",
+       "label_key": "story.tensura_hearthwright.daemon_gate_contract.step.parley.seal_with_stone",
+       "tooltip_key": "story.tensura_hearthwright.daemon_gate_contract.step.parley.seal_with_stone.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "daemon_gate_contract",
+        "choice": "seal_with_stone"
+       },
+       "next_node": "ring_sealed"
+      },
+      {
+       "id": "bluff_authority",
+       "label_key": "story.tensura_hearthwright.daemon_gate_contract.step.parley.bluff_authority",
+       "tooltip_key": "story.tensura_hearthwright.daemon_gate_contract.step.parley.bluff_authority.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "daemon_gate_contract",
+        "choice": "bluff_authority"
+       },
+       "next_node": "herald_retreated"
+      },
+      {
+       "id": "duel_herald",
+       "label_key": "story.tensura_hearthwright.daemon_gate_contract.step.parley.duel_herald",
+       "tooltip_key": "story.tensura_hearthwright.daemon_gate_contract.step.parley.duel_herald.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "daemon_gate_contract",
+        "choice": "duel_herald"
+       },
+       "next_node": "duel_step"
+      },
+      {
+       "id": "take_contract",
+       "label_key": "story.tensura_hearthwright.daemon_gate_contract.step.parley.take_contract",
+       "tooltip_key": "story.tensura_hearthwright.daemon_gate_contract.step.parley.take_contract.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "daemon_gate_contract",
+        "choice": "take_contract"
+       },
+       "next_node": "tainted_purse"
+      },
+      {
+       "id": "break_ring",
+       "label_key": "story.tensura_hearthwright.daemon_gate_contract.step.parley.break_ring",
+       "tooltip_key": "story.tensura_hearthwright.daemon_gate_contract.step.parley.break_ring.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "daemon_gate_contract",
+        "choice": "break_ring"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "daemon_gate_contract",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "duel_step",
+     "objective_indices": [
+      1
+     ],
+     "transitions": [
+      {
+       "target": "duel_broken",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "daemon_gate_contract",
+        "is": "leader_down"
+       }
+      }
+     ]
+    },
+    {
+     "id": "fight",
+     "objective_indices": [
+      2
+     ],
+     "transitions": [
+      {
+       "target": "ring_shattered",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "daemon_gate_contract",
+        "is": "leader_down"
+       }
+      }
+     ]
+    },
+    {
+     "id": "ring_sealed",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.ring_sealed",
+     "consequences": [
+      {
+       "reputation_delta": 24,
+       "outcome_tag": "ring_sealed"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 125
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 15
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "medium"
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "royal_authority",
+       "delta": 5
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "religious_institution",
+       "delta": 4
+      },
+      {
+       "type": "mcaquests:grant_title",
+       "title": "tensura_hearthwright:salt_sealer",
+       "scope": "village"
+      }
+     ]
+    },
+    {
+     "id": "herald_retreated",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.herald_retreated",
+     "consequences": [
+      {
+       "reputation_delta": 18,
+       "outcome_tag": "herald_retreated"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 90
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 12
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "easy"
+      },
+      {
+       "type": "mcaquests:grant_title",
+       "title": "tensura_hearthwright:clause_breaker",
+       "scope": "village"
+      }
+     ]
+    },
+    {
+     "id": "duel_broken",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.duel_broken",
+     "consequences": [
+      {
+       "reputation_delta": 22,
+       "outcome_tag": "duel_broken"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 115
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 14
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "hard"
+      },
+      {
+       "type": "mcaquests:grant_title",
+       "title": "tensura_hearthwright:oath_slayer",
+       "scope": "village"
+      }
+     ]
+    },
+    {
+     "id": "tainted_purse",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.tainted_purse",
+     "consequences": [
+      {
+       "reputation_delta": -14,
+       "outcome_tag": "tainted_purse"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 55
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "criminal_underworld",
+       "delta": 6
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "royal_authority",
+       "delta": -6
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "religious_institution",
+       "delta": -6
+      }
+     ]
+    },
+    {
+     "id": "ring_shattered",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.ring_shattered",
+     "consequences": [
+      {
+       "reputation_delta": 18,
+       "outcome_tag": "ring_shattered"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 100
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 12
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "medium"
+      },
+      {
+       "type": "mcaquests:item_pool",
+       "entries": [
+        {
+         "item": "minecraft:gold_ingot",
+         "count": 4
+        },
+        {
+         "item": "minecraft:emerald",
+         "count": 4
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

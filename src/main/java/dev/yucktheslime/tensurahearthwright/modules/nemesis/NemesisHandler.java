@@ -260,6 +260,9 @@ public final class NemesisHandler {
 
         NemesisData data = entity.getData(ModAttachments.NEMESIS_DATA.get());
         if (!data.isBetrayed()) return;
+        // A world title holder must keep its original MCA identity. Unlike an ordinary nemesis,
+        // it cannot be discarded and later recreated by the escape mechanism. Let damage resolve.
+        if (dev.yucktheslime.tensurahearthwright.modules.roleplay.title.WorldTitleEvents.hasActiveTitle(entity)) return;
 
         float maxHp = entity.getMaxHealth();
         if (maxHp <= 0.0f) return;
@@ -275,6 +278,7 @@ public final class NemesisHandler {
      * persistent {@code nemesisId} (with activeEntityUuid cleared), and safely removes the entity.
      */
     public static NemesisRecord triggerEscape(ServerLevel level, LivingEntity entity, List<CompoundTag> extraStolenItems) {
+        if (dev.yucktheslime.tensurahearthwright.modules.roleplay.title.WorldTitleEvents.hasActiveTitle(entity)) return null;
         NemesisData data = entity.getData(ModAttachments.NEMESIS_DATA.get()).withEscaped();
         UUID persistentId = data.nemesisId().orElseGet(UUID::randomUUID);
         if (data.nemesisId().isEmpty()) {
