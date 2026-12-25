@@ -512,21 +512,32 @@ final class StoryStage {
             level.sendParticles(m instanceof Enemy ? ParticleTypes.SOUL : ParticleTypes.POOF, m.getX(), m.getY() + 1, m.getZ(), 14, 0.3, 0.6, 0.3, 0.03);
             m.discard();
         }
-        data.embers().add(r.camp);
-        if (r.cage != null) data.embers().add(r.cage);
+        // This newly completed camp still clears immediately when loaded; a historical backlog
+        // cannot delay its cleanup or trigger a full scan during a player's quest turn-in.
+        retireSite(level, data, r.camp);
+        if (r.cage != null) retireSite(level, data, r.cage);
         data.setDirty();
-        sweep(level, data);
     }
 
-    /** Fires and cages of camps that are gone, as soon as their land is loaded. */
+    private static void retireSite(ServerLevel level, StorySavedData data, BlockPos at) {
+        data.queueEmber(at);
+        if (cleanEmber(level, at)) data.cleanedEmber(at);
+    }
+
+    private static boolean cleanEmber(ServerLevel level, BlockPos at) {
+        // Cage removal also reads adjacent columns. At chunk borders do not implicitly load
+        // the other chunk just to clear an old site; leave the complete cleanup queued.
+        if (!level.isLoaded(at) || !level.isLoaded(at.offset(-1, 0, -1)) || !level.isLoaded(at.offset(1, 0, -1))
+            || !level.isLoaded(at.offset(-1, 0, 1)) || !level.isLoaded(at.offset(1, 0, 1))) return false;
+        if (level.getBlockState(at.above()).getBlock() instanceof CampfireBlock) level.removeBlock(at.above(), false);
+        if (level.getBlockState(at).is(Blocks.HAY_BLOCK)) level.removeBlock(at, false);
+        cage(level, at, false);
+        return true;
+    }
+
+    /** Deferred fires and cages: bounded fair rotation, no forced chunks and no lost pending cleanup. */
     static void sweep(ServerLevel level, StorySavedData data) {
-        if (data.embers().removeIf(at -> {
-            if (!level.isLoaded(at)) return false;
-            if (level.getBlockState(at.above()).getBlock() instanceof CampfireBlock) level.removeBlock(at.above(), false);
-            if (level.getBlockState(at).is(Blocks.HAY_BLOCK)) level.removeBlock(at, false);
-            cage(level, at, false);
-            return true;
-        })) data.setDirty();
+        data.sweepEmbers(at -> cleanEmber(level, at));
     }
 
     // ---- what happens to them ----
@@ -565,6 +576,10 @@ final class StoryStage {
 
     /** Nobody from the camp picks a fight by himself while there is talk, or on the way out. */
     static boolean mayAttack(Entity who, LivingEntity target) {
+        // The authored alliance survives untagging and the end of the story. Its owner is not an enemy.
+        if (target != null && who.getPersistentData().getBoolean(TensuraGoblinAccess.TAG_ALLIED)
+            && who.getPersistentData().hasUUID(TensuraGoblinAccess.TAG_OWNER)
+            && target.getUUID().equals(who.getPersistentData().getUUID(TensuraGoblinAccess.TAG_OWNER))) return false;
         StoryRecord r = target == null ? null : of(who);
         if (r == null) return true;
         return !r.resting && (r.party == Party.FIGHT || r.party == Party.DUEL && who.getUUID().equals(r.leader) && target.getUUID().equals(r.player));

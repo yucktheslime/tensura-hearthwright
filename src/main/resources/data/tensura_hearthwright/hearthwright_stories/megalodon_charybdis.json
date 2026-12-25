@@ -1,0 +1,171 @@
+{
+ "schema": 1,
+ "id": "megalodon_charybdis",
+ "quest": "tensura_hearthwright:megalodon_charybdis",
+ "circumstance": "tensura_hearthwright:megalodon_charybdis",
+ "category": "exploration",
+ "title": "story.tensura_hearthwright.megalodon_charybdis.title",
+ "when": {
+  "time": "day",
+  "weight": 4,
+  "rest_days": 16
+ },
+ "site": {
+  "near": 48,
+  "far": 96,
+  "fire": "minecraft:campfire"
+ },
+ "party": {
+  "leader": {
+   "kind": "herald",
+   "holds": "minecraft:nautilus_shell",
+   "health": 72,
+   "names": [
+    "Captain Vela Tide",
+    "Soren Keel",
+    "Nell Salt",
+    "Dara Wake",
+    "Aster Reef",
+    "Tobin Gull",
+    "Maren Deep",
+    "Oren Hatch"
+   ]
+  },
+  "others": [
+   {
+    "kind": "outlaw",
+    "count": 4,
+    "holds": "minecraft:stone_sword"
+   }
+  ]
+ },
+ "days_to_finish": 4,
+ "lines": {
+  "hook": "story.tensura_hearthwright.megalodon_charybdis.hook",
+  "offer": "story.tensura_hearthwright.megalodon_charybdis.offer",
+  "accept": "story.tensura_hearthwright.megalodon_charybdis.accept",
+  "decline": "story.tensura_hearthwright.megalodon_charybdis.decline",
+  "failed": "story.tensura_hearthwright.megalodon_charybdis.failed",
+  "hostile": "story.tensura_hearthwright.megalodon_charybdis.hostile",
+  "busy": "story.tensura_hearthwright.megalodon_charybdis.busy",
+  "poor": "story.tensura_hearthwright.megalodon_charybdis.poor"
+ },
+ "start": "search",
+ "steps": {
+  "search": {
+   "giver": "story.tensura_hearthwright.megalodon_charybdis.step.search.giver",
+   "goal": "found"
+  },
+  "parley": {
+   "giver": "story.tensura_hearthwright.megalodon_charybdis.step.search.giver",
+   "line": "story.tensura_hearthwright.megalodon_charybdis.step.parley.leader",
+   "choices": [
+    {
+     "id": "supply",
+     "label": "story.tensura_hearthwright.megalodon_charybdis.step.parley.supply",
+     "hint": "story.tensura_hearthwright.megalodon_charybdis.step.parley.supply.hint",
+     "price": {
+      "item": "minecraft:iron_ingot",
+      "count": 6
+     }
+    },
+    {
+     "id": "closure",
+     "label": "story.tensura_hearthwright.megalodon_charybdis.step.parley.closure",
+     "hint": "story.tensura_hearthwright.megalodon_charybdis.step.parley.closure.hint"
+    },
+    {
+     "id": "salvage",
+     "label": "story.tensura_hearthwright.megalodon_charybdis.step.parley.salvage",
+     "hint": "story.tensura_hearthwright.megalodon_charybdis.step.parley.salvage.hint",
+     "price": {
+      "item": "minecraft:emerald",
+      "count": 8
+     }
+    },
+    {
+     "id": "sell",
+     "label": "story.tensura_hearthwright.megalodon_charybdis.step.parley.sell",
+     "hint": "story.tensura_hearthwright.megalodon_charybdis.step.parley.sell.hint"
+    },
+    {
+     "id": "force",
+     "label": "story.tensura_hearthwright.megalodon_charybdis.step.parley.force",
+     "hint": "story.tensura_hearthwright.megalodon_charybdis.step.parley.force.hint"
+    }
+   ]
+  },
+  "closure": {
+   "giver": "story.tensura_hearthwright.megalodon_charybdis.step.search.giver",
+   "line": "story.tensura_hearthwright.megalodon_charybdis.step.closure.leader",
+   "choices": [
+    {
+     "id": "seal",
+     "label": "story.tensura_hearthwright.megalodon_charybdis.step.closure.seal",
+     "hint": "story.tensura_hearthwright.megalodon_charybdis.step.closure.seal.hint"
+    },
+    {
+     "id": "take",
+     "label": "story.tensura_hearthwright.megalodon_charybdis.step.closure.take",
+     "hint": "story.tensura_hearthwright.megalodon_charybdis.step.closure.take.hint",
+     "price": {
+      "item": "minecraft:emerald",
+      "count": 8
+     }
+    }
+   ]
+  },
+  "fight": {
+   "giver": "story.tensura_hearthwright.megalodon_charybdis.step.fight.giver",
+   "goal": "leader_down",
+   "party": "fight"
+  },
+  "supplied": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.megalodon_charybdis.end.supplied.giver",
+   "close": "story.tensura_hearthwright.megalodon_charybdis.end.supplied.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.megalodon_charybdis.end.supplied.leader",
+   "truce_days": 16
+  },
+  "closed": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.megalodon_charybdis.end.closed.giver",
+   "close": "story.tensura_hearthwright.megalodon_charybdis.end.closed.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.megalodon_charybdis.end.closed.leader",
+   "truce_days": 16
+  },
+  "salvage": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.megalodon_charybdis.end.salvage.giver",
+   "close": "story.tensura_hearthwright.megalodon_charybdis.end.salvage.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.megalodon_charybdis.end.salvage.leader"
+  },
+  "false_chart": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.megalodon_charybdis.end.false_chart.giver",
+   "close": "story.tensura_hearthwright.megalodon_charybdis.end.false_chart.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.megalodon_charybdis.end.false_chart.leader",
+   "spoils": [
+    {
+     "item": "minecraft:emerald",
+     "count": 6
+    },
+    {
+     "item": "minecraft:gold_ingot",
+     "count": 3
+    }
+   ],
+   "giver_hearts": -16
+  },
+  "force": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.megalodon_charybdis.end.force.giver",
+   "close": "story.tensura_hearthwright.megalodon_charybdis.end.force.close",
+   "party": "leave"
+  }
+ }
+}

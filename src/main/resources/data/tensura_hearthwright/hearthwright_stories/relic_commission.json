@@ -1,0 +1,137 @@
+{
+ "schema": 1,
+ "id": "relic_commission",
+ "quest": "tensura_hearthwright:relic_commission",
+ "circumstance": "tensura_hearthwright:relic_commission",
+ "category": "economy",
+ "title": "story.tensura_hearthwright.relic_commission.title",
+ "when": {
+  "time": "day",
+  "weight": 8,
+  "rest_days": 7
+ },
+ "site": {
+  "near": 34,
+  "far": 60,
+  "fire": "minecraft:campfire"
+ },
+ "party": {
+  "leader": {
+   "kind": "trickster",
+   "holds": "minecraft:golden_sword",
+   "health": 60,
+   "names": [
+    "Lark Gild-Tongue",
+    "Corin Stamp-Cut",
+    "Sera Tin-Leaf",
+    "Pim False-Mark",
+    "Orin Wax-Seal",
+    "Tessa Foil-Bright",
+    "Jem Brass-Charm",
+    "Nori Double-Die"
+   ]
+  },
+  "others": [
+   {
+    "kind": "outlaw",
+    "count": 4,
+    "holds": "minecraft:iron_sword"
+   }
+  ]
+ },
+ "days_to_finish": 2,
+ "lines": {
+  "hook": "story.tensura_hearthwright.relic_commission.hook",
+  "offer": "story.tensura_hearthwright.relic_commission.offer",
+  "accept": "story.tensura_hearthwright.relic_commission.accept",
+  "decline": "story.tensura_hearthwright.relic_commission.decline",
+  "failed": "story.tensura_hearthwright.relic_commission.failed",
+  "hostile": "story.tensura_hearthwright.relic_commission.hostile",
+  "busy": "story.tensura_hearthwright.relic_commission.busy",
+  "poor": "story.tensura_hearthwright.relic_commission.poor"
+ },
+ "start": "go_out",
+ "steps": {
+  "go_out": {
+   "giver": "story.tensura_hearthwright.relic_commission.step.go_out.giver",
+   "goal": "found"
+  },
+  "parley": {
+   "giver": "story.tensura_hearthwright.relic_commission.step.go_out.giver",
+   "line": "story.tensura_hearthwright.relic_commission.step.parley.leader",
+   "choices": [
+    {
+     "id": "buy_die",
+     "label": "story.tensura_hearthwright.relic_commission.step.parley.buy_die",
+     "hint": "story.tensura_hearthwright.relic_commission.step.parley.buy_die.hint",
+     "price": {
+      "item": "minecraft:emerald",
+      "count": 3
+     }
+    },
+    {
+     "id": "bluff_inspector",
+     "label": "story.tensura_hearthwright.relic_commission.step.parley.bluff_inspector",
+     "hint": "story.tensura_hearthwright.relic_commission.step.parley.bluff_inspector.hint",
+     "needs": "stronger_or_known"
+    },
+    {
+     "id": "expose_public",
+     "label": "story.tensura_hearthwright.relic_commission.step.parley.expose_public",
+     "hint": "story.tensura_hearthwright.relic_commission.step.parley.expose_public.hint"
+    },
+    {
+     "id": "silent_cut",
+     "label": "story.tensura_hearthwright.relic_commission.step.parley.silent_cut",
+     "hint": "story.tensura_hearthwright.relic_commission.step.parley.silent_cut.hint"
+    }
+   ]
+  },
+  "fight": {
+   "giver": "story.tensura_hearthwright.relic_commission.step.fight.giver",
+   "goal": "leader_down",
+   "party": "fight"
+  },
+  "stamp_bought": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.relic_commission.end.stamp_bought.giver",
+   "close": "story.tensura_hearthwright.relic_commission.end.stamp_bought.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.relic_commission.end.stamp_bought.leader",
+   "truce_days": 8
+  },
+  "forger_fled": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.relic_commission.end.forger_fled.giver",
+   "close": "story.tensura_hearthwright.relic_commission.end.forger_fled.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.relic_commission.end.forger_fled.leader"
+  },
+  "quiet_cut": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.relic_commission.end.quiet_cut.giver",
+   "close": "story.tensura_hearthwright.relic_commission.end.quiet_cut.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.relic_commission.end.quiet_cut.leader",
+   "spoils": [
+    {
+     "item": "minecraft:emerald",
+     "count": 5
+    },
+    {
+     "item": "minecraft:gold_ingot",
+     "count": 3
+    }
+   ],
+   "giver_hearts": -7,
+   "village_hearts": -3
+  },
+  "dies_seized": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.relic_commission.end.dies_seized.giver",
+   "close": "story.tensura_hearthwright.relic_commission.end.dies_seized.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.relic_commission.end.dies_seized.leader"
+  }
+ }
+}

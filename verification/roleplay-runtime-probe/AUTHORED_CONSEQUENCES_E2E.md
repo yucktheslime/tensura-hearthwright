@@ -1,0 +1,8 @@
+# Authored quest consequences: actual Minecraft server checks
+
+Additional tests in AuthoredStoryConsequencesProbe.java reuse AuthoredStoryE2EProbe's test-only resident/opportunity/camp setup. No change to any production engine, authored source, UI or art.
+
+- Midnight Wake: genuine native authored opportunity accepted after test world time is set to night; real soul campfire and wither-skeleton herald, production found goal and parley, change the actual test-world clock to dawn while unresolved, assert the native failure path (dawn_missed or native failed-quest removal), original giver refuses turn-in both immediately and after normal departure; no XP or currency paid and staged herald/campfire gone. Restore the original world clock. Log whether native failure also released the saved story record.
+- Miner Beneath the Ridge: genuine accepted native authored quest; physical adult MCA prisoner in iron-bar cage, staged pillager salvage leader, production server answers rescue then buy; six iron paid once, same captive UUID/name alive, restraint removed and bars cleared, native captive hearts +40 once, replay refused, actual native original-giver turn-in gives 80 XP once, returns the same captive near the giver and improves real village reputation. Fixture removes the test villager after assertions.
+
+The official FakePlayer is not a connected client. Test-only reflective calls invoke the exact existing production server and native quest entry points without writing any progression fields or constructing fake outcome messages. This is an intended assertion contract pending actual CI, not a gameplay-pass claim or graphical test. Test-only world clock preparation and fixture chunk tickets do not alter production chunk or story logic.

@@ -1,0 +1,293 @@
+{
+  "id": "heir_at_the_crossroads",
+  "event": 12,
+  "prose": "Family #12 Bloodline Vengeance/Runaway Heir; staged bounty intermediaries and a villager's reported adult heir, no marriage, parentage, existing MCA family-tree, race or UUID mutation. A negotiated outcome settles the immediate demand only.",
+  "title": "The Heir at the Crossroads",
+  "notice": "An adult heir's family debt has drawn armed collectors into the village's affairs.",
+  "category": "family",
+  "difficulty": "medium",
+  "when": {
+    "time": "day",
+    "weight": 7,
+    "rest_days": 12,
+    "likelier_after": {
+      "death": 2
+    }
+  },
+  "site": {
+    "near": 42,
+    "far": 76,
+    "fire": "minecraft:campfire"
+  },
+  "party": {
+    "leader": {
+      "kind": "outlaw",
+      "holds": "minecraft:crossbow",
+      "health": 70,
+      "names": [
+        "Debtkeeper Asa",
+        "Vera Blackfen",
+        "Marl Flint",
+        "Harrow Dane",
+        "Sera Ash",
+        "Tolen Vetch",
+        "Bailiff Rune",
+        "Corvin Sable"
+      ]
+    },
+    "others": [
+      {
+        "kind": "outlaw",
+        "holds": "minecraft:crossbow",
+        "count": 3
+      }
+    ]
+  },
+  "days_to_finish": 3,
+  "giver": {
+    "hook": "It's not the heir's fault what their parents did. But the collectors won't listen.",
+    "offer": "An adult heir has left the house after a quarrel over an old family debt. An armed debtkeeper, {leader_name}, waits to the {direction} for a payment or a public duel. We need the claim resolved without handing the heir to a stranger.",
+    "accept": "Ask the debtkeeper to name the debt. The heir's own choices remain their own.",
+    "decline": "I won't chase the heir into the woods. I'll try to hold the house together until this passes.",
+    "failed": "The collectors left the ridge. The family still doesn't know if the debt will follow the heir."
+  },
+  "leader": {
+    "hostile": "If payment won't come, steel will!",
+    "busy": "I deal only with the person who came to answer the claim.",
+    "poor": "The claim needs tangible payment, not a pledge."
+  },
+  "start": "go_out",
+  "steps": {
+    "go_out": {
+      "giver": "The debtkeeper's fire is past the ridge. See whether the claim can be settled without drawing blood.",
+      "goal": {
+        "is": "found",
+        "text": "Meet the debtkeepers"
+      },
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        },
+        {
+          "if": "found",
+          "go": "parley"
+        }
+      ]
+    },
+    "parley": {
+      "leader": "The house owes a debt, {player_name}. I was promised payment by an ancestor, but the survivor disputes it. I want an answer, not a child. What do you offer?",
+      "choices": [
+        {
+          "id": "reparation",
+          "say": "Settle the family debt fairly.",
+          "hint": "Hear the debtkeeper's payment and witness terms.",
+          "go": "reparation_terms"
+        },
+        {
+          "id": "autonomy",
+          "say": "Let the heir leave without a claim.",
+          "hint": "Stand against inherited guilt.",
+          "go": "protect_terms"
+        },
+        {
+          "id": "duel",
+          "say": "Challenge me instead of the heir.",
+          "hint": "Duel the debtkeeper in person.",
+          "go": "honor_duel"
+        },
+        {
+          "id": "expose",
+          "say": "Sell me the disputed debt.",
+          "hint": "Take the collector's leverage for profit.",
+          "go": "bought_claim",
+          "price": {
+            "item": "minecraft:emerald",
+            "count": 5
+          }
+        },
+        {
+          "id": "attack",
+          "say": "[Draw your weapon]",
+          "hint": "Break the armed debt claim by force.",
+          "go": "fight"
+        }
+      ],
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        }
+      ]
+    },
+    "reparation_terms": {
+      "leader": "Six emeralds buys the outstanding claim. Or you can pledge a witnessed settlement: I mark no one guilty for the name they carry and take proof back to my employer.",
+      "choices": [
+        {
+          "id": "pay",
+          "say": "Pay six emeralds for a clean receipt.",
+          "hint": "Pays the claimant, without binding the heir.",
+          "go": "debt_paid",
+          "price": {
+            "item": "minecraft:emerald",
+            "count": 6
+          }
+        },
+        {
+          "id": "witness",
+          "say": "Let the testimony settle it.",
+          "hint": "Persuade the debtkeeper with strength or reputation.",
+          "go": "claim_dropped",
+          "needs": "stronger_or_known"
+        },
+        {
+          "id": "attack",
+          "say": "Your debt is a threat. Fight me.",
+          "hint": "Break the crew by force.",
+          "go": "fight"
+        }
+      ],
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        }
+      ]
+    },
+    "protect_terms": {
+      "leader": "They can walk away. But if I return without payment, my employer won't take it kindly. Give me one witness's word that the house will not claim me a criminal for leaving?",
+      "choices": [
+        {
+          "id": "safe_exit",
+          "say": "Safe departure, no pursuit.",
+          "hint": "The collector withdraws the immediate claim.",
+          "go": "heir_free"
+        },
+        {
+          "id": "attack",
+          "say": "Leave the debt or draw steel.",
+          "hint": "Fight the claim.",
+          "go": "fight"
+        }
+      ],
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        }
+      ]
+    },
+    "honor_duel": {
+      "party": "duel",
+      "giver": "You chose to answer for the house yourself. Fight fairly.",
+      "goal": {
+        "is": "leader_down",
+        "text": "Win the debtkeeper's duel"
+      },
+      "then": [
+        {
+          "if": "leader_down",
+          "go": "duel_paid"
+        }
+      ]
+    },
+    "fight": {
+      "party": "fight",
+      "giver": "The collectors are fighting outside the village. Stop them before the family gets drawn into it.",
+      "goal": {
+        "is": "leader_down",
+        "text": "Defeat the armed debtkeeper"
+      },
+      "then": [
+        {
+          "if": "leader_down",
+          "go": "collectors_scattered"
+        }
+      ]
+    }
+  },
+  "endings": {
+    "heir_free": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "No heir will be named in my claim. I'll tell them this meeting ended without a debtor.",
+      "giver": "No claim follows the heir from that camp. Perhaps now they can choose where to go.",
+      "close": "Thank you for protecting a person, not just a family reputation.",
+      "standing": 18,
+      "hearts": 12,
+      "xp": 80,
+      "title": {
+        "id": "hearth_of_choice",
+        "name": "Hearth of Choice"
+      },
+      "audiences": {
+        "local_community": 5
+      }
+    },
+    "debt_paid": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "Six emeralds and the receipt. No further claim from my crew.",
+      "giver": "You paid the disputed sum yourself? That was a kind thing.",
+      "close": "The family can decide their next step without a collector outside.",
+      "standing": 14,
+      "hearts": 10,
+      "xp": 60
+    },
+    "claim_dropped": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "I know when a claim has no standing. The testimony is on the receipt.",
+      "giver": "The debtkeeper brought no demand back to the house.",
+      "close": "An old account should not decide a new life.",
+      "standing": 15,
+      "hearts": 8,
+      "xp": 75,
+      "audiences": {
+        "local_community": 5,
+        "royal_authority": 3
+      }
+    },
+    "duel_paid": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "You won. I withdraw my demand; take the receipt.",
+      "giver": "So you stood in the heir's place and won a fair fight.",
+      "close": "Thank you for answering the challenge without destroying the family.",
+      "standing": 16,
+      "hearts": 9,
+      "xp": 85,
+      "money": "medium"
+    },
+    "bought_claim": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "The claim is yours to hold. I have my money.",
+      "giver": "You bought the debt instead of ending it. That won't give the heir peace.",
+      "close": "Whatever use you make of the paper, know who might pay for it.",
+      "standing": -17,
+      "giver_hearts": -12,
+      "xp": 40,
+      "spoils": [
+        {
+          "item": "minecraft:gold_ingot",
+          "count": 5
+        }
+      ],
+      "audiences": {
+        "criminal_underworld": 6,
+        "local_community": -4
+      }
+    },
+    "collectors_scattered": {
+      "outcome": "partial_success",
+      "party": "leave",
+      "leader": "We're done here! Leave the paper!",
+      "giver": "The collectors ran. They won't threaten the heir from this camp.",
+      "close": "It will take more than steel to heal what the house went through, but you've bought us time.",
+      "standing": 8,
+      "hearts": 7,
+      "xp": 70
+    }
+  }
+}

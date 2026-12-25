@@ -1,0 +1,548 @@
+{
+ "format_version": 2,
+ "id": "tensura_hearthwright:miner_beneath_the_ridge",
+ "enabled": true,
+ "weight": 1,
+ "category": "story",
+ "difficulty": "hard",
+ "title": {
+  "translate": "story.tensura_hearthwright.miner_beneath_the_ridge.title"
+ },
+ "repeat": {
+  "type": "repeatable"
+ },
+ "giver": {
+  "adult_only": true,
+  "min_hearts": -20
+ },
+ "dialogue": {
+  "offer": {
+   "translate": "story.tensura_hearthwright.miner_beneath_the_ridge.offer",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "accept": {
+   "translate": "story.tensura_hearthwright.miner_beneath_the_ridge.accept"
+  },
+  "decline": {
+   "translate": "story.tensura_hearthwright.miner_beneath_the_ridge.decline"
+  },
+  "failed": {
+   "translate": "story.tensura_hearthwright.miner_beneath_the_ridge.failed"
+  },
+  "step.go_out": {
+   "translate": "story.tensura_hearthwright.miner_beneath_the_ridge.step.go_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.parley": {
+   "translate": "story.tensura_hearthwright.miner_beneath_the_ridge.step.go_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.release_terms": {
+   "translate": "story.tensura_hearthwright.miner_beneath_the_ridge.step.go_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.fight": {
+   "translate": "story.tensura_hearthwright.miner_beneath_the_ridge.step.fight.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.worker_released": {
+   "translate": "story.tensura_hearthwright.miner_beneath_the_ridge.end.worker_released.giver"
+  },
+  "close.worker_released": {
+   "translate": "story.tensura_hearthwright.miner_beneath_the_ridge.end.worker_released.close"
+  },
+  "step.worker_bought": {
+   "translate": "story.tensura_hearthwright.miner_beneath_the_ridge.end.worker_bought.giver"
+  },
+  "close.worker_bought": {
+   "translate": "story.tensura_hearthwright.miner_beneath_the_ridge.end.worker_bought.close"
+  },
+  "step.engineer_deal": {
+   "translate": "story.tensura_hearthwright.miner_beneath_the_ridge.end.engineer_deal.giver"
+  },
+  "close.engineer_deal": {
+   "translate": "story.tensura_hearthwright.miner_beneath_the_ridge.end.engineer_deal.close"
+  },
+  "step.salvage_taken": {
+   "translate": "story.tensura_hearthwright.miner_beneath_the_ridge.end.salvage_taken.giver"
+  },
+  "close.salvage_taken": {
+   "translate": "story.tensura_hearthwright.miner_beneath_the_ridge.end.salvage_taken.close"
+  },
+  "step.worker_rescued": {
+   "translate": "story.tensura_hearthwright.miner_beneath_the_ridge.end.worker_rescued.giver"
+  },
+  "close.worker_rescued": {
+   "translate": "story.tensura_hearthwright.miner_beneath_the_ridge.end.worker_rescued.close"
+  },
+  "step.captive_lost": {
+   "translate": "story.tensura_hearthwright.miner_beneath_the_ridge.end.captive_lost.giver"
+  },
+  "close.captive_lost": {
+   "translate": "story.tensura_hearthwright.miner_beneath_the_ridge.end.captive_lost.close"
+  },
+  "in_progress": {
+   "translate": "story.tensura_hearthwright.miner_beneath_the_ridge.step.go_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "ready": {
+   "translate": "story.tensura_hearthwright.miner_beneath_the_ridge.end.worker_released.giver"
+  },
+  "complete": {
+   "translate": "story.tensura_hearthwright.miner_beneath_the_ridge.end.worker_released.close"
+  }
+ },
+ "objectives": [
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "miner_beneath_the_ridge",
+   "goal": "found",
+   "text": "story.tensura_hearthwright.miner_beneath_the_ridge.step.go_out.goal"
+  },
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "miner_beneath_the_ridge",
+   "goal": "leader_down",
+   "text": "story.tensura_hearthwright.miner_beneath_the_ridge.step.fight.goal"
+  }
+ ],
+ "rewards": [
+  {
+   "type": "mcaquests:xp",
+   "amount": 15
+  }
+ ],
+ "reputation": {
+  "complete": {
+   "delta": 0
+  }
+ },
+ "turn_in": {
+  "mode": "original_giver"
+ },
+ "failure": {
+  "deadline_ticks": 24000,
+  "fail_on_giver_death": true,
+  "failure_hearts": -3
+ },
+ "narrative": {
+  "archetype": "tensura_hearthwright:miner_beneath_the_ridge",
+  "circumstance_category": "infrastructure",
+  "lifestyle_tags": [
+   "story"
+  ],
+  "allow_random_direct_offer": false,
+  "allow_emergent_opportunity": true,
+  "ownership": "personal",
+  "discovery_channel": "conversation",
+  "graph": {
+   "entry": "go_out",
+   "allow_dynamic_substitution": false,
+   "nodes": [
+    {
+     "id": "go_out",
+     "objective_indices": [
+      0
+     ],
+     "transitions": [
+      {
+       "target": "captive_lost",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "miner_beneath_the_ridge",
+        "is": "captive_dead"
+       }
+      },
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "miner_beneath_the_ridge",
+        "is": "hostile"
+       }
+      },
+      {
+       "target": "parley",
+       "trigger": "condition_met",
+       "priority": 80,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "miner_beneath_the_ridge",
+        "is": "found"
+       }
+      }
+     ]
+    },
+    {
+     "id": "parley",
+     "choices": [
+      {
+       "id": "rescue",
+       "label_key": "story.tensura_hearthwright.miner_beneath_the_ridge.step.parley.rescue",
+       "tooltip_key": "story.tensura_hearthwright.miner_beneath_the_ridge.step.parley.rescue.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "miner_beneath_the_ridge",
+        "choice": "rescue"
+       },
+       "next_node": "release_terms"
+      },
+      {
+       "id": "engineers",
+       "label_key": "story.tensura_hearthwright.miner_beneath_the_ridge.step.parley.engineers",
+       "tooltip_key": "story.tensura_hearthwright.miner_beneath_the_ridge.step.parley.engineers.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "miner_beneath_the_ridge",
+        "choice": "engineers"
+       },
+       "next_node": "engineer_deal"
+      },
+      {
+       "id": "trade",
+       "label_key": "story.tensura_hearthwright.miner_beneath_the_ridge.step.parley.trade",
+       "tooltip_key": "story.tensura_hearthwright.miner_beneath_the_ridge.step.parley.trade.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "miner_beneath_the_ridge",
+        "choice": "trade"
+       },
+       "next_node": "release_terms"
+      },
+      {
+       "id": "loot",
+       "label_key": "story.tensura_hearthwright.miner_beneath_the_ridge.step.parley.loot",
+       "tooltip_key": "story.tensura_hearthwright.miner_beneath_the_ridge.step.parley.loot.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "miner_beneath_the_ridge",
+        "choice": "loot"
+       },
+       "next_node": "salvage_taken"
+      },
+      {
+       "id": "attack",
+       "label_key": "story.tensura_hearthwright.miner_beneath_the_ridge.step.parley.attack",
+       "tooltip_key": "story.tensura_hearthwright.miner_beneath_the_ridge.step.parley.attack.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "miner_beneath_the_ridge",
+        "choice": "attack"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "captive_lost",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "miner_beneath_the_ridge",
+        "is": "captive_dead"
+       }
+      },
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "miner_beneath_the_ridge",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "release_terms",
+     "choices": [
+      {
+       "id": "buy",
+       "label_key": "story.tensura_hearthwright.miner_beneath_the_ridge.step.release_terms.buy",
+       "tooltip_key": "story.tensura_hearthwright.miner_beneath_the_ridge.step.release_terms.buy.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "miner_beneath_the_ridge",
+        "choice": "buy"
+       },
+       "next_node": "worker_bought"
+      },
+      {
+       "id": "promise",
+       "label_key": "story.tensura_hearthwright.miner_beneath_the_ridge.step.release_terms.promise",
+       "tooltip_key": "story.tensura_hearthwright.miner_beneath_the_ridge.step.release_terms.promise.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "miner_beneath_the_ridge",
+        "choice": "promise"
+       },
+       "next_node": "worker_released"
+      },
+      {
+       "id": "attack",
+       "label_key": "story.tensura_hearthwright.miner_beneath_the_ridge.step.release_terms.attack",
+       "tooltip_key": "story.tensura_hearthwright.miner_beneath_the_ridge.step.release_terms.attack.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "miner_beneath_the_ridge",
+        "choice": "attack"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "captive_lost",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "miner_beneath_the_ridge",
+        "is": "captive_dead"
+       }
+      },
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "miner_beneath_the_ridge",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "fight",
+     "objective_indices": [
+      1
+     ],
+     "transitions": [
+      {
+       "target": "captive_lost",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "miner_beneath_the_ridge",
+        "is": "captive_dead"
+       }
+      },
+      {
+       "target": "worker_rescued",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "miner_beneath_the_ridge",
+        "is": "leader_down"
+       }
+      }
+     ]
+    },
+    {
+     "id": "worker_released",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.worker_released",
+     "consequences": [
+      {
+       "reputation_delta": 18,
+       "outcome_tag": "worker_released"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 90
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 10
+      },
+      {
+       "type": "mcaquests:grant_title",
+       "title": "tensura_hearthwright:ridge_rescuer",
+       "scope": "village"
+      }
+     ]
+    },
+    {
+     "id": "worker_bought",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.worker_bought",
+     "consequences": [
+      {
+       "reputation_delta": 13,
+       "outcome_tag": "worker_bought"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 65
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 9
+      }
+     ]
+    },
+    {
+     "id": "engineer_deal",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.engineer_deal",
+     "consequences": [
+      {
+       "reputation_delta": 16,
+       "outcome_tag": "engineer_deal"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 85
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 8
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "artisan_guild",
+       "delta": 7
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "royal_authority",
+       "delta": 3
+      }
+     ]
+    },
+    {
+     "id": "salvage_taken",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.salvage_taken",
+     "consequences": [
+      {
+       "reputation_delta": -24,
+       "outcome_tag": "salvage_taken"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 55
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "criminal_underworld",
+       "delta": 7
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "artisan_guild",
+       "delta": -6
+      }
+     ]
+    },
+    {
+     "id": "worker_rescued",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.worker_rescued",
+     "consequences": [
+      {
+       "reputation_delta": 16,
+       "outcome_tag": "worker_rescued"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 100
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 12
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "hard"
+      }
+     ]
+    },
+    {
+     "id": "captive_lost",
+     "terminal_outcome": "partial_success",
+     "complete_dialogue_key": "close.captive_lost",
+     "consequences": [
+      {
+       "reputation_delta": -18,
+       "outcome_tag": "captive_lost"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 25
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

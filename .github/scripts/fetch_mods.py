@@ -5,6 +5,7 @@ They are only used on the build machine and never put into our own files.
 """
 import hashlib
 import json
+import os
 import pathlib
 import sys
 import time
@@ -14,10 +15,13 @@ import urllib.request
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 folder, wanted = pathlib.Path(sys.argv[1]), sys.argv[2:]
 folder.mkdir(parents=True, exist_ok=True)
-for mod in json.loads((ROOT / 'verification/provenance-runtime/staged_mods.json').read_text())['mods']:
+manifest = ROOT / os.environ.get('HEARTHWRIGHT_STAGED_MODS', 'verification/provenance-runtime/staged_mods.json')
+mods = json.loads(manifest.read_text())['mods']
+selected = [mod for mod in mods if wanted == ['all'] or any(mod['fileName'].lower().startswith(w.lower()) for w in wanted)]
+if not selected:
+    raise SystemExit('No matching pinned mods in manifest')
+for mod in selected:
     name, number = mod['fileName'], mod['fileId']
-    if wanted != ['all'] and not any(name.lower().startswith(w.lower()) for w in wanted):
-        continue
     target = folder / name
     if not target.exists() or hashlib.sha256(target.read_bytes()).hexdigest() != mod['sha256']:
         url = f'https://edge.forgecdn.net/files/{number // 1000}/{number % 1000}/{urllib.parse.quote(name)}'

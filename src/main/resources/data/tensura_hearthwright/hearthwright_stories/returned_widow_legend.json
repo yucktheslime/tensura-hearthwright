@@ -1,0 +1,142 @@
+{
+ "schema": 1,
+ "id": "returned_widow_legend",
+ "quest": "tensura_hearthwright:returned_widow_legend",
+ "circumstance": "tensura_hearthwright:returned_widow_legend",
+ "category": "family",
+ "title": "story.tensura_hearthwright.returned_widow_legend.title",
+ "when": {
+  "time": "any",
+  "weight": 6,
+  "rest_days": 9
+ },
+ "site": {
+  "near": 36,
+  "far": 64,
+  "fire": "minecraft:soul_campfire"
+ },
+ "party": {
+  "leader": {
+   "kind": "mourner",
+   "holds": "minecraft:diamond_sword",
+   "health": 75,
+   "names": [
+    "Vespera Black-Ribbon",
+    "Alden Last-Keep",
+    "Mara Ash-Ring",
+    "Toren Cold-Hearth",
+    "Bess Quiet-Veil",
+    "Darius Grave-Edge",
+    "Linna Pale-Knot",
+    "Corin Debt-Call"
+   ]
+  },
+  "others": [
+   {
+    "kind": "outlaw",
+    "count": 4,
+    "holds": "minecraft:iron_sword"
+   }
+  ]
+ },
+ "days_to_finish": 2,
+ "lines": {
+  "hook": "story.tensura_hearthwright.returned_widow_legend.hook",
+  "offer": "story.tensura_hearthwright.returned_widow_legend.offer",
+  "accept": "story.tensura_hearthwright.returned_widow_legend.accept",
+  "decline": "story.tensura_hearthwright.returned_widow_legend.decline",
+  "failed": "story.tensura_hearthwright.returned_widow_legend.failed",
+  "hostile": "story.tensura_hearthwright.returned_widow_legend.hostile",
+  "busy": "story.tensura_hearthwright.returned_widow_legend.busy",
+  "poor": "story.tensura_hearthwright.returned_widow_legend.poor"
+ },
+ "start": "go_out",
+ "steps": {
+  "go_out": {
+   "giver": "story.tensura_hearthwright.returned_widow_legend.step.go_out.giver",
+   "goal": "found"
+  },
+  "parley": {
+   "giver": "story.tensura_hearthwright.returned_widow_legend.step.go_out.giver",
+   "line": "story.tensura_hearthwright.returned_widow_legend.step.parley.leader",
+   "choices": [
+    {
+     "id": "pay_honor_debt",
+     "label": "story.tensura_hearthwright.returned_widow_legend.step.parley.pay_honor_debt",
+     "hint": "story.tensura_hearthwright.returned_widow_legend.step.parley.pay_honor_debt.hint",
+     "price": {
+      "item": "minecraft:emerald",
+      "count": 4
+     }
+    },
+    {
+     "id": "bluff_records",
+     "label": "story.tensura_hearthwright.returned_widow_legend.step.parley.bluff_records",
+     "hint": "story.tensura_hearthwright.returned_widow_legend.step.parley.bluff_records.hint",
+     "needs": "stronger_or_known"
+    },
+    {
+     "id": "honor_duel",
+     "label": "story.tensura_hearthwright.returned_widow_legend.step.parley.honor_duel",
+     "hint": "story.tensura_hearthwright.returned_widow_legend.step.parley.honor_duel.hint"
+    },
+    {
+     "id": "take_blade",
+     "label": "story.tensura_hearthwright.returned_widow_legend.step.parley.take_blade",
+     "hint": "story.tensura_hearthwright.returned_widow_legend.step.parley.take_blade.hint"
+    }
+   ]
+  },
+  "duel_step": {
+   "giver": "story.tensura_hearthwright.returned_widow_legend.step.duel_step.giver",
+   "goal": "leader_down",
+   "party": "duel"
+  },
+  "fight": {
+   "giver": "story.tensura_hearthwright.returned_widow_legend.step.fight.giver",
+   "goal": "leader_down",
+   "party": "fight"
+  },
+  "peace_made": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.returned_widow_legend.end.peace_made.giver",
+   "close": "story.tensura_hearthwright.returned_widow_legend.end.peace_made.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.returned_widow_legend.end.peace_made.leader",
+   "truce_days": 14
+  },
+  "mourner_convinced": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.returned_widow_legend.end.mourner_convinced.giver",
+   "close": "story.tensura_hearthwright.returned_widow_legend.end.mourner_convinced.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.returned_widow_legend.end.mourner_convinced.leader"
+  },
+  "duel_settled": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.returned_widow_legend.end.duel_settled.giver",
+   "close": "story.tensura_hearthwright.returned_widow_legend.end.duel_settled.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.returned_widow_legend.end.duel_settled.leader"
+  },
+  "debt_broken": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.returned_widow_legend.end.debt_broken.giver",
+   "close": "story.tensura_hearthwright.returned_widow_legend.end.debt_broken.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.returned_widow_legend.end.debt_broken.leader",
+   "spoils": [
+    {
+     "item": "minecraft:diamond",
+     "count": 1
+    },
+    {
+     "item": "minecraft:iron_ingot",
+     "count": 6
+    }
+   ],
+   "giver_hearts": -2,
+   "village_hearts": -2
+  }
+ }
+}
