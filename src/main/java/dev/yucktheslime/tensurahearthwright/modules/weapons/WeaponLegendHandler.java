@@ -73,7 +73,9 @@ public final class WeaponLegendHandler {
         if (event.isCanceled() || WeaponTraitHandler.chaining() || !SuperPatchConfig.WEAPON_LEGENDS_ENABLED.get()) return;
         if (!(event.getSource().getEntity() instanceof LivingEntity attacker)) return;
 
-        ItemStack weapon = attacker.getMainHandItem();
+        // The stack that dealt the blow: a swing, a shot, or a thrown trident. Other kills still count for the weapon in hand, as before.
+        ItemStack used = WeaponTraitHandler.weaponOf(event.getSource(),attacker);
+        ItemStack weapon = used.isEmpty() ? attacker.getMainHandItem() : used;
         if (weapon.getCount()!=1 || !WeaponLegendComponent.isEligibleNamedWeapon(weapon)) return;
 
         LivingEntity victim = event.getEntity();
@@ -81,7 +83,7 @@ public final class WeaponLegendHandler {
         boolean killedInnocent = McaBridge.isMcaVillager(victim);
         boolean crit=WeaponTraitHandler.consumeCriticalKill(attacker, victim, weapon, event.getSource());
         LegendarySignaturePowers.queueKill(level,attacker,weapon,event);
-        recordWeaponKill(level, attacker, weapon, isBoss, killedInnocent, victim, WeaponTraitHandler.isDirectMelee(event.getSource(),attacker));
+        recordWeaponKill(level, attacker, weapon, isBoss, killedInnocent, victim, !used.isEmpty());
         if (crit) WeaponTraitHandler.queueGenocide(level,attacker,event);
     }
 
@@ -189,9 +191,25 @@ public final class WeaponLegendHandler {
                     .then(Commands.argument("power",StringArgumentType.word())
                         .suggests((ctx,builder)->SharedSuggestionProvider.suggest(LegacyWeaponRules.MAJOR_IDS,builder))
                         .executes(ctx->commandAscend(ctx.getSource(),StringArgumentType.getString(ctx,"power")))))
+                .then(Commands.literal("vfx").requires(src->src.hasPermission(2))
+                    .then(Commands.argument("power",StringArgumentType.word())
+                        .suggests((ctx,builder)->SharedSuggestionProvider.suggest(java.util.stream.Stream.concat(
+                            java.util.stream.Stream.of("all","stop"),LegacyWeaponRules.MAJOR_IDS.stream()),builder))
+                        .executes(ctx->commandVfx(ctx.getSource(),StringArgumentType.getString(ctx,"power")))))
                 .then(Commands.literal("forge")
                     .executes(ctx->commandForge(ctx.getSource(),false))
                     .then(Commands.literal("confirm").executes(ctx->commandForge(ctx.getSource(),true))))));
+    }
+
+    /** Only draws the effect in front of the player. No weapon, target or damage involved. */
+    private static int commandVfx(CommandSourceStack source,String power){
+        if(!(source.getEntity() instanceof ServerPlayer player)){source.sendFailure(Component.literal("Use this as a player."));return 0;}
+        if(!LegendVfx.enabled()){source.sendFailure(Component.literal("legendaryPowerEffects is turned off in the config."));return 0;}
+        int shown=LegendVfx.show(player,power);
+        if(shown==0)source.sendFailure(Component.literal(power.equals("stop")?"No effect show is running.":"Unknown power: "+power));
+        else if(!power.equals("stop"))source.sendSuccess(()->Component.literal(shown==1?"Showing "+LegacyWeaponRules.displayName(power)
+            :"Showing all "+shown+" powers. Stop with /hearthwright legend vfx stop"),false);
+        return shown;
     }
 
     /** Player-initiated gamble. Preview is free, every valid confirmed attempt spends only native magicules. */

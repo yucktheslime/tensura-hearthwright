@@ -110,6 +110,11 @@ public final class TensuraHearthwrightMod {
                 dev.yucktheslime.tensurahearthwright.network.SyncWyvernAscensionPayload.STREAM_CODEC,
                 dev.yucktheslime.tensurahearthwright.network.SyncWyvernAscensionPayload::receive
         );
+        registrar.playToClient(
+                dev.yucktheslime.tensurahearthwright.network.LegendVfxPayload.TYPE,
+                dev.yucktheslime.tensurahearthwright.network.LegendVfxPayload.STREAM_CODEC,
+                dev.yucktheslime.tensurahearthwright.network.LegendVfxPayload::receive
+        );
         registrar.playBidirectional(
                 SyncHearthwrightBodyPayload.TYPE,
                 SyncHearthwrightBodyPayload.STREAM_CODEC,
