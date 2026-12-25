@@ -16,6 +16,8 @@ python3 -I tools/stories/check.py
 python3 -I tools/adapters/check_outlaw_adapters.py
 python3 -I tools/adapters/check_bandit_defector_lane.py
 python3 -I tools/adapters/check_wandering_trader_lane.py
+python3 -I tools/adapters/check_goblin_raid_evidence_probe.py
+python3 -I tools/adapters/check_goblin_escape_preservation_probe.py
 
 echo "== rules"
 mkdir "$OUT/rules"

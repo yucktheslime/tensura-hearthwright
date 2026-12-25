@@ -222,6 +222,13 @@ public final class NativeTensuraGoblinSociety {
         return lastNativeRaidResult;
     }
 
+    /** Do not bias authored events for a raid that failed to add any real native actors. */
+    static boolean recordRaidEvidence(ServerLevel level, NativeRaidResult result) {
+        if (result == null || result.total() <= 0) return false;
+        StoryDirector.happened(level, StoryDirector.GOBLIN_RAID);
+        return true;
+    }
+
     private static volatile NativeRaidResult lastNativeRaidResult;
 
     /** Result of the most recent native raid spawn (used by the raid command to avoid spawning twice). */
@@ -383,19 +390,21 @@ public final class NativeTensuraGoblinSociety {
                     sl.random.nextDouble(), disturbed,
                     cfgDouble(SuperPatchConfig.GOBLIN_RAID_BASE_CHANCE, GoblinSocietyRules063.DEFAULT_RAID_BASE_CHANCE),
                     cfgDouble(SuperPatchConfig.GOBLIN_RAID_DISTURBANCE_CHANCE, GoblinSocietyRules063.DEFAULT_RAID_DISTURBANCE_CHANCE))) {
-                StoryDirector.happened(sl, StoryDirector.GOBLIN_RAID);
                 BlockPos origin = findNearbyTensuraGoblinVillage(sl, anchor.blockPosition(), 160);
                 BlockPos prey = GoblinRaidMarch.villageNear(sl, anchor.blockPosition());
                 BlockPos start = prey == null ? null : GoblinRaidMarch.startFor(sl, prey, origin);
                 if (start != null) {
-                    GoblinRaidMarch.send(spawnNativeRaid(sl, start).all(), prey, origin);
+                    NativeRaidResult raid = spawnNativeRaid(sl, start);
+                    recordRaidEvidence(sl, raid);
+                    GoblinRaidMarch.send(raid.all(), prey, origin);
                     lastScheduledRaidTick = now;
                     return;
                 }
                 if (origin == null) origin = anchor.blockPosition().offset(40, 0, 40);
                 BlockPos spawn = origin.offset(anchor.blockPosition().getX() > origin.getX() ? 24 : -24, 0,
                         anchor.blockPosition().getZ() > origin.getZ() ? 24 : -24);
-                spawnNativeRaid(sl, spawn);
+                NativeRaidResult raid = spawnNativeRaid(sl, spawn);
+                recordRaidEvidence(sl, raid);
                 lastScheduledRaidTick = now;
             }
         }
@@ -559,12 +568,31 @@ public final class NativeTensuraGoblinSociety {
         }
     }
 
+    /** A stored snapshot must describe the same living captive, not an unrelated or incomplete record. */
+    static boolean usableEscapeSnapshot(LivingEntity captive, MissingPersonData data) {
+        return captive != null && captive.isAlive() && data != null && data.isValid()
+            && captive.getUUID().toString().equals(data.villagerUuid());
+    }
+
+    /** Fail safely rather than erase a living captive without a valid, matching rescue record. */
+    static boolean preserveOrReleaseInvalidEscape(Mob leader, LivingEntity captive, MissingPersonData data) {
+        if (leader != null && usableEscapeSnapshot(captive, data)) return true;
+        if (captive != null && captive.isAlive()) GoblinKidnappingService.releaseCaptiveInPlace(captive);
+        if (leader != null) clearAbduction(leader);
+        return false;
+    }
+
     public static MissingPersonData completeEscape(ServerLevel sl, Mob leader, LivingEntity captive) {
+        if (leader == null || captive == null || !captive.isAlive()) {
+            preserveOrReleaseInvalidEscape(leader, captive, null);
+            return null;
+        }
         CompoundTag pd = leader.getPersistentData();
         MissingPersonData data = pd.contains("hw_goblin_captive_snapshot")
                 ? MissingPersonData.fromTag(pd.getCompound("hw_goblin_captive_snapshot"))
                 : GoblinKidnappingService.snapshotVillager(captive);
-        if (data == null || !data.isValid()) data = GoblinKidnappingService.snapshotVillager(captive);
+        if (!usableEscapeSnapshot(captive, data)) data = GoblinKidnappingService.snapshotVillager(captive);
+        if (!preserveOrReleaseInvalidEscape(leader, captive, data)) return null;
         GoblinSocietySavedData.get(sl).recordMissingPerson(data);
         StoryDirector.happened(sl, StoryDirector.ABDUCTION);
         BlockPos posterPos = leader.blockPosition();
