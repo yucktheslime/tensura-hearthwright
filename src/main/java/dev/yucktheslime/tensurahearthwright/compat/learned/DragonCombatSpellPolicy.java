@@ -60,20 +60,36 @@ public final class DragonCombatSpellPolicy {
         if(learned!=null)for(String id:learned)if(id!=null&&live.contains(id))out.add(id);
         return List.copyOf(out);
     }
+    private static List<String> liveInnate(TrueDragonEntity d,Collection<String> enabled) {
+        if ("elemental_water".equals(d.getSpecies())) {
+            // Only IDs actually present in the native registry are considered; no hard water mod dependency.
+            List<String> water=List.of("somakespells:water_spear","somakespells:water_ball","somakespells:hydro_slash",
+                "hazennstuff:water_bolt","hazennstuff:hydrobullet","hazennstuff:razorblade_typhoon");
+            List<String> found=water.stream().filter(enabled::contains).toList();
+            return found.isEmpty()?innateCandidates(ElementalAffinity.FROST).stream().filter(enabled::contains).toList():found;
+        }
+        return allowedSpells(d.getElementalAffinity(),enabled,List.of());
+    }
+    private static List<String> liveForDragon(TrueDragonEntity d,Collection<String> enabled) {
+        LinkedHashSet<String> result=new LinkedHashSet<>(liveInnate(d,enabled));
+        for(String id:SpellLearningLedger.getLearnedSpellIds(d))if(enabled.contains(id))result.add(id);
+        return List.copyOf(result);
+    }
     public static boolean hasHumanSpells(TrueDragonEntity d){
-        return SpellLearningConfig.enabled(SpellLearningConfig.DRAGON_COMBAT)&&IronsSpellsBridge.isAvailable()&&!allowedSpells(d.getElementalAffinity(),IronsSpellsBridge.enabledSpellIds(),SpellLearningLedger.getLearnedSpellIds(d)).isEmpty();
+        return SpellLearningConfig.enabled(SpellLearningConfig.DRAGON_COMBAT)&&IronsSpellsBridge.isAvailable()&&!liveForDragon(d,IronsSpellsBridge.enabledSpellIds()).isEmpty();
     }
     public static boolean tryHumanSpell(TrueDragonEntity d,LivingEntity target){
         if(!SpellLearningConfig.enabled(SpellLearningConfig.DRAGON_COMBAT)||!d.isHumanoidForm()||!mayTarget(d,target,true)||d.distanceToSqr(target)>HUMAN_CAST_RANGE*HUMAN_CAST_RANGE
             ||!d.hasLineOfSight(target)||!IronsSpellsBridge.isAvailable())return false;
-        var a=d.getElementalAffinity();
-        var spells=allowedSpells(a,IronsSpellsBridge.enabledSpellIds(),SpellLearningLedger.getLearnedSpellIds(d));
+        var enabled=IronsSpellsBridge.enabledSpellIds();
+        var spells=liveForDragon(d,enabled);
+        var innateSpells=liveInnate(d,enabled);
         if(spells.isEmpty())return false;
         int start=d.getRandom().nextInt(spells.size());
         for(int i=0;i<Math.min(3,spells.size());i++){
             String id=spells.get((start+i)%spells.size());
             int learned=SpellLearningLedger.learnedLevel(d,id);
-            boolean innate=innateCandidates(a).contains(id)||((a==ElementalAffinity.WIND||a==ElementalAffinity.SKY)&&id.equals(spell("gust")));
+            boolean innate=innateSpells.contains(id);
             if(IronsSpellsBridge.tryCastExactSpell(d,target,id,Math.max(innate?3:1,learned)))return true;
         }
         return false;

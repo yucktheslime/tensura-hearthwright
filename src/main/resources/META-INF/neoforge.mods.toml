@@ -47,6 +47,14 @@ versionRange="[1.1.0,)"
 ordering="AFTER"
 side="BOTH"
 
+# Hires MCA villagers for MineColonies (verified 0.1.0-beta jar metadata).
+[[dependencies.${mod_id}]]
+modId="mca_colony_compat"
+type="optional"
+versionRange="*"
+ordering="AFTER"
+side="BOTH"
+
 [[dependencies.${mod_id}]]
 modId="irons_spellbooks"
 type="optional"

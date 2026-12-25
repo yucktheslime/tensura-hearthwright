@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * Verified reflection-safe bridge into tensura-neoforge-2.0.1.2.jar & ManasCore:
@@ -240,17 +241,64 @@ public final class TensuraBridge {
     /** Takes magicules away. False, with nothing changed, if there aren't enough or Tensura isn't available. */
     public static boolean spendMagicules(LivingEntity entity, double amount) {
         ensureInit();
-        if (!available || entity == null || !(amount >= 0)) return false;
+        if (!available || entity == null || entity.level().isClientSide || !Double.isFinite(amount) || amount < 0) return false;
         try {
             Object ex = getExistenceFrom.invoke(null, entity);
             if (ex == null) return false;
             double now = (double) existenceGetMagicule.invoke(ex);
-            if (now < amount) return false;
+            if (!Double.isFinite(now) || now < amount) return false;
             existenceSetMagicule.invoke(ex, now - amount);
+            sync(ex);
             return true;
         } catch (Throwable t) {
             return false;
         }
+    }
+
+    /** Tensura keeps magicules in a ManasCore storage, which sends itself to the client once it is marked dirty. Harmless if it already was. */
+    private static void sync(Object storage) {
+        for (Class<?> c = storage.getClass(); c != null; c = c.getSuperclass()) {
+            try {
+                Method m = c.getDeclaredMethod("markDirty");
+                if (m.trySetAccessible()) m.invoke(storage);
+                return;
+            } catch (NoSuchMethodException next) {
+                // look in the parent class
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                return;
+            }
+        }
+    }
+
+    /** Native storage only; never creates another mana bar or changes maximum EP/magicules. */
+    public static double restoreMagicules(LivingEntity entity, double amount) {
+        ensureInit();
+        if (!available || entity == null || entity.level().isClientSide || !Double.isFinite(amount) || amount <= 0) return 0;
+        try {
+            Object ex = getExistenceFrom.invoke(null, entity);
+            if (ex == null) return 0;
+            double now = ((Number) existenceGetMagicule.invoke(ex)).doubleValue();
+            double max = getMaxMagicules(entity).orElse(0);
+            if (!Double.isFinite(now) || !Double.isFinite(max) || now < 0 || now >= max) return 0;
+            double gain = Math.min(amount, max-now);
+            existenceSetMagicule.invoke(ex, now+gain);
+            sync(ex);
+            return gain;
+        } catch (Throwable ignored) { return 0; }
+    }
+
+    /** Only successful native magical naming qualifies, not a nametag or temporary owner. */
+    public static boolean isNamedBy(LivingEntity actor, UUID owner) {
+        ensureInit();
+        if (!available || actor == null || owner == null || actor.level().isClientSide) return false;
+        try {
+            Object ex = getExistenceFrom.invoke(null, actor);
+            if (ex == null) return false;
+            Class<?> type = getExistenceFrom.getReturnType();
+            Object name = type.getMethod("getName").invoke(ex);
+            Object id = type.getMethod("getPermanentOwner").invoke(ex);
+            return name instanceof String n && !n.isBlank() && owner.equals(id);
+        } catch (Throwable ignored) { return false; }
     }
 
     public static OptionalDouble getMagicules(LivingEntity entity) {

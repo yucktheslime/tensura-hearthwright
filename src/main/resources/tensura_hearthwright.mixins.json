@@ -10,7 +10,8 @@
     "PregnancyMixin",
     "BabyItemMixin",
     "IafWyvernGeometryMixin",
-    "WyvernDisplayNameMixin"
+    "WyvernDisplayNameMixin",
+    "IafPersonPartMixin"
   ],
   "client": [
     "client.HumanoidModelReputationMixin",
@@ -18,7 +19,8 @@
     "client.UnifiedModelRenderMixin",
     "client.UnifiedCubeRenderMixin",
     "client.UnifiedMcaModelRenderMixin",
-    "client.McaVillagerEditorScreenMixin"
+    "client.McaVillagerEditorScreenMixin",
+    "client.IafPersonRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 0

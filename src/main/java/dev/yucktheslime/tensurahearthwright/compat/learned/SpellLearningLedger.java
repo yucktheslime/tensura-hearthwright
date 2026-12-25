@@ -1,6 +1,7 @@
 package dev.yucktheslime.tensurahearthwright.compat.learned;
 
 import dev.yucktheslime.tensurahearthwright.compat.IronsSpellsBridge;
+import dev.yucktheslime.tensurahearthwright.compat.McaBridge;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -34,7 +35,8 @@ public final class SpellLearningLedger {
         return n>0?clampLevel(n):0;
     }
     static boolean learn(LivingEntity who,String id,int level,String source,UUID teacher) {
-        if(!valid(who)||!concrete(id)||!IronsSpellsBridge.isExactEnabled(id))return false;
+        if(!valid(who)||!concrete(id)||!IronsSpellsBridge.isExactEnabled(id)
+            ||McaBridge.isMcaVillager(who)&&!IronsSpellsBridge.isVillagerSpellAllowed(id))return false;
         CompoundTag root=who.getPersistentData().getCompound(KEY), known=root.getCompound("learned");
         boolean existing=known.contains(id);
         int wanted=clampLevel(level);
@@ -45,10 +47,17 @@ public final class SpellLearningLedger {
         var study=root.getCompound("study");study.remove(id);root.put("study",study);
         who.getPersistentData().put(KEY,root);return true;
     }
+    /** How often this one has seen the spell from this teacher, 0 to 3. */
+    static int studied(LivingEntity who,UUID teacher,String id){
+        if(!valid(who)||teacher==null)return 0;
+        CompoundTag row=who.getPersistentData().getCompound(KEY).getCompound("study").getCompound(id);
+        return row.hasUUID("teacher")&&teacher.equals(row.getUUID("teacher"))?row.getInt("count"):0;
+    }
     /** One observation per 40 ticks, three legit completed-cast events from same named master. */
     static boolean witness(LivingEntity who,UUID teacher,String id,int level,long now){
         if(!valid(who)||teacher==null||!concrete(id)||!IronsSpellsBridge.isExactEnabled(id)
-            ||learnedLevel(who,id)>=clampLevel(level)) return false;
+            ||learnedLevel(who,id)>=clampLevel(level)
+            ||McaBridge.isMcaVillager(who)&&!IronsSpellsBridge.isVillagerSpellAllowed(id)) return false;
         CompoundTag root=who.getPersistentData().getCompound(KEY), study=root.getCompound("study");
         if(!study.contains(id)&&study.getAllKeys().size()>=MAX_STUDIED)return false;
         CompoundTag row=study.getCompound(id);

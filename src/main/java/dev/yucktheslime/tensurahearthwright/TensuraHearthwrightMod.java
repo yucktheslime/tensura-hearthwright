@@ -55,6 +55,7 @@ public final class TensuraHearthwrightMod {
 
         modContainer.registerConfig(ModConfig.Type.SERVER, SuperPatchConfig.SPEC, "tensura_hearthwright-server.toml");
         modContainer.registerConfig(ModConfig.Type.SERVER, dev.yucktheslime.tensurahearthwright.compat.learned.SpellLearningConfig.SPEC, "tensura_hearthwright-spell-learning.toml");
+        modContainer.registerConfig(ModConfig.Type.SERVER, dev.yucktheslime.tensurahearthwright.modules.weapons.WeaponTraitConfig.SPEC, "tensura_hearthwright-weapon-traits.toml");
         modEventBus.addListener(this::onCommonSetup);
         modEventBus.addListener(this::onRegisterPayloads);
 
@@ -73,6 +74,7 @@ public final class TensuraHearthwrightMod {
         NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.nemesis.NemesisHandler.class);
         NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.rescue.CorpseRescueHandler.class);
         NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.weapons.WeaponLegendHandler.class);
+        NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.weapons.WeaponTraitHandler.class);
         NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.family.FamilyDramaHandler.class);
         // Phase 6 (v0.4.0) Advanced Boss & True Dragon AI Modules (zero entity replacement)
         NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.boss.ElementalAffinityHandler.class);

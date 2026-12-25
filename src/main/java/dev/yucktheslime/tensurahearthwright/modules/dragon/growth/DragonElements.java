@@ -5,7 +5,7 @@ import java.util.Locale;
 
 /** The True Dragon elements that have an egg and a baby. */
 public final class DragonElements {
-    public static final List<String> ALL = List.of("storm", "frost", "scorch", "elemental", "chaos", "elemental_wind", "elemental_earth", "elemental_sky");
+    public static final List<String> ALL = List.of("storm", "frost", "scorch", "elemental", "chaos", "elemental_wind", "elemental_earth", "elemental_sky", "elemental_water");
 
     private DragonElements() {}
 

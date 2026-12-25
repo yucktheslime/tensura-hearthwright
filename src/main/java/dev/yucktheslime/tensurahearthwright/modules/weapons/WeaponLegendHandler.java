@@ -68,7 +68,7 @@ public final class WeaponLegendHandler {
         LivingEntity victim = event.getEntity();
         boolean isBoss = victim.getMaxHealth() >= 100.0f;
         boolean killedInnocent = McaBridge.isMcaVillager(victim);
-        recordWeaponKill(level, attacker, weapon, isBoss, killedInnocent);
+        recordWeaponKill(level, attacker, weapon, isBoss, killedInnocent, victim, WeaponTraitHandler.isDirectMelee(event.getSource(),attacker));
     }
 
     public static WeaponLegendComponent recordWeaponKill(
@@ -78,6 +78,11 @@ public final class WeaponLegendHandler {
         boolean isBoss,
         boolean killedInnocent
     ) {
+        return recordWeaponKill(level,holder,weapon,isBoss,killedInnocent,null,false);
+    }
+
+    private static WeaponLegendComponent recordWeaponKill(ServerLevel level,LivingEntity holder,ItemStack weapon,
+        boolean isBoss,boolean killedInnocent,LivingEntity victim,boolean directMelee) {
         String holderName = ReawakeningHandler.stripTitlePrefix(holder.getDisplayName().getString());
         WeaponLegendComponent current = weapon.get(ModDataComponents.WEAPON_LEGEND.get());
         if (current == null) {
@@ -98,6 +103,7 @@ public final class WeaponLegendHandler {
         }
 
         weapon.set(ModDataComponents.WEAPON_LEGEND.get(), updated);
+        WeaponTraitHandler.onLegendKill(holder,weapon,updated,victim,justAwakened,directMelee);
 
         if (updated.awakened()) {
             boolean heldByNemesis = !(holder instanceof ServerPlayer)
@@ -238,14 +244,14 @@ public final class WeaponLegendHandler {
 
         long now = level.getServer().overworld().getGameTime();
         WeaponLegendRegistry reg = WeaponLegendRegistry.get(level);
-        if (reg.get(comp.legendId()).isEmpty()) {
-            CompoundTag snap = NemesisHandler.TagHelper.saveStack(level, stack).orElseGet(CompoundTag::new);
-            reg.upsert(new WeaponLegendRegistry.LegendRecord(
-                comp.legendId(), snap, comp.kills(), comp.legendTitle(), comp.alignment(), comp.originalOwnerName(), LegendState.LOST, now
-            ));
-            return true;
-        }
-        return reg.markLost(comp.legendId(), now);
+        // Resurface the actual final stack, including spent/stored magicules and any latest native affixes.
+        // Never revive an older snapshot when serialization fails.
+        Optional<CompoundTag> snap = NemesisHandler.TagHelper.saveStack(level, stack);
+        if (snap.isEmpty()) return false;
+        reg.upsert(new WeaponLegendRegistry.LegendRecord(
+            comp.legendId(), snap.get(), comp.kills(), comp.legendTitle(), comp.alignment(), comp.originalOwnerName(), LegendState.LOST, now
+        ));
+        return true;
     }
 
     public static boolean markNemesisIfAwakened(ServerLevel level, ItemStack stack) {
@@ -254,14 +260,12 @@ public final class WeaponLegendHandler {
         if (comp == null || !comp.awakened()) return false;
 
         WeaponLegendRegistry reg = WeaponLegendRegistry.get(level);
-        if (reg.get(comp.legendId()).isEmpty()) {
-            CompoundTag snap = NemesisHandler.TagHelper.saveStack(level, stack).orElseGet(CompoundTag::new);
-            reg.upsert(new WeaponLegendRegistry.LegendRecord(
-                comp.legendId(), snap, comp.kills(), comp.legendTitle(), comp.alignment(), comp.originalOwnerName(), LegendState.NEMESIS, 0L
-            ));
-            return true;
-        }
-        return reg.markNemesis(comp.legendId());
+        Optional<CompoundTag> snap = NemesisHandler.TagHelper.saveStack(level, stack);
+        if (snap.isEmpty()) return false;
+        reg.upsert(new WeaponLegendRegistry.LegendRecord(
+            comp.legendId(), snap.get(), comp.kills(), comp.legendTitle(), comp.alignment(), comp.originalOwnerName(), LegendState.NEMESIS, 0L
+        ));
+        return true;
     }
 
     /**

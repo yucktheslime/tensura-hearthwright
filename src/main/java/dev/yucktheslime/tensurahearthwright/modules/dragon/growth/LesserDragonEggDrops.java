@@ -25,19 +25,20 @@ import java.util.Set;
 /** Lesser dragons and wild Ice and Fire dragons very rarely leave a True Dragon egg behind when a player kills them. */
 @EventBusSubscriber(modid = TensuraHearthwrightMod.MOD_ID)
 public final class LesserDragonEggDrops {
-    /** 1 in 200. Looting doesn't change it. */
-    static final float CHANCE = 0.005f;
+    /** 1 in 1,000. Looting doesn't change it. */
+    static final float CHANCE = 0.001f;
 
     private static final Set<String> ICE_AND_FIRE = Set.of("fire_dragon", "ice_dragon", "lightning_dragon");
 
     private LesserDragonEggDrops() {}
 
-    /** Cave Drakes leave Earth, Gale Wyverns Wind or Sky, the others any of the three. */
+    /** Cave Drakes leave Earth, Marsh Drakes Earth or Water, Gale Wyverns Wind or Sky, Ice and Fire dragons any of the four. */
     static String egg(String species, float roll) {
         return switch (species == null ? "" : species) {
             case "cave_drake" -> "elemental_earth";
+            case "marsh_drake" -> roll < 0.5f ? "elemental_earth" : "elemental_water";
             case "gale_wyvern" -> roll < 0.5f ? "elemental_wind" : "elemental_sky";
-            case "marsh_drake", "iceandfire" -> roll < 1 / 3f ? "elemental_wind" : roll < 2 / 3f ? "elemental_earth" : "elemental_sky";
+            case "iceandfire" -> roll < 0.25f ? "elemental_wind" : roll < 0.5f ? "elemental_earth" : roll < 0.75f ? "elemental_sky" : "elemental_water";
             default -> null;
         };
     }

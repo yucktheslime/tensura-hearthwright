@@ -68,6 +68,9 @@ import software.bernie.geckolib.animation.PlayState;
 import software.bernie.geckolib.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
+import dev.yucktheslime.tensurahearthwright.compat.learned.DragonCombatSpellPolicy;
+import dev.yucktheslime.tensurahearthwright.compat.learned.SpellLearningConfig;
+import dev.yucktheslime.tensurahearthwright.modules.dragon.DragonHumanizationService;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -117,6 +120,11 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
     private int actionTicksRemaining = 0;
     private int actionLockTicks = 0;
     private int decisionTicker = 0;
+    private int formDwell = 180, formRetry = 240;
+    /** What it costs to take human form in a fight, and how long it can't act while changing. */
+    private static final double FORM_MANA = 50.0;
+    private static final int FORM_LOCK = 48;
+    private boolean lastCombatForm;
     private int battleYieldWindowTicks = 0;
     private int airborneTicks = 0;
     private int gluttonyStage = 0;
@@ -226,7 +234,7 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
     public void configureSpecies(String rawSpecies, boolean titled) {
         String sp = normalizeSpecies(rawSpecies);
         this.entityData.set(DATA_SPECIES, sp);
-        ElementalAffinity elem = ElementalAffinity.fromId(sp);
+        ElementalAffinity elem = ElementalAffinity.fromId(dev.yucktheslime.tensurahearthwright.modules.dragon.water.WaterDragon.affinity(sp));
         this.brain = new BossTacticalBrain(elem);
         this.brain.configurePhaseThresholds(
             SuperPatchConfig.BOSS_PHASE2_HP_THRESHOLD.get(),
@@ -299,7 +307,7 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
         if (raw == null || raw.isBlank()) return "storm";
         return switch (raw.trim().toLowerCase(Locale.ROOT)) {
             case "storm", "frost", "scorch", "elemental", "chaos", "base",
-                 "elemental_earth", "elemental_wind", "elemental_sky" -> raw.trim().toLowerCase(Locale.ROOT);
+                 "elemental_earth", "elemental_wind", "elemental_sky", "elemental_water" -> raw.trim().toLowerCase(Locale.ROOT);
             default -> "storm";
         };
     }
@@ -312,11 +320,12 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
     public String getSpecies() { return this.entityData.get(DATA_SPECIES); }
     public String getActiveClip() { return this.entityData.get(DATA_ACTIVE_CLIP); }
     public boolean isAirborne() { return this.entityData.get(DATA_AIRBORNE); }
+    public void setAirborne(boolean airborne) { if (airborne != isAirborne()) { this.entityData.set(DATA_AIRBORNE, airborne); this.airborneTicks = 0; } }
     public float getVisualScale() { return this.entityData.get(DATA_VISUAL_SCALE); }
     /** Used while a dragon grows up; the parts, breath and hitbox follow it. */
     public void setVisualScale(float scale) { this.entityData.set(DATA_VISUAL_SCALE, scale); }
     public String getBossTitle() { return this.entityData.get(DATA_TITLE); }
-    public ElementalAffinity getElementalAffinity() { return ElementalAffinity.fromId(getSpecies()); }
+    public ElementalAffinity getElementalAffinity() { return ElementalAffinity.fromId(dev.yucktheslime.tensurahearthwright.modules.dragon.water.WaterDragon.affinity(getSpecies())); }
     public BossTacticalBrain getTacticalBrain() { return brain; }
     public double getMana() { return mana; }
     public double getMaxMana() { return maxMana; }
@@ -326,6 +335,8 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
     public void setGluttonyStage(int stage) { this.gluttonyStage = Math.max(0, stage); }
     public int incrementGluttonyStage() { this.gluttonyStage++; return this.gluttonyStage; }
     public int getActionLockTicks() { return actionLockTicks; }
+    /** True for the first moments in a new form. */
+    public boolean isChangingForm() { return lastCombatForm != isHumanoidForm() || formDwell < FORM_LOCK; }
     public RollingDpsCap getDpsCap() { return dpsCap; }
     public FlightStuckWatchdog getFlightWatchdog() { return flightWatchdog; }
 
@@ -461,7 +472,13 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
         float hpRatio = Math.max(0.0f, Math.min(1.0f, this.getHealth() / Math.max(1.0f, this.getMaxHealth())));
         this.bossEvent.setProgress(hpRatio);
 
+        if (lastCombatForm != isHumanoidForm()) {
+            lastCombatForm = isHumanoidForm(); formDwell = 0;
+        }
+        formDwell = Math.min(10000, formDwell+1);
+        formRetry = Math.min(10000, formRetry+1);
         if (!SuperPatchConfig.BOSS_AI_ENABLED.get()) return;
+        if (getTarget()!=null && !DragonCombatSpellPolicy.mayTarget(this,getTarget(),true)) setTarget(null);
 
         // Hardening 5: Gate BossTacticalBrain ticking when zero players are within tracking range
         if (this.level() instanceof ServerLevel sl) {
@@ -474,14 +491,19 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
             }
             // Hardening 6: Resolve pending 20-tick telegraphed spell-circle casts
             if (pendingCast != null) {
+                Entity locked = pendingCast.targetUuid()!=null ? sl.getEntity(pendingCast.targetUuid()) : null;
+                if (locked instanceof LivingEntity aim && DragonCombatSpellPolicy.mayTarget(this,aim,true))
+                    getLookControl().setLookAt(aim,30f,30f);
                 pendingCast = pendingCast.tickDown();
                 if (pendingCast.ticksRemaining() <= 0) {
                     PendingTelegraphedCast ready = pendingCast;
                     pendingCast = null;
                     Entity targetEnt = ready.targetUuid() != null ? sl.getEntity(ready.targetUuid()) : this.getTarget();
-                    LivingEntity resolvedTarget = targetEnt instanceof LivingEntity le && le.isAlive()
-                        ? le : DragonMeleeReach.isPhysical(ready.action()) ? null : this.getTarget();
-                    BossSpellController.resolveActionPayload(sl, this, resolvedTarget, ready.action(), ready.element(), ready.phase());
+                    if(targetEnt instanceof LivingEntity resolvedTarget
+                        && DragonCombatSpellPolicy.mayTarget(this,resolvedTarget,true)
+                        && (!SpellLearningConfig.enabled(SpellLearningConfig.DRAGON_COMBAT)||DragonCombatSpellPolicy.allowsTacticalAction(isHumanoidForm(),ready.action()))) {
+                        BossSpellController.resolveActionPayload(sl,this,resolvedTarget,ready.action(),ready.element(),ready.phase());
+                    }
                 }
             }
         }
@@ -542,7 +564,7 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
                 this.setDeltaMovement(dir.x, 0.85, dir.z);
                 this.hasImpulse = true;
             }
-            if (airborneTicks > 180 && actionTicksRemaining <= 0 && pendingCast == null) {
+            if (airborneTicks > 180 && !dev.yucktheslime.tensurahearthwright.modules.dragon.water.WaterDragon.busy(this) && actionTicksRemaining <= 0 && pendingCast == null) {
                 this.entityData.set(DATA_AIRBORNE, false);
                 airborneTicks = 0;
                 flightWatchdog.reset();
@@ -562,13 +584,23 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
     }
 
     private void runTacticalTick(ServerLevel sl, double hpRatio) {
+        if (dev.yucktheslime.tensurahearthwright.modules.dragon.water.WaterDragon.busy(this)) return; // diving on a sea serpent
         double decay = SuperPatchConfig.BOSS_ADAPTIVE_MEMORY_DECAY.get();
         brain.threatTable().decayAll(decay);
 
         AABB scanBox = this.getBoundingBox().inflate(48.0, 24.0, 48.0);
+        UUID masterId=ensureIdentityAttachment().ownerUuidParsed().orElse(null);
+        Entity master=masterId==null?null:sl.getEntity(masterId);
+        LivingEntity masterAttacker=master instanceof LivingEntity owner
+            && owner.tickCount-owner.getLastHurtByMobTimestamp()<=200 ? owner.getLastHurtByMob():null;
+        LivingEntity ownAttacker=tickCount-getLastHurtByMobTimestamp()<=200?getLastHurtByMob():null;
+        LivingEntity existing=getTarget();
         List<LivingEntity> candidates = sl.getEntitiesOfClass(LivingEntity.class, scanBox,
-            e -> e.isAlive() && e != this && !this.isAlliedTo(e)
-                && (e instanceof Player p ? (!p.isCreative() && !p.isSpectator()) : e == this.getTarget()));
+            e -> {
+                boolean threat=e==existing||e==ownAttacker||e==masterAttacker;
+                return (threat||e instanceof Player&&!isPactBound())
+                    && DragonCombatSpellPolicy.mayTarget(this,e,threat);
+            });
 
         Map<UUID, LivingEntity> byId = new HashMap<>();
         int closeAttackers = 0;
@@ -587,15 +619,28 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
             }
         }
 
-        if (isPactBound() || byId.isEmpty()) return;
+        if (byId.isEmpty() || isBattleYieldWindowOpen()) { setTarget(null); return; }
 
         Optional<UUID> primaryOpt = brain.threatTable().selectPrimaryTarget(byId.keySet());
-        LivingEntity target = primaryOpt.map(byId::get).orElse(this.getTarget());
+        LivingEntity target = primaryOpt.map(byId::get).orElse(null);
         if (target == null || !target.isAlive()) return;
         this.setTarget(target);
         this.getLookControl().setLookAt(target, 30.0f, 30.0f);
 
-        if (actionTicksRemaining > 0 || actionLockTicks > 0 || pendingCast != null) return;
+        if (actionTicksRemaining > 0 || actionLockTicks > 0 || pendingCast != null) {getNavigation().stop();return;}
+        if(SpellLearningConfig.enabled(SpellLearningConfig.DRAGON_COMBAT)){
+            boolean busy=isVehicle()||isPassenger()||dev.yucktheslime.tensurahearthwright.modules.dragon.attack.SignatureAttacks.isCasting(this);
+            var decision=DragonCombatSpellPolicy.desiredForm(isHumanoidForm(),mana>=FORM_MANA&&DragonHumanizationService.mayEnterHumanoid(this),busy,
+                target.isAlive(),DragonCombatSpellPolicy.hasHumanSpells(this),isAirborne(),distanceTo(target),hpRatio,formDwell,formRetry);
+            if(decision!=DragonCombatSpellPolicy.FormDecision.KEEP){
+                formRetry=0;getNavigation().stop();
+                if(triggerFormShift(decision==DragonCombatSpellPolicy.FormDecision.TO_HUMAN).success()){
+                    // same dragon, same target: only the body changes. Becoming human costs its own mana, turning back is free.
+                    if(isHumanoidForm())mana=Math.max(0.0,mana-FORM_MANA);
+                    formDwell=0;actionLockTicks=Math.max(actionLockTicks,FORM_LOCK);setTarget(target);return;
+                }
+            }
+        }
 
         BossCombatState state = new BossCombatState(
             hpRatio,
@@ -610,8 +655,20 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
             true
         );
 
-        Optional<BossAction> chosenOpt = brain.selectNextAction(state, target.getUUID(), a -> DragonMeleeReach.tacticalDistance(this, target, a));
-        if (chosenOpt.isEmpty()) return;
+        Optional<BossAction> chosenOpt = brain.selectNextAction(state,target.getUUID(),a->{
+            if(SpellLearningConfig.enabled(SpellLearningConfig.DRAGON_COMBAT)&&!DragonCombatSpellPolicy.allowsTacticalAction(isHumanoidForm(),a))return Double.POSITIVE_INFINITY;
+            if(SpellLearningConfig.enabled(SpellLearningConfig.DRAGON_COMBAT)&&isHumanoidForm() && (!DragonCombatSpellPolicy.hasHumanSpells(this)||distanceTo(target)>DragonCombatSpellPolicy.HUMAN_CAST_RANGE||!hasLineOfSight(target)))return Double.POSITIVE_INFINITY;
+            if(DragonCombatSpellPolicy.isBreath(a)){
+                var mode=BreathAttackMode.fromBossAction(a);
+                if(!SuperPatchConfig.DRAGON_BREATH_V042_ENABLED.get()||DragonBreathController.isOnCooldown(getId(),sl.getGameTime())
+                    ||!breathResource.canCast(mode,SuperPatchConfig.DRAGON_BREATH_STARDUST_NOVA_ENABLED.get())
+                    ||distanceTo(target)>breathResource.effectiveBeamRange(mode)||!hasLineOfSight(target))return Double.POSITIVE_INFINITY;
+            }
+            if(DragonMeleeReach.isPhysical(a)&&!DragonMeleeReach.canHit(this,target,a,6.5))return Double.POSITIVE_INFINITY;
+            return DragonMeleeReach.tacticalDistance(this,target,a);
+        });
+        if(chosenOpt.isEmpty()){if(!isAirborne())getNavigation().moveTo(target,1.0);return;}
+        getNavigation().stop();
 
         BossAction action = chosenOpt.get();
         this.mana = Math.max(0.0, this.mana - action.manaCost());
@@ -635,6 +692,7 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
         // Titled bosses alternate primary and secondary elements in Phase 2+
         ElementalAffinity castElem = (secondaryElement != null && brain.currentPhase().tier() >= 2 && this.random.nextBoolean())
             ? secondaryElement : getElementalAffinity();
+        castElem=DragonCombatSpellPolicy.actionElement(action,getElementalAffinity(),castElem);
 
         // Hardening 6: 20-tick (1-second) telegraph lead-time for heavy breath/ultimate spell-circle casts
         if (action.usesTelegraphedLeadTime()) {
@@ -788,13 +846,16 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
             String clip = getActiveClip();
             if (clip != null && !clip.isEmpty() && !clip.equals("idle")) {
                 boolean loop = clip.equals("flight") || clip.equals("flight_hover") || clip.equals("glide")
-                    || clip.equals("breath_loop") || clip.equals("sleep_curled");
+                    || clip.equals("breath_loop") || clip.equals("sleep_curled") || clip.equals("swim") || clip.equals("stoop") || clip.equals("carry");
                 return state.setAndContinue(loop
                     ? playback.clip(prefix, clip, true)
                     : playback.clip(prefix, clip, false));
             }
             if (isAirborne()) {
                 return state.setAndContinue(playback.clip(prefix, "flight_hover", true));
+            }
+            if (dev.yucktheslime.tensurahearthwright.modules.dragon.water.WaterDragon.swims(this)) {
+                return state.setAndContinue(playback.clip(prefix, "swim", true));
             }
             if (walking) {
                 return state.setAndContinue(playback.clip(prefix, "walk", true));
@@ -812,7 +873,7 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
 
     /** Clips that move the wings on purpose: flying, taking off, landing, folding and the wing attack. */
     private static final java.util.Set<String> WING_CLIPS = java.util.Set.of(
-        "walk", "sleep_curled", "fly", "flight", "flight_fast", "flight_hover", "glide", "dive_swoop", "bank_left", "bank_right",
+        "swim", "stoop", "carry", "walk", "sleep_curled", "fly", "flight", "flight_fast", "flight_hover", "glide", "dive_swoop", "bank_left", "bank_right",
         "takeoff", "landing", "fold_wings", "wing_fold", "unfold_wings", "wing_unfold", "wing_buffet");
 
     @Override
@@ -824,8 +885,12 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
         if (!(this.level() instanceof ServerLevel sl)) {
             return new DragonFormAdapter.TransitionResult(false, false, "", DragonIdentityData.EMPTY, "Client side.");
         }
+        if (!toHumanoid && isHumanoidForm() && !dev.yucktheslime.tensurahearthwright.modules.dragon.DragonFormToggle.hasRoom(sl, this)) {
+            return new DragonFormAdapter.TransitionResult(false, true, "", DragonIdentityData.EMPTY, "Not enough room for the dragon form.");
+        }
         DragonFormAdapter.TransitionResult res = DragonFormAdapter.transitionEntity(sl, this, toHumanoid);
         if (res.success()) {
+            this.pendingCast = null; // a blow that was on its way belongs to the old body
             setActiveClip(res.animationClip(), 45);
         }
         return res;

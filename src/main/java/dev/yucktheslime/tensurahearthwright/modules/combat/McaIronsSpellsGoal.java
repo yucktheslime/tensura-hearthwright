@@ -30,7 +30,7 @@ public final class McaIronsSpellsGoal extends Goal {
         if (!SpellLearningConfig.get(SpellLearningConfig.ENABLED) || !SuperPatchConfig.IRONS_SPELLS_MCA_BRIDGE_ENABLED.get() || !ModCompat.isIronsSpellbooksLoaded()
             || !mob.isAlive() || mob.level().isClientSide || !McaBridge.isMcaVillagerAdult(mob)
             || !HumanoidSocialGate.canUseHumanoidSocial(mob) || mob.level().getGameTime()<nextCast
-            || !IronsSpellsBridge.isAvailable() || SpellLearningLedger.getLearnedSpellIds(mob).isEmpty()) return false;
+            || !IronsSpellsBridge.isAvailable() || SpellLearningLedger.getLearnedSpellIds(mob).stream().noneMatch(IronsSpellsBridge::isVillagerSpellAllowed)) return false;
         return inRange(McaBridge.getCurrentAttackTarget(mob));
     }
     @Override public boolean canContinueToUse(){return false;}
@@ -40,7 +40,8 @@ public final class McaIronsSpellsGoal extends Goal {
         int min=SuperPatchConfig.IRONS_SPELLS_COOLDOWN_TICKS.get();
         nextCast=mob.level().getGameTime()+Math.max(40,min/2);
         if(!inRange(target))return;
-        List<String> learned=SpellLearningLedger.getLearnedSpellIds(mob);
+        List<String> learned=SpellLearningLedger.getLearnedSpellIds(mob).stream()
+            .filter(IronsSpellsBridge::isVillagerSpellAllowed).toList();
         if(learned.isEmpty())return;
         int start=mob.getRandom().nextInt(learned.size());
         mob.getLookControl().setLookAt(target,30f,30f);

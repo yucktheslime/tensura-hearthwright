@@ -342,13 +342,12 @@ public final class SuperPatchConfig {
             .comment("Maximum range (blocks) for MCA Iron's Spells companion casting.")
             .defineInRange("ironsSpellsCastRange", 16.0, 4.0, 48.0);
         IRONS_SPELLS_ALLOWED_SPELLS = b
-            .comment("Allowlisted Iron's Spells IDs that designated MCA mage villagers may cast (unrecognized IDs are skipped safely). Supports \"namespace:*\" wildcards, e.g. \"cataclysm_spellbooks:*\" or \"grandsigil:*\".")
+            .comment("Permitted spell IDs for adult MCA NPC learning and casting; a villager still must acquire each concrete spell. Supports \"namespace:*\" wildcards, e.g. \"cataclysm_spellbooks:*\" or \"grandsigil:*\".")
             .defineListAllowEmpty(
                 "allowedSpells",
                 List.of(
-                    "irons_spellbooks:firebolt",
-                    "irons_spellbooks:magic_missile",
-                    "irons_spellbooks:icicle"
+                    "irons_spellbooks:*",
+                    "wind_spellbooks:*"
                 ),
                 o -> o instanceof String s && !s.isBlank()
             );

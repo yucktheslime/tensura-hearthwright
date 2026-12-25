@@ -22,7 +22,8 @@ public final class TrueDragonModel extends GeoModel<TrueDragonEntity> {
 
     @Override
     public ResourceLocation getAnimationResource(TrueDragonEntity animatable) {
-        String animFile = "chaos".equals(animatable.getSpecies()) ? "chaos.animation.json" : "true_dragon.animation.json";
+        String animFile = "chaos".equals(animatable.getSpecies()) ? "chaos.animation.json"
+            : "elemental_water".equals(animatable.getSpecies()) ? "elemental_water.animation.json" : "true_dragon.animation.json";
         return ResourceLocation.fromNamespaceAndPath(
             TensuraHearthwrightMod.MOD_ID, "animations/" + animFile
         );

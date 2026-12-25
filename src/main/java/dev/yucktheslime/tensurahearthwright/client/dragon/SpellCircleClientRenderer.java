@@ -99,7 +99,7 @@ public final class SpellCircleClientRenderer {
                     poseStack.translate(anchor.x - cam.x, anchor.y - cam.y + .10, anchor.z - cam.z);
                     var frame = DragonTransformVfxTiming.sample(age * DragonTransformVfxTiming.TOTAL_TICKS / d.totalTicks(),
                         d.transformsToHumanoid());
-                    DragonTransformSpellVfx.render(poseStack, buffers, event.getCamera(), d.element(), d.radius(), frame, details);
+                    DragonTransformSpellVfx.render(poseStack, buffers, event.getCamera(), DragonSigil.key(ent, d.element()), d.radius(), frame, details);
                 } finally { poseStack.popPose(); }
                 continue;
             }
