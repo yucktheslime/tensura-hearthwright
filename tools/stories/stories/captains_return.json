@@ -1,0 +1,141 @@
+{
+  "id": "captains_return",
+  "event": 21,
+  "prose": "Gemini (hw_evt_21_captains_return), PR #17 schema batch 2",
+  "title": "The Captain's Return",
+  "notice": "A disgraced former guard captain has camped outside the village with four loyal riders, demanding an answer before nightfall.",
+  "category": "politics",
+  "difficulty": "hard",
+  "when": {"time": "any", "weight": 6, "rest_days": 12, "likelier_after": {"abduction": 1.5}},
+  "site": {"near": 44, "far": 74, "fire": "minecraft:campfire"},
+  "party": {
+    "leader": {
+      "kind": "outlaw",
+      "holds": "minecraft:iron_sword",
+      "health": 90,
+      "names": ["Captain Halvek", "Vorn Ash-Banner", "Renn Cold-Watch", "Tarik Broken-Seal", "Alden Grey-Cloak", "Marek Out-Gate", "Soren Two-Oath", "Jarek Iron-Scar"]
+    },
+    "others": [{"kind": "outlaw", "count": 4, "holds": "minecraft:crossbow"}]
+  },
+  "days_to_finish": 2,
+  "giver": {
+    "hook": "Stop a minute, {player_name}. You remember the captain we cast out last winter? They're back.",
+    "offer": "{leader_name} lit a fire to the {direction} of {settlement_name} with four crossbows still wearing torn watch-cloaks. They sent word asking for a hearing—not a blade. Go out there before the council panics and starts a fight inside the gate.",
+    "accept": "Hear them out first. If they came to make peace, we need it. If they came to take the gate, stop them out there.",
+    "decline": "Then bar your door tonight. Old guards know every weak post in our fence.",
+    "failed": "Nobody went out to answer. By dusk, {leader_name} vanished into the trees—and the watch says we haven't seen the last of them."
+  },
+  "leader": {
+    "hostile": "So that's the council's answer! Raise bolts!",
+    "busy": "Hold your steel. I'm speaking with {player_name} first.",
+    "poor": "Not enough coin to put four riders across the border."
+  },
+  "start": "go_out",
+  "steps": {
+    "go_out": {
+      "giver": "Their fire is plain to see to the {direction}. Talk to {leader_name} before the gate-watch loses its nerve.",
+      "goal": {"is": "found", "text": "Meet the disgraced captain's camp"},
+      "then": [{"if": "hostile", "go": "fight"}, {"if": "found", "go": "parley"}]
+    },
+    "parley": {
+      "leader": "So {settlement_name} sent {player_name} instead of the council. Good. I bled for those walls before they pinned a bad raid on my name. Say it plain—do I get a hearing, silver for the road, or steel?",
+      "choices": [
+        {"id": "reinstate", "say": "[Political] Clear your name and return.", "hint": "Broker a quiet pardon with the village.", "go": "pardoned"},
+        {"id": "exile_oath", "say": "[Pragmatic] Take gold, ride past border.", "hint": "Costs 3 gold ingots. Buys a clean peace.", "price": {"item": "minecraft:gold_ingot", "count": 3}, "go": "exiled_clean"},
+        {"id": "duel_honor", "say": "[Heroic] Settle the old oath by steel.", "hint": "One-on-one honor duel with the captain.", "go": "duel_step"},
+        {"id": "bounty_bluff", "say": "[Bluff] Drop arms. Watch surrounds you.", "hint": "Needs greater strength or known standing.", "needs": "stronger_or_known", "go": "turned_in"},
+        {"id": "secret_pact", "say": "[Villainous] Take the gate at midnight.", "hint": "Side with the mutiny for coin and blades.", "go": "mutiny_pact"},
+        {"id": "attack", "say": "[Draw your weapon]", "hint": "Break the exiled crew by force.", "go": "fight"}
+      ],
+      "then": [{"if": "hostile", "go": "fight"}]
+    },
+    "duel_step": {
+      "party": "duel",
+      "giver": "A duel for honor? Watch their left hand—{leader_name} still fights like the old guard!",
+      "goal": {"is": "leader_down", "text": "Defeat the disgraced captain in a duel"},
+      "then": [{"if": "leader_down", "go": "honor_settled"}]
+    },
+    "fight": {
+      "party": "fight",
+      "giver": "Bolts are flying out by the trees! Stop them before they reach the gate!",
+      "goal": {"is": "leader_down", "text": "Defeat the captain and scatter the crew"},
+      "then": [{"if": "leader_down", "go": "crew_broken"}]
+    }
+  },
+  "endings": {
+    "pardoned": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "...A clean hearing, and my own badge back. Tell the council I owe them a wall—and I owe you my sword, {player_name}.",
+      "giver": "You're walking back with {leader_name}'s banner lowered and bolts unstrung. Did the council's gamble hold?",
+      "close": "Half the square is stunned, the other half relieved. You kept old blood from spilling on new cobblestones.",
+      "standing": 16,
+      "hearts": 12,
+      "xp": 90,
+      "truce_days": 14,
+      "title": {"id": "banner_reconciler", "name": "Banner-Reconciler"},
+      "audiences": {"royal_authority": 6, "local_community": 5}
+    },
+    "exiled_clean": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "Three gold... enough to start over far from these bells. You have my oath, {player_name}: none of us cross this ridge again.",
+      "giver": "I watched five cloaks turn south over the hill. You bought them out, didn't you?",
+      "close": "Gold's cheaper than a gate fight, and an honest exile keeps the peace. {settlement_name} is in your debt.",
+      "standing": 10,
+      "hearts": 8,
+      "xp": 60,
+      "truce_days": 10
+    },
+    "honor_settled": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "Enough... I yield. My old oath is answered. We ride out at dawn, {player_name}—and nobody speaks ill of your steel.",
+      "giver": "Four armed riders lowered their crossbows and stepped aside for you. Was the duel fair?",
+      "close": "Clean blade, clean peace. Even the old guard has to respect the champion who stood for us.",
+      "standing": 18,
+      "hearts": 12,
+      "xp": 100,
+      "money": "hard",
+      "title": {"id": "watch_champion", "name": "Watch-Champion"},
+      "audiences": {"royal_authority": 5, "local_community": 6}
+    },
+    "turned_in": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "Damn... trapped out in the open. Tie the wrists, lads—no sense dying for a dead commission.",
+      "giver": "You brought the whole crew to the magistrate without losing a single watchman. How did you pull that off?",
+      "close": "Nerve and a straight face. Take the crown's bounty—you earned every piece.",
+      "standing": 14,
+      "hearts": 10,
+      "xp": 75,
+      "money": "medium",
+      "audiences": {"royal_authority": 6, "criminal_underworld": -5}
+    },
+    "mutiny_pact": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "Then we take back what was ours tonight! Here's your advance, {player_name}. Leave the side gate unbarred.",
+      "giver": "The council heard someone promised the captain open latches at midnight. You're wearing their silver.",
+      "close": "Traitor. Take your crew and get out of my sight before I ring the alarm bell.",
+      "spoils": [{"item": "minecraft:emerald", "count": 6}, {"item": "minecraft:iron_sword", "count": 1}],
+      "standing": -20,
+      "giver_hearts": -18,
+      "village_hearts": -6,
+      "xp": 60,
+      "audiences": {"criminal_underworld": 8, "royal_authority": -10, "local_community": -6}
+    },
+    "crew_broken": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "Fall back! Scatter into the ridge!",
+      "giver": "It's quiet past the trees now. Did {leader_name}'s crew break?",
+      "close": "A grim business, fighting someone who once stood our wall. Still, the town sleeps safe tonight.",
+      "standing": 12,
+      "hearts": 8,
+      "xp": 85,
+      "money": "medium",
+      "one_of": [{"item": "minecraft:iron_sword", "count": 1}, {"item": "minecraft:emerald", "count": 4}]
+    }
+  }
+}

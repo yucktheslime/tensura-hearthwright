@@ -1,0 +1,140 @@
+{
+  "id": "ironclad_toll_bridge",
+  "event": 14,
+  "prose": "Gemini (hw_evt_14_ironclad_toll_bridge), PR #17 schema batch 2",
+  "title": "Ironclad Toll Crossing",
+  "notice": "An armed crew has choked the main road outside the village, charging merchants a heavy toll to cross.",
+  "category": "economy",
+  "difficulty": "medium",
+  "when": {"time": "day", "weight": 7, "rest_days": 7, "likelier_after": {"goblin_raid": 1.5}},
+  "site": {"near": 38, "far": 66, "fire": "minecraft:campfire"},
+  "party": {
+    "leader": {
+      "kind": "hobgoblin",
+      "holds": "minecraft:iron_axe",
+      "health": 80,
+      "named": "toll_named",
+      "names": ["Brak Ironfoot", "Gorr Toll-Taker", "Keth Half-Ear", "Durn Red-Chain", "Torg Road-Tax", "Vexis the Bent", "Marn Heavy-Hand", "Solk Gate-Keep"]
+    },
+    "others": [{"kind": "outlaw", "count": 4, "holds": "minecraft:crossbow"}]
+  },
+  "days_to_finish": 2,
+  "giver": {
+    "hook": "Hold on, {player_name}! Nobody gets a cart past the road-bend without paying.",
+    "offer": "A hobgoblin crew set up a roadblock to the {direction} of {settlement_name}. {leader_name} and four crossbows are squeezing every cart on the main crossing. Open the road—by charter, coin, steel, or whatever keeps grain moving.",
+    "accept": "Find their fire before the afternoon wagons turn back. Pay them off if you must, just don't leave the road choked.",
+    "decline": "Then hope our storerooms last longer than their patience.",
+    "failed": "The wagons took the long mud track instead. Half the flour spoiled before it reached {settlement_name}."
+  },
+  "leader": {
+    "hostile": "No coin? Then pay in iron! Draw on them!",
+    "busy": "Back of the line! I'm pricing {player_name}'s boots first.",
+    "poor": "Short weight. Bring the full purse or turn the cart around."
+  },
+  "start": "go_out",
+  "steps": {
+    "go_out": {
+      "giver": "Their fire is burning at the road-choke to the {direction}. Deal with {leader_name} before the carts stop coming.",
+      "goal": {"is": "found", "text": "Reach the toll camp blocking the road"},
+      "then": [{"if": "hostile", "go": "fight"}, {"if": "found", "go": "parley"}]
+    },
+    "parley": {
+      "leader": "Stop there, {player_name}. Ironclad road, Ironclad rules. {leader_name} keeps the wolves off this stretch—so every cart pays its tax. State your business.",
+      "choices": [
+        {"id": "pay_toll", "say": "[Political] Buy a free-passage charter.", "hint": "Costs 4 emeralds. Opens the road cleanly.", "price": {"item": "minecraft:emerald", "count": 4}, "go": "charter_paid"},
+        {"id": "bluff_warden", "say": "[Bluff] Royal watch revoked your toll.", "hint": "Needs greater strength or known standing.", "needs": "stronger_or_known", "go": "checkpoint_yielded"},
+        {"id": "duel_cap", "say": "[Heroic] Duel me for the crossing.", "hint": "One-on-one fight against the toll captain.", "go": "duel_step"},
+        {"id": "smuggle_cut", "say": "[Pragmatic] Keep the toll, split the cut.", "hint": "You profit from the roadblock. Village notices.", "go": "toll_racket"},
+        {"id": "break_camp", "say": "[Draw your weapon]", "hint": "Break the barricade by force.", "go": "fight"}
+      ],
+      "then": [{"if": "hostile", "go": "fight"}]
+    },
+    "duel_step": {
+      "party": "duel",
+      "giver": "You challenged {leader_name} alone? Keep your shield up!",
+      "goal": {"is": "leader_down", "text": "Defeat the toll captain in a duel"},
+      "then": [{"if": "leader_down", "go": "duel_opened"}]
+    },
+    "fight": {
+      "party": "fight",
+      "giver": "I hear crossbows on the bend! Clear that roadblock!",
+      "goal": {"is": "leader_down", "text": "Defeat the toll captain and break the camp"},
+      "then": [{"if": "leader_down", "go": "barricade_broken"}]
+    }
+  },
+  "endings": {
+    "toll_named": {
+      "outcome": "success",
+      "party": "ally",
+      "leader": "A true Name... not a self-claimed scrap, a real one. Drop the chain! {leader_name} answers to {player_name} now. The road stands open—and guarded.",
+      "giver": "The wagons just rolled through without paying a copper, and {leader_name} bowed as they passed. What did you do out there?",
+      "close": "You gave a hobgoblin toll-boss a true Name? Half the town will whisper about that for a year. Nobody else will dare choke our road now.",
+      "standing": 22,
+      "hearts": 14,
+      "xp": 110,
+      "money": "medium",
+      "truce_days": 14,
+      "title": {"id": "road_namer", "name": "Road-Namer"}
+    },
+    "charter_paid": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "Emerald weighs honest. Tell the carts from {settlement_name} the chain stays down this season.",
+      "giver": "First flour wagon just pulled into the square. Did they take the charter?",
+      "close": "Four emeralds out of your own pouch to keep our ovens lit. The merchants won't forget it.",
+      "standing": 12,
+      "hearts": 9,
+      "xp": 60,
+      "truce_days": 10
+    },
+    "checkpoint_yielded": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "...The seal checks out. Fine. Pack the chain, lads—no profit fighting a warden with backing.",
+      "giver": "Not a drop of blood spilled, and the roadblock is already gone. How'd you talk {leader_name} down?",
+      "close": "One stern word and they folded their own camp. Here—take the guild's thanks for saving us a fight.",
+      "standing": 15,
+      "hearts": 10,
+      "xp": 75,
+      "money": "easy",
+      "title": {"id": "road_warden", "name": "Road-Warden"}
+    },
+    "duel_opened": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "Enough! My arm's spent. Pull the posts, crew—{player_name} earned this crossing fair.",
+      "giver": "The teamsters say you faced {leader_name} alone while four crossbows watched. Is the road really open?",
+      "close": "Clean steel and no ambush. That's the kind of story folks buy drinks over in {settlement_name}.",
+      "standing": 18,
+      "hearts": 12,
+      "xp": 95,
+      "money": "medium",
+      "title": {"id": "crossing_breaker", "name": "Crossing-Breaker"}
+    },
+    "toll_racket": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "Now that's sensible talk. Here's your cut of today's purses, partner. Keep the town quiet.",
+      "giver": "The carts are moving again... odd how every driver looks furious and half-broke. You took a cut, didn't you?",
+      "close": "The road's open, sure—for a price. Don't expect the market stalls to cheer when you walk past.",
+      "spoils": [{"item": "minecraft:emerald", "count": 5}, {"item": "minecraft:iron_ingot", "count": 4}],
+      "standing": -10,
+      "giver_hearts": -8,
+      "village_hearts": -4,
+      "xp": 50,
+      "audiences": {"criminal_underworld": 5, "artisan_guild": -5}
+    },
+    "barricade_broken": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "Run! The camp's broken!",
+      "giver": "Smoke cleared off the road-bend and the first carts are already through. You really broke them?",
+      "close": "Hard way or not, the crossing is clear and grain's coming in again. Take this for your trouble.",
+      "standing": 14,
+      "hearts": 10,
+      "xp": 80,
+      "money": "medium",
+      "one_of": [{"item": "minecraft:iron_ingot", "count": 4}, {"item": "minecraft:emerald", "count": 3}]
+    }
+  }
+}

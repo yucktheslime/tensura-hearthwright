@@ -1,0 +1,129 @@
+{
+  "id": "metal_slime_smugglers",
+  "event": 15,
+  "prose": "Gemini (hw_evt_15_metal_slime_smugglers), PR #17 schema batch 2",
+  "title": "Metal-Slime Smugglers",
+  "notice": "A cloaked broker is unloading questionable metal-slime ingots outside town to dodge the forge tariff.",
+  "category": "crime",
+  "difficulty": "medium",
+  "when": {"time": "any", "weight": 6, "rest_days": 9, "likelier_after": {"death": 1.2}},
+  "site": {"near": 42, "far": 72, "fire": "minecraft:campfire"},
+  "party": {
+    "leader": {
+      "kind": "trickster",
+      "holds": "tensura:magic_stone",
+      "health": 70,
+      "names": ["Vello Quick-Scale", "Sera Silver-Tongue", "Nolan Brass-Thumb", "Mirek False-Stamp", "Talin Lead-Pour", "Orrin Ash-Mint", "Pell Tin-Smile", "Corva Dust-Coin"]
+    },
+    "others": [{"kind": "outlaw", "count": 4, "holds": "minecraft:crossbow"}]
+  },
+  "days_to_finish": 2,
+  "giver": {
+    "hook": "Keep it quiet, {player_name}—someone's dumping cheap magic-ore ingots just past the fence.",
+    "offer": "A smooth-talking broker called {leader_name} set up a fire to the {direction} of {settlement_name}. They claim it's pure metal-slime stock, no tariff, no stamp. Half our smiths are tempted—and I smell tin and river-mud.",
+    "accept": "Check their crates before our blacksmiths burn through good savings. Expose them, tax them, or shut them down.",
+    "decline": "Fine. Just don't blame me when someone's sword bends like a reed.",
+    "failed": "They packed the crates before nightfall. Two of our smiths already bought the bad bars."
+  },
+  "leader": {
+    "hostile": "Inspectors! Tip the crate and drop the crossbows!",
+    "busy": "Easy, buyer. I'm closing this lot with {player_name} first.",
+    "poor": "No coin, no crate. I don't trade on smiles."
+  },
+  "start": "go_out",
+  "steps": {
+    "go_out": {
+      "giver": "Look for the fire to the {direction}. {leader_name} won't stay put once the guards catch wind.",
+      "goal": {"is": "found", "text": "Track down the smuggler camp outside town"},
+      "then": [{"if": "hostile", "go": "fight"}, {"if": "found", "go": "parley"}]
+    },
+    "parley": {
+      "leader": "Step up to the tarp, {player_name}. Fresh metal-slime ingots, stamped quiet so nobody loses a coin to the town clerk. Care to buy, or just sniff around?",
+      "choices": [
+        {"id": "inspect", "say": "[Heroic] Crack a bar open right now.", "hint": "Expose counterfeit stock before buyers lose coin.", "go": "expose_step"},
+        {"id": "license", "say": "[Political] Pay the town forge tariff.", "hint": "Brings the real stock under village law.", "go": "licensed_smugglers"},
+        {"id": "quiet_cut", "say": "[Pragmatic] Stamp them quiet for a cut.", "hint": "Take iron and magic stone. Standing drops.", "go": "smuggler_cut"},
+        {"id": "bluff_seize", "say": "[Bluff] Watchmen are on this road.", "hint": "Needs greater strength or known standing.", "needs": "stronger_or_known", "go": "confiscated"},
+        {"id": "attack", "say": "[Draw your weapon]", "hint": "Seize the contraband by force.", "go": "fight"}
+      ],
+      "then": [{"if": "hostile", "go": "fight"}]
+    },
+    "expose_step": {
+      "leader": "Whoa—put the hammer down! That bar's just... early-pour alloy! Look, half the crate is real metal-slime iron. Keep your voice down and we can talk.",
+      "choices": [
+        {"id": "turn_in", "say": "[Heroic] Send the whole crate to town.", "hint": "Clean expose. High standing and a title.", "go": "exposed"},
+        {"id": "tax_anyway", "say": "[Political] Double tariff for the fraud.", "hint": "Town collects the fine and real ingots.", "go": "licensed_smugglers"},
+        {"id": "fight_now", "say": "[Draw your weapon]", "hint": "End negotiations and take the lot.", "go": "fight"}
+      ],
+      "then": [{"if": "hostile", "go": "fight"}]
+    },
+    "fight": {
+      "party": "fight",
+      "giver": "I heard crates crashing down the road! Don't let {leader_name} slip away!",
+      "goal": {"is": "leader_down", "text": "Defeat the broker and seize the contraband"},
+      "then": [{"if": "leader_down", "go": "cache_seized"}]
+    }
+  },
+  "endings": {
+    "exposed": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "Burn the ledger, boys. {player_name} ruined a perfectly good market.",
+      "giver": "Iron cores wrapped in silver wash! Good catch—our smiths were about to trade real gold for slag.",
+      "close": "You saved every forge in {settlement_name} from a bad season. Take this purse, and wear the assayer's mark.",
+      "standing": 16,
+      "hearts": 10,
+      "xp": 85,
+      "money": "medium",
+      "title": {"id": "forge_assayer", "name": "Forge-Assayer"},
+      "audiences": {"artisan_guild": 6, "criminal_underworld": -5}
+    },
+    "licensed_smugglers": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "A stamped ledger and a clerk's cut... takes all the fun out of smuggling. Fine. Real bars only for {settlement_name}.",
+      "giver": "So {leader_name} signed the tariff book? I never thought I'd see a smuggler pay proper tax.",
+      "close": "Real ore at fair weight, and coin in the town chest. Not tidy, but smart.",
+      "standing": 9,
+      "hearts": 7,
+      "xp": 60,
+      "audiences": {"artisan_guild": 5, "criminal_underworld": -3}
+    },
+    "smuggler_cut": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "Clean work, quiet hands. Take your share of the good crate—the lead-core junk goes in the creek.",
+      "giver": "The broker vanished before the clerk got there, and your satchel looks awfully heavy.",
+      "close": "The bad bars didn't hit our anvils, I'll grant you that. Still, folks know who let them pack up rich.",
+      "spoils": [{"item": "minecraft:iron_ingot", "count": 8}, {"item": "tensura:magic_stone", "count": 2}],
+      "standing": -12,
+      "giver_hearts": -8,
+      "village_hearts": -4,
+      "xp": 50,
+      "audiences": {"criminal_underworld": 6, "artisan_guild": -6}
+    },
+    "confiscated": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "Watchmen? Damn it—leave the heavy crate and scatter! We'll settle this later, {player_name}.",
+      "giver": "You walked back in carrying their good iron without a scratch on your coat. Did they really run?",
+      "close": "Saves the town a fight and puts honest metal on the anvils. Keep a few bars for yourself.",
+      "spoils": [{"item": "minecraft:iron_ingot", "count": 6}, {"item": "tensura:magic_stone", "count": 1}],
+      "standing": 12,
+      "hearts": 8,
+      "xp": 65
+    },
+    "cache_seized": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "Drop the tarp! Run for the brush!",
+      "giver": "Heard the shouting stop and saw the smoke thin out. Did you get the contraband?",
+      "close": "Messy work on the road, sure, but the counterfeit lot is off our hands. Here's your finder's share.",
+      "standing": 14,
+      "hearts": 8,
+      "xp": 75,
+      "money": "medium",
+      "one_of": [{"item": "minecraft:iron_ingot", "count": 5}, {"item": "minecraft:gold_ingot", "count": 2}]
+    }
+  }
+}
