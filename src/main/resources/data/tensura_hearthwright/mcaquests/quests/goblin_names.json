@@ -1,0 +1,707 @@
+{
+ "format_version": 2,
+ "id": "tensura_hearthwright:goblin_names",
+ "enabled": true,
+ "weight": 1,
+ "category": "story",
+ "difficulty": "medium",
+ "title": {
+  "translate": "story.tensura_hearthwright.goblin_names.title"
+ },
+ "repeat": {
+  "type": "repeatable"
+ },
+ "giver": {
+  "adult_only": true,
+  "min_hearts": -20
+ },
+ "dialogue": {
+  "offer": {
+   "translate": "story.tensura_hearthwright.goblin_names.offer",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "accept": {
+   "translate": "story.tensura_hearthwright.goblin_names.accept",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "decline": {
+   "translate": "story.tensura_hearthwright.goblin_names.decline"
+  },
+  "failed": {
+   "translate": "story.tensura_hearthwright.goblin_names.failed"
+  },
+  "step.ride_out": {
+   "translate": "story.tensura_hearthwright.goblin_names.step.ride_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.parley": {
+   "translate": "story.tensura_hearthwright.goblin_names.step.parley.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.terms": {
+   "translate": "story.tensura_hearthwright.goblin_names.step.parley.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.threat": {
+   "translate": "story.tensura_hearthwright.goblin_names.step.parley.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.fight": {
+   "translate": "story.tensura_hearthwright.goblin_names.step.fight.giver"
+  },
+  "step.true_name": {
+   "translate": "story.tensura_hearthwright.goblin_names.end.true_name.giver"
+  },
+  "close.true_name": {
+   "translate": "story.tensura_hearthwright.goblin_names.end.true_name.close",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.charter_sworn": {
+   "translate": "story.tensura_hearthwright.goblin_names.end.charter_sworn.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "close.charter_sworn": {
+   "translate": "story.tensura_hearthwright.goblin_names.end.charter_sworn.close",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.truce_sealed": {
+   "translate": "story.tensura_hearthwright.goblin_names.end.truce_sealed.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "close.truce_sealed": {
+   "translate": "story.tensura_hearthwright.goblin_names.end.truce_sealed.close"
+  },
+  "step.wardens_hired": {
+   "translate": "story.tensura_hearthwright.goblin_names.end.wardens_hired.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "close.wardens_hired": {
+   "translate": "story.tensura_hearthwright.goblin_names.end.wardens_hired.close"
+  },
+  "step.tribute_taken": {
+   "translate": "story.tensura_hearthwright.goblin_names.end.tribute_taken.giver"
+  },
+  "close.tribute_taken": {
+   "translate": "story.tensura_hearthwright.goblin_names.end.tribute_taken.close",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.camp_broken": {
+   "translate": "story.tensura_hearthwright.goblin_names.end.camp_broken.giver"
+  },
+  "close.camp_broken": {
+   "translate": "story.tensura_hearthwright.goblin_names.end.camp_broken.close"
+  },
+  "in_progress": {
+   "translate": "story.tensura_hearthwright.goblin_names.step.ride_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "ready": {
+   "translate": "story.tensura_hearthwright.goblin_names.end.true_name.giver"
+  },
+  "complete": {
+   "translate": "story.tensura_hearthwright.goblin_names.end.true_name.close",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  }
+ },
+ "objectives": [
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "goblin_names",
+   "goal": "found",
+   "text": "story.tensura_hearthwright.goblin_names.step.ride_out.goal"
+  },
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "goblin_names",
+   "goal": "leader_down",
+   "text": "story.tensura_hearthwright.goblin_names.step.fight.goal"
+  }
+ ],
+ "rewards": [
+  {
+   "type": "mcaquests:xp",
+   "amount": 15
+  }
+ ],
+ "reputation": {
+  "complete": {
+   "delta": 0
+  }
+ },
+ "turn_in": {
+  "mode": "original_giver"
+ },
+ "failure": {
+  "deadline_ticks": 48000,
+  "fail_on_giver_death": true,
+  "failure_hearts": -3
+ },
+ "narrative": {
+  "archetype": "tensura_hearthwright:goblin_names",
+  "circumstance_category": "politics",
+  "lifestyle_tags": [
+   "story"
+  ],
+  "allow_random_direct_offer": false,
+  "allow_emergent_opportunity": true,
+  "ownership": "personal",
+  "discovery_channel": "conversation",
+  "graph": {
+   "entry": "ride_out",
+   "allow_dynamic_substitution": false,
+   "nodes": [
+    {
+     "id": "ride_out",
+     "objective_indices": [
+      0
+     ],
+     "transitions": [
+      {
+       "target": "true_name",
+       "trigger": "condition_met",
+       "priority": 110,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "goblin_names",
+        "is": "named"
+       }
+      },
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "goblin_names",
+        "is": "hostile"
+       }
+      },
+      {
+       "target": "parley",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "goblin_names",
+        "is": "found"
+       }
+      }
+     ]
+    },
+    {
+     "id": "parley",
+     "choices": [
+      {
+       "id": "charter",
+       "label_key": "story.tensura_hearthwright.goblin_names.step.parley.charter",
+       "tooltip_key": "story.tensura_hearthwright.goblin_names.step.parley.charter.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "goblin_names",
+        "choice": "charter"
+       },
+       "next_node": "terms"
+      },
+      {
+       "id": "truce",
+       "label_key": "story.tensura_hearthwright.goblin_names.step.parley.truce",
+       "tooltip_key": "story.tensura_hearthwright.goblin_names.step.parley.truce.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "goblin_names",
+        "choice": "truce"
+       },
+       "next_node": "terms"
+      },
+      {
+       "id": "patrol",
+       "label_key": "story.tensura_hearthwright.goblin_names.step.parley.patrol",
+       "tooltip_key": "story.tensura_hearthwright.goblin_names.step.parley.patrol.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "goblin_names",
+        "choice": "patrol"
+       },
+       "next_node": "terms"
+      },
+      {
+       "id": "submit",
+       "label_key": "story.tensura_hearthwright.goblin_names.step.parley.submit",
+       "tooltip_key": "story.tensura_hearthwright.goblin_names.step.parley.submit.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "goblin_names",
+        "choice": "submit"
+       },
+       "next_node": "threat"
+      },
+      {
+       "id": "attack",
+       "label_key": "story.tensura_hearthwright.goblin_names.step.parley.attack",
+       "tooltip_key": "story.tensura_hearthwright.goblin_names.step.parley.attack.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "goblin_names",
+        "choice": "attack"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "true_name",
+       "trigger": "condition_met",
+       "priority": 110,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "goblin_names",
+        "is": "named"
+       }
+      },
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "goblin_names",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "terms",
+     "choices": [
+      {
+       "id": "seal_charter",
+       "label_key": "story.tensura_hearthwright.goblin_names.step.terms.seal_charter",
+       "tooltip_key": "story.tensura_hearthwright.goblin_names.step.terms.seal_charter.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "goblin_names",
+        "choice": "seal_charter"
+       },
+       "next_node": "charter_sworn"
+      },
+      {
+       "id": "seal_truce",
+       "label_key": "story.tensura_hearthwright.goblin_names.step.terms.seal_truce",
+       "tooltip_key": "story.tensura_hearthwright.goblin_names.step.terms.seal_truce.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "goblin_names",
+        "choice": "seal_truce"
+       },
+       "next_node": "truce_sealed"
+      },
+      {
+       "id": "seal_patrol",
+       "label_key": "story.tensura_hearthwright.goblin_names.step.terms.seal_patrol",
+       "tooltip_key": "story.tensura_hearthwright.goblin_names.step.terms.seal_patrol.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "goblin_names",
+        "choice": "seal_patrol"
+       },
+       "next_node": "wardens_hired"
+      },
+      {
+       "id": "attack",
+       "label_key": "story.tensura_hearthwright.goblin_names.step.terms.attack",
+       "tooltip_key": "story.tensura_hearthwright.goblin_names.step.terms.attack.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "goblin_names",
+        "choice": "attack"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "true_name",
+       "trigger": "condition_met",
+       "priority": 110,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "goblin_names",
+        "is": "named"
+       }
+      },
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "goblin_names",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "threat",
+     "choices": [
+      {
+       "id": "crush",
+       "label_key": "story.tensura_hearthwright.goblin_names.step.threat.crush",
+       "tooltip_key": "story.tensura_hearthwright.goblin_names.step.threat.crush.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "goblin_names",
+        "choice": "crush"
+       },
+       "next_node": "tribute_taken"
+      },
+      {
+       "id": "attack",
+       "label_key": "story.tensura_hearthwright.goblin_names.step.threat.attack",
+       "tooltip_key": "story.tensura_hearthwright.goblin_names.step.threat.attack.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "goblin_names",
+        "choice": "attack"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "true_name",
+       "trigger": "condition_met",
+       "priority": 110,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "goblin_names",
+        "is": "named"
+       }
+      },
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "goblin_names",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "fight",
+     "objective_indices": [
+      1
+     ],
+     "transitions": [
+      {
+       "target": "true_name",
+       "trigger": "condition_met",
+       "priority": 110,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "goblin_names",
+        "is": "named"
+       }
+      },
+      {
+       "target": "camp_broken",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "goblin_names",
+        "is": "leader_down"
+       }
+      }
+     ]
+    },
+    {
+     "id": "true_name",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.true_name",
+     "consequences": [
+      {
+       "reputation_delta": 18,
+       "outcome_tag": "true_name"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 80
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 12
+      },
+      {
+       "type": "mcaquests:grant_title",
+       "title": "tensura_hearthwright:name_giver",
+       "scope": "village"
+      }
+     ]
+    },
+    {
+     "id": "charter_sworn",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.charter_sworn",
+     "consequences": [
+      {
+       "reputation_delta": 15,
+       "outcome_tag": "charter_sworn"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 60
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 12
+      },
+      {
+       "type": "mcaquests:grant_title",
+       "title": "tensura_hearthwright:charter_keeper",
+       "scope": "village"
+      }
+     ]
+    },
+    {
+     "id": "truce_sealed",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.truce_sealed",
+     "consequences": [
+      {
+       "reputation_delta": 8,
+       "outcome_tag": "truce_sealed"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 45
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 6
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "medium"
+      }
+     ]
+    },
+    {
+     "id": "wardens_hired",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.wardens_hired",
+     "consequences": [
+      {
+       "reputation_delta": 5,
+       "outcome_tag": "wardens_hired"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 45
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 5
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "medium"
+      }
+     ]
+    },
+    {
+     "id": "tribute_taken",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.tribute_taken",
+     "consequences": [
+      {
+       "reputation_delta": -10,
+       "outcome_tag": "tribute_taken"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 45
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "criminal_underworld",
+       "delta": 5
+      }
+     ]
+    },
+    {
+     "id": "camp_broken",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.camp_broken",
+     "consequences": [
+      {
+       "reputation_delta": 6,
+       "outcome_tag": "camp_broken"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 80
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 6
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "medium"
+      },
+      {
+       "type": "mcaquests:item_pool",
+       "entries": [
+        {
+         "item": "tensura:goblin_club",
+         "weight": 3
+        },
+        {
+         "item": "tensura:low_potion",
+         "count": 2,
+         "weight": 3
+        },
+        {
+         "item": "minecraft:iron_axe",
+         "weight": 2
+        },
+        {
+         "item": "minecraft:shield",
+         "weight": 2
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

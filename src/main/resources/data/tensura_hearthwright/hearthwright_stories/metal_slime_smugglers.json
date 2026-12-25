@@ -1,0 +1,178 @@
+{
+ "schema": 1,
+ "id": "metal_slime_smugglers",
+ "quest": "tensura_hearthwright:metal_slime_smugglers",
+ "circumstance": "tensura_hearthwright:metal_slime_smugglers",
+ "category": "crime",
+ "title": "story.tensura_hearthwright.metal_slime_smugglers.title",
+ "when": {
+  "time": "any",
+  "weight": 6,
+  "rest_days": 9,
+  "likelier_after": {
+   "death": 1.2
+  }
+ },
+ "site": {
+  "near": 42,
+  "far": 72,
+  "fire": "minecraft:campfire"
+ },
+ "party": {
+  "leader": {
+   "kind": "trickster",
+   "holds": "tensura:magic_stone",
+   "health": 70,
+   "names": [
+    "Vello Quick-Scale",
+    "Sera Silver-Tongue",
+    "Nolan Brass-Thumb",
+    "Mirek False-Stamp",
+    "Talin Lead-Pour",
+    "Orrin Ash-Mint",
+    "Pell Tin-Smile",
+    "Corva Dust-Coin"
+   ]
+  },
+  "others": [
+   {
+    "kind": "outlaw",
+    "count": 4,
+    "holds": "minecraft:crossbow"
+   }
+  ]
+ },
+ "days_to_finish": 2,
+ "lines": {
+  "hook": "story.tensura_hearthwright.metal_slime_smugglers.hook",
+  "offer": "story.tensura_hearthwright.metal_slime_smugglers.offer",
+  "accept": "story.tensura_hearthwright.metal_slime_smugglers.accept",
+  "decline": "story.tensura_hearthwright.metal_slime_smugglers.decline",
+  "failed": "story.tensura_hearthwright.metal_slime_smugglers.failed",
+  "hostile": "story.tensura_hearthwright.metal_slime_smugglers.hostile",
+  "busy": "story.tensura_hearthwright.metal_slime_smugglers.busy",
+  "poor": "story.tensura_hearthwright.metal_slime_smugglers.poor"
+ },
+ "start": "go_out",
+ "steps": {
+  "go_out": {
+   "giver": "story.tensura_hearthwright.metal_slime_smugglers.step.go_out.giver",
+   "goal": "found"
+  },
+  "parley": {
+   "giver": "story.tensura_hearthwright.metal_slime_smugglers.step.go_out.giver",
+   "line": "story.tensura_hearthwright.metal_slime_smugglers.step.parley.leader",
+   "choices": [
+    {
+     "id": "inspect",
+     "label": "story.tensura_hearthwright.metal_slime_smugglers.step.parley.inspect",
+     "hint": "story.tensura_hearthwright.metal_slime_smugglers.step.parley.inspect.hint"
+    },
+    {
+     "id": "license",
+     "label": "story.tensura_hearthwright.metal_slime_smugglers.step.parley.license",
+     "hint": "story.tensura_hearthwright.metal_slime_smugglers.step.parley.license.hint"
+    },
+    {
+     "id": "quiet_cut",
+     "label": "story.tensura_hearthwright.metal_slime_smugglers.step.parley.quiet_cut",
+     "hint": "story.tensura_hearthwright.metal_slime_smugglers.step.parley.quiet_cut.hint"
+    },
+    {
+     "id": "bluff_seize",
+     "label": "story.tensura_hearthwright.metal_slime_smugglers.step.parley.bluff_seize",
+     "hint": "story.tensura_hearthwright.metal_slime_smugglers.step.parley.bluff_seize.hint",
+     "needs": "stronger_or_known"
+    },
+    {
+     "id": "attack",
+     "label": "story.tensura_hearthwright.metal_slime_smugglers.step.parley.attack",
+     "hint": "story.tensura_hearthwright.metal_slime_smugglers.step.parley.attack.hint"
+    }
+   ]
+  },
+  "expose_step": {
+   "giver": "story.tensura_hearthwright.metal_slime_smugglers.step.go_out.giver",
+   "line": "story.tensura_hearthwright.metal_slime_smugglers.step.expose_step.leader",
+   "choices": [
+    {
+     "id": "turn_in",
+     "label": "story.tensura_hearthwright.metal_slime_smugglers.step.expose_step.turn_in",
+     "hint": "story.tensura_hearthwright.metal_slime_smugglers.step.expose_step.turn_in.hint"
+    },
+    {
+     "id": "tax_anyway",
+     "label": "story.tensura_hearthwright.metal_slime_smugglers.step.expose_step.tax_anyway",
+     "hint": "story.tensura_hearthwright.metal_slime_smugglers.step.expose_step.tax_anyway.hint"
+    },
+    {
+     "id": "fight_now",
+     "label": "story.tensura_hearthwright.metal_slime_smugglers.step.expose_step.fight_now",
+     "hint": "story.tensura_hearthwright.metal_slime_smugglers.step.expose_step.fight_now.hint"
+    }
+   ]
+  },
+  "fight": {
+   "giver": "story.tensura_hearthwright.metal_slime_smugglers.step.fight.giver",
+   "goal": "leader_down",
+   "party": "fight"
+  },
+  "exposed": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.metal_slime_smugglers.end.exposed.giver",
+   "close": "story.tensura_hearthwright.metal_slime_smugglers.end.exposed.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.metal_slime_smugglers.end.exposed.leader"
+  },
+  "licensed_smugglers": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.metal_slime_smugglers.end.licensed_smugglers.giver",
+   "close": "story.tensura_hearthwright.metal_slime_smugglers.end.licensed_smugglers.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.metal_slime_smugglers.end.licensed_smugglers.leader"
+  },
+  "smuggler_cut": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.metal_slime_smugglers.end.smuggler_cut.giver",
+   "close": "story.tensura_hearthwright.metal_slime_smugglers.end.smuggler_cut.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.metal_slime_smugglers.end.smuggler_cut.leader",
+   "spoils": [
+    {
+     "item": "minecraft:iron_ingot",
+     "count": 8
+    },
+    {
+     "item": "tensura:magic_stone",
+     "count": 2
+    }
+   ],
+   "giver_hearts": -8,
+   "village_hearts": -4
+  },
+  "confiscated": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.metal_slime_smugglers.end.confiscated.giver",
+   "close": "story.tensura_hearthwright.metal_slime_smugglers.end.confiscated.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.metal_slime_smugglers.end.confiscated.leader",
+   "spoils": [
+    {
+     "item": "minecraft:iron_ingot",
+     "count": 6
+    },
+    {
+     "item": "tensura:magic_stone",
+     "count": 1
+    }
+   ]
+  },
+  "cache_seized": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.metal_slime_smugglers.end.cache_seized.giver",
+   "close": "story.tensura_hearthwright.metal_slime_smugglers.end.cache_seized.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.metal_slime_smugglers.end.cache_seized.leader"
+  }
+ }
+}

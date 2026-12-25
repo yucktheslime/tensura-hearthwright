@@ -1,0 +1,119 @@
+{
+  "id": "goblin_names",
+  "event": 1,
+  "prose": "Gemini (hw_evt_01_goblin_naming_schism), staged and extended by Claude",
+  "title": "The Goblin With a Name",
+  "notice": "A goblin pack is camped outside the village, and its chief has a true Name. Half the village wants a truce, the other half wants blood.",
+  "category": "politics",
+  "difficulty": "medium",
+  "when": {"time": "day", "weight": 10, "rest_days": 6, "likelier_after": {"goblin_raid": 3.0}},
+  "site": {"near": 44, "far": 72, "fire": "minecraft:campfire"},
+  "party": {
+    "leader": {"kind": "hobgoblin", "holds": "minecraft:iron_axe", "health": 70,
+      "names": ["Grushka", "Varrok", "Skarn", "Dugmaz", "Hrogar", "Brakkul", "Urzhen", "Tolgrim", "Mokka", "Zarduk", "Orrik", "Velgash"],
+      "named": "true_name"},
+    "others": [{"kind": "goblin", "count": 4, "holds": "minecraft:wooden_sword"}]
+  },
+  "days_to_finish": 2,
+  "giver": {
+    "hook": "You there! Goblins, camped right outside {settlement_name}. And their chief carries a Name.",
+    "offer": "A goblin pack has camped to the {direction} of us—and their chief carries a true Name, {leader_name}. Half the council wants steel drawn before they swell in strength; the other half swears they only want to trade. Will you ride out and take their measure?",
+    "accept": "Good. A Named goblin draws stragglers from every hollow. Left alone, we either gain a fierce neighbor or wake to a war-camp on our fields. Go {direction}, and look for their smoke.",
+    "decline": "Fair enough. We'll double the lantern posts and hope the creek stays quiet. If you change your mind, you know where to find me.",
+    "failed": "Whatever pact you tried fell apart in the night. Half the pack scattered into the hills, and the council is furious. We'll have to brace for stragglers."
+  },
+  "leader": {
+    "hostile": "No more lies! Spears up—take their head!",
+    "busy": "I speak with {player_name}. Wait your turn.",
+    "poor": "Empty hands? Come back when you can pay what you promise."
+  },
+  "start": "ride_out",
+  "steps": {
+    "ride_out": {
+      "giver": "Have you reached {leader_name}'s camp yet? The woodcutters refuse to cross the creek until we know whether it's truce or blood.",
+      "goal": {"is": "found", "text": "Find the goblin camp outside the village"},
+      "then": [{"if": "hostile", "go": "fight"}, {"if": "found", "go": "parley"}]
+    },
+    "parley": {
+      "leader": "Hold your blade, {player_name}! I am {leader_name}—named in blood and ash, not some cave-rat to be culled. Your scouts sniff around my fires every dusk. Speak fast: did {settlement_name} send a diplomat or an executioner?",
+      "giver": "You found them? Then why are you talking to me? Go and talk to {leader_name}!",
+      "choices": [
+        {"id": "charter", "say": "Come into town under a shared charter.", "hint": "Offer them a place in the village, under its laws.", "go": "terms"},
+        {"id": "truce", "say": "Timber and pelts, and we leave you be.", "hint": "Offer a border truce with tribute.", "go": "terms"},
+        {"id": "patrol", "say": "Guard the outer roads, for pay.", "hint": "Offer them honest work as road-wardens.", "go": "terms"},
+        {"id": "submit", "say": "Kneel, or I burn these tents.", "hint": "A threat. They may call your bluff.", "go": "threat"},
+        {"id": "attack", "say": "[Draw your weapon]", "hint": "The talking is over. The whole camp will fight you.", "go": "fight"}
+      ],
+      "then": [{"if": "hostile", "go": "fight"}]
+    },
+    "terms": {
+      "leader": "Hmph... bold words. My kin are tired of starving in the brush, and a Name demands a future. Give me your sworn word on the terms, and I will hold my spears back.",
+      "choices": [
+        {"id": "seal_charter", "say": "[Heroic] One law, equal citizens.", "hint": "The pack stays as neighbors. Some in the village will need time.", "go": "charter_sworn"},
+        {"id": "seal_truce", "say": "[Political] A border pact, with tribute.", "hint": "No goblin raids here for two weeks.", "go": "truce_sealed"},
+        {"id": "seal_patrol", "say": "[Pragmatic] Hired as road-wardens.", "hint": "You pay the first week yourself.", "price": {"item": "minecraft:emerald", "count": 6}, "go": "wardens_hired"},
+        {"id": "attack", "say": "[Draw your weapon]", "hint": "You break off the talks with steel.", "go": "fight"}
+      ],
+      "then": [{"if": "hostile", "go": "fight"}]
+    },
+    "threat": {
+      "leader": "You think a Name bends to an empty threat? Prove your strength is heavier than mine—or bleed on this grass!",
+      "choices": [
+        {"id": "crush", "say": "[Villainous] Break their pride.", "hint": "Works if you are clearly stronger than the chief. If not, they attack.", "needs": "stronger", "go": "tribute_taken"},
+        {"id": "attack", "say": "Draw steel, then!", "hint": "The whole camp will fight you.", "go": "fight"}
+      ],
+      "then": [{"if": "hostile", "go": "fight"}]
+    },
+    "fight": {
+      "party": "fight",
+      "giver": "I can see smoke from here. Is it done? Tell me it's done.",
+      "goal": {"is": "leader_down", "text": "Defeat the goblin chief"},
+      "then": [{"if": "leader_down", "go": "camp_broken"}]
+    }
+  },
+  "endings": {
+    "true_name": {
+      "outcome": "success", "party": "ally",
+      "leader": "You felt it, then. The Name I carried, I gave to myself. And you hand me a true one, as if it cost you nothing. ...{leader_name}. Yes. Spears down! From tonight we answer to {player_name}.",
+      "giver": "The creek-watch says the whole pack went down on one knee. In front of you. What happened out there?",
+      "close": "A true Name... do you know what that takes out of the one who gives it? {leader_name}, then. I'll tell the council. And the tailor. {settlement_name} sleeps well tonight.",
+      "standing": 18, "hearts": 12, "xp": 80, "title": {"id": "name_giver", "name": "Name-Giver"}, "truce_days": 30
+    },
+    "charter_sworn": {
+      "outcome": "success", "party": "ally",
+      "leader": "One law. Equal. ...Then we are neighbors, {player_name}. {leader_name} remembers who said it first.",
+      "giver": "The creek-watch saw {leader_name} lower their war-banners. Word travels fast—tell me what bargain you struck for {settlement_name}.",
+      "close": "One charter, goblin and townsfolk alike. Strange days... but better ones. {settlement_name} won't forget who made them.",
+      "standing": 15, "hearts": 12, "xp": 60, "title": {"id": "charter_keeper", "name": "Charter-Keeper"}, "truce_days": 30
+    },
+    "truce_sealed": {
+      "outcome": "negotiated", "party": "leave",
+      "leader": "Timber and pelts, and a line neither of us crosses. Done. Strike the camp!",
+      "giver": "The creek-watch saw {leader_name} lower their war-banners. Word travels fast—tell me what bargain you struck for {settlement_name}.",
+      "close": "Timber at the gate and no spears in the dark. I can sell that to the council. Here, for your trouble.",
+      "standing": 8, "hearts": 6, "xp": 45, "money": "medium", "truce_days": 14
+    },
+    "wardens_hired": {
+      "outcome": "negotiated", "party": "leave",
+      "leader": "Coin first. Good. My spears walk your roads from tonight, and nobody touches your carts.",
+      "giver": "The creek-watch saw {leader_name} lower their war-banners. Word travels fast—tell me what bargain you struck for {settlement_name}.",
+      "close": "Goblins guarding our road! My grandmother would faint. You've earned back what you paid, and a little more.",
+      "standing": 5, "hearts": 5, "xp": 45, "money": "medium", "truce_days": 10
+    },
+    "tribute_taken": {
+      "outcome": "negotiated", "party": "leave",
+      "leader": "...You are stronger. We kneel. Take your tribute, {player_name}, and remember that we remember.",
+      "giver": "The pack is broken—or cowed. I hope we haven't bought ourselves a worse enemy come winter.",
+      "close": "So they bow to you. Not to us. Keep your tribute, and mind how you walk through {settlement_name}.",
+      "spoils": [{"item": "tensura:silver_coin", "count": 6}, {"item": "minecraft:leather", "count": 8}],
+      "standing": -10, "giver_hearts": -6, "xp": 45, "audiences": {"criminal_underworld": 5}, "truce_days": 10
+    },
+    "camp_broken": {
+      "outcome": "success",
+      "giver": "Smoke rose from the camp an hour ago. The pack is broken—or cowed. I hope we haven't bought ourselves a worse enemy come winter.",
+      "close": "The road is clear, at a price. We'll keep the watch doubled until spring.",
+      "standing": 6, "hearts": 6, "xp": 80, "money": "medium",
+      "one_of": [{"item": "tensura:goblin_club", "weight": 3}, {"item": "tensura:low_potion", "count": 2, "weight": 3}, {"item": "minecraft:iron_axe", "weight": 2}, {"item": "minecraft:shield", "weight": 2}]
+    }
+  }
+}

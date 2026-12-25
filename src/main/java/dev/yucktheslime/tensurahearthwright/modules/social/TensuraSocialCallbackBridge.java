@@ -6,6 +6,7 @@ import dev.yucktheslime.tensurahearthwright.compat.ModCompat;
 import dev.yucktheslime.tensurahearthwright.compat.TensuraBridge;
 import dev.yucktheslime.tensurahearthwright.compat.learned.SpellLearningEvents;
 import dev.yucktheslime.tensurahearthwright.compat.learned.SpellTeachingTalk;
+import dev.yucktheslime.tensurahearthwright.modules.roleplay.story.StoryDirector;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -37,7 +38,8 @@ import java.util.UUID;
 /**
  * Hears about naming and taming from Tensura: Reincarnated 2.0.1.x. Those are Architectury events in TensuraEntityEvents, not NeoForge ones, so
  * they are reached by name. Tensura tells listeners about a naming before it has checked the cost, and it can still be refused. So this only
- * notes it down, always answers "pass", and looks at Tensura's own record one tick later. It never sets a name, an owner or magicules itself.
+ * notes it down, answers "pass", and looks at Tensura's own record one tick later. It never sets a name, an owner or magicules itself.
+ * The one thing it refuses is a new name or master for somebody who stands in a story camp right now; nothing has been paid yet at that moment.
  */
 public final class TensuraSocialCallbackBridge {
     private static final Logger LOGGER = LogUtils.getLogger();
@@ -59,27 +61,33 @@ public final class TensuraSocialCallbackBridge {
         if (hooksRegistered || !ModCompat.isTensuraLoaded()) return;
         hooksRegistered = true;
         List<String> bound = new ArrayList<>();
-        if (listen("NAMING_EVENT", "NamingEvent", TensuraSocialCallbackBridge::onNaming)) bound.add("naming");
-        if (listen("POST_TAME_EVENT", "PostTameEvent", TensuraSocialCallbackBridge::onTamed)) bound.add("taming");
+        if (listen("NAMING_EVENT", "NamingEvent", a -> a[0] instanceof LivingEntity who && a[1] instanceof Player by && StoryDirector.refusesName(who, by), TensuraSocialCallbackBridge::onNaming)) bound.add("naming");
+        if (listen("POST_TAME_EVENT", "PostTameEvent", a -> false, TensuraSocialCallbackBridge::onTamed)) bound.add("taming");
         if (bound.size() == 2) LOGGER.info("[Tensura Hearthwright] Listening to Tensura: {}", bound);
         else LOGGER.warn("[Tensura Hearthwright] Only found these Tensura events: {}. Named monsters won't join in socially.", bound);
+        listen("FORCE_TAME_EVENT", "ForceTameEvent", a -> a[0] instanceof LivingEntity who && StoryDirector.refusesMaster(who), a -> {});
     }
 
     private interface Listener { void hear(Object[] args) throws Throwable; }
+    private interface Veto { boolean refuses(Object[] args) throws Throwable; }
 
-    private static boolean listen(String field, String type, Listener listener) {
+    private static boolean listen(String field, String type, Veto veto, Listener listener) {
         try {
             ClassLoader loader = TensuraSocialCallbackBridge.class.getClassLoader();
             Object event = Class.forName(EVENTS, true, loader).getField(field).get(null);
             Class<?> shape = Class.forName(EVENTS + "$" + type, false, loader);
-            Object pass = Class.forName("dev.architectury.event.EventResult", true, loader).getMethod("pass").invoke(null);
+            Class<?> result = Class.forName("dev.architectury.event.EventResult", true, loader);
+            Object pass = result.getMethod("pass").invoke(null), no = result.getMethod("interruptFalse").invoke(null);
             InvocationHandler handler = (proxy, method, args) -> {
                 if (method.getDeclaringClass() == Object.class) return switch (method.getName()) {
                     case "equals" -> proxy == args[0];
                     case "hashCode" -> System.identityHashCode(proxy);
                     default -> "Hearthwright " + type;
                 };
-                try { listener.hear(args); } catch (Throwable t) { LOGGER.debug("[Tensura Hearthwright] {} ignored: {}", type, t.toString()); }
+                try {
+                    if (veto.refuses(args)) return no;
+                    listener.hear(args);
+                } catch (Throwable t) { LOGGER.debug("[Tensura Hearthwright] {} ignored: {}", type, t.toString()); }
                 return method.getReturnType().isInstance(pass) ? pass : null;
             };
             Object proxy = Proxy.newProxyInstance(shape.getClassLoader(), new Class<?>[] {shape}, handler);
@@ -123,7 +131,10 @@ public final class TensuraSocialCallbackBridge {
             if (!committed(n.before(), after, text(n.candidate()), n.player()) || !done.add(n.who().getUUID())) continue;
             remember(n.who(), after);
             thank(level, n.who(), n.player(), after.name());
-            if (level.getServer().getPlayerList().getPlayer(n.player()) instanceof ServerPlayer master) NamedEvolution.named(level, n.who(), master, n.namerPower(), n.targetPower());
+            if (level.getServer().getPlayerList().getPlayer(n.player()) instanceof ServerPlayer master) {
+                NamedEvolution.named(level, n.who(), master, n.namerPower(), n.targetPower());
+                StoryDirector.named(n.who(), master, after.name());
+            }
         }
     }
 
