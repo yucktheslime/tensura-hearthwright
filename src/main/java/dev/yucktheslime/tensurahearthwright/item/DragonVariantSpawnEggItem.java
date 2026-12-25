@@ -74,6 +74,13 @@ public final class DragonVariantSpawnEggItem extends Item {
         float yaw = player != null ? (player.getYRot() + 180.0f) % 360.0f : 0.0f;
         UUID owner = player != null ? player.getUUID() : null;
 
+        if (kind == Kind.TRUE_DRAGON) {
+            var seat = dev.yucktheslime.tensurahearthwright.modules.dragon.DragonThrones.takenBy(sl, variantId, null);
+            if (seat != null) {
+                if (player != null) player.displayClientMessage(Component.literal(seat.name() + " still lives. There can only be one.").withStyle(ChatFormatting.RED), true);
+                return InteractionResult.FAIL;
+            }
+        }
         Entity spawned = spawnVariant(sl, spawnPos.getX() + 0.5, spawnPos.getY(), spawnPos.getZ() + 0.5, yaw, owner);
         if (spawned == null) {
             return InteractionResult.FAIL;
@@ -126,6 +133,7 @@ public final class DragonVariantSpawnEggItem extends Item {
                 Direction dir = source.state().getValue(DispenserBlock.FACING);
                 ServerLevel sl = source.level();
                 BlockPos target = source.pos().relative(dir);
+                if (kind == Kind.TRUE_DRAGON && dev.yucktheslime.tensurahearthwright.modules.dragon.DragonThrones.takenBy(sl, variantId, null) != null) return stack;
                 Entity spawned = spawnVariant(sl, target.getX() + 0.5, target.getY(), target.getZ() + 0.5, dir.toYRot(), null);
                 if (spawned != null) {
                     stack.shrink(1);

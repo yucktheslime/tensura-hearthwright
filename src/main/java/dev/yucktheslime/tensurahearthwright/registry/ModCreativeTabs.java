@@ -30,6 +30,10 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.SCORCH_TRUE_DRAGON_SPAWN_EGG.get());
                 output.accept(ModItems.ELEMENTAL_TRUE_DRAGON_SPAWN_EGG.get());
                 output.accept(ModItems.CHAOS_TRUE_DRAGON_SPAWN_EGG.get());
+                output.accept(ModItems.WIND_TRUE_DRAGON_SPAWN_EGG.get());
+                output.accept(ModItems.EARTH_TRUE_DRAGON_SPAWN_EGG.get());
+                output.accept(ModItems.SKY_TRUE_DRAGON_SPAWN_EGG.get());
+                output.accept(ModItems.WATER_TRUE_DRAGON_SPAWN_EGG.get());
 
                 // Secondary Dragon Spawn Eggs
                 output.accept(ModItems.CAVE_DRAKE_SPAWN_EGG.get());
@@ -42,6 +46,10 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.SCORCH_HATCHLING_SPAWN_EGG.get());
                 output.accept(ModItems.ELEMENTAL_HATCHLING_SPAWN_EGG.get());
                 output.accept(ModItems.CHAOS_HATCHLING_SPAWN_EGG.get());
+                output.accept(ModItems.WIND_HATCHLING_SPAWN_EGG.get());
+                output.accept(ModItems.EARTH_HATCHLING_SPAWN_EGG.get());
+                output.accept(ModItems.SKY_HATCHLING_SPAWN_EGG.get());
+                output.accept(ModItems.WATER_HATCHLING_SPAWN_EGG.get());
 
                 // Placeable Hollow Dragon Egg Items
                 output.accept(ModItems.HOLLOW_STORM_DRAGON_EGG_ITEM.get());

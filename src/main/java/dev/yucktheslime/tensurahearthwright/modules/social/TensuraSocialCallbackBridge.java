@@ -2,119 +2,154 @@ package dev.yucktheslime.tensurahearthwright.modules.social;
 
 import com.mojang.logging.LogUtils;
 import dev.yucktheslime.tensurahearthwright.compat.ModCompat;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.OwnableEntity;
-import net.neoforged.bus.api.Event;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.slf4j.Logger;
 
+import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Consumer;
+import java.util.Queue;
+import java.util.UUID;
 
 /**
- * Reflection-only callback bridge for Tensura: Reincarnated naming, evolution, and subordination events.
- * Zero static links to Tensura or MCA classes; never touches EntityInteract or Sneak+right-click.
+ * Hears about naming and taming from Tensura: Reincarnated 2.0.1.x. Those are Architectury events in TensuraEntityEvents, not NeoForge ones, so
+ * they are reached by name. Tensura tells listeners about a naming before it has checked the cost, and it can still be refused. So this only
+ * notes it down, always answers "pass", and looks at Tensura's own record one tick later. It never sets a name, an owner or magicules itself.
  */
 public final class TensuraSocialCallbackBridge {
     private static final Logger LOGGER = LogUtils.getLogger();
+    private static final String EVENTS = "io.github.manasmods.tensura.event.TensuraEntityEvents";
     private static boolean hooksRegistered = false;
 
-    private static final List<String> NAMING_EVENT_CLASSES = List.of(
-        "com.github.manasmods.tensura.event.NamingEvent",
-        "io.github.manasmods.tensura.event.NamingEvent"
-    );
-    private static final List<String> EVOLUTION_EVENT_CLASSES = List.of(
-        "com.github.manasmods.tensura.event.EvolutionEvent",
-        "io.github.manasmods.tensura.event.EvolutionEvent"
-    );
+    /** What Tensura has on record: the magical name and the permanent owner. */
+    record Bond(String name, UUID owner) {
+        boolean by(UUID player) { return name != null && !name.isBlank() && player.equals(owner); }
+    }
+
+    private record Naming(LivingEntity who, UUID player, Bond before, Object candidate) {}
+
+    private static final Queue<Naming> WAITING = new ArrayDeque<>();
 
     private TensuraSocialCallbackBridge() {}
 
     public static void registerOptionalHooks() {
         if (hooksRegistered || !ModCompat.isTensuraLoaded()) return;
         hooksRegistered = true;
-        int bound = 0;
-        for (String clsName : NAMING_EVENT_CLASSES) {
-            if (tryBindEvent(clsName, TensuraSocialCallbackBridge::handleNamingEvent)) bound++;
-        }
-        for (String clsName : EVOLUTION_EVENT_CLASSES) {
-            if (tryBindEvent(clsName, TensuraSocialCallbackBridge::handleEvolutionEvent)) bound++;
-        }
-        LOGGER.info("[Tensura Hearthwright] TensuraSocialCallbackBridge initialized ({} optional Tensura event hooks bound).", bound);
+        List<String> bound = new ArrayList<>();
+        if (listen("NAMING_EVENT", "NamingEvent", TensuraSocialCallbackBridge::onNaming)) bound.add("naming");
+        if (listen("POST_TAME_EVENT", "PostTameEvent", TensuraSocialCallbackBridge::onTamed)) bound.add("taming");
+        if (bound.size() == 2) LOGGER.info("[Tensura Hearthwright] Listening to Tensura: {}", bound);
+        else LOGGER.warn("[Tensura Hearthwright] Only found these Tensura events: {}. Named monsters won't join in socially.", bound);
     }
 
-    @SuppressWarnings("unchecked")
-    private static boolean tryBindEvent(String className, Consumer<Event> handler) {
+    private interface Listener { void hear(Object[] args) throws Throwable; }
+
+    private static boolean listen(String field, String type, Listener listener) {
         try {
-            Class<?> raw = Class.forName(className, false, TensuraSocialCallbackBridge.class.getClassLoader());
-            if (!Event.class.isAssignableFrom(raw)) return false;
-            Class<Event> eventClass = (Class<Event>) raw;
-            NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, eventClass, handler);
+            ClassLoader loader = TensuraSocialCallbackBridge.class.getClassLoader();
+            Object event = Class.forName(EVENTS, true, loader).getField(field).get(null);
+            Class<?> shape = Class.forName(EVENTS + "$" + type, false, loader);
+            Object pass = Class.forName("dev.architectury.event.EventResult", true, loader).getMethod("pass").invoke(null);
+            InvocationHandler handler = (proxy, method, args) -> {
+                if (method.getDeclaringClass() == Object.class) return switch (method.getName()) {
+                    case "equals" -> proxy == args[0];
+                    case "hashCode" -> System.identityHashCode(proxy);
+                    default -> "Hearthwright " + type;
+                };
+                try { listener.hear(args); } catch (Throwable t) { LOGGER.debug("[Tensura Hearthwright] {} ignored: {}", type, t.toString()); }
+                return method.getReturnType().isInstance(pass) ? pass : null;
+            };
+            Object proxy = Proxy.newProxyInstance(shape.getClassLoader(), new Class<?>[] {shape}, handler);
+            Class.forName("dev.architectury.event.Event", false, loader).getMethod("register", Object.class).invoke(event, proxy);
             return true;
-        } catch (Throwable ignored) {
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
+            LOGGER.warn("[Tensura Hearthwright] Tensura's {} is not there: {}", field, e.toString());
             return false;
         }
     }
 
-    private static void handleNamingEvent(Event event) {
-        try {
-            LivingEntity entity = extractLivingEntity(event, "getEntity", "getTarget", "getLivingEntity");
-            if (entity == null || entity.level().isClientSide()) return;
-            String name = extractString(event, "getName", "getNewName");
-            if (name == null || name.isBlank()) {
-                name = entity.hasCustomName() && entity.getCustomName() != null
-                    ? entity.getCustomName().getString() : "";
-            }
-            if (!name.isBlank()) {
-                HumanoidSocialGate.recordSubordination(entity, true);
-                HumanoidSocialGate.recordMagicalNaming(entity, name);
-            }
-        } catch (Throwable ignored) {}
+    /** name(LivingEntity, Player, Changeable, Changeable, Changeable, Changeable of the name) */
+    private static void onNaming(Object[] args) {
+        if (args == null || args.length < 3 || !(args[0] instanceof LivingEntity who) || !(args[1] instanceof Player player) || who.level().isClientSide) return;
+        synchronized (WAITING) { WAITING.add(new Naming(who, player.getUUID(), bond(who), args[args.length - 1])); }
     }
 
-    private static void handleEvolutionEvent(Event event) {
+    private static void onTamed(Object[] args) {
+        if (args != null && args.length > 0 && args[0] instanceof LivingEntity who && !who.level().isClientSide) HumanoidSocialGate.recordSubordination(who, true);
+    }
+
+    /** Both sides of a naming are known here: what was there before, what was asked for, and what Tensura really wrote down. */
+    static boolean committed(Bond before, Bond after, String asked, UUID player) {
+        return after != null && after.by(player) && (asked == null || asked.isBlank() || after.name().equals(asked)) && !after.equals(before);
+    }
+
+    @SubscribeEvent
+    public static void onServerTick(ServerTickEvent.Post event) {
+        List<Naming> now;
+        synchronized (WAITING) {
+            if (WAITING.isEmpty()) return;
+            now = new ArrayList<>(WAITING);
+            WAITING.clear();
+        }
+        for (Naming n : now) {
+            if (!n.who().isAlive() || !(n.who().level() instanceof ServerLevel level)) continue;
+            Bond after = bond(n.who());
+            if (!committed(n.before(), after, text(n.candidate()), n.player())) continue;
+            HumanoidSocialGate.recordSubordination(n.who(), true);
+            HumanoidSocialGate.recordMagicalNaming(n.who(), after.name());
+            thank(level, n.who(), n.player(), after.name());
+        }
+    }
+
+    /** It knows who named it, says so, and from now on takes part like other people do. */
+    private static void thank(ServerLevel level, LivingEntity who, UUID player, String name) {
+        if (!HumanoidSocialGate.canUseHumanoidSocial(who)) return;
+        level.sendParticles(ParticleTypes.HEART, who.getX(), who.getY() + who.getBbHeight() + 0.3, who.getZ(), 6, 0.3, 0.2, 0.3, 0.02);
+        if (level.getServer().getPlayerList().getPlayer(player) instanceof ServerPlayer master) {
+            master.sendSystemMessage(Component.empty().append(who.getDisplayName()).append(": ")
+                .append(Component.translatable("naming.tensura_hearthwright.thanks", name).withStyle(ChatFormatting.GOLD)));
+        }
+    }
+
+    /** Tensura's own record. Null when it can't be read. */
+    static Bond bond(LivingEntity who) {
         try {
-            LivingEntity entity = extractLivingEntity(event, "getEntity", "getLivingEntity");
-            if (entity == null || entity.level().isClientSide()) return;
-            boolean humanoid = HumanoidSocialGate.readEvidence(entity).humanoidForm();
-            HumanoidSocialGate.recordEvolution(entity, true, humanoid);
-        } catch (Throwable ignored) {}
+            Object state = Class.forName("io.github.manasmods.tensura.storage.TensuraStorages").getMethod("getExistenceFrom", LivingEntity.class).invoke(null, who);
+            if (state == null) return null;
+            Class<?> shape = Class.forName("io.github.manasmods.tensura.storage.ep.IExistence");
+            return new Bond(shape.getMethod("getName").invoke(state) instanceof String s ? s : null,
+                shape.getMethod("getPermanentOwner").invoke(state) instanceof UUID u ? u : null);
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException e) { return null; }
+    }
+
+    /** The name inside a Changeable, after every listener had its say. */
+    private static String text(Object changeable) {
+        if (changeable == null) return null;
+        try {
+            Method get = changeable.getClass().getMethod("get");
+            get.setAccessible(true);
+            return get.invoke(changeable) instanceof String s ? s : null;
+        } catch (ReflectiveOperationException | RuntimeException e) { return null; }
     }
 
     @SubscribeEvent
     public static void onEntityJoin(EntityJoinLevelEvent event) {
         if (event.getLevel().isClientSide()) return;
         Entity e = event.getEntity();
-        if (!(e instanceof LivingEntity living)) return;
-        if (living instanceof OwnableEntity own && own.getOwnerUUID() != null) {
-            HumanoidSocialGate.recordSubordination(living, true);
-        }
-    }
-
-    private static LivingEntity extractLivingEntity(Object event, String... methodNames) {
-        for (String name : methodNames) {
-            try {
-                Method m = event.getClass().getMethod(name);
-                Object v = m.invoke(event);
-                if (v instanceof LivingEntity living) return living;
-            } catch (Throwable ignored) {}
-        }
-        return null;
-    }
-
-    private static String extractString(Object event, String... methodNames) {
-        for (String name : methodNames) {
-            try {
-                Method m = event.getClass().getMethod(name);
-                Object v = m.invoke(event);
-                if (v != null) return v.toString();
-            } catch (Throwable ignored) {}
-        }
-        return null;
+        if (e instanceof LivingEntity living && living instanceof OwnableEntity own && own.getOwnerUUID() != null) HumanoidSocialGate.recordSubordination(living, true);
     }
 }

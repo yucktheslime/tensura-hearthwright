@@ -66,8 +66,10 @@ public final class SpellTeachingTalk {
         return namer == null ? "unnamed" : namer.equals(player.getUUID()) ? null : "other_master";
     }
 
+    /** MCA opens its menu from this first half of a click and never lets the second half through, so it has to be caught here. */
     @SubscribeEvent
-    public static void onInteract(PlayerInteractEvent.EntityInteract event) {
+    public static void onInteract(PlayerInteractEvent.EntityInteractSpecific event) {
+        if (event.getEntity().isShiftKeyDown()) return;
         ItemStack stack = event.getItemStack();
         if (stack.isEmpty() || !(event.getTarget() instanceof LivingEntity who) || !McaBridge.isMcaVillager(who)) return;
         ResourceLocation item = BuiltInRegistries.ITEM.getKey(stack.getItem());

@@ -1,3 +1,21 @@
+# Fixes after the first live test (24 December)
+
+Base: zip `52d4a445` plus Rod Wave's backend patch (`e73ac054`). Not compiled against Minecraft and not run in game yet.
+
+- **Dragons move.** New `modules/dragon/flight/DragonPilot` + `FlightPlan`: walks up to its target between attacks, takes off, circles, dives and hits on contact, lands, and wild ones wander. Every attack used to stop all movement and flight only hovered. Tested as a simulation, not in game.
+- **Breath aim.** Body, head and snout stay on the target for the whole breath (`breath_loop` now lasts as long as the beam). The head tips with the beam (`TrueDragonModel`), and `DragonBreathAnchor` follows it. No clip was changed.
+- **Spinning square.** `BossVfxClientRenderer`: the spire, rift and fissure drew solid rectangles. They are round and fade out now.
+- **Health.** `bossAi.trueDragonHealth` = 20000 (elemental x1.15, Chaos x1.5, titled more). The 1024 limit in our code is gone. Needs AttributeFix. Old grown dragons keep their share of health.
+- **Rivals.** Wild grown True Dragons fight each other, until one is under 40% health or 90 seconds are over (`trueDragonRivalry`).
+- **One of each kind.** `DragonThrones`, saved with the world (`oneTrueDragonPerLineage`). Ascended Ice and Fire dragons count. A baby waits as a baby while its kind is taken.
+- **Names.** `DragonNames`: "Varkesh, Storm True Dragon".
+- **Changing form by itself.** `DragonLife`: 3 days as a dragon, 2 as a person (`daysInDragonForm`, `daysInHumanForm`). Wild ones that shape themselves no longer need an owner; before, no wild dragon could ever change. A person is 25% faster and has half the armor.
+- **Ice and Fire.** Becoming a True Dragon had a 1 in 100 chance and needed flat, empty ground, so it was never seen. The chance is the same, the ground rule is looser. For testing: `/hearthwright dragon ascend`, `/hearthwright dragon person`, `/hearthwright dragon thrones [clear kind]`.
+- **Eggs.** Spawn eggs for Wind, Earth, Sky and Water, adult and baby, in the creative tab.
+- **Naming.** `TensuraSocialCallbackBridge` listens to Tensura's real events and checks one tick later that the naming went through. People-shaped monsters join in socially once named, evolved or not.
+- **Scrolls.** `SpellTeachingTalk` catches the click before MCA's menu does.
+- **Lost gear.** `CorpseRescueHandler` only takes an item if it can be saved and read back exactly. A villager that hates you can still steal your best item; that is on purpose, and may be what happened to Hellfinger.
+
 # What changed since tensura_hearthwright-0.6.7-rodwave-learning
 
 Everything Claude had waiting is merged into this source. Nothing here has been compiled against Minecraft or run in game.
