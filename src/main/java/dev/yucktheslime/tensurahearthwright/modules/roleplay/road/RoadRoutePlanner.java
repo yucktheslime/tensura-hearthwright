@@ -59,6 +59,13 @@ public final class RoadRoutePlanner {
         }
         return chosen==nearest?Optional.empty():Optional.of(new Decision(false,chosen,route.sample(chosen)));
     }
+    /** A resident may only start near the end that IS their recorded native home. */
+    public static boolean residentMayDepart(Route route, End destination, int nearest, int fromVillage, int toVillage, int homeId) {
+        if(homeId<0||nearest<0||nearest>=route.size())return false;
+        int dir=route.direction(destination),end=route.size()-1;
+        return dir==1?fromVillage==homeId&&nearest<=end/4:
+            dir==-1&&toVillage==homeId&&nearest>=end-end/4;
+    }
     /** Ordinary journeys use both actual known towns; a dungeon route is deliberately rare. */
     public static Optional<End> choose(Route route, int fromVillage, int toVillage, int nearest,
                                        boolean rareDungeon, boolean forward) {
