@@ -292,11 +292,37 @@ public final class AuthoredStoryE2EProbe {
         h.runAfterDelay(220,()->{
             FakePlayer bystander=new FakePlayer(run.level,new GameProfile(UUID.randomUUID(),"DuelObserver"));
             try{
-                var leader=run.enterCamp();
+                // Exact installed MCA Outlaws 0.3.1 native join behavior. In the expanded fixture
+                // guarantee the legitimate optional spawn roll clears illager equipment, then restore
+                // its normal configuration immediately. No native actor data or target is injected.
+                java.lang.reflect.Field unarmedRoll=null;
+                double originalRoll=0;
+                if(net.neoforged.fml.ModList.get().isLoaded("mcaoutlaws")){
+                    unarmedRoll=Class.forName("com.tato.mcaoutlaws.Config").getField("unarmedSpawnChance");
+                    originalRoll=unarmedRoll.getDouble(null);
+                    unarmedRoll.setDouble(null,1.0);
+                }
+                Mob leader;
+                try{leader=run.enterCamp();}
+                finally{if(unarmedRoll!=null)unarmedRoll.setDouble(null,originalRoll);}
                 h.assertTrue(leader.getType()==EntityType.PILLAGER,"Wrong real authored captain leader type");
+                h.assertTrue(leader.getMainHandItem().is(Items.IRON_SWORD),"Fresh authored captain lost its authored sword during native entity join");
+                for(Object id:(List<?>)field(run.record,"crew")){
+                    h.assertTrue(run.level.getEntity((UUID)id) instanceof Mob crew
+                        &&crew.getMainHandItem().is(Items.CROSSBOW),"Fresh authored crew lost its authored crossbow during native entity join");
+                }
                 int before=run.player.totalExperience;
                 run.answer("parley","duel_honor","duel_step");
+                log("Captain wake gates: nativeOutlawSpawnRollForced="+(unarmedRoll!=null)
+                    +", weapon="+leader.getMainHandItem()+", noAi="+leader.isNoAi()
+                    +", target="+(leader.getTarget()==null?"none":leader.getTarget().getUUID())
+                    +", hero="+run.player.getUUID()+", party="+field(run.record,"party")
+                    +", resting="+field(run.record,"resting")+", leaderDown="+field(run.record,"leaderDown"));
                 h.assertTrue(!leader.isNoAi()&&leader.getTarget()==run.player,"Native captain did not wake and target hero");
+                for(Object id:(List<?>)field(run.record,"crew")){
+                    h.assertTrue(run.level.getEntity((UUID)id) instanceof Mob crew
+                        &&crew.isNoAi()&&crew.getTarget()==null,"Duel crew joined a one-on-one fight");
+                }
                 bystander.setPos(leader.getX()-1,leader.getY(),leader.getZ());
                 float hp=leader.getHealth();
                 leader.hurt(run.level.damageSources().playerAttack(bystander),100000f);

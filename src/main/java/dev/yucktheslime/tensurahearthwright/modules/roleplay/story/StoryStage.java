@@ -218,8 +218,12 @@ final class StoryStage {
         leader.setHealth(leader.getMaxHealth());
 
         List<Mob> all = new ArrayList<>(List.of(leader));
+        List<String> authoredHolds = new ArrayList<>(List.of(s.leader().holds()));
         int count = s.others().stream().mapToInt(Group::count).sum(), nth = 0;
-        for (Group g : s.others()) for (int i = 0; i < g.count(); i++, nth++) all.add(person(level, r, g.kind(), nth, g.holds(), home + Math.PI * (0.4 + 1.2 * (nth + 0.5) / count), 3.4));
+        for (Group g : s.others()) for (int i = 0; i < g.count(); i++, nth++) {
+            all.add(person(level, r, g.kind(), nth, g.holds(), home + Math.PI * (0.4 + 1.2 * (nth + 0.5) / count), 3.4));
+            authoredHolds.add(g.holds());
+        }
         Mob captive = s.captive() == null ? null : tie(level, data, r, leader, home + Math.PI);
         if (s.captive() != null) all.add(captive);
 
@@ -228,8 +232,19 @@ final class StoryStage {
         r.crew.clear();
         r.raised = true;
         boolean ok = true;
-        for (Mob m : all) {
+        for (int i = 0; i < all.size(); i++) {
+            Mob m = all.get(i);
+            // Fresh authored equipment is not a natural-spawn loot roll. Some optional mods
+            // (MCA Outlaws) clear an illager's main hand during EntityJoinLevelEvent, turning
+            // our freshly scripted armed captain into a surrendered actor before any duel.
+            // Restore only this just-created actor's intended item once, if the join cleared it.
+            // Never rearm already spawned, genuinely disarmed or surrendered native actors.
+            ItemStack authoredHand = m == null || i >= authoredHolds.size() ? ItemStack.EMPTY : stack(authoredHolds.get(i), 1);
             ok = ok && m != null && level.addFreshEntity(m);
+            if (ok && m != captive && !authoredHand.isEmpty() && m.getMainHandItem().isEmpty()) {
+                m.setItemSlot(EquipmentSlot.MAINHAND, authoredHand);
+                m.setDropChance(EquipmentSlot.MAINHAND, 0);
+            }
             if (ok && m != leader && m != captive) r.crew.add(m.getUUID());
         }
         data.setDirty();
