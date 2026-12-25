@@ -1,0 +1,425 @@
+{
+  "event_number": 1,
+  "event_id": "hw_evt_01_goblin_naming_schism",
+  "title": "Goblin Naming Schism",
+  "source_note": "https://www.jetpost.com/notes/32qvcvi5km",
+  "status": "AUTHORING_ONLY_REQUIRES_NATIVE_GRAPH_ADAPTERS",
+  "nodes": [
+    {
+      "node_id": "n01_elder_intro",
+      "speaker_role": "settlement_elder",
+      "hostility_gate": "standard_friendly",
+      "npc_fallback_line": "A goblin pack camped past the south creek—and their chief carries a true Name, {leader_name}. Half the council wants steel drawn before they swell in strength; the other half swears they only want to trade. Will you ride out and take their measure?",
+      "choices": [
+        {
+          "choice_id": "c01_accept",
+          "label": "I'll hear {leader_name} out first.",
+          "condition": "always",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_01_accept"
+          },
+          "label_key": "dialogue.hearthwright.evt01.n01_elder_intro.c01_accept"
+        },
+        {
+          "choice_id": "c02_ask_stakes",
+          "label": "What happens if they're left alone?",
+          "condition": "always",
+          "destination": {
+            "kind": "node",
+            "id": "n01b_elder_stakes"
+          },
+          "label_key": "dialogue.hearthwright.evt01.n01_elder_intro.c02_ask_stakes"
+        },
+        {
+          "choice_id": "c03_decline",
+          "label": "Not my border, not my fight.",
+          "condition": "always",
+          "destination": {
+            "kind": "node",
+            "id": "n02_elder_decline"
+          },
+          "label_key": "dialogue.hearthwright.evt01.n01_elder_intro.c03_decline"
+        }
+      ],
+      "line_key": "dialogue.hearthwright.evt01.n01_elder_intro.line"
+    },
+    {
+      "node_id": "n01b_elder_stakes",
+      "speaker_role": "settlement_elder",
+      "hostility_gate": "standard_friendly",
+      "npc_fallback_line": "A Named goblin draws stragglers from every hollow. Left unchecked, we either gain a fierce neighbor or wake to a war-camp on our fields. Decide how {settlement_name} answers them—or leave it to the watch.",
+      "choices": [
+        {
+          "choice_id": "c01_accept_after",
+          "label": "Alright. I'll handle the camp.",
+          "condition": "always",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_01_accept"
+          },
+          "label_key": "dialogue.hearthwright.evt01.n01b_elder_stakes.c01_accept_after"
+        },
+        {
+          "choice_id": "c02_decline_after",
+          "label": "Let the watch handle it.",
+          "condition": "always",
+          "destination": {
+            "kind": "node",
+            "id": "n02_elder_decline"
+          },
+          "label_key": "dialogue.hearthwright.evt01.n01b_elder_stakes.c02_decline_after"
+        }
+      ],
+      "line_key": "dialogue.hearthwright.evt01.n01b_elder_stakes.line"
+    },
+    {
+      "node_id": "n02_elder_decline",
+      "speaker_role": "settlement_elder",
+      "hostility_gate": "standard_friendly",
+      "npc_fallback_line": "Fair enough. We'll double the lantern posts and hope the creek stays quiet. If you change your mind, you know where to find me.",
+      "choices": [
+        {
+          "choice_id": "c01_close",
+          "label": "Stay sharp.",
+          "condition": "always",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_01_declined_bypass"
+          },
+          "label_key": "dialogue.hearthwright.evt01.n02_elder_decline.c01_close"
+        }
+      ],
+      "line_key": "dialogue.hearthwright.evt01.n02_elder_decline.line"
+    },
+    {
+      "node_id": "n03_elder_progress",
+      "speaker_role": "settlement_elder",
+      "hostility_gate": "standard_friendly",
+      "npc_fallback_line": "Have you reached {leader_name}'s camp yet? The woodcutters refuse to cross the creek until we know whether it's truce or blood.",
+      "choices": [
+        {
+          "choice_id": "c01_still_working",
+          "label": "Still negotiating. Hold the watch.",
+          "condition": "always",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_01_close_noop"
+          },
+          "label_key": "dialogue.hearthwright.evt01.n03_elder_progress.c01_still_working"
+        },
+        {
+          "choice_id": "c02_abandon",
+          "label": "I'm stepping back from this.",
+          "condition": "always",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_01_declined_bypass"
+          },
+          "label_key": "dialogue.hearthwright.evt01.n03_elder_progress.c02_abandon"
+        }
+      ],
+      "line_key": "dialogue.hearthwright.evt01.n03_elder_progress.line"
+    },
+    {
+      "node_id": "n04_goblin_parley_entry",
+      "speaker_role": "named_goblin_leader",
+      "hostility_gate": "parley_gated",
+      "npc_fallback_line": "Hold your blade, {player_name}! I am {leader_name}—named in blood and ash, not some cave-rat to be culled. Your town's scouts sniff around my fires every dusk. Speak fast: did {settlement_name} send a diplomat or an executioner?",
+      "choices": [
+        {
+          "choice_id": "c01_propose_charter",
+          "label": "Neither. Come into town under a shared charter.",
+          "condition": "always",
+          "destination": {
+            "kind": "node",
+            "id": "n05_goblin_terms"
+          },
+          "label_key": "dialogue.hearthwright.evt01.n04_goblin_parley_entry.c01_propose_charter"
+        },
+        {
+          "choice_id": "c02_propose_truce",
+          "label": "Offer timber and pelts; we guarantee your border.",
+          "condition": "always",
+          "destination": {
+            "kind": "node",
+            "id": "n05_goblin_terms"
+          },
+          "label_key": "dialogue.hearthwright.evt01.n04_goblin_parley_entry.c02_propose_truce"
+        },
+        {
+          "choice_id": "c03_propose_patrol",
+          "label": "Guard the outer roads for coin and supplies.",
+          "condition": "always",
+          "destination": {
+            "kind": "node",
+            "id": "n05_goblin_terms"
+          },
+          "label_key": "dialogue.hearthwright.evt01.n04_goblin_parley_entry.c03_propose_patrol"
+        },
+        {
+          "choice_id": "c04_demand_submit",
+          "label": "Kneel to me right now, or I burn these tents.",
+          "condition": "always",
+          "destination": {
+            "kind": "node",
+            "id": "n05b_goblin_subjugate"
+          },
+          "label_key": "dialogue.hearthwright.evt01.n04_goblin_parley_entry.c04_demand_submit"
+        }
+      ],
+      "line_key": "dialogue.hearthwright.evt01.n04_goblin_parley_entry.line"
+    },
+    {
+      "node_id": "n05_goblin_terms",
+      "speaker_role": "named_goblin_leader",
+      "hostility_gate": "parley_gated",
+      "npc_fallback_line": "Hmph... bold words from a human mouth. My kin are tired of starving in the brush, and a Name demands a future. Give me your sworn word on the terms, and I will hold my spears back.",
+      "choices": [
+        {
+          "choice_id": "c01_seal_heroic",
+          "label": "[Heroic] Swear mutual citizenship and equal law.",
+          "condition": "always",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_01_seal_heroic"
+          },
+          "label_key": "dialogue.hearthwright.evt01.n05_goblin_terms.c01_seal_heroic"
+        },
+        {
+          "choice_id": "c02_seal_political",
+          "label": "[Political] Seal a border-tribute non-aggression pact.",
+          "condition": "always",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_01_seal_political"
+          },
+          "label_key": "dialogue.hearthwright.evt01.n05_goblin_terms.c02_seal_political"
+        },
+        {
+          "choice_id": "c03_seal_pragmatic",
+          "label": "[Pragmatic] Hire your pack as paid road-wardens.",
+          "condition": "always",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_01_seal_pragmatic"
+          },
+          "label_key": "dialogue.hearthwright.evt01.n05_goblin_terms.c03_seal_pragmatic"
+        },
+        {
+          "choice_id": "c04_walk_away",
+          "label": "I need to think on this.",
+          "condition": "always",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_01_close_noop"
+          },
+          "label_key": "dialogue.hearthwright.evt01.n05_goblin_terms.c04_walk_away"
+        }
+      ],
+      "line_key": "dialogue.hearthwright.evt01.n05_goblin_terms.line"
+    },
+    {
+      "node_id": "n05b_goblin_subjugate",
+      "speaker_role": "named_goblin_leader",
+      "hostility_gate": "parley_gated",
+      "npc_fallback_line": "You think a Name bends to an empty threat? Prove your strength is heavier than mine—or bleed on this grass!",
+      "choices": [
+        {
+          "choice_id": "c01_force_vassal",
+          "label": "[Villainous] Crush their pride and force tribute.",
+          "condition": "player_ep_exceeds_target",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_01_seal_villainous"
+          },
+          "label_key": "dialogue.hearthwright.evt01.n05b_goblin_subjugate.c01_force_vassal"
+        },
+        {
+          "choice_id": "c02_fight",
+          "label": "Draw steel, then!",
+          "condition": "always",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_01_hostile_combat"
+          },
+          "label_key": "dialogue.hearthwright.evt01.n05b_goblin_subjugate.c02_fight"
+        }
+      ],
+      "line_key": "dialogue.hearthwright.evt01.n05b_goblin_subjugate.line"
+    },
+    {
+      "node_id": "n06_elder_turnin_pact",
+      "speaker_role": "settlement_elder",
+      "hostility_gate": "standard_friendly",
+      "npc_fallback_line": "The creek-watch saw {leader_name} lower their war-banners. Word travels fast—tell me what bargain you struck for {settlement_name}.",
+      "choices": [
+        {
+          "choice_id": "c01_report_heroic",
+          "label": "They're joining under a shared charter.",
+          "condition": "branch_heroic_ready",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_01_complete_heroic"
+          },
+          "label_key": "dialogue.hearthwright.evt01.n06_elder_turnin_pact.c01_report_heroic"
+        },
+        {
+          "choice_id": "c02_report_political",
+          "label": "We have a border truce and steady tribute.",
+          "condition": "branch_political_ready",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_01_complete_political"
+          },
+          "label_key": "dialogue.hearthwright.evt01.n06_elder_turnin_pact.c02_report_political"
+        },
+        {
+          "choice_id": "c03_report_pragmatic",
+          "label": "They're contracted to patrol our outer roads.",
+          "condition": "branch_pragmatic_ready",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_01_complete_pragmatic"
+          },
+          "label_key": "dialogue.hearthwright.evt01.n06_elder_turnin_pact.c03_report_pragmatic"
+        }
+      ],
+      "line_key": "dialogue.hearthwright.evt01.n06_elder_turnin_pact.line"
+    },
+    {
+      "node_id": "n07_elder_turnin_force",
+      "speaker_role": "settlement_elder",
+      "hostility_gate": "standard_friendly",
+      "npc_fallback_line": "Smoke rose from the south creek an hour ago. The pack is broken—or cowed. I hope we haven't bought ourselves a worse enemy come winter.",
+      "choices": [
+        {
+          "choice_id": "c01_report_subjugated",
+          "label": "{leader_name} answers to me now. They won't touch town.",
+          "condition": "branch_villainous_ready",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_01_complete_villainous"
+          },
+          "label_key": "dialogue.hearthwright.evt01.n07_elder_turnin_force.c01_report_subjugated"
+        },
+        {
+          "choice_id": "c02_report_cleared",
+          "label": "The camp is gone. The road is clear.",
+          "condition": "branch_combat_cleared",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_01_complete_combat"
+          },
+          "label_key": "dialogue.hearthwright.evt01.n07_elder_turnin_force.c02_report_cleared"
+        }
+      ],
+      "line_key": "dialogue.hearthwright.evt01.n07_elder_turnin_force.line"
+    },
+    {
+      "node_id": "n08_schism_failure",
+      "speaker_role": "settlement_elder",
+      "hostility_gate": "standard_friendly",
+      "npc_fallback_line": "Whatever pact you tried fell apart in the night. Half the pack scattered into the hills, and the council is furious. We'll have to brace for stragglers.",
+      "choices": [
+        {
+          "choice_id": "c01_ack_failure",
+          "label": "I'll deal with the fallout if they return.",
+          "condition": "always",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_01_failed_close"
+          },
+          "label_key": "dialogue.hearthwright.evt01.n08_schism_failure.c01_ack_failure"
+        }
+      ],
+      "line_key": "dialogue.hearthwright.evt01.n08_schism_failure.line"
+    },
+    {
+      "node_id": "n09_goblin_hostile_override",
+      "speaker_role": "named_goblin_leader",
+      "hostility_gate": "hostile_override",
+      "npc_fallback_line": "No more human lies! Spears up—take their head!",
+      "choices": [],
+      "presentation": "BARK_ONLY",
+      "authored_choices_for_audit": [
+        {
+          "choice_id": "c01_combat_close",
+          "label": "[Defend yourself]",
+          "condition": "always",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_01_hostile_combat"
+          }
+        }
+      ],
+      "automatic_outcome": "out_01_hostile_combat",
+      "line_key": "dialogue.hearthwright.evt01.n09_goblin_hostile_override.line"
+    }
+  ],
+  "outcomes": {
+    "out_01_accept": {
+      "mechanic_note": "Sets event state ACTIVE; marks {leader_name} with parley marker & waypoint hint.",
+      "implemented": false
+    },
+    "out_01_declined_bypass": {
+      "mechanic_note": "Sets event state BYPASSED; releases active slot; zero reputation penalty.",
+      "implemented": false
+    },
+    "out_01_close_noop": {
+      "mechanic_note": "Closes dialogue screen; preserves current state.",
+      "implemented": false
+    },
+    "out_01_seal_heroic": {
+      "mechanic_note": "Sets goblin pack faction ALLY; adds Charter Ally title to {leader_name} in hearthwright_world_roster; +15 settlement rep; completes event.",
+      "implemented": false
+    },
+    "out_01_complete_heroic": {
+      "mechanic_note": "Sets goblin pack faction ALLY; adds Charter Ally title to {leader_name} in hearthwright_world_roster; +15 settlement rep; completes event.",
+      "implemented": false
+    },
+    "out_01_seal_political": {
+      "mechanic_note": "Sets faction TRUCE; registers periodic border trade bonus in mcakingdoms if present; +8 settlement rep; completes event.",
+      "implemented": false
+    },
+    "out_01_complete_political": {
+      "mechanic_note": "Sets faction TRUCE; registers periodic border trade bonus in mcakingdoms if present; +8 settlement rep; completes event.",
+      "implemented": false
+    },
+    "out_01_seal_pragmatic": {
+      "mechanic_note": "Sets faction HIRED_PATROL; reduces road ambush rate near settlement for 7 in-game days; modest sdmeconomy fee paid; completes event.",
+      "implemented": false
+    },
+    "out_01_complete_pragmatic": {
+      "mechanic_note": "Sets faction HIRED_PATROL; reduces road ambush rate near settlement for 7 in-game days; modest sdmeconomy fee paid; completes event.",
+      "implemented": false
+    },
+    "out_01_seal_villainous": {
+      "mechanic_note": "Sets faction SUBJUGATED; {leader_name} pays tribute to player; -10 settlement moral rep, +15 fear/dominance tag; optional mcacrime watch flag; completes event.",
+      "implemented": false
+    },
+    "out_01_complete_villainous": {
+      "mechanic_note": "Sets faction SUBJUGATED; {leader_name} pays tribute to player; -10 settlement moral rep, +15 fear/dominance tag; optional mcacrime watch flag; completes event.",
+      "implemented": false
+    },
+    "out_01_hostile_combat": {
+      "mechanic_note": "Sets effectiveHostility = MAX; disables parley gate; engages native tensura:goblin combat AI. On leader defeat, unlocks n07_elder_turnin_force (branch_combat_cleared).",
+      "implemented": false
+    },
+    "out_01_complete_combat": {
+      "mechanic_note": "Sets effectiveHostility = MAX; disables parley gate; engages native tensura:goblin combat AI. On leader defeat, unlocks n07_elder_turnin_force (branch_combat_cleared).",
+      "implemented": false
+    },
+    "out_01_failed_close": {
+      "mechanic_note": "Sets event state FAILED; logs unresolved tension in hearthwright_faction_ledger; releases active slot.",
+      "implemented": false
+    }
+  },
+  "unresolved_references": [],
+  "entry_nodes": {
+    "quest_giver": "n01_elder_intro",
+    "in_progress": "n03_elder_progress",
+    "parley_target": "n04_goblin_parley_entry",
+    "hostile_override": "n09_goblin_hostile_override"
+  }
+}

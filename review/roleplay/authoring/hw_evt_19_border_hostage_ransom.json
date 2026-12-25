@@ -1,0 +1,334 @@
+{
+  "event_number": 19,
+  "event_id": "hw_evt_19_border_hostage_ransom",
+  "title": "Border Hostage & Prisoner Ransom",
+  "source_note": "https://www.jetpost.com/notes/32qvcvi5km",
+  "status": "AUTHORING_ONLY_REQUIRES_NATIVE_GRAPH_ADAPTERS",
+  "nodes": [
+    {
+      "node_id": "n01_kin_intro",
+      "speaker_role": "grieving_kin",
+      "hostility_gate": "standard_friendly",
+      "npc_fallback_line": "Please, {player_name}—{leader_name}'s raiders took {captive_name} off the orchard trail before sunrise! They left a notched spear demanding {ransom_amount} by nightfall. I don't have half that coin, and the guards won't march past the ridge. Will you bring {captive_name} home?",
+      "choices": [
+        {
+          "choice_id": "c01_accept",
+          "label": "I'll track {leader_name} and get {captive_name} back.",
+          "condition": "always",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_19_accept"
+          },
+          "label_key": "dialogue.hearthwright.evt19.n01_kin_intro.c01_accept"
+        },
+        {
+          "choice_id": "c02_ask_where",
+          "label": "Which ridge did they take?",
+          "condition": "always",
+          "destination": {
+            "kind": "node",
+            "id": "n01b_kin_details"
+          },
+          "label_key": "dialogue.hearthwright.evt19.n01_kin_intro.c02_ask_where"
+        },
+        {
+          "choice_id": "c03_decline",
+          "label": "I can't risk a raid camp right now.",
+          "condition": "always",
+          "destination": {
+            "kind": "node",
+            "id": "n02_kin_decline"
+          },
+          "label_key": "dialogue.hearthwright.evt19.n01_kin_intro.c03_decline"
+        }
+      ],
+      "line_key": "dialogue.hearthwright.evt19.n01_kin_intro.line"
+    },
+    {
+      "node_id": "n01b_kin_details",
+      "speaker_role": "grieving_kin",
+      "hostility_gate": "standard_friendly",
+      "npc_fallback_line": "Past the eastern stones where the old watch-fire sits. If you can pay them off, trade a truce, or break the cage—just bring {captive_name} back breathing.",
+      "choices": [
+        {
+          "choice_id": "c01_accept_2",
+          "label": "Stay inside. I'm going.",
+          "condition": "always",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_19_accept"
+          },
+          "label_key": "dialogue.hearthwright.evt19.n01b_kin_details.c01_accept_2"
+        },
+        {
+          "choice_id": "c02_decline_2",
+          "label": "I'm sorry, I can't.",
+          "condition": "always",
+          "destination": {
+            "kind": "node",
+            "id": "n02_kin_decline"
+          },
+          "label_key": "dialogue.hearthwright.evt19.n01b_kin_details.c02_decline_2"
+        }
+      ],
+      "line_key": "dialogue.hearthwright.evt19.n01b_kin_details.line"
+    },
+    {
+      "node_id": "n02_kin_decline",
+      "speaker_role": "grieving_kin",
+      "hostility_gate": "standard_friendly",
+      "npc_fallback_line": "Then I'll beg every hearth in {settlement_name} for copper before dark... thank you for listening at least.",
+      "choices": [
+        {
+          "choice_id": "c01_close",
+          "label": "Take care.",
+          "condition": "always",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_19_declined_bypass"
+          },
+          "label_key": "dialogue.hearthwright.evt19.n02_kin_decline.c01_close"
+        }
+      ],
+      "line_key": "dialogue.hearthwright.evt19.n02_kin_decline.line"
+    },
+    {
+      "node_id": "n03_kin_progress",
+      "speaker_role": "grieving_kin",
+      "hostility_gate": "standard_friendly",
+      "npc_fallback_line": "Any sign of {captive_name}? Every hour that passes feels like a year.",
+      "choices": [
+        {
+          "choice_id": "c01_working",
+          "label": "I'm close. Hold on.",
+          "condition": "always",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_19_close_noop"
+          },
+          "label_key": "dialogue.hearthwright.evt19.n03_kin_progress.c01_working"
+        },
+        {
+          "choice_id": "c02_abandon",
+          "label": "I can't finish this.",
+          "condition": "always",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_19_declined_bypass"
+          },
+          "label_key": "dialogue.hearthwright.evt19.n03_kin_progress.c02_abandon"
+        }
+      ],
+      "line_key": "dialogue.hearthwright.evt19.n03_kin_progress.line"
+    },
+    {
+      "node_id": "n04_captor_parley",
+      "speaker_role": "border_captor",
+      "hostility_gate": "parley_gated",
+      "npc_fallback_line": "Stop right there! One step closer to the cage and {captive_name} tastes iron. I am {leader_name}. Did you bring {ransom_amount}, a better offer, or just a death wish?",
+      "choices": [
+        {
+          "choice_id": "c01_pay_ransom",
+          "label": "[Pragmatic] Here's {ransom_amount}. Unlock the cage.",
+          "condition": "has_ransom_currency",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_19_seal_pragmatic"
+          },
+          "label_key": "dialogue.hearthwright.evt19.n04_captor_parley.c01_pay_ransom"
+        },
+        {
+          "choice_id": "c02_propose_swap",
+          "label": "[Political] Release {captive_name} for safe border passage.",
+          "condition": "always",
+          "destination": {
+            "kind": "node",
+            "id": "n05_captor_bargain"
+          },
+          "label_key": "dialogue.hearthwright.evt19.n04_captor_parley.c02_propose_swap"
+        },
+        {
+          "choice_id": "c03_challenge_duel",
+          "label": "[Heroic] Duel me one-on-one. If I win, {captive_name} walks.",
+          "condition": "always",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_19_seal_heroic_duel"
+          },
+          "label_key": "dialogue.hearthwright.evt19.n04_captor_parley.c03_challenge_duel"
+        },
+        {
+          "choice_id": "c04_sell_out",
+          "label": "[Villainous] Keep the prisoner—pay me a cut for the village patrol routes.",
+          "condition": "always",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_19_seal_villainous"
+          },
+          "label_key": "dialogue.hearthwright.evt19.n04_captor_parley.c04_sell_out"
+        }
+      ],
+      "line_key": "dialogue.hearthwright.evt19.n04_captor_parley.line"
+    },
+    {
+      "node_id": "n05_captor_bargain",
+      "speaker_role": "border_captor",
+      "hostility_gate": "parley_gated",
+      "npc_fallback_line": "Safe passage through {settlement_name}'s hunting grounds? That's worth more than a pouch of coins. Swear the border stays open for a season, and you can take your villager.",
+      "choices": [
+        {
+          "choice_id": "c01_confirm_swap",
+          "label": "You have my word. Free {captive_name}.",
+          "condition": "always",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_19_seal_political"
+          },
+          "label_key": "dialogue.hearthwright.evt19.n05_captor_bargain.c01_confirm_swap"
+        },
+        {
+          "choice_id": "c02_refuse_fight",
+          "label": "Too steep. I'm taking them by force!",
+          "condition": "always",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_19_hostile_combat"
+          },
+          "label_key": "dialogue.hearthwright.evt19.n05_captor_bargain.c02_refuse_fight"
+        }
+      ],
+      "line_key": "dialogue.hearthwright.evt19.n05_captor_bargain.line"
+    },
+    {
+      "node_id": "n06_turnin_alive",
+      "speaker_role": "grieving_kin",
+      "hostility_gate": "standard_friendly",
+      "npc_fallback_line": "{captive_name} is home—bruised, shaken, but alive! {settlement_name} owes you more than coin can ever measure.",
+      "choices": [
+        {
+          "choice_id": "c01_accept_thanks",
+          "label": "Just glad they made it back.",
+          "condition": "captive_alive",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_19_complete_alive"
+          },
+          "label_key": "dialogue.hearthwright.evt19.n06_turnin_alive.c01_accept_thanks"
+        }
+      ],
+      "line_key": "dialogue.hearthwright.evt19.n06_turnin_alive.line"
+    },
+    {
+      "node_id": "n07_turnin_fallen",
+      "speaker_role": "grieving_kin",
+      "hostility_gate": "standard_friendly",
+      "npc_fallback_line": "I saw you return alone... {captive_name} didn't survive the camp, did they? We'll carve their name by the stone and remember who tried.",
+      "choices": [
+        {
+          "choice_id": "c01_condolences",
+          "label": "I'm sorry. {leader_name} won't forget this.",
+          "condition": "captive_dead",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_19_complete_fallen"
+          },
+          "label_key": "dialogue.hearthwright.evt19.n07_turnin_fallen.c01_condolences"
+        }
+      ],
+      "line_key": "dialogue.hearthwright.evt19.n07_turnin_fallen.line"
+    },
+    {
+      "node_id": "n08_turnin_betrayal",
+      "speaker_role": "grieving_kin",
+      "hostility_gate": "standard_friendly",
+      "npc_fallback_line": "Wait—word from the ridge says you drank with {leader_name} and left {captive_name} in chains! Get away from my door!",
+      "choices": [
+        {
+          "choice_id": "c01_leave",
+          "label": "Business is business.",
+          "condition": "branch_villainous_ready",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_19_complete_villainous"
+          },
+          "label_key": "dialogue.hearthwright.evt19.n08_turnin_betrayal.c01_leave"
+        }
+      ],
+      "line_key": "dialogue.hearthwright.evt19.n08_turnin_betrayal.line"
+    },
+    {
+      "node_id": "n09_captor_hostile_override",
+      "speaker_role": "border_captor",
+      "hostility_gate": "hostile_override",
+      "npc_fallback_line": "Talk's over! Guard the prisoner and cut them down!",
+      "choices": [],
+      "presentation": "BARK_ONLY",
+      "authored_choices_for_audit": [
+        {
+          "choice_id": "c01_combat_close",
+          "label": "[Fight]",
+          "condition": "always",
+          "destination": {
+            "kind": "outcome",
+            "id": "out_19_hostile_combat"
+          }
+        }
+      ],
+      "automatic_outcome": "out_19_hostile_combat",
+      "line_key": "dialogue.hearthwright.evt19.n09_captor_hostile_override.line"
+    }
+  ],
+  "outcomes": {
+    "out_19_accept": {
+      "mechanic_note": "Sets event ACTIVE; binds real {captive_name} MCA villager UUID to camp tether (never cloned/replaced).",
+      "implemented": false
+    },
+    "out_19_declined_bypass": {
+      "mechanic_note": "Sets event BYPASSED; captive quietly returns or resolves offscreen after timer; zero player penalty.",
+      "implemented": false
+    },
+    "out_19_close_noop": {
+      "mechanic_note": "Closes dialogue.",
+      "implemented": false
+    },
+    "out_19_seal_pragmatic": {
+      "mechanic_note": "Deducts {ransom_amount} via sdmeconomy; releases {captive_name} peacefully; unlocks n06_turnin_alive.",
+      "implemented": false
+    },
+    "out_19_seal_political": {
+      "mechanic_note": "Releases {captive_name}; sets captor faction TRUCE for 7 days; unlocks n06_turnin_alive.",
+      "implemented": false
+    },
+    "out_19_seal_heroic_duel": {
+      "mechanic_note": "Initiates controlled 1v1 combat with {leader_name} (retinue holds unless provoked); defeating or yielding {leader_name} frees {captive_name} and unlocks n06_turnin_alive.",
+      "implemented": false
+    },
+    "out_19_seal_villainous": {
+      "mechanic_note": "Grants player sdmeconomy bribe + captor faction +15; -25 settlement rep; mcacrime bounty; seeds potential **Vengeance Heir** promotion hook on {grieving_kin} (see Note B).",
+      "implemented": false
+    },
+    "out_19_complete_villainous": {
+      "mechanic_note": "Grants player sdmeconomy bribe + captor faction +15; -25 settlement rep; mcacrime bounty; seeds potential **Vengeance Heir** promotion hook on {grieving_kin} (see Note B).",
+      "implemented": false
+    },
+    "out_19_hostile_combat": {
+      "mechanic_note": "Full camp aggro; captive survives if rescued before death → n06_turnin_alive; if captive dies → records permanent death in hearthwright_world_roster → n07_turnin_fallen.",
+      "implemented": false
+    },
+    "out_19_complete_alive": {
+      "mechanic_note": "+20 settlement & family rep; heroic title credit; completes event.",
+      "implemented": false
+    },
+    "out_19_complete_fallen": {
+      "mechanic_note": "Sets event FAILED_LIVED_CONSEQUENCE; updates family grief record; releases active slot.",
+      "implemented": false
+    }
+  },
+  "unresolved_references": [],
+  "entry_nodes": {
+    "quest_giver": "n01_kin_intro",
+    "in_progress": "n03_kin_progress",
+    "parley_target": "n04_captor_parley",
+    "hostile_override": "n09_captor_hostile_override"
+  }
+}
