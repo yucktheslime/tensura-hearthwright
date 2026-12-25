@@ -1,0 +1,261 @@
+{
+  "id": "megalodon_charybdis",
+  "event": 30,
+  "prose": "Event 30: shore-side salvage and navigation dispute inspired by native Megalodon and Charybdis rumors. The encounter stages on ordinary loaded land; actual ocean sector, boss presence, sea habitat spacing and salvage structures require native adapters.",
+  "title": "The Wake Beyond the Harbor",
+  "notice": "A sailor claims something huge passed overhead. A salvage captain has seized the passage charts and wants a fee for their return.",
+  "category": "exploration",
+  "difficulty": "hard",
+  "when": {
+    "time": "day",
+    "weight": 4,
+    "rest_days": 16
+  },
+  "site": {
+    "near": 48,
+    "far": 96,
+    "fire": "minecraft:campfire"
+  },
+  "party": {
+    "leader": {
+      "kind": "herald",
+      "holds": "minecraft:nautilus_shell",
+      "health": 72,
+      "names": [
+        "Captain Vela Tide",
+        "Soren Keel",
+        "Nell Salt",
+        "Dara Wake",
+        "Aster Reef",
+        "Tobin Gull",
+        "Maren Deep",
+        "Oren Hatch"
+      ]
+    },
+    "others": [
+      {
+        "kind": "outlaw",
+        "count": 4,
+        "holds": "minecraft:stone_sword"
+      }
+    ]
+  },
+  "days_to_finish": 4,
+  "giver": {
+    "hook": "The fishing crews have been talking about a shadow in the waves.",
+    "offer": "Something enormous was reported past the coast. One captain calls it a sea monster; another swears a winged shape blocked the sun. {leader_name} has turned the rumor into a toll for every departing crew. Find the captain's shore-side camp {direction}. We need a cautious plan, not a brave fool chasing a wake.",
+    "accept": "Neither the big shark nor the sky-shadow takes orders from us. Settle our sailors' business first.",
+    "decline": "Then the crews will wait for clearer weather.",
+    "failed": "The salvage captain packed up, and the rumor drifted on. No agreement was reached."
+  },
+  "leader": {
+    "hostile": "To arms! There's no prize left for thieves here!",
+    "busy": "One chart at a time. Let {player_name} finish.",
+    "poor": "No captain sails on an empty purse."
+  },
+  "start": "search",
+  "steps": {
+    "search": {
+      "giver": "The salvage party pitched a camp on dry ground nearby.",
+      "goal": {
+        "is": "found",
+        "text": "Locate the salvage captain's camp"
+      },
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        },
+        {
+          "if": "found",
+          "go": "parley"
+        }
+      ]
+    },
+    "parley": {
+      "leader": "You want to sail? Then heed the stories from the ocean. I've no proof of the beast besides a broken oar, but all these crews are ready to risk their necks. What do you propose?",
+      "choices": [
+        {
+          "id": "supply",
+          "say": "Supply the crews and stop the toll.",
+          "hint": "Give 6 iron ingots for shared sailing gear.",
+          "go": "supplied",
+          "price": {
+            "item": "minecraft:iron_ingot",
+            "count": 6
+          }
+        },
+        {
+          "id": "closure",
+          "say": "Keep boats out of the rumored waters.",
+          "hint": "Discuss a voluntary exclusion agreement.",
+          "go": "closure"
+        },
+        {
+          "id": "salvage",
+          "say": "Trade for honest shore-side salvage.",
+          "hint": "Buy the captain's recovered supplies.",
+          "go": "salvage",
+          "price": {
+            "item": "minecraft:emerald",
+            "count": 8
+          }
+        },
+        {
+          "id": "sell",
+          "say": "Sell the report twice, share the coin.",
+          "hint": "Profit by misleading competing crews.",
+          "go": "false_chart"
+        },
+        {
+          "id": "force",
+          "say": "End your extortion at the camp.",
+          "hint": "Fight the captain's guard, not an ocean boss.",
+          "go": "fight"
+        }
+      ],
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        }
+      ]
+    },
+    "closure": {
+      "leader": "A warning, then, not a ban written with a sword. Will you stand behind it while the weather clears?",
+      "choices": [
+        {
+          "id": "seal",
+          "say": "Agreed. No crew is forced into danger.",
+          "hint": "Reach a shore-side truce.",
+          "go": "closed"
+        },
+        {
+          "id": "take",
+          "say": "No, give me the salvage instead.",
+          "hint": "Buy practical sailing supplies.",
+          "go": "salvage",
+          "price": {
+            "item": "minecraft:emerald",
+            "count": 8
+          }
+        }
+      ],
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        }
+      ]
+    },
+    "fight": {
+      "party": "fight",
+      "giver": "The salvage captain is fighting. Don't chase rumors into the ocean.",
+      "goal": {
+        "is": "leader_down",
+        "text": "Defeat the extortionist captain"
+      },
+      "then": [
+        {
+          "if": "leader_down",
+          "go": "force"
+        }
+      ]
+    }
+  },
+  "endings": {
+    "supplied": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "Fine. Honest equipment for honest crews. I will take this toll out of my own sails.",
+      "giver": "The captain accepted your supplies. No one needs to venture out for coin tonight.",
+      "close": "Thank you, from those of us who still want the dock to be here next winter.",
+      "standing": 15,
+      "hearts": 10,
+      "xp": 80,
+      "truce_days": 16,
+      "title": {
+        "id": "shore_guardian",
+        "name": "Shore Guardian"
+      }
+    },
+    "closed": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "A warning it is. Our boats stay clear until they have better news.",
+      "giver": "The captain left with a promise instead of a toll.",
+      "close": "We will take the rumor seriously without treating it as proof.",
+      "standing": 10,
+      "hearts": 7,
+      "xp": 65,
+      "truce_days": 16
+    },
+    "salvage": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "A fair price for what I actually brought ashore, not for a monster I haven't seen.",
+      "giver": "You've bought practical gear and not a barrel of tall tales.",
+      "close": "Go carefully if you ever sail after that shadow.",
+      "standing": 5,
+      "hearts": 4,
+      "xp": 50,
+      "one_of": [
+        {
+          "item": "minecraft:nautilus_shell",
+          "weight": 4
+        },
+        {
+          "item": "minecraft:iron_helmet",
+          "weight": 4
+        },
+        {
+          "item": "minecraft:diamond",
+          "weight": 1
+        }
+      ]
+    },
+    "false_chart": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "Two crews, two stories, one pay chest. Take your part.",
+      "giver": "The captains who heard your different stories are angry. They will remember the person who sold them.",
+      "close": "Your purse is heavier. Our trust is not.",
+      "standing": -18,
+      "giver_hearts": -16,
+      "xp": 50,
+      "spoils": [
+        {
+          "item": "minecraft:emerald",
+          "count": 6
+        },
+        {
+          "item": "minecraft:gold_ingot",
+          "count": 3
+        }
+      ]
+    },
+    "force": {
+      "outcome": "success",
+      "party": "leave",
+      "giver": "The captain's hired muscle has dispersed. Nobody else has to pay for the rumor.",
+      "close": "You solved a shore dispute, not the mystery of the depths. We'll keep watch for that shadow ourselves.",
+      "standing": 10,
+      "hearts": 10,
+      "xp": 95,
+      "one_of": [
+        {
+          "item": "minecraft:trident",
+          "weight": 1
+        },
+        {
+          "item": "minecraft:shield",
+          "weight": 5
+        },
+        {
+          "item": "minecraft:iron_sword",
+          "weight": 4
+        }
+      ]
+    }
+  }
+}

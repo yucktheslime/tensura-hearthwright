@@ -124,6 +124,12 @@
   "close.ring_shattered": {
    "translate": "story.tensura_hearthwright.daemon_gate_contract.end.ring_shattered.close"
   },
+  "step.dawn_held": {
+   "translate": "story.tensura_hearthwright.daemon_gate_contract.end.dawn_held.giver"
+  },
+  "close.dawn_held": {
+   "translate": "story.tensura_hearthwright.daemon_gate_contract.end.dawn_held.close"
+  },
   "in_progress": {
    "translate": "story.tensura_hearthwright.daemon_gate_contract.step.go_out.giver",
    "with": [
@@ -221,6 +227,16 @@
         "story": "daemon_gate_contract",
         "is": "found"
        }
+      },
+      {
+       "target": "dawn_missed",
+       "trigger": "condition_met",
+       "priority": 80,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "daemon_gate_contract",
+        "is": "dawn"
+       }
       }
      ]
     },
@@ -293,6 +309,16 @@
         "story": "daemon_gate_contract",
         "is": "hostile"
        }
+      },
+      {
+       "target": "dawn_missed",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "daemon_gate_contract",
+        "is": "dawn"
+       }
       }
      ]
     },
@@ -311,6 +337,16 @@
         "story": "daemon_gate_contract",
         "is": "leader_down"
        }
+      },
+      {
+       "target": "dawn_held",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "daemon_gate_contract",
+        "is": "dawn"
+       }
       }
      ]
     },
@@ -328,6 +364,16 @@
         "type": "tensura_hearthwright:story_is",
         "story": "daemon_gate_contract",
         "is": "leader_down"
+       }
+      },
+      {
+       "target": "dawn_held",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "daemon_gate_contract",
+        "is": "dawn"
        }
       }
      ]
@@ -497,6 +543,34 @@
         {
          "item": "minecraft:emerald",
          "count": 4
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "dawn_missed",
+     "terminal_outcome": "failure"
+    },
+    {
+     "id": "dawn_held",
+     "terminal_outcome": "partial_success",
+     "complete_dialogue_key": "close.dawn_held",
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 25
+      },
+      {
+       "type": "mcaquests:item_pool",
+       "entries": [
+        {
+         "item": "minecraft:bread",
+         "count": 6
+        },
+        {
+         "item": "minecraft:iron_ingot",
+         "count": 2
         }
        ]
       }

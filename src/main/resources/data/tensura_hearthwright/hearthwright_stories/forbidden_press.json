@@ -132,6 +132,18 @@
    "close": "story.tensura_hearthwright.forbidden_press.end.press_broken.close",
    "party": "leave",
    "line": "story.tensura_hearthwright.forbidden_press.end.press_broken.leader"
+  },
+  "dawn_missed": {
+   "ending": true,
+   "party": "leave"
+  },
+  "dawn_held": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.forbidden_press.end.dawn_held.giver",
+   "close": "story.tensura_hearthwright.forbidden_press.end.dawn_held.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.forbidden_press.end.dawn_held.leader",
+   "giver_hearts": 3
   }
  }
 }

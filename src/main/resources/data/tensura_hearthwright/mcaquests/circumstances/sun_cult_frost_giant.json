@@ -1,0 +1,18 @@
+{
+ "format_version": 2,
+ "id": "tensura_hearthwright:sun_cult_frost_giant",
+ "enabled": true,
+ "category": "politics",
+ "default_scope": "settlement",
+ "default_severity": 50,
+ "default_urgency": 60,
+ "default_duration_ticks": 120000,
+ "cooldown_ticks": 0,
+ "max_stage": 1,
+ "tags": [
+  "hearthwright",
+  "story"
+ ],
+ "title_key": "story.tensura_hearthwright.sun_cult_frost_giant.title",
+ "description_key": "story.tensura_hearthwright.sun_cult_frost_giant.notice"
+}

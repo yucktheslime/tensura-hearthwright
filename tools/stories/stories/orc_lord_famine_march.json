@@ -1,0 +1,254 @@
+{
+  "id": "orc_lord_famine_march",
+  "event": 32,
+  "prose": "Event 32: a human and hobgoblin border delegation confronting reports of Orc-Lord hunger. No native Orc Lord spawn, evolution, new territory simulation or Orc Disaster escalation without verified adapter.",
+  "title": "A Banner Above Empty Bowls",
+  "notice": "Scouts have reported an orc famine march. At the village border, a hungry delegation wants grain and safe ground.",
+  "category": "conflict",
+  "difficulty": "hard",
+  "when": {
+    "time": "day",
+    "weight": 3,
+    "rest_days": 20
+  },
+  "site": {
+    "near": 64,
+    "far": 108,
+    "fire": "minecraft:campfire"
+  },
+  "party": {
+    "leader": {
+      "kind": "hobgoblin",
+      "holds": "minecraft:stone_axe",
+      "health": 90,
+      "names": [
+        "Rokka Grainhand",
+        "Karg Stonejaw",
+        "Nura Ashrib",
+        "Borro Claytooth",
+        "Varka Hillspear",
+        "Mogrim Root",
+        "Garra Dustcloak",
+        "Jakk Tallow"
+      ]
+    },
+    "others": [
+      {
+        "kind": "goblin",
+        "count": 4,
+        "holds": "minecraft:wooden_sword"
+      },
+      {
+        "kind": "outlaw",
+        "count": 2,
+        "holds": "minecraft:stone_sword"
+      }
+    ]
+  },
+  "days_to_finish": 4,
+  "giver": {
+    "hook": "The border has a new banner. Nobody knows what it means.",
+    "offer": "Scouts report a famished orc host beyond the horizon. Our goblin neighbors sent {leader_name} to discuss food, but the new border band wants our granary opened now. Find the watch-fire {direction}. Speak to the delegation while their banner is still down. If there is an Orc Lord out there, this is not it.",
+    "accept": "Do not start a war over hunger. There may be a fair answer for the granary keeper and the goblin folk alike.",
+    "decline": "We will bolt the granary and hope that buys us time.",
+    "failed": "The border delegation is gone without an agreement. I wish we knew where to send food."
+  },
+  "leader": {
+    "hostile": "Spears up! They would sooner see us starve!",
+    "busy": "We have one speaker: {player_name}.",
+    "poor": "Your bag is thin. We cannot eat a promise."
+  },
+  "start": "search",
+  "steps": {
+    "search": {
+      "giver": "Follow the banner rumor to a delegation camp outside the boundary.",
+      "goal": {
+        "is": "found",
+        "text": "Find the border delegation"
+      },
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        },
+        {
+          "if": "found",
+          "go": "parley"
+        }
+      ]
+    },
+    "parley": {
+      "leader": "Every hungry thing pushes another from its home. It is said the orcs are walking south; my people have seen nothing but ash and empty fields. We need a promise before we march any farther.",
+      "choices": [
+        {
+          "id": "coalition",
+          "say": "One watch, no raids on either people.",
+          "hint": "Discuss a shared border truce.",
+          "go": "coalition"
+        },
+        {
+          "id": "land",
+          "say": "Offer talks over a safe buffer.",
+          "hint": "Propose a conditional peaceful boundary.",
+          "go": "buffer"
+        },
+        {
+          "id": "grain",
+          "say": "Give what I can spare now.",
+          "hint": "Hand over 16 wheat for emergency provisions.",
+          "go": "food",
+          "price": {
+            "item": "minecraft:wheat",
+            "count": 16
+          }
+        },
+        {
+          "id": "betray",
+          "say": "Give rivals the blame. I'll take coin.",
+          "hint": "Exploit the famine for the party's payment.",
+          "go": "scapegoat"
+        },
+        {
+          "id": "fight",
+          "say": "I cannot let you threaten the granary.",
+          "hint": "Meet hostility with combat.",
+          "go": "fight"
+        }
+      ],
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        }
+      ]
+    },
+    "coalition": {
+      "leader": "So long as goblins and village folk stand under one watch, I can lower this banner. But you should be the one to furnish the first shields.",
+      "choices": [
+        {
+          "id": "supply",
+          "say": "Here are two shields for the watch.",
+          "hint": "Give 2 shields for a truce.",
+          "go": "agreed",
+          "price": {
+            "item": "minecraft:shield",
+            "count": 2
+          }
+        },
+        {
+          "id": "less",
+          "say": "I can feed you, but cannot arm you.",
+          "hint": "Offer grain instead.",
+          "go": "food",
+          "price": {
+            "item": "minecraft:wheat",
+            "count": 16
+          }
+        }
+      ],
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        }
+      ]
+    },
+    "fight": {
+      "party": "fight",
+      "giver": "Stop the armed delegation if it attacks. Whatever you do, do not mistake them for the entire orc host.",
+      "goal": {
+        "is": "leader_down",
+        "text": "Defeat the attacking border delegate"
+      },
+      "then": [
+        {
+          "if": "leader_down",
+          "go": "force"
+        }
+      ]
+    }
+  },
+  "endings": {
+    "agreed": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "We remember the shields. Strike the camp! We carry word of your pledge.",
+      "giver": "The border band took your offer of a common watch and left peacefully.",
+      "close": "The hungry people may yet have friends on both sides of the ridge.",
+      "standing": 20,
+      "hearts": 14,
+      "xp": 100,
+      "truce_days": 20,
+      "title": {
+        "id": "banner_keeper",
+        "name": "Banner Keeper"
+      },
+      "money": "medium"
+    },
+    "buffer": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "A real council must decide land rights. We will withdraw and take your proposal to our elders.",
+      "giver": "You bought a chance for talks, not new land. The granary keeper agreed to hear them.",
+      "close": "Speak to us again when the council has words instead of weapons.",
+      "standing": 12,
+      "hearts": 8,
+      "xp": 75,
+      "truce_days": 20
+    },
+    "food": {
+      "outcome": "partial_success",
+      "party": "leave",
+      "leader": "Wheat! This will hold us for now. Not forever; but for now.",
+      "giver": "Your grain fed the people who were here. They left while there was still daylight.",
+      "close": "The greater famine isn't over. Thanks for giving these few a chance.",
+      "standing": 14,
+      "hearts": 10,
+      "xp": 60,
+      "truce_days": 10
+    },
+    "scapegoat": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "You would send hungry folk after somebody else's grain? I will take the story, and these are your coins.",
+      "giver": "The band left with rumors that could hurt another village. You helped spread them.",
+      "close": "That was not a victory for us.",
+      "standing": -20,
+      "giver_hearts": -18,
+      "xp": 50,
+      "spoils": [
+        {
+          "item": "minecraft:emerald",
+          "count": 6
+        },
+        {
+          "item": "minecraft:gold_ingot",
+          "count": 3
+        }
+      ]
+    },
+    "force": {
+      "outcome": "partial_success",
+      "party": "leave",
+      "giver": "The armed delegation scattered. The road is quiet, though the famine rumors have not ended.",
+      "close": "You kept our doors safe today. Don't tell me the greater host has fallen without seeing it for yourself.",
+      "standing": 5,
+      "hearts": 4,
+      "xp": 100,
+      "one_of": [
+        {
+          "item": "minecraft:iron_chestplate",
+          "weight": 6
+        },
+        {
+          "item": "minecraft:golden_apple",
+          "weight": 3
+        },
+        {
+          "item": "minecraft:diamond_axe",
+          "weight": 1
+        }
+      ]
+    }
+  }
+}

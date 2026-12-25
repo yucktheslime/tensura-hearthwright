@@ -69,6 +69,10 @@
         {
           "if": "found",
           "go": "parley"
+        },
+        {
+          "if": "dawn",
+          "go": "dawn_missed"
         }
       ]
     },
@@ -109,6 +113,10 @@
         {
           "if": "hostile",
           "go": "fight"
+        },
+        {
+          "if": "dawn",
+          "go": "dawn_missed"
         }
       ]
     },
@@ -123,6 +131,10 @@
         {
           "if": "leader_down",
           "go": "press_broken"
+        },
+        {
+          "if": "dawn",
+          "go": "dawn_held"
         }
       ]
     }
@@ -209,6 +221,29 @@
       "audiences": {
         "religious_institution": 5
       }
+    },
+    "dawn_missed": {
+      "outcome": "failure",
+      "party": "leave"
+    },
+    "dawn_held": {
+      "outcome": "partial_success",
+      "party": "leave",
+      "leader": "The night is done. Pack the letters; we will not risk the daylight patrol.",
+      "giver": "The press crew slipped away at first light. You kept them occupied, but their pages may surface again.",
+      "close": "We owe you for keeping the night quiet. Keep these supplies; we'll watch for the next printing.",
+      "giver_hearts": 3,
+      "xp": 25,
+      "one_of": [
+        {
+          "item": "minecraft:bread",
+          "count": 6
+        },
+        {
+          "item": "minecraft:iron_ingot",
+          "count": 2
+        }
+      ]
     }
   }
 }

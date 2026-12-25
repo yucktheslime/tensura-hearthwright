@@ -124,6 +124,12 @@
   "close.watch_broken": {
    "translate": "story.tensura_hearthwright.soul_spore_quarantine.end.watch_broken.close"
   },
+  "step.dawn_held": {
+   "translate": "story.tensura_hearthwright.soul_spore_quarantine.end.dawn_held.giver"
+  },
+  "close.dawn_held": {
+   "translate": "story.tensura_hearthwright.soul_spore_quarantine.end.dawn_held.close"
+  },
   "in_progress": {
    "translate": "story.tensura_hearthwright.soul_spore_quarantine.step.go_out.giver",
    "with": [
@@ -224,6 +230,16 @@
         "story": "soul_spore_quarantine",
         "is": "found"
        }
+      },
+      {
+       "target": "dawn_missed",
+       "trigger": "condition_met",
+       "priority": 80,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "soul_spore_quarantine",
+        "is": "dawn"
+       }
       }
      ]
     },
@@ -285,6 +301,16 @@
         "story": "soul_spore_quarantine",
         "is": "hostile"
        }
+      },
+      {
+       "target": "dawn_missed",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "soul_spore_quarantine",
+        "is": "dawn"
+       }
       }
      ]
     },
@@ -302,6 +328,16 @@
         "type": "tensura_hearthwright:story_is",
         "story": "soul_spore_quarantine",
         "is": "leader_down"
+       }
+      },
+      {
+       "target": "dawn_held",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "soul_spore_quarantine",
+        "is": "dawn"
        }
       }
      ]
@@ -411,6 +447,34 @@
         },
         {
          "item": "minecraft:emerald",
+         "count": 2
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "dawn_missed",
+     "terminal_outcome": "failure"
+    },
+    {
+     "id": "dawn_held",
+     "terminal_outcome": "partial_success",
+     "complete_dialogue_key": "close.dawn_held",
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 25
+      },
+      {
+       "type": "mcaquests:item_pool",
+       "entries": [
+        {
+         "item": "minecraft:bread",
+         "count": 6
+        },
+        {
+         "item": "minecraft:iron_ingot",
          "count": 2
         }
        ]

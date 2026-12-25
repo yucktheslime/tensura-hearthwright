@@ -1,0 +1,541 @@
+{
+ "format_version": 2,
+ "id": "tensura_hearthwright:heir_at_the_crossroads",
+ "enabled": true,
+ "weight": 1,
+ "category": "story",
+ "difficulty": "medium",
+ "title": {
+  "translate": "story.tensura_hearthwright.heir_at_the_crossroads.title"
+ },
+ "repeat": {
+  "type": "repeatable"
+ },
+ "giver": {
+  "adult_only": true,
+  "min_hearts": -20
+ },
+ "dialogue": {
+  "offer": {
+   "translate": "story.tensura_hearthwright.heir_at_the_crossroads.offer",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "accept": {
+   "translate": "story.tensura_hearthwright.heir_at_the_crossroads.accept"
+  },
+  "decline": {
+   "translate": "story.tensura_hearthwright.heir_at_the_crossroads.decline"
+  },
+  "failed": {
+   "translate": "story.tensura_hearthwright.heir_at_the_crossroads.failed"
+  },
+  "step.go_out": {
+   "translate": "story.tensura_hearthwright.heir_at_the_crossroads.step.go_out.giver"
+  },
+  "step.parley": {
+   "translate": "story.tensura_hearthwright.heir_at_the_crossroads.step.go_out.giver"
+  },
+  "step.reparation_terms": {
+   "translate": "story.tensura_hearthwright.heir_at_the_crossroads.step.go_out.giver"
+  },
+  "step.protect_terms": {
+   "translate": "story.tensura_hearthwright.heir_at_the_crossroads.step.go_out.giver"
+  },
+  "step.honor_duel": {
+   "translate": "story.tensura_hearthwright.heir_at_the_crossroads.step.honor_duel.giver"
+  },
+  "step.fight": {
+   "translate": "story.tensura_hearthwright.heir_at_the_crossroads.step.fight.giver"
+  },
+  "step.heir_free": {
+   "translate": "story.tensura_hearthwright.heir_at_the_crossroads.end.heir_free.giver"
+  },
+  "close.heir_free": {
+   "translate": "story.tensura_hearthwright.heir_at_the_crossroads.end.heir_free.close"
+  },
+  "step.debt_paid": {
+   "translate": "story.tensura_hearthwright.heir_at_the_crossroads.end.debt_paid.giver"
+  },
+  "close.debt_paid": {
+   "translate": "story.tensura_hearthwright.heir_at_the_crossroads.end.debt_paid.close"
+  },
+  "step.claim_dropped": {
+   "translate": "story.tensura_hearthwright.heir_at_the_crossroads.end.claim_dropped.giver"
+  },
+  "close.claim_dropped": {
+   "translate": "story.tensura_hearthwright.heir_at_the_crossroads.end.claim_dropped.close"
+  },
+  "step.duel_paid": {
+   "translate": "story.tensura_hearthwright.heir_at_the_crossroads.end.duel_paid.giver"
+  },
+  "close.duel_paid": {
+   "translate": "story.tensura_hearthwright.heir_at_the_crossroads.end.duel_paid.close"
+  },
+  "step.bought_claim": {
+   "translate": "story.tensura_hearthwright.heir_at_the_crossroads.end.bought_claim.giver"
+  },
+  "close.bought_claim": {
+   "translate": "story.tensura_hearthwright.heir_at_the_crossroads.end.bought_claim.close"
+  },
+  "step.collectors_scattered": {
+   "translate": "story.tensura_hearthwright.heir_at_the_crossroads.end.collectors_scattered.giver"
+  },
+  "close.collectors_scattered": {
+   "translate": "story.tensura_hearthwright.heir_at_the_crossroads.end.collectors_scattered.close"
+  },
+  "in_progress": {
+   "translate": "story.tensura_hearthwright.heir_at_the_crossroads.step.go_out.giver"
+  },
+  "ready": {
+   "translate": "story.tensura_hearthwright.heir_at_the_crossroads.end.heir_free.giver"
+  },
+  "complete": {
+   "translate": "story.tensura_hearthwright.heir_at_the_crossroads.end.heir_free.close"
+  }
+ },
+ "objectives": [
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "heir_at_the_crossroads",
+   "goal": "found",
+   "text": "story.tensura_hearthwright.heir_at_the_crossroads.step.go_out.goal"
+  },
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "heir_at_the_crossroads",
+   "goal": "leader_down",
+   "text": "story.tensura_hearthwright.heir_at_the_crossroads.step.honor_duel.goal"
+  },
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "heir_at_the_crossroads",
+   "goal": "leader_down",
+   "text": "story.tensura_hearthwright.heir_at_the_crossroads.step.fight.goal"
+  }
+ ],
+ "rewards": [
+  {
+   "type": "mcaquests:xp",
+   "amount": 15
+  }
+ ],
+ "reputation": {
+  "complete": {
+   "delta": 0
+  }
+ },
+ "turn_in": {
+  "mode": "original_giver"
+ },
+ "failure": {
+  "deadline_ticks": 72000,
+  "fail_on_giver_death": true,
+  "failure_hearts": -3
+ },
+ "narrative": {
+  "archetype": "tensura_hearthwright:heir_at_the_crossroads",
+  "circumstance_category": "family",
+  "lifestyle_tags": [
+   "story"
+  ],
+  "allow_random_direct_offer": false,
+  "allow_emergent_opportunity": true,
+  "ownership": "personal",
+  "discovery_channel": "conversation",
+  "graph": {
+   "entry": "go_out",
+   "allow_dynamic_substitution": false,
+   "nodes": [
+    {
+     "id": "go_out",
+     "objective_indices": [
+      0
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "heir_at_the_crossroads",
+        "is": "hostile"
+       }
+      },
+      {
+       "target": "parley",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "heir_at_the_crossroads",
+        "is": "found"
+       }
+      }
+     ]
+    },
+    {
+     "id": "parley",
+     "choices": [
+      {
+       "id": "reparation",
+       "label_key": "story.tensura_hearthwright.heir_at_the_crossroads.step.parley.reparation",
+       "tooltip_key": "story.tensura_hearthwright.heir_at_the_crossroads.step.parley.reparation.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "heir_at_the_crossroads",
+        "choice": "reparation"
+       },
+       "next_node": "reparation_terms"
+      },
+      {
+       "id": "autonomy",
+       "label_key": "story.tensura_hearthwright.heir_at_the_crossroads.step.parley.autonomy",
+       "tooltip_key": "story.tensura_hearthwright.heir_at_the_crossroads.step.parley.autonomy.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "heir_at_the_crossroads",
+        "choice": "autonomy"
+       },
+       "next_node": "protect_terms"
+      },
+      {
+       "id": "duel",
+       "label_key": "story.tensura_hearthwright.heir_at_the_crossroads.step.parley.duel",
+       "tooltip_key": "story.tensura_hearthwright.heir_at_the_crossroads.step.parley.duel.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "heir_at_the_crossroads",
+        "choice": "duel"
+       },
+       "next_node": "honor_duel"
+      },
+      {
+       "id": "expose",
+       "label_key": "story.tensura_hearthwright.heir_at_the_crossroads.step.parley.expose",
+       "tooltip_key": "story.tensura_hearthwright.heir_at_the_crossroads.step.parley.expose.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "heir_at_the_crossroads",
+        "choice": "expose"
+       },
+       "next_node": "bought_claim"
+      },
+      {
+       "id": "attack",
+       "label_key": "story.tensura_hearthwright.heir_at_the_crossroads.step.parley.attack",
+       "tooltip_key": "story.tensura_hearthwright.heir_at_the_crossroads.step.parley.attack.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "heir_at_the_crossroads",
+        "choice": "attack"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "heir_at_the_crossroads",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "reparation_terms",
+     "choices": [
+      {
+       "id": "pay",
+       "label_key": "story.tensura_hearthwright.heir_at_the_crossroads.step.reparation_terms.pay",
+       "tooltip_key": "story.tensura_hearthwright.heir_at_the_crossroads.step.reparation_terms.pay.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "heir_at_the_crossroads",
+        "choice": "pay"
+       },
+       "next_node": "debt_paid"
+      },
+      {
+       "id": "witness",
+       "label_key": "story.tensura_hearthwright.heir_at_the_crossroads.step.reparation_terms.witness",
+       "tooltip_key": "story.tensura_hearthwright.heir_at_the_crossroads.step.reparation_terms.witness.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "heir_at_the_crossroads",
+        "choice": "witness"
+       },
+       "next_node": "claim_dropped"
+      },
+      {
+       "id": "attack",
+       "label_key": "story.tensura_hearthwright.heir_at_the_crossroads.step.reparation_terms.attack",
+       "tooltip_key": "story.tensura_hearthwright.heir_at_the_crossroads.step.reparation_terms.attack.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "heir_at_the_crossroads",
+        "choice": "attack"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "heir_at_the_crossroads",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "protect_terms",
+     "choices": [
+      {
+       "id": "safe_exit",
+       "label_key": "story.tensura_hearthwright.heir_at_the_crossroads.step.protect_terms.safe_exit",
+       "tooltip_key": "story.tensura_hearthwright.heir_at_the_crossroads.step.protect_terms.safe_exit.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "heir_at_the_crossroads",
+        "choice": "safe_exit"
+       },
+       "next_node": "heir_free"
+      },
+      {
+       "id": "attack",
+       "label_key": "story.tensura_hearthwright.heir_at_the_crossroads.step.protect_terms.attack",
+       "tooltip_key": "story.tensura_hearthwright.heir_at_the_crossroads.step.protect_terms.attack.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "heir_at_the_crossroads",
+        "choice": "attack"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "heir_at_the_crossroads",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "honor_duel",
+     "objective_indices": [
+      1
+     ],
+     "transitions": [
+      {
+       "target": "duel_paid",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "heir_at_the_crossroads",
+        "is": "leader_down"
+       }
+      }
+     ]
+    },
+    {
+     "id": "fight",
+     "objective_indices": [
+      2
+     ],
+     "transitions": [
+      {
+       "target": "collectors_scattered",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "heir_at_the_crossroads",
+        "is": "leader_down"
+       }
+      }
+     ]
+    },
+    {
+     "id": "heir_free",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.heir_free",
+     "consequences": [
+      {
+       "reputation_delta": 18,
+       "outcome_tag": "heir_free"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 80
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 12
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "local_community",
+       "delta": 5
+      },
+      {
+       "type": "mcaquests:grant_title",
+       "title": "tensura_hearthwright:hearth_of_choice",
+       "scope": "village"
+      }
+     ]
+    },
+    {
+     "id": "debt_paid",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.debt_paid",
+     "consequences": [
+      {
+       "reputation_delta": 14,
+       "outcome_tag": "debt_paid"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 60
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 10
+      }
+     ]
+    },
+    {
+     "id": "claim_dropped",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.claim_dropped",
+     "consequences": [
+      {
+       "reputation_delta": 15,
+       "outcome_tag": "claim_dropped"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 75
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 8
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "local_community",
+       "delta": 5
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "royal_authority",
+       "delta": 3
+      }
+     ]
+    },
+    {
+     "id": "duel_paid",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.duel_paid",
+     "consequences": [
+      {
+       "reputation_delta": 16,
+       "outcome_tag": "duel_paid"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 85
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 9
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "medium"
+      }
+     ]
+    },
+    {
+     "id": "bought_claim",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.bought_claim",
+     "consequences": [
+      {
+       "reputation_delta": -17,
+       "outcome_tag": "bought_claim"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 40
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "criminal_underworld",
+       "delta": 6
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "local_community",
+       "delta": -4
+      }
+     ]
+    },
+    {
+     "id": "collectors_scattered",
+     "terminal_outcome": "partial_success",
+     "complete_dialogue_key": "close.collectors_scattered",
+     "consequences": [
+      {
+       "reputation_delta": 8,
+       "outcome_tag": "collectors_scattered"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 70
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 7
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

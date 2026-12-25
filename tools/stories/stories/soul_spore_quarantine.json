@@ -69,6 +69,10 @@
         {
           "if": "found",
           "go": "parley"
+        },
+        {
+          "if": "dawn",
+          "go": "dawn_missed"
         }
       ]
     },
@@ -113,6 +117,10 @@
         {
           "if": "hostile",
           "go": "fight"
+        },
+        {
+          "if": "dawn",
+          "go": "dawn_missed"
         }
       ]
     },
@@ -127,6 +135,10 @@
         {
           "if": "leader_down",
           "go": "watch_broken"
+        },
+        {
+          "if": "dawn",
+          "go": "dawn_held"
         }
       ]
     }
@@ -191,6 +203,29 @@
         },
         {
           "item": "minecraft:emerald",
+          "count": 2
+        }
+      ]
+    },
+    "dawn_missed": {
+      "outcome": "failure",
+      "party": "leave"
+    },
+    "dawn_held": {
+      "outcome": "partial_success",
+      "party": "leave",
+      "leader": "The sun's up. We are breaking camp, not admitting the danger is gone.",
+      "giver": "We saw the watch break at dawn. The spores are still a concern, but tonight's danger has passed.",
+      "close": "Thank you for holding the line. Keep these supplies; we'll watch for another outbreak.",
+      "giver_hearts": 3,
+      "xp": 25,
+      "one_of": [
+        {
+          "item": "minecraft:bread",
+          "count": 6
+        },
+        {
+          "item": "minecraft:iron_ingot",
           "count": 2
         }
       ]

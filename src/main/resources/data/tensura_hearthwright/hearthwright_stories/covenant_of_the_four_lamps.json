@@ -1,0 +1,197 @@
+{
+ "schema": 1,
+ "id": "covenant_of_the_four_lamps",
+ "quest": "tensura_hearthwright:covenant_of_the_four_lamps",
+ "circumstance": "tensura_hearthwright:covenant_of_the_four_lamps",
+ "category": "religion",
+ "title": "story.tensura_hearthwright.covenant_of_the_four_lamps.title",
+ "when": {
+  "time": "day",
+  "weight": 5,
+  "rest_days": 12
+ },
+ "site": {
+  "near": 48,
+  "far": 78,
+  "fire": "minecraft:soul_campfire"
+ },
+ "party": {
+  "leader": {
+   "kind": "trickster",
+   "holds": "minecraft:bow",
+   "health": 86,
+   "names": [
+    "Veyla Four-Lamps",
+    "Caretaker Nym",
+    "Renn Reedfire",
+    "Auren Drift",
+    "Sister Isel",
+    "Othran Glint",
+    "Keeper Iona",
+    "Thess Emberglass"
+   ]
+  },
+  "others": [
+   {
+    "kind": "outlaw",
+    "holds": "minecraft:crossbow",
+    "count": 3
+   }
+  ]
+ },
+ "days_to_finish": 3,
+ "lines": {
+  "hook": "story.tensura_hearthwright.covenant_of_the_four_lamps.hook",
+  "offer": "story.tensura_hearthwright.covenant_of_the_four_lamps.offer",
+  "accept": "story.tensura_hearthwright.covenant_of_the_four_lamps.accept",
+  "decline": "story.tensura_hearthwright.covenant_of_the_four_lamps.decline",
+  "failed": "story.tensura_hearthwright.covenant_of_the_four_lamps.failed",
+  "hostile": "story.tensura_hearthwright.covenant_of_the_four_lamps.hostile",
+  "busy": "story.tensura_hearthwright.covenant_of_the_four_lamps.busy",
+  "poor": "story.tensura_hearthwright.covenant_of_the_four_lamps.poor"
+ },
+ "start": "go_out",
+ "steps": {
+  "go_out": {
+   "giver": "story.tensura_hearthwright.covenant_of_the_four_lamps.step.go_out.giver",
+   "goal": "found"
+  },
+  "parley": {
+   "giver": "story.tensura_hearthwright.covenant_of_the_four_lamps.step.go_out.giver",
+   "line": "story.tensura_hearthwright.covenant_of_the_four_lamps.step.parley.leader",
+   "choices": [
+    {
+     "id": "nonlethal",
+     "label": "story.tensura_hearthwright.covenant_of_the_four_lamps.step.parley.nonlethal",
+     "hint": "story.tensura_hearthwright.covenant_of_the_four_lamps.step.parley.nonlethal.hint"
+    },
+    {
+     "id": "charter",
+     "label": "story.tensura_hearthwright.covenant_of_the_four_lamps.step.parley.charter",
+     "hint": "story.tensura_hearthwright.covenant_of_the_four_lamps.step.parley.charter.hint"
+    },
+    {
+     "id": "essence",
+     "label": "story.tensura_hearthwright.covenant_of_the_four_lamps.step.parley.essence",
+     "hint": "story.tensura_hearthwright.covenant_of_the_four_lamps.step.parley.essence.hint"
+    },
+    {
+     "id": "shatter",
+     "label": "story.tensura_hearthwright.covenant_of_the_four_lamps.step.parley.shatter",
+     "hint": "story.tensura_hearthwright.covenant_of_the_four_lamps.step.parley.shatter.hint",
+     "price": {
+      "item": "minecraft:emerald",
+      "count": 4
+     }
+    },
+    {
+     "id": "attack",
+     "label": "story.tensura_hearthwright.covenant_of_the_four_lamps.step.parley.attack",
+     "hint": "story.tensura_hearthwright.covenant_of_the_four_lamps.step.parley.attack.hint"
+    }
+   ]
+  },
+  "oath_terms": {
+   "giver": "story.tensura_hearthwright.covenant_of_the_four_lamps.step.go_out.giver",
+   "line": "story.tensura_hearthwright.covenant_of_the_four_lamps.step.oath_terms.leader",
+   "choices": [
+    {
+     "id": "public_oath",
+     "label": "story.tensura_hearthwright.covenant_of_the_four_lamps.step.oath_terms.public_oath",
+     "hint": "story.tensura_hearthwright.covenant_of_the_four_lamps.step.oath_terms.public_oath.hint"
+    },
+    {
+     "id": "attack",
+     "label": "story.tensura_hearthwright.covenant_of_the_four_lamps.step.oath_terms.attack",
+     "hint": "story.tensura_hearthwright.covenant_of_the_four_lamps.step.oath_terms.attack.hint"
+    }
+   ]
+  },
+  "notes_terms": {
+   "giver": "story.tensura_hearthwright.covenant_of_the_four_lamps.step.go_out.giver",
+   "line": "story.tensura_hearthwright.covenant_of_the_four_lamps.step.notes_terms.leader",
+   "choices": [
+    {
+     "id": "pay",
+     "label": "story.tensura_hearthwright.covenant_of_the_four_lamps.step.notes_terms.pay",
+     "hint": "story.tensura_hearthwright.covenant_of_the_four_lamps.step.notes_terms.pay.hint",
+     "price": {
+      "item": "minecraft:lapis_lazuli",
+      "count": 4
+     }
+    },
+    {
+     "id": "attack",
+     "label": "story.tensura_hearthwright.covenant_of_the_four_lamps.step.notes_terms.attack",
+     "hint": "story.tensura_hearthwright.covenant_of_the_four_lamps.step.notes_terms.attack.hint"
+    }
+   ]
+  },
+  "trial": {
+   "giver": "story.tensura_hearthwright.covenant_of_the_four_lamps.step.trial.giver",
+   "goal": "leader_down",
+   "party": "duel"
+  },
+  "fight": {
+   "giver": "story.tensura_hearthwright.covenant_of_the_four_lamps.step.fight.giver",
+   "goal": "leader_down",
+   "party": "fight"
+  },
+  "trial_won": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.covenant_of_the_four_lamps.end.trial_won.giver",
+   "close": "story.tensura_hearthwright.covenant_of_the_four_lamps.end.trial_won.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.covenant_of_the_four_lamps.end.trial_won.leader"
+  },
+  "oath_sworn": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.covenant_of_the_four_lamps.end.oath_sworn.giver",
+   "close": "story.tensura_hearthwright.covenant_of_the_four_lamps.end.oath_sworn.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.covenant_of_the_four_lamps.end.oath_sworn.leader"
+  },
+  "notes_traded": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.covenant_of_the_four_lamps.end.notes_traded.giver",
+   "close": "story.tensura_hearthwright.covenant_of_the_four_lamps.end.notes_traded.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.covenant_of_the_four_lamps.end.notes_traded.leader",
+   "spoils": [
+    {
+     "item": "minecraft:book",
+     "count": 2
+    },
+    {
+     "item": "minecraft:amethyst_shard",
+     "count": 4
+    }
+   ]
+  },
+  "secret_sold": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.covenant_of_the_four_lamps.end.secret_sold.giver",
+   "close": "story.tensura_hearthwright.covenant_of_the_four_lamps.end.secret_sold.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.covenant_of_the_four_lamps.end.secret_sold.leader",
+   "spoils": [
+    {
+     "item": "minecraft:gold_ingot",
+     "count": 4
+    },
+    {
+     "item": "minecraft:amethyst_shard",
+     "count": 8
+    }
+   ],
+   "giver_hearts": -8
+  },
+  "lamps_dark": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.covenant_of_the_four_lamps.end.lamps_dark.giver",
+   "close": "story.tensura_hearthwright.covenant_of_the_four_lamps.end.lamps_dark.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.covenant_of_the_four_lamps.end.lamps_dark.leader"
+  }
+ }
+}

@@ -127,6 +127,18 @@
    "line": "story.tensura_hearthwright.soul_spore_quarantine.end.watch_broken.leader",
    "giver_hearts": -2,
    "village_hearts": -2
+  },
+  "dawn_missed": {
+   "ending": true,
+   "party": "leave"
+  },
+  "dawn_held": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.soul_spore_quarantine.end.dawn_held.giver",
+   "close": "story.tensura_hearthwright.soul_spore_quarantine.end.dawn_held.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.soul_spore_quarantine.end.dawn_held.leader",
+   "giver_hearts": 3
   }
  }
 }

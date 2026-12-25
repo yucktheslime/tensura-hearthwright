@@ -115,6 +115,12 @@
   "close.press_broken": {
    "translate": "story.tensura_hearthwright.forbidden_press.end.press_broken.close"
   },
+  "step.dawn_held": {
+   "translate": "story.tensura_hearthwright.forbidden_press.end.dawn_held.giver"
+  },
+  "close.dawn_held": {
+   "translate": "story.tensura_hearthwright.forbidden_press.end.dawn_held.close"
+  },
   "in_progress": {
    "translate": "story.tensura_hearthwright.forbidden_press.step.go_out.giver",
    "with": [
@@ -206,6 +212,16 @@
         "story": "forbidden_press",
         "is": "found"
        }
+      },
+      {
+       "target": "dawn_missed",
+       "trigger": "condition_met",
+       "priority": 80,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "forbidden_press",
+        "is": "dawn"
+       }
       }
      ]
     },
@@ -267,6 +283,16 @@
         "story": "forbidden_press",
         "is": "hostile"
        }
+      },
+      {
+       "target": "dawn_missed",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "forbidden_press",
+        "is": "dawn"
+       }
       }
      ]
     },
@@ -284,6 +310,16 @@
         "type": "tensura_hearthwright:story_is",
         "story": "forbidden_press",
         "is": "leader_down"
+       }
+      },
+      {
+       "target": "dawn_held",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "forbidden_press",
+        "is": "dawn"
        }
       }
      ]
@@ -421,6 +457,34 @@
        "type": "mcaquests:audience_standing",
        "audience": "religious_institution",
        "delta": 5
+      }
+     ]
+    },
+    {
+     "id": "dawn_missed",
+     "terminal_outcome": "failure"
+    },
+    {
+     "id": "dawn_held",
+     "terminal_outcome": "partial_success",
+     "complete_dialogue_key": "close.dawn_held",
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 25
+      },
+      {
+       "type": "mcaquests:item_pool",
+       "entries": [
+        {
+         "item": "minecraft:bread",
+         "count": 6
+        },
+        {
+         "item": "minecraft:iron_ingot",
+         "count": 2
+        }
+       ]
       }
      ]
     }

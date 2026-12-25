@@ -1,0 +1,34 @@
+{
+ "format_version": 2,
+ "id": "tensura_hearthwright:marshland_migration",
+ "enabled": true,
+ "category": "migration",
+ "lifestyle_tags": [
+  "story"
+ ],
+ "trigger_circumstances": [
+  "tensura_hearthwright:marshland_migration"
+ ],
+ "participant_roles": [
+  {
+   "role": "primary",
+   "require_adult": true,
+   "allow_any_resident": true
+  }
+ ],
+ "location_mode": "settlement",
+ "base_weight": 20,
+ "opportunities": [
+  {
+   "approach": "marshland_migration",
+   "quest": "tensura_hearthwright:marshland_migration",
+   "ownership": "personal",
+   "discovery_channel": "conversation",
+   "giver_role": "primary",
+   "priority": 6,
+   "duration_ticks": 24000
+  }
+ ],
+ "cooldown_ticks": 240000,
+ "narrative_complexity_min": 1
+}
