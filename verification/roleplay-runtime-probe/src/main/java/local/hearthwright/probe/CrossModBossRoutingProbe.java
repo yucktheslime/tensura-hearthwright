@@ -137,9 +137,10 @@ public final class CrossModBossRoutingProbe {
         }
     }
 
-    @GameTest(template = "floor", timeoutTicks = 900, batch = "crossmod_cataclysm_offer")
     public static void cataclysmNativeDeathOffersAuthoredStory(GameTestHelper h) {
         if (!ModList.get().isLoaded(CATACLYSM_MOD_ID)) {
+            h.assertTrue(!CATACLYSM_MOD_ID.equals(System.getProperty("hearthwright.requiredCrossmodBoss")), "Positive Cataclysm matrix missing required mod");
+            System.out.println("[CROSSMOD_BOSS_PROBE] Cataclysm absent; guarded dormant case only");
             h.assertTrue(!NativeEncounterRouting.isBossEvidenceType(CATACLYSM_BOSS_ID),
                     "Absent cataclysm must not be active boss evidence");
             h.succeed();
@@ -148,9 +149,10 @@ public final class CrossModBossRoutingProbe {
         runNativeBossOfferFixture(h, CATACLYSM_BOSS_ID, "tensura_hearthwright:ancient_foundry_abyssal", 2048, 1024);
     }
 
-    @GameTest(template = "floor", timeoutTicks = 900, batch = "crossmod_mowzie_offer")
     public static void mowzieNativeDeathOffersAuthoredStory(GameTestHelper h) {
         if (!ModList.get().isLoaded(MOWZIE_MOD_ID)) {
+            h.assertTrue(!MOWZIE_MOD_ID.equals(System.getProperty("hearthwright.requiredCrossmodBoss")), "Positive Mowzie matrix missing required mod");
+            System.out.println("[CROSSMOD_BOSS_PROBE] Mowzie absent; guarded dormant case only");
             h.assertTrue(!NativeEncounterRouting.isBossEvidenceType(MOWZIE_BOSS_ID),
                     "Absent mowziesmobs must not be active boss evidence");
             h.succeed();
