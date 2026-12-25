@@ -50,3 +50,44 @@ jobs:
           name: hearthwright
           path: build/libs/*.jar
           retention-days: 14
+
+  # Astra's own tests, on a real Minecraft server with the exact mods of the pack.
+  server:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {part: main, project: tiered_verification_project, extra: true, flags: '-PprobeExpectAwaken=true -PprobeDragonFixes=true -PprobeExpectEdgeSettlement=true -PprobeLegendExpansion=true -PprobeLegendTiered=true'}
+          - {part: chaos, project: secondary_verification_project, extra: true, flags: ''}
+          - {part: without the other mods, project: optional_absence_verification_project, extra: false, flags: ''}
+    name: server tests (${{ matrix.part }})
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/mods
+          key: server-${{ hashFiles('verification/provenance-runtime/**/*.gradle') }}-${{ matrix.project }}-${{ github.run_id }}
+          restore-keys: |
+            server-${{ hashFiles('verification/provenance-runtime/**/*.gradle') }}-
+            server-
+      - uses: actions/download-artifact@v7
+        with: {name: hearthwright, path: candidate}
+      - name: Fetch the exact mods
+        run: |
+          python3 .github/scripts/fetch_mods.py ~/mods/pinned all
+          mkdir -p verification/provenance-runtime/optional_jars && cp ~/mods/pinned/*.jar verification/provenance-runtime/optional_jars/
+      - name: Test on a real server
+        run: |
+          export JAVA_HOME=$JAVA_HOME_21_X64
+          chmod +x gradlew
+          CANDIDATE=$(ls $PWD/candidate/*.jar | head -1)
+          ./gradlew -p verification/provenance-runtime/${{ matrix.project }} runGameTestServer -PprobeNeoVersion=21.1.268 -PprobeExtraStack=${{ matrix.extra }} ${{ matrix.flags }} \
+            -PprobeRunDir=game-test-run "-PhearthwrightProbeJar=$CANDIDATE" --no-daemon --console=plain > server.log 2>&1 && RESULT=0 || RESULT=$?
+          python3 .github/scripts/server_report.py server.log "Server tests (${{ matrix.part }})"
+          exit $RESULT
