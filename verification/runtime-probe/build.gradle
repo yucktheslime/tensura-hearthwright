@@ -1,0 +1,35 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.78'
+}
+version = '1.0.0'
+group = 'local.hearthwright'
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+neoForge {
+    // Same baseline development version as the actual source; not the .268 live pack yet.
+    version = '21.1.211'
+    runs {
+        gameTestServer {
+            type = 'gameTestServer'
+            gameDirectory = file(providers.gradleProperty('probeRunDir').getOrElse('game-test-run'))
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'hearthwright_runtime_probe'
+            systemProperty 'hearthwright.probe.expectAwaken', providers.gradleProperty('probeExpectAwaken').getOrElse('false')
+            jvmArguments.addAll '-Xmx3G'
+        }
+    }
+    mods {
+        hearthwright_runtime_probe {
+            sourceSet sourceSets.main
+        }
+    }
+}
+repositories {
+    mavenCentral()
+    maven { url = 'https://maven.neoforged.net/releases' }
+}
+dependencies {
+    // Exact already-downloaded private user artifact and local published dependency.
+    implementation files(providers.gradleProperty('hearthwrightProbeJar').getOrElse('../tensura_hearthwright-0.6.7-merged-backend.jar'))
+    implementation files('../../legendary_swarm/jars/geckolib-neoforge-1.21.1-4.9.6.jar')
+    runtimeOnly files('../../legendary_swarm/jars/mca-neoforge-7.7.36-beta.3+1.21.1.jar')
+}
