@@ -22,6 +22,11 @@ public final class RoadRoutePlannerTest {
         check(RoadRoutePlanner.choose(r,1,-1,10,false,true).isEmpty(),"missing true town rejected");
         check(RoadRoutePlanner.choose(r,-1,2,10,true,true).isEmpty(),"missing real origin rejected");
         check(RoadRoutePlanner.choose(r,1,2,21,false,true).isEmpty(),"invalid index");
+        check(RoadRoutePlanner.residentMayDepart(r,b,1,1,2,1),"resident starts at its exact home end");
+        check(RoadRoutePlanner.residentMayDepart(r,a,19,1,2,2),"reverse home trip starts at home");
+        check(!RoadRoutePlanner.residentMayDepart(r,b,1,1,2,2),"cannot leave another village as your home");
+        check(!RoadRoutePlanner.residentMayDepart(r,b,10,1,2,1),"no new resident trip from mid-road");
+        check(!RoadRoutePlanner.residentMayDepart(r,b,1,1,2,-1),"home-free path is not resident round trip");
         var cave=line(false,true);
         check(RoadRoutePlanner.choose(cave,1,-1,0,false,true).isEmpty(),"ordinary person does not choose dungeon");
         check(RoadRoutePlanner.choose(cave,1,-1,0,true,true).orElseThrow().equals(cave.to()),"rare dungeon departure");
