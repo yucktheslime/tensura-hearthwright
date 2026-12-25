@@ -169,6 +169,12 @@ public final class CorpseRescueHandler {
                 // Leave Soulbound / Curios KEEP items untouched in drops
                 continue;
             }
+            // Only take what can really be written down and read back. Anything else drops as normal, so nothing is lost.
+            var written = NemesisHandler.TagHelper.saveStack(level, st);
+            if (written.isEmpty() || !ItemStack.matches(st, ItemStack.parseOptional(level.registryAccess(), written.get()))) {
+                TensuraHearthwrightMod.LOGGER.warn("[CorpseRescue] Left {} on the ground: it can't be saved exactly", st);
+                continue;
+            }
             captured.add(st.copy());
             it.remove(); // Remove captured stack from drops to guarantee zero duplication
         }
@@ -311,6 +317,8 @@ public final class CorpseRescueHandler {
                         player.drop(stack, false);
                     }
                     count++;
+                } else {
+                    TensuraHearthwrightMod.LOGGER.error("[CorpseRescue] Could not read back an item of {}: {}", player.getGameProfile().getName(), tag);
                 }
             }
             saved.markCompleted(job.jobId());

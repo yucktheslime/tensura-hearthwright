@@ -116,6 +116,9 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
     private final RollingDpsCap dpsCap = new RollingDpsCap();
     private final DragonBreathResource breathResource = new DragonBreathResource();
     private final FlightStuckWatchdog flightWatchdog = new FlightStuckWatchdog();
+    private final dev.yucktheslime.tensurahearthwright.modules.dragon.flight.DragonPilot pilot = new dev.yucktheslime.tensurahearthwright.modules.dragon.flight.DragonPilot(this);
+    /** Fighting another True Dragon: how long already, and how long it leaves the others alone afterwards. */
+    private int rivalTime, rivalRest;
 
     private int actionTicksRemaining = 0;
     private int actionLockTicks = 0;
@@ -126,7 +129,6 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
     private static final int FORM_LOCK = 48;
     private boolean lastCombatForm;
     private int battleYieldWindowTicks = 0;
-    private int airborneTicks = 0;
     private int gluttonyStage = 0;
     private PendingTelegraphedCast pendingCast = null;
 
@@ -225,10 +227,29 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(1, new FloatGoal(this));
-        this.goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.8));
+        this.goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.8) {
+            // In a fight and in the air DragonPilot decides where it goes.
+            @Override public boolean canUse() { return getTarget() == null && !isAirborne() && super.canUse(); }
+            @Override public boolean canContinueToUse() { return getTarget() == null && !isAirborne() && super.canContinueToUse(); }
+        });
         this.goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 24.0f));
         this.goalSelector.addGoal(8, new RandomLookAroundGoal(this));
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
+    }
+
+    /** The dragon body points where the dragon faces, on both sides, so the snout and the breath never disagree. */
+    @Override
+    protected net.minecraft.world.entity.ai.control.BodyRotationControl createBodyControl() {
+        return new net.minecraft.world.entity.ai.control.BodyRotationControl(this) {
+            @Override public void clientTick() { if (isHumanoidForm()) super.clientTick(); else yBodyRot = getYRot(); }
+        };
+    }
+
+    private static final int HEALTH_VERSION = 2;
+
+    /** Full health of an adult. Minecraft itself stops at 1024; AttributeFix, which is in the pack, lifts that. */
+    private static double adultHealth(String species) {
+        return SuperPatchConfig.TRUE_DRAGON_HEALTH.get() * (species.equals("chaos") ? 1.5 : species.startsWith("elemental") ? 1.15 : 1.0);
     }
 
     public void configureSpecies(String rawSpecies, boolean titled) {
@@ -249,8 +270,7 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
             default -> 1.35f;
         };
 
-        // Vanilla clamps MAX_HEALTH at 1024, so toughness comes from armour and the rolling DPS cap as well.
-        double hp = sp.equals("chaos") ? 1000.0 : (sp.startsWith("elemental") ? 850.0 : 750.0);
+        double hp = adultHealth(sp);
         double dmg = sp.equals("chaos") ? 34.0 : 26.0;
         String displayName = dev.yucktheslime.tensurahearthwright.modules.dragon.growth.DragonElements.title(sp) + " True Dragon";
 
@@ -267,7 +287,6 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
             }
         }
 
-        hp = Math.min(1024.0, hp);
         this.entityData.set(DATA_VISUAL_SCALE, scale);
         if (this.getAttribute(Attributes.MAX_HEALTH) != null) {
             this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(hp);
@@ -276,7 +295,7 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
         if (this.getAttribute(Attributes.ATTACK_DAMAGE) != null) {
             this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(dmg);
         }
-        this.setCustomName(Component.literal(displayName).withStyle(ChatFormatting.AQUA));
+        this.setCustomName(Component.literal(dev.yucktheslime.tensurahearthwright.modules.dragon.DragonNames.pick(sp, this.random.nextInt(1 << 16)) + ", " + displayName).withStyle(ChatFormatting.AQUA));
         this.bossEvent.setName(this.getDisplayName());
         this.setPersistenceRequired();
         ensureIdentityAttachment();
@@ -320,7 +339,7 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
     public String getSpecies() { return this.entityData.get(DATA_SPECIES); }
     public String getActiveClip() { return this.entityData.get(DATA_ACTIVE_CLIP); }
     public boolean isAirborne() { return this.entityData.get(DATA_AIRBORNE); }
-    public void setAirborne(boolean airborne) { if (airborne != isAirborne()) { this.entityData.set(DATA_AIRBORNE, airborne); this.airborneTicks = 0; } }
+    public void setAirborne(boolean airborne) { if (airborne != isAirborne()) { this.entityData.set(DATA_AIRBORNE, airborne); this.flightWatchdog.reset(); } }
     public float getVisualScale() { return this.entityData.get(DATA_VISUAL_SCALE); }
     /** Used while a dragon grows up; the parts, breath and hitbox follow it. */
     public void setVisualScale(float scale) { this.entityData.set(DATA_VISUAL_SCALE, scale); }
@@ -339,6 +358,9 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
     public boolean isChangingForm() { return lastCombatForm != isHumanoidForm() || formDwell < FORM_LOCK; }
     public RollingDpsCap getDpsCap() { return dpsCap; }
     public FlightStuckWatchdog getFlightWatchdog() { return flightWatchdog; }
+
+    /** A clip that just keeps playing while nothing else is going on. */
+    public void loopClip(String clip) { if (actionTicksRemaining <= 0) this.entityData.set(DATA_ACTIVE_CLIP, clip); }
 
     public void setActiveClip(String clipSuffix, int durationTicks) {
         this.entityData.set(DATA_ACTIVE_CLIP, clipSuffix == null ? "idle" : clipSuffix);
@@ -385,6 +407,7 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
     @Override
     public void remove(RemovalReason reason) {
         this.bossEvent.removeAllPlayers();
+        if (reason.shouldDestroy() && this.level() instanceof ServerLevel sl) dev.yucktheslime.tensurahearthwright.modules.dragon.DragonThrones.leave(sl, this.getUUID());
         super.remove(reason);
     }
 
@@ -429,7 +452,7 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
                 boolean isMagic = msgId.contains("magic") || msgId.contains("spell") || msgId.contains("wither");
                 brain.memoryFor(p.getUUID()).recordDamage(amount, this.distanceTo(p), isProj, isMagic);
             }
-            if (!isPactBound()) {
+            if (!isPactBound() && !(attacker instanceof TrueDragonEntity && rivalRest > 0)) {
                 this.setTarget(attacker);
             }
         }
@@ -477,7 +500,10 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
         }
         formDwell = Math.min(10000, formDwell+1);
         formRetry = Math.min(10000, formRetry+1);
-        if (!SuperPatchConfig.BOSS_AI_ENABLED.get()) return;
+        if (!SuperPatchConfig.BOSS_AI_ENABLED.get()) { if (isNoGravity() && !isAirborne()) setNoGravity(false); return; }
+        if (rivalRest > 0) rivalRest--;
+        if (getTarget() instanceof TrueDragonEntity rival) { if (++rivalTime > 1800 || getHealth() < getMaxHealth() * 0.4f) { makePeace(); rival.makePeace(); } }
+        else if (rivalTime > 0) rivalTime--;
         if (getTarget()!=null && !DragonCombatSpellPolicy.mayTarget(this,getTarget(),true)) setTarget(null);
 
         // Hardening 5: Gate BossTacticalBrain ticking when zero players are within tracking range
@@ -502,7 +528,14 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
                     if(targetEnt instanceof LivingEntity resolvedTarget
                         && DragonCombatSpellPolicy.mayTarget(this,resolvedTarget,true)
                         && (!SpellLearningConfig.enabled(SpellLearningConfig.DRAGON_COMBAT)||DragonCombatSpellPolicy.allowsTacticalAction(isHumanoidForm(),ready.action()))) {
+                        boolean breath=DragonCombatSpellPolicy.isBreath(ready.action())&&!isHumanoidForm();
                         BossSpellController.resolveActionPayload(sl,this,resolvedTarget,ready.action(),ready.element(),ready.phase());
+                        if(breath&&DragonBreathController.isOnCooldown(getId(),sl.getGameTime())){
+                            // the beam stays for this long, so the jaws stay open and the head stays on the target as long
+                            int sustain=BreathAttackMode.fromBossAction(ready.action()).sustainTicks();
+                            setActiveClip("breath_loop",sustain);
+                            pilot.aimAt(resolvedTarget,sustain);
+                        }
                     }
                 }
             }
@@ -549,29 +582,15 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
             }
         }
 
-        // Airborne gentle hover physics + Hardening 4: 40-tick flight stuck-velocity watchdog
-        if (isAirborne()) {
-            airborneTicks++;
-            Vec3 vel = this.getDeltaMovement();
-            this.setDeltaMovement(vel.x * 0.92, Math.max(-0.04, vel.y * 0.85), vel.z * 0.92);
-            this.fallDistance = 0.0f;
-            if (flightWatchdog.tickAndCheckStuck(true, this.getX(), this.getY(), this.getZ())) {
-                LivingEntity t = this.getTarget();
-                Vec3 horiz = (t != null)
-                    ? new Vec3(t.getX() - this.getX(), 0.0, t.getZ() - this.getZ())
-                    : new Vec3(this.random.nextDouble() - 0.5, 0.0, this.random.nextDouble() - 0.5);
-                Vec3 dir = horiz.lengthSqr() > 0.001 ? horiz.normalize().scale(0.65) : new Vec3(0.65, 0.0, 0.0);
-                this.setDeltaMovement(dir.x, 0.85, dir.z);
+        // Walking, flying, landing, turning and aiming
+        if (this.level() instanceof ServerLevel sl) {
+            LivingEntity foe = this.getTarget();
+            pilot.tick(sl, foe != null && foe.isAlive() ? foe : null, actionTicksRemaining > 0 || pendingCast != null);
+            // Hardening 4: hung up on something in the air for two seconds
+            if (isAirborne() && actionTicksRemaining <= 0 && pendingCast == null && flightWatchdog.tickAndCheckStuck(true, this.getX(), this.getY(), this.getZ())) {
+                this.setDeltaMovement((this.random.nextDouble() - 0.5) * 1.3, 0.85, (this.random.nextDouble() - 0.5) * 1.3);
                 this.hasImpulse = true;
             }
-            if (airborneTicks > 180 && !dev.yucktheslime.tensurahearthwright.modules.dragon.water.WaterDragon.busy(this) && actionTicksRemaining <= 0 && pendingCast == null) {
-                this.entityData.set(DATA_AIRBORNE, false);
-                airborneTicks = 0;
-                flightWatchdog.reset();
-                setActiveClip("landing", 24);
-            }
-        } else {
-            flightWatchdog.reset();
         }
 
         decisionTicker++;
@@ -581,6 +600,20 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
         if (this.level() instanceof ServerLevel sl) {
             runTacticalTick(sl, hpRatio);
         }
+    }
+
+    /** True Dragons don't share a sky, unless they share a master. Only wild, grown ones start it. */
+    private boolean isRival(LivingEntity e) {
+        if (!(e instanceof TrueDragonEntity other) || rivalRest > 0 || isPactBound() || !SuperPatchConfig.TRUE_DRAGON_RIVALRY.get()) return false;
+        return getVisualScale() >= 1.3f && other.getVisualScale() >= 1.3f && !other.isHumanoidForm() && !isHumanoidForm();
+    }
+
+    /** The fight is decided: both leave each other alone for half a day. */
+    private void makePeace() {
+        rivalRest = 12000;
+        rivalTime = 0;
+        if (getTarget() instanceof TrueDragonEntity) setTarget(null);
+        if (getLastHurtByMob() instanceof TrueDragonEntity) setLastHurtByMob(null);
     }
 
     private void runTacticalTick(ServerLevel sl, double hpRatio) {
@@ -597,7 +630,8 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
         LivingEntity existing=getTarget();
         List<LivingEntity> candidates = sl.getEntitiesOfClass(LivingEntity.class, scanBox,
             e -> {
-                boolean threat=e==existing||e==ownAttacker||e==masterAttacker;
+                if(e instanceof TrueDragonEntity&&rivalRest>0)return false;
+                boolean threat=e==existing||e==ownAttacker||e==masterAttacker||isRival(e);
                 return (threat||e instanceof Player&&!isPactBound())
                     && DragonCombatSpellPolicy.mayTarget(this,e,threat);
             });
@@ -627,7 +661,7 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
         this.setTarget(target);
         this.getLookControl().setLookAt(target, 30.0f, 30.0f);
 
-        if (actionTicksRemaining > 0 || actionLockTicks > 0 || pendingCast != null) {getNavigation().stop();return;}
+        if (actionTicksRemaining > 0 || actionLockTicks > 0 || pendingCast != null) {if(isHumanoidForm())getNavigation().stop();return;}
         if(SpellLearningConfig.enabled(SpellLearningConfig.DRAGON_COMBAT)){
             boolean busy=isVehicle()||isPassenger()||dev.yucktheslime.tensurahearthwright.modules.dragon.attack.SignatureAttacks.isCasting(this);
             var decision=DragonCombatSpellPolicy.desiredForm(isHumanoidForm(),mana>=FORM_MANA&&DragonHumanizationService.mayEnterHumanoid(this),busy,
@@ -652,23 +686,28 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
             target.getY() - this.getY(),
             closeAttackers,
             sl.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING),
-            true
+            !isHumanoidForm() && (isAirborne() || pilot.canFly())
         );
 
         Optional<BossAction> chosenOpt = brain.selectNextAction(state,target.getUUID(),a->{
             if(SpellLearningConfig.enabled(SpellLearningConfig.DRAGON_COMBAT)&&!DragonCombatSpellPolicy.allowsTacticalAction(isHumanoidForm(),a))return Double.POSITIVE_INFINITY;
             if(SpellLearningConfig.enabled(SpellLearningConfig.DRAGON_COMBAT)&&isHumanoidForm() && (!DragonCombatSpellPolicy.hasHumanSpells(this)||distanceTo(target)>DragonCombatSpellPolicy.HUMAN_CAST_RANGE||!hasLineOfSight(target)))return Double.POSITIVE_INFINITY;
+            boolean pass=a==BossAction.AERIAL_DIVE_SWOOP||a==BossAction.BANKED_STRAFE;
+            if(pass&&!isAirborne())return Double.POSITIVE_INFINITY;
+            // from the ground it walks up between ranged attacks instead of standing still and casting
+            if(!pass&&a!=BossAction.TAKEOFF_REPOSITION&&!isHumanoidForm()&&!DragonMeleeReach.isPhysical(a)&&pilot.closingIn(target))return Double.POSITIVE_INFINITY;
             if(DragonCombatSpellPolicy.isBreath(a)){
                 var mode=BreathAttackMode.fromBossAction(a);
                 if(!SuperPatchConfig.DRAGON_BREATH_V042_ENABLED.get()||DragonBreathController.isOnCooldown(getId(),sl.getGameTime())
                     ||!breathResource.canCast(mode,SuperPatchConfig.DRAGON_BREATH_STARDUST_NOVA_ENABLED.get())
-                    ||distanceTo(target)>breathResource.effectiveBeamRange(mode)||!hasLineOfSight(target))return Double.POSITIVE_INFINITY;
+                    ||pilot.breathDistance(target)>breathResource.effectiveBeamRange(mode)||!hasLineOfSight(target))return Double.POSITIVE_INFINITY;
+                if(!isHumanoidForm())return pilot.breathDistance(target);
             }
             if(DragonMeleeReach.isPhysical(a)&&!DragonMeleeReach.canHit(this,target,a,6.5))return Double.POSITIVE_INFINITY;
             return DragonMeleeReach.tacticalDistance(this,target,a);
         });
-        if(chosenOpt.isEmpty()){if(!isAirborne())getNavigation().moveTo(target,1.0);return;}
-        getNavigation().stop();
+        if(chosenOpt.isEmpty()){if(isHumanoidForm())getNavigation().moveTo(target,1.0);return;}
+        if(isHumanoidForm())getNavigation().stop();
 
         BossAction action = chosenOpt.get();
         this.mana = Math.max(0.0, this.mana - action.manaCost());
@@ -683,11 +722,9 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
         if (clip.equals("bank_left") && this.random.nextBoolean()) clip = "bank_right";
         setActiveClip(clip, dragonBreath ? telegraphTicks : action.durationTicks());
 
-        if (action == BossAction.TAKEOFF_REPOSITION) {
-            this.entityData.set(DATA_AIRBORNE, true);
-            this.airborneTicks = 0;
-            this.setDeltaMovement(this.getDeltaMovement().add(0, 0.95, 0));
-        }
+        if (action == BossAction.TAKEOFF_REPOSITION) pilot.takeOff();
+        else if (!DragonMeleeReach.isPhysical(action)) pilot.closeIn(50 + this.random.nextInt(40));
+        if (dragonBreath && !isHumanoidForm()) pilot.aimAt(target, telegraphTicks);
 
         // Titled bosses alternate primary and secondary elements in Phase 2+
         ElementalAffinity castElem = (secondaryElement != null && brain.currentPhase().tier() >= 2 && this.random.nextBoolean())
@@ -772,6 +809,7 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
         tag.putFloat("HwScale", getVisualScale());
         tag.putString("HwTitle", getBossTitle());
         tag.putDouble("HwMana", mana);
+        tag.putInt("HwHealthV", HEALTH_VERSION);
         tag.putBoolean("HwHumanoidForm", isHumanoidForm());
         tag.put(DragonBreathResource.NBT_KEY, breathResource.saveToTag());
         tag.putBoolean("HwAirborne", isAirborne());
@@ -810,6 +848,12 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
         if (tag.contains("HwGluttonyAbsorptions")) {
             GluttonyEscalationHandler.setAbsorptionCount(this.getUUID(), tag.getInt("HwGluttonyAbsorptions"));
         }
+        if (tag.getInt("HwHealthV") < HEALTH_VERSION && getVisualScale() >= 1.3f && getAttribute(Attributes.MAX_HEALTH) != null) {
+            // dragons from before keep the share of health they had
+            float share = getHealth() / Math.max(1f, getMaxHealth());
+            getAttribute(Attributes.MAX_HEALTH).setBaseValue(adultHealth(getSpecies()));
+            setHealth(Math.max(1f, getMaxHealth() * share));
+        }
         this.setPersistenceRequired();
         if (this.hasCustomName()) this.bossEvent.setName(this.getDisplayName());
     }
@@ -824,6 +868,21 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
 
     public void setHumanoidForm(boolean humanoidForm) {
         this.entityData.set(DATA_HUMANOID_FORM, humanoidForm);
+        if (this.level().isClientSide) return;
+        // a person is quicker, the dragon is tougher
+        bodyBonus(Attributes.MOVEMENT_SPEED, "person_speed", humanoidForm ? 0.25 : 0);
+        bodyBonus(Attributes.ARMOR, "person_armor", humanoidForm ? -0.5 : 0);
+        bodyBonus(Attributes.ARMOR_TOUGHNESS, "person_toughness", humanoidForm ? -0.5 : 0);
+        if (humanoidForm) { setNoGravity(false); setAirborne(false); }
+    }
+
+    private void bodyBonus(net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> what, String key, double share) {
+        var a = getAttribute(what);
+        if (a == null) return;
+        var id = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("tensura_hearthwright", key);
+        a.removeModifier(id);
+        if (share != 0) a.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(id, share,
+            net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
     }
 
     public DragonBreathAnchor.AnchorPose getBreathAnchor() {

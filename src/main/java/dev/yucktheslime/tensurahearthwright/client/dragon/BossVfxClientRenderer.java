@@ -272,12 +272,12 @@ public final class BossVfxClientRenderer {
                         // just in front of this species' snout tip, centred on the open mouth gap.
                         float sc = Math.max(0.3f, visualScale);
                         float[] snout = snoutProfile(tds.getSpecies());
-                        double desiredStartFwd = snout[0] * sc + SNOUT_FRONT_GAP * sc;
-                        double extraFwd = desiredStartFwd - DRAGON_ANCHOR_FORWARD * sc - MUZZLE_FORWARD_OFFSET;
+                        // The anchor already is the mouth of the turned head, so only step back to where the beam's mesh begins.
+                        double extraFwd = (snout[0] - DRAGON_ANCHOR_FORWARD + SNOUT_FRONT_GAP) * sc - MUZZLE_FORWARD_OFFSET;
                         Vec3 dir = pose.direction();
                         wx += dir.x * extraFwd;
                         wz += dir.z * extraFwd;
-                        wy = caster.getY() + snout[1] * sc + dir.y * extraFwd;
+                        wy = pose.origin().y + dir.y * extraFwd;
                     } else {
                         wy = pose.origin().y;
                     }
@@ -712,58 +712,71 @@ public final class BossVfxClientRenderer {
             .setLight(LightTexture.FULL_BRIGHT).setNormal(0,1,0);
     }
 
+    /*
+     * The pictures for these three fill their whole rectangle, and the "eyes" pass ignores see-through parts, so on flat squares they showed up as
+     * spinning plates. They are drawn on round shapes now that fade out before every edge.
+     */
+    private static VertexConsumer pass(MultiBufferSource buffers, ResourceLocation baseTex, ResourceLocation glowTex, int pass) {
+        return buffers.getBuffer(pass == 0 ? RenderType.entityTranslucent(baseTex) : RenderType.entityTranslucentEmissive(glowTex));
+    }
+
     private static void drawGroundPlane(PoseStack ps, MultiBufferSource buffers, ResourceLocation baseTex, ResourceLocation glowTex,
                                         float w, float l, float alpha) {
         for (int pass = 0; pass < 2; pass++) {
-            VertexConsumer vc = buffers.getBuffer(pass == 0 ? RenderType.entityTranslucent(baseTex) : RenderType.eyes(glowTex));
-            int a = (int) (Math.max(0.05f, Math.min(1.0f, pass == 0 ? alpha : alpha * 0.95f)) * 255);
-            Matrix4f m = ps.last().pose();
-            float y = pass == 0 ? 0.08f : 0.11f;
-            addQuad(vc, m, -w, y, -l * 0.5f, w, y, -l * 0.5f, w, y, l * 0.5f, -w, y, l * 0.5f, a);
+            fadedDisc(pass(buffers, baseTex, glowTex, pass), ps.last().pose(), w, l * 0.5f, true, false, pass == 0 ? 0.08f : 0.11f, clampByte(alpha));
         }
     }
 
     private static void drawVerticalSpire(PoseStack ps, MultiBufferSource buffers, ResourceLocation baseTex, ResourceLocation glowTex,
                                           float r, float h, float alpha) {
         for (int pass = 0; pass < 2; pass++) {
-            VertexConsumer vc = buffers.getBuffer(pass == 0 ? RenderType.entityTranslucent(baseTex) : RenderType.eyes(glowTex));
-            int a = (int) (Math.max(0.05f, Math.min(1.0f, pass == 0 ? alpha : alpha * 0.9f)) * 255);
+            VertexConsumer vc = pass(buffers, baseTex, glowTex, pass);
             Matrix4f m = ps.last().pose();
-            addQuad(vc, m, -r, 0, 0, r, 0, 0, r * 0.25f, h, 0, -r * 0.25f, h, 0, a);
-            addQuad(vc, m, 0, 0, -r, 0, 0, r, 0, h, r * 0.25f, 0, h, -r * 0.25f, a);
+            int a = clampByte(alpha);
+            float wide = r * (pass == 0 ? 1f : 0.86f);
+            // a whirling cone: clear at the ground, full a little above it, gone at the tip
+            float[] at = {0f, 0.18f, 0.55f, 1f}, out = {1f, 0.82f, 0.5f, 0.12f};
+            int[] see = {0, a, (int) (a * 0.7f), 0};
+            for (int i = 0; i < RADIAL_SEGMENTS; i++) {
+                float u0 = (float) i / RADIAL_SEGMENTS, u1 = (float) (i + 1) / RADIAL_SEGMENTS;
+                double t0 = u0 * Math.PI * 2, t1 = u1 * Math.PI * 2;
+                for (int k = 0; k < 3; k++) {
+                    float lo = wide * out[k], hi = wide * out[k + 1];
+                    shockVertex(vc, m, lo * (float) Math.cos(t0), h * at[k], lo * (float) Math.sin(t0), u0, at[k], see[k]);
+                    shockVertex(vc, m, lo * (float) Math.cos(t1), h * at[k], lo * (float) Math.sin(t1), u1, at[k], see[k]);
+                    shockVertex(vc, m, hi * (float) Math.cos(t1), h * at[k + 1], hi * (float) Math.sin(t1), u1, at[k + 1], see[k + 1]);
+                    shockVertex(vc, m, hi * (float) Math.cos(t0), h * at[k + 1], hi * (float) Math.sin(t0), u0, at[k + 1], see[k + 1]);
+                }
+            }
         }
     }
 
     private static void drawRiftDiscs(PoseStack ps, MultiBufferSource buffers, ResourceLocation baseTex, ResourceLocation glowTex,
                                       float r, float alpha) {
         for (int pass = 0; pass < 2; pass++) {
-            VertexConsumer vc = buffers.getBuffer(pass == 0 ? RenderType.entityTranslucent(baseTex) : RenderType.eyes(glowTex));
-            int a = (int) (Math.max(0.05f, Math.min(1.0f, pass == 0 ? alpha : alpha * 0.95f)) * 255);
-            Matrix4f m = ps.last().pose();
-            addQuad(vc, m, -r, -r, 0, r, -r, 0, r, r, 0, -r, r, 0, a);
-            addQuad(vc, m, 0, -r, -r, 0, -r, r, 0, r, r, 0, r, -r, a);
+            VertexConsumer vc = pass(buffers, baseTex, glowTex, pass);
+            fadedDisc(vc, ps.last().pose(), r, r, false, false, 0f, clampByte(alpha));
+            fadedDisc(vc, ps.last().pose(), r, r, false, true, 0f, clampByte(alpha));
         }
     }
 
-    private static void addQuad(VertexConsumer vc, Matrix4f m,
-                                float x0, float y0, float z0,
-                                float x1, float y1, float z1,
-                                float x2, float y2, float z2,
-                                float x3, float y3, float z3,
-                                int alpha) {
-        addQuadUv(vc, m, x0, y0, z0, x1, y1, z1, x2, y2, z2, x3, y3, z3, 0f, 0f, 1f, 1f, alpha);
+    /** An oval with its colour in a ring: faint in the middle, clear at the rim. Lying flat at a height, or standing up in one of two directions. */
+    private static void fadedDisc(VertexConsumer vc, Matrix4f m, float a, float b, boolean flat, boolean turned, float y, int alpha) {
+        float[] at = {0f, 0.45f, 0.75f, 1f};
+        int[] see = {alpha / 4, alpha, (int) (alpha * 0.6f), 0};
+        for (int i = 0; i < RADIAL_SEGMENTS; i++) {
+            float u0 = (float) i / RADIAL_SEGMENTS, u1 = (float) (i + 1) / RADIAL_SEGMENTS;
+            for (int k = 0; k < 3; k++) {
+                discVertex(vc, m, a, b, u0, at[k], flat, turned, y, see[k]);
+                discVertex(vc, m, a, b, u1, at[k], flat, turned, y, see[k]);
+                discVertex(vc, m, a, b, u1, at[k + 1], flat, turned, y, see[k + 1]);
+                discVertex(vc, m, a, b, u0, at[k + 1], flat, turned, y, see[k + 1]);
+            }
+        }
     }
 
-    private static void addQuadUv(VertexConsumer vc, Matrix4f m,
-                                  float x0, float y0, float z0,
-                                  float x1, float y1, float z1,
-                                  float x2, float y2, float z2,
-                                  float x3, float y3, float z3,
-                                  float u0, float v0, float u1, float v1,
-                                  int alpha) {
-        vc.addVertex(m, x0, y0, z0).setColor(255, 255, 255, alpha).setUv(u0, v0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 1, 0);
-        vc.addVertex(m, x1, y1, z1).setColor(255, 255, 255, alpha).setUv(u1, v0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 1, 0);
-        vc.addVertex(m, x2, y2, z2).setColor(255, 255, 255, alpha).setUv(u1, v1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 1, 0);
-        vc.addVertex(m, x3, y3, z3).setColor(255, 255, 255, alpha).setUv(u0, v1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 1, 0);
+    private static void discVertex(VertexConsumer vc, Matrix4f m, float a, float b, float u, float out, boolean flat, boolean turned, float y, int alpha) {
+        float p = a * out * (float) Math.cos(u * Math.PI * 2), q = b * out * (float) Math.sin(u * Math.PI * 2);
+        shockVertex(vc, m, turned ? 0 : p, flat ? y : q, flat ? q : turned ? p : 0, u, out, alpha);
     }
 }
