@@ -76,6 +76,17 @@ public final class LegendTierProbe {
             log("actual OP-only ascend: ordinary denied; ward/dawn conflict denied; duplicate denied; two/three compatible granted; fourth denied; zero fabricated history");h.succeed();
         }finally{p.remove(Entity.RemovalReason.DISCARDED);}
     }
+    /** Read-only, exact native per-fixture damage attribution; never prevents or edits any damage. */
+    public static final class LiftDamageTrace {
+        final Entity target;
+        LiftDamageTrace(Entity target){this.target=target;}
+        @net.neoforged.bus.api.SubscribeEvent
+        public void damaged(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post e){
+            if(e.getEntity()!=target)return;
+            var s=e.getSource();
+            log("lift target actual native damage source="+s.getMsgId()+" amount="+e.getNewDamage()+" direct="+s.getDirectEntity()+" owner="+s.getEntity()+" position="+target.position()+" burning="+target.isOnFire());
+        }
+    }
     @GameTest(template="floor",timeoutTicks=120,batch="legend_tier_multi_dispatch")
     public static void actualMultiPowerDispatchOnce(GameTestHelper h){
         if(!enabled()){h.succeed();return;}var p=LegendaryExpansionProbe.player(h,"MultiPowerFixture");LegendaryExpansionProbe.openSky(h);
@@ -85,12 +96,13 @@ public final class LegendTierProbe {
         for(int x=0;x<13;x++)for(int z=0;z<13;z++)h.getLevel().setBlockAndUpdate(h.absolutePos(new BlockPos(x,25,z)),net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
         LegendaryExpansionProbe.position(h,p,6,21,6);
         var s=LegendaryExpansionProbe.grant(h,p,"glacial_prison");LegendaryExpansionProbe.command(h,p,4,"hearthwright legend ascend storm_vortex");LegendaryExpansionProbe.command(h,p,4,"hearthwright legend ascend echo_strike");s=p.getMainHandItem();rank(h,s,0,0,3,"God-Grade");
-        var a=LegendaryExpansionProbe.targetKind(h,7,6,EntityType.HUSK);LegendaryExpansionProbe.position(h,a,7,21,6);var b=LegendaryExpansionProbe.target(h,3,6);LegendaryExpansionProbe.position(h,b,3,21,6);float a0=a.getHealth(),b0=b.getHealth();float initial=LegendaryExpansionProbe.hit(h,p,a),after=a.getHealth();var held=s;
+        var a=LegendaryExpansionProbe.targetKind(h,7,6,EntityType.HUSK);LegendaryExpansionProbe.position(h,a,7,21,6);var b=LegendaryExpansionProbe.target(h,3,6);LegendaryExpansionProbe.position(h,b,3,21,6);float a0=a.getHealth(),b0=b.getHealth();var trace=new LiftDamageTrace(b);net.neoforged.neoforge.common.NeoForge.EVENT_BUS.register(trace);
+        float initial=LegendaryExpansionProbe.hit(h,p,a),after=a.getHealth();var held=s;
         h.runAfterDelay(2,()->{try{
             log("actual multipower freeze fixture day="+h.getLevel().getDayTime()+" fire="+a.isOnFire()+" frozen="+a.getTicksFrozen()+" effects="+a.getActiveEffects()+" health="+a.getHealth());
             h.assertTrue(!a.isOnFire(),"Sheltered frost target unexpectedly burning");
             h.assertTrue(a.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN)&&a.getTicksFrozen()>0,"First independent major did not apply freeze");h.assertTrue(b.hasEffect(net.minecraft.world.effect.MobEffects.LEVITATION)&&b.getDeltaMovement().y>0,"Second independent major did not apply actual lift");LegendaryExpansionProbe.near(h,after-a.getHealth(),initial,"Third echo major dispatched exact one extra health hit");LegendaryExpansionProbe.near(h,b.getHealth(),b0,"Non-damaging lift incorrectly dealt damage");float settled=a.getHealth();
-            h.runAfterDelay(3,()->{try{LegendaryExpansionProbe.near(h,a.getHealth(),settled,"Secondary magical echo recursively triggered");h.assertTrue(LegendaryExpansionProbe.legend(held).kills()==0,"Multi-power dispatch invented kill history");log("one actual direct hit triggered glacial+vortex+one echo concurrently, exact HP delta "+(a0-settled)+" initial="+initial+", no recursive damage");h.succeed();}finally{a.discard();b.discard();p.remove(Entity.RemovalReason.DISCARDED);}});
-        }catch(RuntimeException ex){a.discard();b.discard();p.remove(Entity.RemovalReason.DISCARDED);throw ex;}});
+            h.runAfterDelay(3,()->{try{LegendaryExpansionProbe.near(h,a.getHealth(),settled,"Secondary magical echo recursively triggered");h.assertTrue(LegendaryExpansionProbe.legend(held).kills()==0,"Multi-power dispatch invented kill history");log("one actual direct hit triggered glacial+vortex+one echo concurrently, exact HP delta "+(a0-settled)+" initial="+initial+", no recursive damage");h.succeed();}finally{net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(trace);a.discard();b.discard();p.remove(Entity.RemovalReason.DISCARDED);}});
+        }catch(RuntimeException ex){net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(trace);a.discard();b.discard();p.remove(Entity.RemovalReason.DISCARDED);throw ex;}});
     }
 }
