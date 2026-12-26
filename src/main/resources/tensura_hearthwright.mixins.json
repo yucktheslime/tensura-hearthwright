@@ -30,7 +30,8 @@
     "client.IafPersonRendererMixin",
     "client.GiantShotMixin",
     "client.TalkCameraMixin",
-    "client.StoryBoardMixin"
+    "client.StoryBoardMixin",
+    "client.QuestMarkersMixin"
   ],
   "injectors": {
     "defaultRequire": 0

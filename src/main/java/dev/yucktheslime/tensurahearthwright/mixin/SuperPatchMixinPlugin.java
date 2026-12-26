@@ -61,6 +61,7 @@ public final class SuperPatchMixinPlugin implements IMixinConfigPlugin {
                 && FMLLoader.getLoadingModList().getModFileById("iceandfire") != null;
         }
         if (targetClassName.startsWith("dev.otectus.mcaconversations.")) return FMLLoader.getLoadingModList() != null && FMLLoader.getLoadingModList().getModFileById("mcaconversations") != null;
+        if (targetClassName.startsWith("dev.otectus.mcaquests.")) return FMLLoader.getLoadingModList() != null && FMLLoader.getLoadingModList().getModFileById("mcaquests") != null && FMLLoader.getLoadingModList().getModFileById("xaerominimap") != null;
         if (targetClassName.startsWith("dev.tensurablade.")) return FMLLoader.getLoadingModList() != null && FMLLoader.getLoadingModList().getModFileById("tensura_blade") != null;
         if (targetClassName.startsWith("dev.otectus.mcakingdoms.")) return FMLLoader.getLoadingModList() != null && FMLLoader.getLoadingModList().getModFileById("mcakingdoms") != null;
         if (mixinClassName.endsWith("." + McaEditorMixinGate.MIXIN_NAME)) {
