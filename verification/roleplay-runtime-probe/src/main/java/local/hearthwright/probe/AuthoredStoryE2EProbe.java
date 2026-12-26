@@ -98,6 +98,18 @@ public final class AuthoredStoryE2EProbe {
         return npc;
     }
 
+    /** After 220 steps, and not before the camp's land is really there. */
+    static void whenReady(GameTestHelper h,Object run,Runnable body) {
+        int[] late={0};
+        h.onEachTick(()->{
+            if(late[0]<0||h.getTick()<220)return;
+            if(!((Run)run).landReady()&&late[0]<400){late[0]++;return;}
+            if(late[0]>0)System.out.println("[Stories] test: the land of the camp came "+late[0]+" steps late");
+            late[0]=-1;
+            body.run();
+        });
+    }
+
     private static final class Run {
         final GameTestHelper h;
         final ServerLevel level;
@@ -144,6 +156,13 @@ public final class AuthoredStoryE2EProbe {
             // Synchronous test-only chunk preparation; not an engine chunk-forcing behavior.
             int cx=p.getX()>>4,cz=p.getZ()>>4;
             for(int x=cx-radius;x<=cx+radius;x++) for(int z=cz-radius;z<=cz+radius;z++) level.getChunk(x,z);
+        }
+        /** Held land arrives on other threads; until its people are loaded too, nobody can be found by name. */
+        boolean landReady() {
+            int cx=camp.getX()>>4,cz=camp.getZ()>>4;
+            for(int x=cx-1;x<=cx+1;x++)for(int z=cz-1;z<=cz+1;z++)
+                if(!level.areEntitiesLoaded(ChunkPos.asLong(x,z))||!level.isPositionEntityTicking(new BlockPos((x<<4)+8,camp.getY(),(z<<4)+8)))return false;
+            return true;
         }
         void hold(BlockPos p) {
             int cx=p.getX()>>4,cz=p.getZ()>>4;
@@ -261,7 +280,7 @@ public final class AuthoredStoryE2EProbe {
     public static void authoredScholarPaidBranch(GameTestHelper h) {
         final Run run;
         try{run=new Run(h,"stars_on_stolen_paper");}catch(ReflectiveOperationException ex){throw new IllegalStateException(ex);}
-        h.runAfterDelay(220,()->{
+        whenReady(h,run,()->{
             try{
                 var leader=run.enterCamp();
                 h.assertTrue(leader.getType()==EntityType.ILLUSIONER,"Wrong real authored scholar leader type");
@@ -289,7 +308,7 @@ public final class AuthoredStoryE2EProbe {
     public static void authoredCaptainNonlethalDuel(GameTestHelper h) {
         final Run run;
         try{run=new Run(h,"captains_return");}catch(ReflectiveOperationException ex){throw new IllegalStateException(ex);}
-        h.runAfterDelay(220,()->{
+        whenReady(h,run,()->{
             FakePlayer bystander=new FakePlayer(run.level,new GameProfile(UUID.randomUUID(),"DuelObserver"));
             try{
                 // Exact installed MCA Outlaws 0.3.1 native join behavior. In the expanded fixture

@@ -241,7 +241,7 @@ public final class DragonFightProbe {
         log("counted before: " + dev.yucktheslime.tensurahearthwright.modules.roleplay.web.StoryWitness.count(server));
         all.get(0).setLastHurtByPlayer(hero);
         all.get(0).die(h.getLevel().damageSources().playerAttack(hero));
-        all.get(1).bindPact(hero, dev.yucktheslime.tensurahearthwright.modules.boss.PactPath.RAISED_FROM_HATCHLING);
+        all.get(1).bindPact(hero.getUUID(), dev.yucktheslime.tensurahearthwright.modules.boss.PactPath.RAISED_FROM_HATCHLING);
         all.get(2).die(h.getLevel().damageSources().fellOutOfWorld());
         h.runAfterDelay(130, () -> {
             boolean killed = dev.yucktheslime.tensurahearthwright.modules.roleplay.story.StoryWeb.worldDid(server, "dragon:elemental_earth"),

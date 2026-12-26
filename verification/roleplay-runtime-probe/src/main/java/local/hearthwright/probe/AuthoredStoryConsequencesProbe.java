@@ -111,7 +111,7 @@ public final class AuthoredStoryConsequencesProbe {
         final Object fixture;
         try{fixture=fixture(h,"midnight_wake");}
         catch(ReflectiveOperationException|RuntimeException ex){level.setDayTime(originalTime);throw new IllegalStateException(ex);}
-        h.runAfterDelay(220,()->{
+        AuthoredStoryE2EProbe.whenReady(h,fixture,()->{
             try{
                 Mob leader=enterMidnightCamp(h,fixture);
                 var p=(FakePlayer)get(fixture,"player");var npc=(Mob)get(fixture,"npc");
@@ -165,7 +165,7 @@ public final class AuthoredStoryConsequencesProbe {
         final Object fixture;
         try{fixture=fixture(h,"miner_beneath_the_ridge");}
         catch(ReflectiveOperationException ex){throw new IllegalStateException(ex);}
-        h.runAfterDelay(220,()->{
+        AuthoredStoryE2EProbe.whenReady(h,fixture,()->{
             Mob captive=null;
             try{
                 var level=(ServerLevel)get(fixture,"level");var p=(FakePlayer)get(fixture,"player");
