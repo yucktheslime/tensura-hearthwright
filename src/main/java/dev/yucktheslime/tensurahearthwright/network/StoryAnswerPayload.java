@@ -17,6 +17,13 @@ public record StoryAnswerPayload(String story, String step, String choice) imple
     public static final Type<StoryAnswerPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID, "story_answer"));
     public static final StreamCodec<RegistryFriendlyByteBuf, StoryAnswerPayload> CODEC = StreamCodec.of(StoryAnswerPayload::write, StoryAnswerPayload::read);
 
+    /** Others who talk through the same window (dragons in human form). True when the answer was meant for them. */
+    public interface Others { boolean answer(ServerPlayer player, String story, String choice); }
+
+    private static volatile Others others = (player, story, choice) -> false;
+
+    public static void alsoFor(Others who) { others = who; }
+
     private static void write(RegistryFriendlyByteBuf b, StoryAnswerPayload p) {
         b.writeUtf(p.story, 64);
         b.writeUtf(p.step, 64);
@@ -31,7 +38,7 @@ public record StoryAnswerPayload(String story, String step, String choice) imple
     @SubscribeEvent
     public static void onRegister(RegisterPayloadHandlersEvent event) {
         event.registrar("1").playToServer(TYPE, CODEC, (payload, context) -> context.enqueueWork(() -> {
-            if (context.player() instanceof ServerPlayer player) StoryEvents.onAnswer(player, payload.story, payload.step, payload.choice);
+            if (context.player() instanceof ServerPlayer player && !others.answer(player, payload.story, payload.choice)) StoryEvents.onAnswer(player, payload.story, payload.step, payload.choice);
         }));
     }
 }

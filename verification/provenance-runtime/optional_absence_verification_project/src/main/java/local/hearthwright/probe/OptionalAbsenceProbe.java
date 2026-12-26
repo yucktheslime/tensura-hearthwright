@@ -20,6 +20,7 @@ public final class OptionalAbsenceProbe {
   for(String id:new String[]{"tensura","irons_spellbooks","iceandfire","tensura_iron_spells"})h.assertTrue(!ModList.get().isLoaded(id),"Optional mod unexpectedly present "+id);
   h.assertTrue(ModList.get().isLoaded("mca")&&ModList.get().isLoaded("geckolib"),"Required baseline not present");
   var l=h.getLevel();var player=new FakePlayer(l,new GameProfile(UUID.randomUUID(),"OptionalAbsence"));var p=h.absolutePos(new BlockPos(6,1,6));player.setPos(p.getX()+.5,p.getY(),p.getZ()+.5);
+  h.assertTrue(!dev.yucktheslime.tensurahearthwright.modules.race.WildernessGoblinEncounters.available()&&dev.yucktheslime.tensurahearthwright.modules.race.WildernessGoblinEncounters.tryAt(player,p.offset(56,0,0),"tensura:goblin").isEmpty(),"Absent Tensura allowed new wilderness encounter");
   h.assertTrue(TensuraBridge.getMaxMagicules(player).isEmpty(),"Missing Tensura falsely returned native capacity");
   ItemStack named=new ItemStack(Items.NETHERITE_SWORD);named.set(DataComponents.CUSTOM_NAME,Component.literal("Standalone Probe"));player.setItemSlot(EquipmentSlot.MAINHAND,named);
   l.getServer().getCommands().performPrefixedCommand(player.createCommandSourceStack().withPermission(4),"hearthwright legend awaken death_sentence");

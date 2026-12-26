@@ -1,7 +1,9 @@
 package dev.yucktheslime.tensurahearthwright.client.dragon;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import dev.yucktheslime.tensurahearthwright.entity.dragon.TrueDragonEntity;
+import dev.yucktheslime.tensurahearthwright.entity.dragon.TrueDragonPart;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 
@@ -51,6 +53,15 @@ public final class TrueDragonRenderer extends OptimizedDragonRenderer<TrueDragon
         float scale = DragonFormTiming.dragonScale(form) * Math.max(0.3f, Math.min(3.5f, entity.getVisualScale()));
         poseStack.pushPose();
         poseStack.scale(scale, scale, scale);
+        if (!entity.tilt().level()) {
+            float turn = 180f - net.minecraft.util.Mth.rotLerp(partialTick, entity.yBodyRotO, entity.yBodyRot);
+            poseStack.translate(0, TrueDragonPart.MIDDLE, 0);
+            poseStack.mulPose(Axis.YP.rotationDegrees(turn));
+            poseStack.mulPose(Axis.XP.rotationDegrees(-entity.tilt().pitch(partialTick)));
+            poseStack.mulPose(Axis.ZP.rotationDegrees(-entity.tilt().roll(partialTick)));
+            poseStack.mulPose(Axis.YP.rotationDegrees(-turn));
+            poseStack.translate(0, -TrueDragonPart.MIDDLE, 0);
+        }
         super.render(entity, entityYaw, partialTick, poseStack, bufferSource, packedLight);
         poseStack.popPose();
     }

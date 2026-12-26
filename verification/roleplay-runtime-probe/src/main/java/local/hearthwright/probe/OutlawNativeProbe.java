@@ -106,7 +106,16 @@ public final class OutlawNativeProbe {
             // Create an unarmed native Pillager fixture without spawn-finalizing weapons, conversion, or native surrender mutation.
             var outlaw=EntityType.PILLAGER.create(level);
             h.assertTrue(outlaw!=null,"Native outlaw entity missing");outlaw.setNoAi(true);outlaw.setPersistenceRequired();
-            outlaw.setPos(witness.getX()+2,witness.getY(),witness.getZ());
+            // Shield the actual unarmed fixture from unrelated village combat during its 220-tick initialization.
+            // No flags, last-hurt state, target, or native surrender status are altered; the production gate still checks them.
+            for(int x=10;x<=12;x++)for(int z=3;z<=5;z++)for(int y=0;y<=4;y++){
+                boolean boundary=y==0||y==4||x==10||x==12||z==3||z==5;
+                level.setBlockAndUpdate(isolated.offset(x,y,z),boundary
+                    ? (x==11&&z==4&&y==4?Blocks.GLOWSTONE:Blocks.STONE).defaultBlockState()
+                    : Blocks.AIR.defaultBlockState());
+            }
+            var protectedPos=isolated.offset(11,1,4);
+            outlaw.setPos(protectedPos.getX()+.5,protectedPos.getY(),protectedPos.getZ()+.5);
             h.assertTrue(level.addFreshEntity(outlaw),"Could not add native outlaw fixture");
             var original=outlaw.getUUID();
             // Production scans loaded actors periodically, not synchronously on entity creation.
@@ -169,7 +178,8 @@ public final class OutlawNativeProbe {
         var state=McaOutlawsNativeBridge.read(outlaw);
         boolean loaded=outlaw.level()==level&&level.isLoaded(outlaw.blockPosition())&&level.getEntity(outlaw.getUUID())==outlaw;
         boolean witnessSafe=Boolean.TRUE.equals(safe.invoke(null,level,witness));
-        boolean nativeCalm=outlaw.getTarget()==null&&!outlaw.isAggressive()&&!Boolean.TRUE.equals(hurt.invoke(null,outlaw));
+        boolean actorRecentlyHurt=Boolean.TRUE.equals(hurt.invoke(null,outlaw));
+        boolean nativeCalm=outlaw.getTarget()==null&&!outlaw.isAggressive()&&!actorRecentlyHurt;
         boolean residentCalm=npc.getTarget()==null&&!Boolean.TRUE.equals(hurt.invoke(null,npc));
         boolean residentVisible=level.getEntitiesOfClass(Mob.class,witness.getBoundingBox().inflate(OutlawParleyTrigger.RESIDENT_RANGE),
             e->e.getUUID().equals(npc.getUUID())).contains(npc);
@@ -183,7 +193,7 @@ public final class OutlawNativeProbe {
         boolean nearHome=villageId>=0&&center.closerThan(outlaw.blockPosition(),OutlawParleyTrigger.VILLAGE_RADIUS)&&npc.blockPosition().closerThan(center,64);
         boolean nearWitness=outlaw.distanceToSqr(witness)<=OutlawParleyTrigger.OUTLAW_RANGE*OutlawParleyTrigger.OUTLAW_RANGE;
         System.out.println("[OUTLAW_PROBE_GATES] now="+level.getGameTime()+", actorLoaded="+loaded+", witnessSafe="+witnessSafe
-            +", nativeCalm="+nativeCalm+", nativeState="+state+", visibleResident="+residentVisible+", adultResident="+residentAdult
+            +", nativeCalm="+nativeCalm+", nativeTarget="+(outlaw.getTarget()==null?"none":outlaw.getTarget().getType())+", aggressive="+outlaw.isAggressive()+", recentlyHurt="+actorRecentlyHurt+", lastHurtBy="+(outlaw.getLastHurtByMob()==null?"none":outlaw.getLastHurtByMob().getType())+", nativeState="+state+", visibleResident="+residentVisible+", adultResident="+residentAdult
             +", residentCalm="+residentCalm+", welcomes="+residentWelcomes+", home="+villageId+", center="+center
             +", nearHome="+nearHome+", nearWitness="+nearWitness+", existingClaims="+ledger.size());
         h.assertTrue(Boolean.TRUE.equals(enabled.invoke(null))&&QuestsLink.ready()&&OutlawMcaQuestBridge.isDefinitionLoaded(OutlawParleyTrigger.QUEST),"Observer gate: stories or native quest API/definition unavailable");

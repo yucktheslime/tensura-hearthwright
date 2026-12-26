@@ -35,6 +35,8 @@ public record SpellCircleRenderData(
     }
 
     public static final String ANCHOR_HAND_CAST = "HAND_CAST";
+    /** Upright in front of whoever casts: at the open mouth of a dragon, at the hands of a person. */
+    public static final String ANCHOR_SPELL_FRONT = "SPELL_FRONT";
 
     public int totalTicks() {
         return Math.max(1, chargeTicks + activeTicks);

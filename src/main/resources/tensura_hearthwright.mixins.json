@@ -9,11 +9,14 @@
     "VillagerCommandHandlerMixin",
     "McaRoleplayQuestionMixin",
     "McaRoleplayDialogueMixin",
+    "McaFollowerEntitySaveMixin",
+    "McaFollowerBrainAuthorityMixin",
     "PregnancyMixin",
     "BabyItemMixin",
     "IafWyvernGeometryMixin",
     "WyvernDisplayNameMixin",
-    "IafPersonPartMixin"
+    "IafPersonPartMixin",
+    "KingdomsWarSaveMixin"
   ],
   "client": [
     "client.HumanoidModelReputationMixin",
@@ -22,7 +25,8 @@
     "client.UnifiedCubeRenderMixin",
     "client.UnifiedMcaModelRenderMixin",
     "client.McaVillagerEditorScreenMixin",
-    "client.IafPersonRendererMixin"
+    "client.IafPersonRendererMixin",
+    "client.GiantShotMixin"
   ],
   "injectors": {
     "defaultRequire": 0

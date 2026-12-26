@@ -5,6 +5,7 @@ import com.mojang.math.Axis;
 import dev.yucktheslime.tensurahearthwright.TensuraHearthwrightMod;
 import dev.yucktheslime.tensurahearthwright.client.models.RaceTraitRenderer;
 import dev.yucktheslime.tensurahearthwright.entity.dragon.TrueDragonEntity;
+import dev.yucktheslime.tensurahearthwright.modules.dragon.DragonArms;
 import dev.yucktheslime.tensurahearthwright.modules.dragon.look.DragonLookChoice;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
@@ -18,7 +19,10 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -66,8 +70,14 @@ final class DragonHumanForm {
 
     /** The look a player picked, or the dragon's own when nothing was picked or a file of it is missing. */
     private DragonHumanLook look(LivingEntity entity, DragonHumanLook own) {
-        DragonHumanLook picked = own.with(DragonLookChoice.read(entity));
+        DragonLookChoice choice = DragonLookChoice.read(entity);
+        DragonHumanLook picked = own.with(choice != null ? choice : born(entity));
         return picked == own || has(picked) ? picked : own;
+    }
+
+    /** What it looks like when nobody has changed it. Ice and Fire's dragons keep their own sex. */
+    static DragonLookChoice born(LivingEntity e) {
+        return DragonLookChoice.born(e.getUUID(), e instanceof TrueDragonEntity ? null : dev.yucktheslime.tensurahearthwright.modules.dragon.IafPerson.isWoman(e));
     }
 
     private boolean has(DragonHumanLook k) {
@@ -83,7 +93,7 @@ final class DragonHumanForm {
     }
 
     private static ResourceLocation eyes(DragonHumanLook k) {
-        return ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID, "textures/entity/dragon_human/eyes_" + k.key() + ".png");
+        return ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID, "textures/entity/dragon_human/eyes_" + k.eyes() + ".png");
     }
 
     void render(TrueDragonEntity e, float partial, float size, PoseStack pose, MultiBufferSource buffers, int light) {
@@ -106,7 +116,7 @@ final class DragonHumanForm {
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(180f - bodyYaw));
         if (e.deathTime > 0) pose.mulPose(Axis.ZP.rotationDegrees(90f * Math.min(1f, Mth.sqrt((e.deathTime + partial - 1f) / 20f * 1.6f))));
-        pose.scale(-size, -size, size);
+        pose.scale(-size * k.height(), -size * k.height(), size * k.height());
         pose.scale(0.9375f, 0.9375f, 0.9375f);
         pose.translate(0f, -1.501f, 0f);
 
@@ -115,9 +125,27 @@ final class DragonHumanForm {
         layer(clothes, e, mca("clothing/normal/" + k.clothes()), 0xFFFFFF, walk, speed, ticks, headYaw, headPitch, casting, pose, buffers, light, overlay);
         layer(hair, e, mca("hair/" + k.hairStyle()), k.hairRgb(), walk, speed, ticks, headYaw, headPitch, casting, pose, buffers, light, overlay);
 
+        if (e instanceof TrueDragonEntity dragon && dragon.isAggressive()) {
+            ItemStack arms = DragonArms.of(dragon.getSpecies());
+            weapon(dragon, arms, HumanoidArm.RIGHT, pose, buffers, light);
+            if (DragonArms.both(dragon.getSpecies())) weapon(dragon, arms, HumanoidArm.LEFT, pose, buffers, light);
+        }
         if (traits == null) traits = new RaceTraitRenderer();
-        traits.renderPart("horns_dragon_swept", skin.head, pose, buffers, light, overlay, k.hornRgb(), ticks);
+        if (!k.horns().isEmpty()) traits.renderPart(k.horns(), skin.head, pose, buffers, light, overlay, k.hornRgb(), ticks);
         traits.renderPart("tail_dragon_scaled", skin.body, pose, buffers, light, overlay, k.scaleRgb(), ticks);
+        pose.popPose();
+    }
+
+    /** In the hand, the way a player holds it. */
+    private void weapon(LivingEntity e, ItemStack stack, HumanoidArm arm, PoseStack pose, MultiBufferSource buffers, int light) {
+        boolean left = arm == HumanoidArm.LEFT;
+        pose.pushPose();
+        skin.translateToHand(arm, pose);
+        pose.mulPose(Axis.XP.rotationDegrees(-90f));
+        pose.mulPose(Axis.YP.rotationDegrees(180f));
+        pose.translate((left ? -1 : 1) / 16f, 0.125f, -0.625f);
+        Minecraft.getInstance().getItemRenderer().renderStatic(e, stack, left ? ItemDisplayContext.THIRD_PERSON_LEFT_HAND : ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, left,
+            pose, buffers, e.level(), light, OverlayTexture.NO_OVERLAY, e.getId());
         pose.popPose();
     }
 

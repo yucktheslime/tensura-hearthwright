@@ -32,7 +32,7 @@ public final class StoryWebRulesTest {
         p.ended.put("goblin_names", "camp_broken");
         is(w, p, "ironclad_toll_bridge", State.CLOSED); is(w, p, "rival_warlord_challenge", State.OPEN);
         p.ended.put("goblin_names", StoryWebRules.FAILED);
-        is(w, p, "goblin_names", State.FAILED); is(w, p, "ironclad_toll_bridge", State.LOCKED); is(w, p, "rival_warlord_challenge", State.LOCKED);
+        is(w, p, "goblin_names", State.FAILED); is(w, p, "ironclad_toll_bridge", State.CLOSED); is(w, p, "rival_warlord_challenge", State.LOCKED);
         p.deeds.put("named", 1); is(w, p, "rival_warlord_challenge", State.OPEN);
         // evolving, magicules, finds, kills, deaths
         is(w, p, "wanderer_without_a_price", State.LOCKED); p.deeds.put("evolved", 1); is(w, p, "wanderer_without_a_price", State.OPEN);
@@ -44,6 +44,56 @@ public final class StoryWebRulesTest {
         is(w, p, "outer_boss_breach", State.LOCKED); p.deeds.put("killed:cataclysm:ignis", 1); is(w, p, "outer_boss_breach", State.OPEN);
         is(w, p, "returned_widow_legend", State.LOCKED); p.deeds.put("died", 3); is(w, p, "returned_widow_legend", State.OPEN);
         yes(w.watched("killed:").contains("minecraft:warden") && !w.watched("killed:").contains("minecraft:cow"), "watched kills");
+        // Failed prerequisites close the exact sequels, but not independent fallback stories.
+        for (String[] pair : new String[][] {
+            {"goblin_names","ironclad_toll_bridge"}, {"ironclad_toll_bridge","charter_of_the_road"},
+            {"border_ransom","captains_return"}, {"miner_beneath_the_ridge","deep_forge_patent"},
+            {"apprentice_forbidden_grimoire","forbidden_press"}, {"forbidden_press","stars_on_stolen_paper"},
+            {"church_inquisition","covenant_of_the_four_lamps"}
+        }) {
+            Player lost = new Player(), independent = new Player();
+            lost.ended.put(pair[0], StoryWebRules.FAILED);
+            is(w, lost, pair[1], State.CLOSED);
+            is(w, independent, pair[1], State.LOCKED);
+        }
+        for (String[] pair : new String[][] {
+            {"cataclysm:the_leviathan","megalodon_charybdis"}, {"mowziesmobs:umvuthi","sun_cult_frost_giant"},
+            {"mowziesmobs:frostmaw","sun_cult_frost_giant"}
+        }) {
+            Player boss = new Player();
+            boss.deeds.put("killed:" + pair[0], 1);
+            is(w, boss, pair[1], State.OPEN);
+            is(w, boss, "outer_boss_breach", State.LOCKED);
+            yes(w.watched("killed:").contains(pair[0]), "unwatched boss: " + pair[0]);
+        }
+        for (String id : List.of("orc_lord","orc_disaster")) {
+            Player killer = new Player();
+            killer.deeds.put("killed:tensura:" + id, 1);
+            is(w, killer, "orc_lord_famine_march", State.OPEN);
+        }
+        Player migrant = new Player();
+        migrant.magicules = 25000;
+        is(w, migrant, "orc_lord_famine_march", State.LOCKED);
+        migrant.ended.put("marshland_migration", StoryWebRules.FAILED);
+        is(w, migrant, "orc_lord_famine_march", State.LOCKED);
+        migrant.ended.put("marshland_migration", "fed");
+        migrant.magicules = 24999;
+        is(w, migrant, "orc_lord_famine_march", State.LOCKED);
+        migrant.magicules = 25000;
+        is(w, migrant, "orc_lord_famine_march", State.OPEN);
+        Player council = new Player();
+        council.ended.put("captains_return", StoryWebRules.FAILED);
+        council.ended.put("church_inquisition", "bribe_taken");
+        council.magicules = 25000;
+        is(w, council, "conclave_broken_seal", State.LOCKED);
+        council.ended.put("orc_lord_famine_march", "force");
+        is(w, council, "conclave_broken_seal", State.LOCKED);
+        council.ended.put("orc_lord_famine_march", "agreed");
+        council.magicules = 19999;
+        is(w, council, "conclave_broken_seal", State.LOCKED);
+        council.magicules = 20000;
+        is(w, council, "conclave_broken_seal", State.OPEN);
+        yes(w.links().size() == 36 && w.links().values().stream().filter(l -> l.scope() == StoryWebRules.Scope.WORLD).count() == 8, "story classification changed");
         for (String bad : List.of("{\"schema\":1,\"stories\":{\"x\":{\"scope\":\"side\",\"opens\":[{\"luck\":1}]}}}", "{\"schema\":1,\"stories\":{\"x\":{\"scope\":\"mine\"}}}", "{\"schema\":1,\"stories\":{\"x\":{\"scope\":\"side\",\"typo\":1}}}")) {
             boolean thrown = false;
             try { StoryWebRules.parse(JsonParser.parseString(bad)); } catch (IllegalArgumentException e) { thrown = true; }

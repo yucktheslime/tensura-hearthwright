@@ -74,6 +74,7 @@ public final class DragonPilot {
         if (!dragon.isAlive() || dragon.isHumanoidForm() || dragon.isChangingForm() || dragon.isVehicle() || dragon.isPassenger() || dragon.isLeashed()) {
             stopAiming();
             letGo();
+            dragon.duelPose(DuelPath.Pose.FLY);
             if (dragon.isAirborne() && dragon.onGround()) dragon.setAirborne(false);
             return;
         }
@@ -86,6 +87,7 @@ public final class DragonPilot {
     // ---- on foot
 
     private void ground(ServerLevel level, LivingEntity target, boolean acting) {
+        dragon.duelPose(DuelPath.Pose.FLY);
         if (mode != Mode.GROUND) letGo();
         rest++;
         if (target == null) {
@@ -99,6 +101,7 @@ public final class DragonPilot {
         }
         double far = flat(target);
         boolean above = target.getY() - dragon.getY() > 6 * dragon.getVisualScale();
+        if (rest > 40 && DragonDuel.partner(dragon) != null && canFly()) { takeOff(); return; } // dragons settle it in the air
         if (rest > 60 && (far > reach() * 2.2 || above || rest > GROUND_TIME + dragon.getId() % 80) && canFly()) { takeOff(); return; }
         if (far <= reach() * 0.7) {
             dragon.getNavigation().stop();
@@ -155,6 +158,12 @@ public final class DragonPilot {
         String clip = dragon.getActiveClip();
         if (dragon.horizontalCollision) { climb = 25; side = -side; }
         if (climb > 0) climb--;
+
+        if (mode == Mode.CIRCLE && aimTime <= 0 && DragonDuel.fly(level, dragon)) { // against another dragon in the air
+            time = 0;
+            return;
+        }
+        dragon.duelPose(DuelPath.Pose.FLY);
 
         Vec3 goal;
         double top = 0.75, grip = 0.10;

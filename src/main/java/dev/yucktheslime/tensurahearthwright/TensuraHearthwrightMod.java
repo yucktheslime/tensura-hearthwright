@@ -82,15 +82,14 @@ public final class TensuraHearthwrightMod {
         NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.family.FamilyDramaHandler.class);
         // Phase 6 (v0.4.0) Advanced Boss & True Dragon AI Modules (zero entity replacement)
         NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.boss.ElementalAffinityHandler.class);
-        NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.boss.WorldBossAlertManager.class);
         NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.boss.GluttonyEscalationHandler.class);
+        dev.yucktheslime.tensurahearthwright.network.StoryAnswerPayload.alsoFor(dev.yucktheslime.tensurahearthwright.modules.dragon.DragonTalk::answer);
         // Phase 7 (v0.5.0) Reputation Reactions & Add-on Coexistence (zero entity replacement)
         NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.reputation.ReputationReactionHandler.class);
         // Phase 8 (v0.6.0) Dragon Humanization, Empty Soul Vessel, Ice & Fire Stage-5 Ascension & Humanoid Social Gate
         NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.dragon.IafWyvernAscension.class);
         NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.dragon.DragonHumanizationService.class);
         NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.social.TensuraSocialCallbackBridge.class);
-        dev.yucktheslime.tensurahearthwright.modules.social.TensuraSocialCallbackBridge.registerOptionalHooks();
         dev.yucktheslime.tensurahearthwright.compat.learned.SpellLearningEvents.registerOptionalHooks();
         // v0.6.1 Chaos Dragon: non-natural spawn guard + player-only Ender Dragon Egg charging ritual
         NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.chaos.ChaosNaturalSpawnGuard.class);
@@ -192,6 +191,8 @@ public final class TensuraHearthwrightMod {
     private void onCommonSetup(FMLCommonSetupEvent event) {
         event.enqueueWork(() -> {
             ModItems.registerDispenserBehaviors();
+            // Only now: in the constructor this would load Tensura classes before its races and skills are registered.
+            dev.yucktheslime.tensurahearthwright.modules.social.TensuraSocialCallbackBridge.registerOptionalHooks();
             // Before any quest file is read, on servers and clients: MCA: Quests learns the words our stories use.
             dev.yucktheslime.tensurahearthwright.modules.roleplay.story.StoryQuestTypes.register();
             HearthwrightEditorCategories.validate();

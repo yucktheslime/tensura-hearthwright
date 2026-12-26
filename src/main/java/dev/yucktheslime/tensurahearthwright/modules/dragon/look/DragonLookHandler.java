@@ -19,7 +19,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-/** MCA's villager editor also works on a dragon in human form, ours or an ascended Ice and Fire one. Anyone holding one may use it; no bond is needed. */
+/** The look of a dragon in human form, ours or Ice and Fire's. Anyone may change it with MCA's villager editor; its owner, and whoever runs the server, also by talking to it. */
 @EventBusSubscriber(modid = TensuraHearthwrightMod.MOD_ID)
 public final class DragonLookHandler {
     private static final ResourceLocation EDITOR = ResourceLocation.fromNamespaceAndPath("mca", "villager_editor");
@@ -54,11 +54,20 @@ public final class DragonLookHandler {
         }
     }
 
+    /** Its bonded player, or an operator. */
+    public static boolean trusted(ServerPlayer player, LivingEntity dragon) {
+        return player.hasPermissions(2) || player.isCreative() || player.getUUID().equals(dev.yucktheslime.tensurahearthwright.modules.dragon.DragonHumanizationService.owner(dragon));
+    }
+
+    public static void open(ServerPlayer player, LivingEntity dragon) {
+        PacketDistributor.sendToPlayer(player, new DragonLookPayload(dragon.getId(), DragonLookChoice.read(dragon), true));
+    }
+
     /** A client asked for a look. Everything is checked again here. */
     public static void request(ServerPlayer player, int id, DragonLookChoice choice) {
         LivingEntity dragon = person(player.level().getEntity(id));
         if (dragon == null || !dragon.isAlive()) return;
-        if (!player.isAlive() || player.isSpectator() || !holdsEditor(player) || player.distanceToSqr(dragon) > REACH * REACH) return;
+        if (!player.isAlive() || player.isSpectator() || !(holdsEditor(player) || trusted(player, dragon)) || player.distanceToSqr(dragon) > REACH * REACH) return;
         if (choice != null && !choice.valid()) return;
         DragonLookChoice.write(dragon, choice);
         PacketDistributor.sendToPlayersTrackingEntity(dragon, new DragonLookPayload(id, choice, false));

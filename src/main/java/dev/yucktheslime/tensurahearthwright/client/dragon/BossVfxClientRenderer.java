@@ -373,12 +373,9 @@ public final class BossVfxClientRenderer {
                     float l = Math.max(4.0f, d.scaleZ() * 2.5f) * (0.3f + 0.7f * env);
                     drawGroundPlane(poseStack, buffers, baseTex, glowTex, w, l, alpha);
                 }
-                case ELEMENTAL_SPIRE -> {
-                    float h = Math.max(3.2f, d.scaleY() * 2.8f) * env;
-                    float r = Math.max(0.9f, d.scaleX() * 0.9f) * (0.5f + 0.5f * env);
-                    poseStack.mulPose(Axis.YP.rotationDegrees(progress * 270.0f));
-                    drawVerticalSpire(poseStack, buffers, baseTex, glowTex, r, h, alpha);
-                }
+                // No shape of its own: a square plate, later a cone, stood around whoever the dragon aimed at and looked like a mistake.
+                // The element's sparks spiral up there instead, see NativeSpellVfxClientBridge.
+                case ELEMENTAL_SPIRE -> {}
                 case CHAOS_RIFT -> {
                     float r = Math.max(2.2f, d.scaleX() * 1.8f) * env;
                     poseStack.translate(0.0, 1.8, 0.0);
@@ -713,7 +710,7 @@ public final class BossVfxClientRenderer {
     }
 
     /*
-     * The pictures for these three fill their whole rectangle, and the "eyes" pass ignores see-through parts, so on flat squares they showed up as
+     * The pictures for these two fill their whole rectangle, and the "eyes" pass ignores see-through parts, so on flat squares they showed up as
      * spinning plates. They are drawn on round shapes now that fade out before every edge.
      */
     private static VertexConsumer pass(MultiBufferSource buffers, ResourceLocation baseTex, ResourceLocation glowTex, int pass) {
@@ -724,30 +721,6 @@ public final class BossVfxClientRenderer {
                                         float w, float l, float alpha) {
         for (int pass = 0; pass < 2; pass++) {
             fadedDisc(pass(buffers, baseTex, glowTex, pass), ps.last().pose(), w, l * 0.5f, true, false, pass == 0 ? 0.08f : 0.11f, clampByte(alpha));
-        }
-    }
-
-    private static void drawVerticalSpire(PoseStack ps, MultiBufferSource buffers, ResourceLocation baseTex, ResourceLocation glowTex,
-                                          float r, float h, float alpha) {
-        for (int pass = 0; pass < 2; pass++) {
-            VertexConsumer vc = pass(buffers, baseTex, glowTex, pass);
-            Matrix4f m = ps.last().pose();
-            int a = clampByte(alpha);
-            float wide = r * (pass == 0 ? 1f : 0.86f);
-            // a whirling cone: clear at the ground, full a little above it, gone at the tip
-            float[] at = {0f, 0.18f, 0.55f, 1f}, out = {1f, 0.82f, 0.5f, 0.12f};
-            int[] see = {0, a, (int) (a * 0.7f), 0};
-            for (int i = 0; i < RADIAL_SEGMENTS; i++) {
-                float u0 = (float) i / RADIAL_SEGMENTS, u1 = (float) (i + 1) / RADIAL_SEGMENTS;
-                double t0 = u0 * Math.PI * 2, t1 = u1 * Math.PI * 2;
-                for (int k = 0; k < 3; k++) {
-                    float lo = wide * out[k], hi = wide * out[k + 1];
-                    shockVertex(vc, m, lo * (float) Math.cos(t0), h * at[k], lo * (float) Math.sin(t0), u0, at[k], see[k]);
-                    shockVertex(vc, m, lo * (float) Math.cos(t1), h * at[k], lo * (float) Math.sin(t1), u1, at[k], see[k]);
-                    shockVertex(vc, m, hi * (float) Math.cos(t1), h * at[k + 1], hi * (float) Math.sin(t1), u1, at[k + 1], see[k + 1]);
-                    shockVertex(vc, m, hi * (float) Math.cos(t0), h * at[k + 1], hi * (float) Math.sin(t0), u0, at[k + 1], see[k + 1]);
-                }
-            }
         }
     }
 

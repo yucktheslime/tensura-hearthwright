@@ -231,7 +231,7 @@ public final class BossSpellController {
                     victim.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 1));
                     pushAway(center, victim, 1.3, 0.75);
                 }
-                if (boss instanceof TrueDragonEntity td) dev.yucktheslime.tensurahearthwright.modules.dragon.attack.ScarredLand.at(level, td, center, 4);
+                if (boss instanceof TrueDragonEntity td) { dev.yucktheslime.tensurahearthwright.modules.dragon.attack.ScarredLand.wreck(level, td, center, 4); dev.yucktheslime.tensurahearthwright.modules.dragon.attack.ScarredLand.at(level, td, center, 4); }
                 if (allowBlockBreak && target != null) {
                     // Safely shatter 1-block narrow pillar directly beneath cheesing player (never bedrock/obsidian)
                     BlockPos below = target.blockPosition().below();
@@ -263,8 +263,10 @@ public final class BossSpellController {
                         dev.yucktheslime.tensurahearthwright.modules.dragon.attack.TrueDamage.hurt(boss, victim, baseDamage * 1.2);
                 }
                 applyElementalPayload(level, boss, origin, radius, baseDamage, elem);
-                if (action == BossAction.ULTIMATE_ROAR_CAST && boss instanceof TrueDragonEntity td)
+                if (action == BossAction.ULTIMATE_ROAR_CAST && boss instanceof TrueDragonEntity td) {
+                    dev.yucktheslime.tensurahearthwright.modules.dragon.attack.ScarredLand.wreck(level, td, origin, phase.tier() >= 3 ? 7 : 5);
                     dev.yucktheslime.tensurahearthwright.modules.dragon.attack.ScarredLand.at(level, td, origin, phase.tier() >= 3 ? 9 : 6);
+                }
                 // Optional Iron's Spells soft-bridge cast in Phase 2/3
                 if (!(boss instanceof TrueDragonEntity) && phase.tier() >= 2 && ModCompat.isIronsSpellbooksLoaded() && target != null) {
                     trySoftIronsCast(boss, target, elem);

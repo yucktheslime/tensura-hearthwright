@@ -2,8 +2,13 @@ package dev.yucktheslime.tensurahearthwright.client.dragon;
 
 import dev.yucktheslime.tensurahearthwright.modules.dragon.look.DragonLookChoice;
 
-/** The approved human look of each True Dragon. MCA paths are read from the installed MCA mod; nothing is copied from it. */
-record DragonHumanLook(String key, String skin, String clothes, String hairStyle, int skinRgb, int hairRgb, int hornRgb, int scaleRgb) {
+/** The human look of each kind of dragon; every dragon then gets its own on top, see DragonLookChoice.born. MCA paths are read from the installed MCA mod; nothing is copied from it. */
+record DragonHumanLook(String key, String skin, String clothes, String hairStyle, int skinRgb, int hairRgb, int hornRgb, int scaleRgb,
+                       String eyes, String horns, float height) {
+    private DragonHumanLook(String key, String skin, String clothes, String hairStyle, int skinRgb, int hairRgb, int hornRgb, int scaleRgb) {
+        this(key, skin, clothes, hairStyle, skinRgb, hairRgb, hornRgb, scaleRgb, key, "horns_dragon_swept", 1f);
+    }
+
     static final DragonHumanLook STORM = new DragonHumanLook("storm", "male/2", "male/guard/0", "male/20", 0xECCEB8, 0x3A425C, 0x78CDE1, 0x343C54);
     static final DragonHumanLook FROST = new DragonHumanLook("frost", "female/2", "female/cleric/2", "female/4", 0xFFEAE2, 0xD6EAFC, 0xE4F4FF, 0xBEDAF4);
     static final DragonHumanLook SCORCH = new DragonHumanLook("scorch", "female/2", "female/guard/3", "female/6", 0xFFDEC8, 0xB82C2C, 0xE68C32, 0xA01E22);
@@ -28,15 +33,13 @@ record DragonHumanLook(String key, String skin, String clothes, String hairStyle
                 colors.skinRgb, colors.hairRgb, colors.hornRgb, colors.scaleRgb);
     }
 
-    /** Changes body, hairstyle, clothes and skin tone. Eyes, hair, horns and tail keep the dragon's colors. */
+    /** Everything can change but the color of the hair and of the tail: those are the dragon's. */
     DragonHumanLook with(DragonLookChoice c) {
         if (c == null) return this;
         return new DragonHumanLook(key, c.woman() ? "female/2" : "male/2", c.clothes(), c.hair(),
-                c.skin() == DragonLookChoice.OWN_SKIN ? skinRgb : DragonLookChoice.SKINS[c.skin()], hairRgb, hornRgb, scaleRgb);
-    }
-
-    DragonLookChoice asChoice() {
-        return new DragonLookChoice(skin.startsWith("female"), hairStyle, clothes, DragonLookChoice.OWN_SKIN);
+                c.skin() == DragonLookChoice.OWN_SKIN ? skinRgb : DragonLookChoice.SKINS[c.skin()], hairRgb,
+                c.hornColor() == DragonLookChoice.OWN ? hornRgb : DragonLookChoice.HORN_COLORS[c.hornColor()], scaleRgb,
+                c.eyes() == DragonLookChoice.OWN ? key : "c" + c.eyes(), DragonLookChoice.HORNS.get(c.horns()), c.height() / 100f);
     }
 
     static DragonHumanLook of(String species) {

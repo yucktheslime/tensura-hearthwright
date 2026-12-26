@@ -264,6 +264,7 @@ public final class DragonBreathController {
             // where the breath meets the ground, or its far end
             Vec3 end = level.clip(new net.minecraft.world.level.ClipContext(anchor.origin(), anchor.origin().add(anchor.direction().scale(range)),
                 net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.ANY, caster)).getLocation();
+            ScarredLand.wreck(level, td, end, mode == BreathAttackMode.WIDE_SUSTAINED_BREATH ? 5 : 3);
             ScarredLand.at(level, td, end, mode == BreathAttackMode.WIDE_SUSTAINED_BREATH ? 5 : 3);
         }
 

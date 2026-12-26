@@ -189,7 +189,7 @@ public final class IafPerson implements DragonHumanizationService.HumanoidProjec
 
     // ---- players
 
-    /** The owner sneaks and right-clicks with an empty hand to turn it back. Everything else except food, the vessel and the editor is ignored. */
+    /** The owner sneaks and right-clicks with an empty hand to turn it back. A plain click talks to it. Food, the vessel and the editor keep working. */
     @SubscribeEvent
     public static void onInteract(PlayerInteractEvent.EntityInteract event) {
         LivingEntity e = person(event.getTarget());
@@ -197,7 +197,8 @@ public final class IafPerson implements DragonHumanizationService.HumanoidProjec
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.SUCCESS);
         if (!(event.getEntity() instanceof ServerPlayer player) || event.getHand() != InteractionHand.MAIN_HAND) return;
-        if (!player.isShiftKeyDown() || !event.getItemStack().isEmpty() || !player.getUUID().equals(IafWyvernAscension.realOwner(e))) return;
+        if (!player.isShiftKeyDown()) { DragonTalk.open(player, e); return; }
+        if (!event.getItemStack().isEmpty() || !player.getUUID().equals(IafWyvernAscension.realOwner(e))) return;
         boolean back = DragonHumanizationService.requestForm(e, player, false).success();
         player.displayClientMessage(Component.literal("[Hearthwright] " + (back ? "It returns to its dragon form." : "It needs more open space to turn back."))
             .withStyle(back ? ChatFormatting.GOLD : ChatFormatting.GRAY), true);

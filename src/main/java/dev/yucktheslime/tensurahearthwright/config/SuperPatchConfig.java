@@ -193,8 +193,18 @@ public final class SuperPatchConfig {
     public static final ModConfigSpec.BooleanValue TRUE_DRAGON_TRUE_DAMAGE;
     public static final ModConfigSpec.DoubleValue TRUE_DAMAGE_HEALTH_SHARE;
     public static final ModConfigSpec.BooleanValue DRAGON_FIGHTS_SCAR_LAND;
+    public static final ModConfigSpec.BooleanValue DRAGON_FIGHTS_BREAK_BLOCKS;
+    public static final ModConfigSpec.BooleanValue DRAGON_FORM_SPELLS;
+    public static final ModConfigSpec.DoubleValue DRAGON_BLOW_TIMES;
+    public static final ModConfigSpec.DoubleValue DRAGON_BLOW_SHARE;
+    public static final ModConfigSpec.IntValue KINGDOMS_WAR_SAVE_SECONDS;
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> ONE_PER_WORLD_BOSSES;
     public static final ModConfigSpec.BooleanValue NATURAL_VILLAGER_RACES;
     public static final ModConfigSpec.DoubleValue HUMAN_VILLAGE_SHARE;
+    public static final ModConfigSpec.BooleanValue WILDERNESS_GOBLINS_ENABLED;
+    public static final ModConfigSpec.DoubleValue WILDERNESS_GOBLIN_CHANCE;
+    public static final ModConfigSpec.IntValue WILDERNESS_GOBLIN_INTERVAL;
+    public static final ModConfigSpec.IntValue WILDERNESS_GOBLIN_CAP;
     public static final ModConfigSpec.BooleanValue NAMED_EVOLUTION;
     public static final ModConfigSpec.DoubleValue NAMED_EVOLUTION_TIMES;
 
@@ -561,6 +571,24 @@ public final class SuperPatchConfig {
         DRAGON_FIGHTS_SCAR_LAND = b
             .comment("Fights with wild True Dragons burn, freeze or tear up natural ground. Never near villages or on built blocks. Also needs mobGriefing.")
             .define("fightsScarTheLand", true);
+        DRAGON_FIGHTS_BREAK_BLOCKS = b
+            .comment("When a wild True Dragon fights another dragon, their attacks tear craters. Most only break natural ground away from villages; a Chaos dragon breaks anything, villages too. Chests are never broken. Also needs mobGriefing.")
+            .define("dragonFightsBreakBlocks", true);
+        DRAGON_FORM_SPELLS = b
+            .comment("True Dragons also cast Iron's Spells of their element in dragon form. What they throw is several times bigger than usual.")
+            .define("spellsInDragonForm", true);
+        DRAGON_BLOW_TIMES = b
+            .comment("Everything a wild True Dragon hits with does this many times its damage. Bonded dragons keep their old strength.")
+            .defineInRange("bossDamageMultiplier", 3.0, 1.0, 100.0);
+        DRAGON_BLOW_SHARE = b
+            .comment("And at least this share of the victim's full health, before armor. Claws and teeth take half again as much, other dragons lose much less.")
+            .defineInRange("bossDamageHealthShare", 0.08, 0.0, 1.0);
+        KINGDOMS_WAR_SAVE_SECONDS = b
+            .comment("MCA Kingdoms freezes the game for a moment every 2 seconds to save its village wars. This makes it wait so many seconds between them. 2 = leave it alone.")
+            .defineInRange("mcaKingdomsWarSaveSeconds", 60, 2, 3600);
+        ONE_PER_WORLD_BOSSES = b
+            .comment("Bosses that may appear by themselves only once in a world, and never again after they die. With @spawner behind the name it never appears in the wild, only from its own spawner. Eggs, commands and summoning items always work.")
+            .defineListAllowEmpty("onePerWorldBosses", List.of("foxboss_leon_cromwell:leon_cromwell@spawner", "foxboss:milim"), () -> "", o -> o instanceof String);
         b.pop();
 
         b.push("naturalRaces");
@@ -576,6 +604,17 @@ public final class SuperPatchConfig {
         NAMED_EVOLUTION_TIMES = b
             .comment("How many times the full magicules of the one being named the player needs for that. A weaker player still gives the name and the bond.")
             .defineInRange("timesStrongerToEvolve", 2.0, 1.0, 1000.0);
+        b.pop();
+
+        b.push("wildernessMcaGoblins");
+        WILDERNESS_GOBLINS_ENABLED = b.comment("Occasional new native MCA adult goblin/hobgoblin people outside known settlements; never converts native Tensura goblins.")
+            .define("enabled", true);
+        WILDERNESS_GOBLIN_CHANCE = b.comment("Per world attempt, not per player or chunk. Default eight percent.")
+            .defineInRange("chance", 0.08, 0.0, 1.0);
+        WILDERNESS_GOBLIN_INTERVAL = b.comment("Minimum world attempt spacing in ticks; loaded daylight only.")
+            .defineInRange("intervalTicks", 1200, 200, 24000);
+        WILDERNESS_GOBLIN_CAP = b.comment("World-wide living encounter cap, including unloaded identities. Disabled spawning does not remove anyone.")
+            .defineInRange("livingCap", 16, 0, 64);
         b.pop();
 
         b.push("elementalAffinity");

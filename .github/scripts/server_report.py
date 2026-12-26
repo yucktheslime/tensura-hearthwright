@@ -18,7 +18,7 @@ def note(kind, name, text):
 short = lambda line: re.sub(r'^\[[^\]]*\] \[([^\]]*)\] ?(\[[^\]]*\]:?)? ?', '', line)[:500]
 totals = [short(line) for line in lines if re.search(r'GAME TESTS|required tests|optional tests|BUILD (SUCCESSFUL|FAILED)|^\s+- |All \d+', line)]
 note('notice', '', '\n'.join(totals[-60:]) or 'no totals: the server never got that far')
-failed = [i for i, line in enumerate(lines) if re.search(r'failed!|Crash report|Failed to start|What went wrong|Exception in|ModLoadingException|Missing or unsupported', line)]
+failed = [i for i, line in enumerate(lines) if re.search(r'failed!|failed at|failed on|Crash report|Failed to start|What went wrong|Exception in|ModLoadingException|Missing or unsupported', line)]
 text, last = '', -1
 for i in failed[:40]:
     if i <= last:
@@ -27,6 +27,6 @@ for i in failed[:40]:
     text += '\n'.join(short(line) for line in lines[i:last]) + '\n...\n'
 if text:
     note('error', ' problems', text[:32000])
-ours = [short(line) for line in lines if re.search(r'\[Stories\]|tensura_hearthwright', line) and re.search(r'WARN|ERROR|\[Stories\]', line)]
+ours = [short(line) for line in lines if re.search(r'\[Stories\]|\[DRAGONFIGHT\]|tensura_hearthwright', line) and re.search(r'WARN|ERROR|\[Stories\]|\[DRAGONFIGHT\]', line)]
 if ours:
     note('warning', ' our own words', '\n'.join(dict.fromkeys(ours))[:18000])

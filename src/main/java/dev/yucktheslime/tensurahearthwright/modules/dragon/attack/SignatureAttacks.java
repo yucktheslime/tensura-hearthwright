@@ -107,6 +107,7 @@ public final class SignatureAttacks {
             return;
         }
         if (s.cooldown > 0) { s.cooldown--; return; }
+        if (dev.yucktheslime.tensurahearthwright.modules.dragon.flight.DragonDuel.fighting(dragon)) return; // the flight comes first
         if (!fighting || !DragonCombatSpellPolicy.mayTarget(dragon, target, true)) { s.waited = 0; return; }
         String clip = dragon.getActiveClip();
         s.waited++;
@@ -137,20 +138,20 @@ public final class SignatureAttacks {
         switch (what) {
             case LIGHTNING_STORM -> DragonAttacks.lightningStorm(level, dragon, target, power);
             case CHAIN_LIGHTNING -> DragonAttacks.chainLightning(level, dragon, target, power);
-            case ICE_SPIKES -> DragonAttacks.spikeLanes(level, dragon, target, DragonSpikeEntity.Kind.ICE, 3, 15, 4.5f, 9 * power);
+            case ICE_SPIKES -> DragonAttacks.spikeLanes(level, dragon, target, DragonSpikeEntity.Kind.ICE, 3, 17, 6.5f, 9 * power);
             case BLIZZARD -> DragonAttacks.blizzard(level, dragon, target, power);
-            case METEORS -> DragonAttacks.meteors(level, dragon, target, DragonMeteorEntity.Kind.FIRE, 12, 2.2f, 11 * power);
+            case METEORS -> DragonAttacks.meteors(level, dragon, target, DragonMeteorEntity.Kind.FIRE, 12, 3.6f, 11 * power);
             case FIRE_TORNADO -> DragonAttacks.tornado(level, dragon, target, TornadoEntity.Style.FIRE, 24f, 7f, 200, 4 * power, 0.26);
             case HUGE_TORNADO -> DragonAttacks.tornado(level, dragon, target, TornadoEntity.Style.WIND, 36f, 12f, 260, 4 * power, 0.30);
             case WIND_BLADES -> DragonAttacks.windBlades(level, dragon, target, 5, 42, 8 * power);
-            case STONE_SPIKES -> DragonAttacks.spikeLanes(level, dragon, target, DragonSpikeEntity.Kind.STONE, 3, 15, 4f, 9 * power);
-            case BOULDERS -> DragonAttacks.meteors(level, dragon, target, DragonMeteorEntity.Kind.ROCK, 9, 2.8f, 12 * power);
+            case STONE_SPIKES -> DragonAttacks.spikeLanes(level, dragon, target, DragonSpikeEntity.Kind.STONE, 3, 17, 6f, 9 * power);
+            case BOULDERS -> DragonAttacks.meteors(level, dragon, target, DragonMeteorEntity.Kind.ROCK, 9, 4.4f, 12 * power);
             case VOID_VORTEX -> DragonAttacks.tornado(level, dragon, target, TornadoEntity.Style.VOID, 9f, 10f, 130, 3 * power, 0.08);
             case WATERSPOUT -> DragonAttacks.tornado(level, dragon, target, TornadoEntity.Style.WATER, 30f, 9f, 240, 4 * power, 0.28);
             case GEYSERS -> WaterAttacks.geysers(level, dragon, target, power);
             case TSUNAMI -> WaterAttacks.tsunami(level, dragon, target, power);
             case TIDAL_WAVE -> WaterAttacks.tidalWave(level, dragon, target, power);
-            case VOID_CRYSTALS -> DragonAttacks.spikeRing(level, dragon, target, DragonSpikeEntity.Kind.CRYSTAL, 5f, 10 * power);
+            case VOID_CRYSTALS -> DragonAttacks.spikeRing(level, dragon, target, DragonSpikeEntity.Kind.CRYSTAL, 7f, 10 * power);
         }
     }
 }
