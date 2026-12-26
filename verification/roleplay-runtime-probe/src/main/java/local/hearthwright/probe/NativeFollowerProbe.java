@@ -46,7 +46,8 @@ public final class NativeFollowerProbe {
             npc.setItemSlot(EquipmentSlot.MAINHAND,new ItemStack(Items.IRON_SWORD));
             npc.setCustomName(Component.literal("Follower Test"));
             UUID id=npc.getUUID();
-            String name=npc.getDisplayName().getString();
+            String name=npc.getName().getString();
+            Component customName=npc.getCustomName();
             Object clothes=npc.getClass().getMethod("getClothes").invoke(npc);
             h.assertTrue(!NativeFollowerOrders.order(leader,npc,Order.PROTECT),"Unrecruited villager was claimed");
             var brain=npc.getClass().getMethod("getVillagerBrain").invoke(npc);
@@ -67,7 +68,9 @@ public final class NativeFollowerProbe {
             h.assertTrue(NativeFollowerOrders.order(leader,npc,Order.WAIT),"Native STAY transition failed");
             h.assertTrue(!NativeFollowerOrders.nativeFollower(npc,leader)&&McaBridge.getFollowingPlayerUuid(npc).isEmpty(),"Native follow was not released");
             h.assertTrue(!NativeFollowerOrders.order(leader,npc,Order.PROTECT),"Stale ownership enabled protect after wait");
-            h.assertTrue(npc.getUUID().equals(id)&&level.getEntity(id)==npc&&npc.getDisplayName().getString().equals(name),"Native identity changed");
+            h.assertTrue(npc.getUUID().equals(id)&&level.getEntity(id)==npc,"Native UUID or live actor changed");
+            // MCA display labels legitimately append MoveState suffix (FOLLOW/STAY); compare the actual native name.
+            h.assertTrue(npc.getName().getString().equals(name)&&java.util.Objects.equals(customName,npc.getCustomName()),"Native personal name changed");
             h.assertTrue(npc.getMainHandItem().is(Items.IRON_SWORD)&&clothes.equals(npc.getClass().getMethod("getClothes").invoke(npc)),"Equipment or outfit changed");
             h.succeed();
         } finally {npc.discard();zombie.discard();}
