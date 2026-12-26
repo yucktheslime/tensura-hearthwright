@@ -182,8 +182,17 @@ public final class NativeFollowerProbe {
                     for(ItemStack stack:seen) if(!stack.isEmpty()&&stack.is(Items.IRON_SWORD)&&
                         java.util.Objects.equals(stack.get(net.minecraft.core.component.DataComponents.CUSTOM_NAME),expectedSword.get(net.minecraft.core.component.DataComponents.CUSTOM_NAME))) {
                         owned+=stack.getCount();
+                        var legendType=dev.yucktheslime.tensurahearthwright.registry.ModDataComponents.WEAPON_LEGEND.get();
+                        var legend=stack.get(legendType);
+                        boolean exactlyOneKill=legend!=null&&legend.kills()==1&&legend.bossKills()==0&&!legend.awakened()
+                            &&!legend.legendId().equals(dev.yucktheslime.tensurahearthwright.modules.weapons.WeaponLegendComponent.ZERO_UUID);
                         ItemStack normalized=stack.copy(); normalized.setDamageValue(expectedSword.getDamageValue());
-                        retainedComponents &= ItemStack.isSameItemSameComponents(normalized,expectedSword)
+                        // The exact named weapon legitimately gains one recorded kill from this proved melee.
+                        // Compare all other components without allowing extra metadata drift.
+                        normalized.remove(legendType);
+                        org.slf4j.LoggerFactory.getLogger("NativeFollowerProbe").info("Named sword damageBefore={} damageAfter={} realLegend={} exactlyOneKill={} otherComponentsMatch={}",
+                            expectedSword.getDamageValue(),stack.getDamageValue(),legend,exactlyOneKill,ItemStack.isSameItemSameComponents(normalized,expectedSword));
+                        retainedComponents &= exactlyOneKill && ItemStack.isSameItemSameComponents(normalized,expectedSword)
                             &&stack.getDamageValue()>=expectedSword.getDamageValue()
                             &&stack.getDamageValue()<=expectedSword.getDamageValue()+1;
                     }
