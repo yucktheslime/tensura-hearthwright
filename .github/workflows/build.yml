@@ -2,7 +2,7 @@ name: Build the mod
 # Runs on GitHub's own machines whenever this branch changes. It uses the free minutes of the account and nothing else.
 on:
   push:
-    branches: [claude/tonight, claude/quest-web, rodwave/roleplay-ci, rodwave/roleplay-next-rc, rodwave/roleplay-12-rc, rodwave/hearthwright-playable-rc, rodwave/hearthwright-native-rc, rodwave/native-follower-ai, rodwave/quest-web-validation, rodwave/hearthwright-follower-validation-rc, rodwave/native-follower-melee, rodwave/native-tensura-follower, rodwave/hearthwright-startup-goblin-rc, rodwave/native-follower-reload, rodwave/story-web-audit-fixes]
+    branches: [claude/tonight, claude/quest-web, rodwave/roleplay-ci, rodwave/roleplay-next-rc, rodwave/roleplay-12-rc, rodwave/hearthwright-playable-rc, rodwave/hearthwright-native-rc, rodwave/native-follower-ai, rodwave/quest-web-validation, rodwave/hearthwright-follower-validation-rc, rodwave/native-follower-melee, rodwave/native-tensura-follower, rodwave/hearthwright-startup-goblin-rc, rodwave/native-follower-reload, rodwave/story-web-audit-fixes, rodwave/wilderness-mca-goblins]
   workflow_dispatch:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
