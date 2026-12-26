@@ -137,6 +137,8 @@ public final class NativeTensuraFollowerProbe {
             Object evo=actor.getClass().getMethod("getCurrentEvolutionState").invoke(actor);
             LOG.info("Native magical naming permanent={} temporary={} summoner={} name={} evolution={} tame={} ownerUUID={}",
                 ex(actor,"getPermanentOwner"),ex(actor,"getTemporaryOwner"),ex(actor,"getSummoner"),ex(actor,"getName"),evo,actor.isTame(),actor.getOwnerUUID());
+            // This is about the native body; an evolved hobgoblin would become an MCA villager, which HobgoblinPeopleProbe covers.
+            actor.getPersistentData().putLong("hw_people_again",Long.MAX_VALUE);
             h.assertTrue("Genuine Goblin Follower".equals(ex(actor,"getName"))&&TensuraBridge.isNamedBy(actor,leader.getUUID())
                 &&leader.getUUID().equals(ex(actor,"getPermanentOwner"))&&ex(actor,"getTemporaryOwner")==null&&ex(actor,"getSummoner")==null
                 &&actor.isTame()&&NativeTensuraFollowerOrders.nativeOwner(leader,actor)
