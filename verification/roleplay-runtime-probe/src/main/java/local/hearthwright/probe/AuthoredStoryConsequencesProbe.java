@@ -96,7 +96,7 @@ public final class AuthoredStoryConsequencesProbe {
         UUID leaderId=(UUID)get(record,"leader");
         h.assertTrue(level.getEntity(leaderId) instanceof Mob,"Actual wake leader absent");
         Mob leader=(Mob)level.getEntity(leaderId);
-        h.assertTrue(leader.isAlive()&&leader.getType()==EntityType.WITHER_SKELETON,"Wrong physical wake herald");
+        h.assertTrue(leader.isAlive()&&leader.getType()==("OUTLAW".equals(String.valueOf(story.leader().kind()))?EntityType.PILLAGER:EntityType.WITHER_SKELETON),"Wrong physical leader "+leader.getType()+" for "+story.leader().kind());
         p.setPos(leader.getX()+1.5,leader.getY(),leader.getZ());
         run(fixture,"settle");
         run(fixture,"assertStep",new Class<?>[]{String.class},"parley");

@@ -17,7 +17,7 @@
  },
  "party": {
   "leader": {
-   "kind": "herald",
+   "kind": "outlaw",
    "holds": "minecraft:shield",
    "health": 76,
    "names": [

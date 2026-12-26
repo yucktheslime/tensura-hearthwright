@@ -15,6 +15,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -51,6 +52,8 @@ public final class BossYield {
     private static final ResourceLocation SWORD = ResourceLocation.fromNamespaceAndPath("tensura_blade", "training_blade");
     private static final String KEY = "hearthwright_yielded";
     private static final double NEAR = 6, LOST = 28;
+    /** After his last blow he still counts as fighting for this long; after being called he looks for no new fight for that long. */
+    private static final int STILL_FIGHTING = 100, CALLED = 200;
 
     private BossYield() {}
 
@@ -74,7 +77,7 @@ public final class BossYield {
     /** After everything else has seen the defeat, so it still counts for quests, titles and energy. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onDeath(LivingDeathEvent event) {
-        if (!(event.getEntity() instanceof Mob e) || !(e.level() instanceof ServerLevel level) || who(e) == null || event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
+        if (!(event.getEntity() instanceof Mob e) || !(e.level() instanceof ServerLevel level) || who(e) == null || absolute(event.getSource())) return;
         if (yielded(e)) { // a friend falls and gets up again
             event.setCanceled(true);
             recover(e, 0.5f);
@@ -85,6 +88,9 @@ public final class BossYield {
         event.setCanceled(true);
         giveIn(level, e, p, event.getSource());
     }
+
+    /** Only the void and /kill are final. Tensura's severing cuts and drained energy ignore invulnerability too, but nobody has to die of those. */
+    public static boolean absolute(DamageSource source) { return source.is(DamageTypes.GENERIC_KILL) || source.is(DamageTypes.FELL_OUT_OF_WORLD); }
 
     static void giveIn(ServerLevel level, Mob e, ServerPlayer p, DamageSource source) {
         reward(level, e, source);
@@ -131,8 +137,17 @@ public final class BossYield {
             var most = BuiltInRegistries.ATTRIBUTE.getHolder(ResourceLocation.fromNamespaceAndPath("tensura", "max_spiritual_health"));
             double full = most.isPresent() && e.getAttribute(most.get()) != null ? e.getAttributeValue(most.get()) : e.getMaxHealth() * 2;
             if ((Double) c.getMethod("getSpiritualHealth").invoke(ex) < full) c.getMethod("setSpiritualHealth", double.class).invoke(ex, full);
+            fill(e, ex, c, "max_magicule", "Magicule"); // whoever was drained would fall again at once
+            fill(e, ex, c, "max_aura", "Aura");
             c.getMethod("markDirty").invoke(ex);
         } catch (ReflectiveOperationException | RuntimeException x) { TensuraHearthwrightMod.LOGGER.debug("[Yield] spirit of {}: {}", e.getType(), x.toString()); }
+    }
+
+    private static void fill(LivingEntity e, Object existence, Class<?> type, String attribute, String what) throws ReflectiveOperationException {
+        var most = BuiltInRegistries.ATTRIBUTE.getHolder(ResourceLocation.fromNamespaceAndPath("tensura", attribute));
+        if (most.isEmpty() || e.getAttribute(most.get()) == null) return;
+        double half = e.getAttributeValue(most.get()) / 2;
+        if ((Double) type.getMethod("get" + what).invoke(existence) < half) type.getMethod("set" + what, double.class).invoke(existence, half);
     }
 
     private static void call(Object on, String name, Object... args) {
@@ -180,6 +195,7 @@ public final class BossYield {
         boolean peace = yielded(by) && (event.getEntity() instanceof Player || !mayFight((Mob) by, event.getEntity()))
             || by instanceof Player && yielded(event.getEntity());
         if (peace && !event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) event.setCanceled(true);
+        else if (yielded(by)) data(by).putLong("fought", by.level().getGameTime());
     }
 
     // ---- at somebody's side ----
@@ -187,12 +203,18 @@ public final class BossYield {
     static boolean join(ServerPlayer p, Mob e) {
         CompoundTag kept = Worthy.kept(p);
         String place = "hearthwright_companion_" + who(e);
-        if (kept.hasUUID(place) && !kept.getUUID(place).equals(e.getUUID())) return false; // one of each is enough
+        if (kept.hasUUID(place) && !kept.getUUID(place).equals(e.getUUID()) && lives(p, kept.getUUID(place))) return false; // one of each is enough
         kept.putUUID(place, e.getUUID());
         data(e).putUUID("owner", p.getUUID());
         if (e instanceof TamableAnimal pet) pet.tame(p); // Leon and Milim know this from their own mod
         light(p.serverLevel(), e);
         return true;
+    }
+
+    /** Somebody who is gone, or was left behind far away, keeps nobody else from joining. */
+    private static boolean lives(ServerPlayer p, UUID id) {
+        for (ServerLevel level : p.server.getAllLevels()) if (level.getEntity(id) instanceof Mob m && m.isAlive()) return true;
+        return false;
     }
 
     static void hold(Mob e, boolean waits) {
@@ -229,20 +251,59 @@ public final class BossYield {
         if (e.getTarget() != null && !mayFight(e, e.getTarget())) e.setTarget(null);
         UUID id = owner(e);
         ServerPlayer owner = id == null ? null : level.getServer().getPlayerList().getPlayer(id);
+        String place = "hearthwright_companion_" + who(e);
+        if (owner != null && Worthy.kept(owner).hasUUID(place) && !Worthy.kept(owner).getUUID(place).equals(e.getUUID())) { // somebody else took this place meanwhile
+            data(e).remove("owner");
+            return;
+        }
         if (owner == null || owner.level() != level || !owner.isAlive() || owner.isSpectator()) return;
         LivingEntity foe = owner.getLastHurtByMob() != null && owner.tickCount - owner.getLastHurtByMobTimestamp() < 200 ? owner.getLastHurtByMob()
             : owner.getLastHurtMob() != null && owner.tickCount - owner.getLastHurtMobTimestamp() < 200 ? owner.getLastHurtMob() : null;
-        if (e.getTarget() == null && !waits(e) && mayFight(e, foe) && e.distanceToSqr(foe) < 32 * 32) {
+        long now = level.getGameTime();
+        boolean called = now < data(e).getLong("called");
+        if (called) e.setTarget(null);
+        if (e.getTarget() == null && !called && !waits(e) && mayFight(e, foe) && e.distanceToSqr(foe) < 32 * 32) {
             e.setTarget(foe);
             if (who(e).equals("reinhard")) call(e, "provoke", foe); // he only fights whom he remembers
         }
         double far = e.distanceTo(owner);
         if (waits(e)) { if (e.getTarget() == null) e.getNavigation().stop(); }
-        else if (far > LOST) beside(level, e, owner);
+        else if (pulledBack(far, !called && fighting(e, now), reach(level))) beside(level, e, owner);
         else if (far > NEAR && e.getTarget() == null) e.getNavigation().moveTo(owner, 1.25);
     }
 
-    private static void beside(ServerLevel level, Mob e, ServerPlayer owner) {
+    private static boolean fighting(Mob e, long now) {
+        if (e.getTarget() != null) data(e).putLong("fought", now);
+        long since = now - data(e).getLong("fought");
+        return data(e).contains("fought") && since >= 0 && since < STILL_FIGHTING;
+    }
+
+    /** Nobody is pulled out of a fight, unless he would be left behind where the world stands still. */
+    static boolean pulledBack(double far, boolean fighting, double reach) { return far > (fighting ? reach : LOST); }
+
+    private static double reach(ServerLevel level) { return Math.max(LOST, (level.getServer().getPlayerList().getSimulationDistance() - 1) * 16.0); }
+
+    /** The player calls: whoever stands at his side leaves the fight and comes at once. */
+    public static void recall(ServerPlayer p) {
+        CompoundTag kept = Worthy.kept(p);
+        if (!p.isAlive() || p.isSpectator()) return;
+        boolean any = false;
+        for (String who : new java.util.TreeSet<>(WHO.values())) {
+            String place = "hearthwright_companion_" + who;
+            if (!kept.hasUUID(place) || !(p.serverLevel().getEntity(kept.getUUID(place)) instanceof Mob e) || !yielded(e) || !p.getUUID().equals(owner(e)) || waits(e)) continue;
+            data(e).putLong("called", p.level().getGameTime() + CALLED);
+            data(e).remove("fought");
+            e.setTarget(null);
+            e.setAggressive(false);
+            call(e, "resetEncounter");
+            if (e.distanceTo(p) > NEAR) beside(p.serverLevel(), e, p);
+            p.displayClientMessage(text("called", e.getDisplayName()), true);
+            any = true;
+        }
+        if (!any) p.displayClientMessage(text("nobody").withStyle(ChatFormatting.GRAY), true);
+    }
+
+    public static void beside(ServerLevel level, Mob e, ServerPlayer owner) {
         for (int i = 0; i < 12; i++) {
             double x = owner.getX() + level.random.nextInt(7) - 3, z = owner.getZ() + level.random.nextInt(7) - 3, y = owner.getY();
             if (!level.noCollision(e, e.getType().getDimensions().makeBoundingBox(x, y, z)) || level.noCollision(e, e.getType().getDimensions().makeBoundingBox(x, y - 1, z))) continue;

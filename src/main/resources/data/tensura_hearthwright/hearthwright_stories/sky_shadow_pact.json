@@ -17,7 +17,7 @@
  },
  "party": {
   "leader": {
-   "kind": "herald",
+   "kind": "outlaw",
    "holds": "minecraft:golden_sword",
    "health": 80,
    "names": [

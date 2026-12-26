@@ -218,6 +218,41 @@ public final class DragonFightProbe {
         dev.yucktheslime.tensurahearthwright.modules.luminous.Faith.set(p, 130);
         int faith = dev.yucktheslime.tensurahearthwright.modules.luminous.Faith.of(p);
         h.assertTrue(faith == 100, "Faith is not kept right: " + faith);
+        p.getInventory().items.set(20, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.POPPY));
+        p.getInventory().items.set(21, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND));
+        h.assertTrue(dev.yucktheslime.tensurahearthwright.modules.luminous.LuminousTalk.gift(p).is(net.minecraft.world.item.Items.DIAMOND), "The best gift is not found");
+        Mob her = arrive(h, EntityType.COW, MobSpawnType.COMMAND);
+        dev.yucktheslime.tensurahearthwright.modules.luminous.Faith.set(p, 79);
+        String early = dev.yucktheslime.tensurahearthwright.modules.luminous.LuminousTalk.follow(p, her);
+        h.assertTrue(early.equals("follow.locked") && dev.yucktheslime.tensurahearthwright.modules.luminous.LuminousTalk.with(her) == null, "She follows too early: " + early);
+        dev.yucktheslime.tensurahearthwright.modules.luminous.Faith.set(p, 80);
+        String now = dev.yucktheslime.tensurahearthwright.modules.luminous.LuminousTalk.follow(p, her);
+        h.assertTrue(now.equals("follow") && p.getUUID().equals(dev.yucktheslime.tensurahearthwright.modules.luminous.LuminousTalk.with(her)), "She does not follow her chosen: " + now);
+        var wolf = (net.minecraft.world.entity.animal.Wolf) arrive(h, EntityType.WOLF, MobSpawnType.COMMAND);
+        h.assertTrue(dev.yucktheslime.tensurahearthwright.modules.luminous.LuminousTalk.master(wolf) == null, "A wild wolf has a master");
+        wolf.tame(p);
+        h.assertTrue(p.getUUID().equals(dev.yucktheslime.tensurahearthwright.modules.luminous.LuminousTalk.master(wolf)), "A tamed wolf has no master");
+        wolf.discard();
+        var sources = h.getLevel().damageSources();
+        var drained = h.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE)
+            .getHolder(net.minecraft.resources.ResourceLocation.parse("tensura:energy_drain")).orElseThrow();
+        h.assertTrue(dev.yucktheslime.tensurahearthwright.modules.boss.mercy.BossYield.absolute(sources.genericKill())
+            && dev.yucktheslime.tensurahearthwright.modules.boss.mercy.BossYield.absolute(sources.fellOutOfWorld())
+            && !dev.yucktheslime.tensurahearthwright.modules.boss.mercy.BossYield.absolute(new net.minecraft.world.damagesource.DamageSource(drained, wolf)), "A friend could die of drained energy");
+        var small = dev.yucktheslime.tensurahearthwright.modules.social.SmallTalk.LINES;
+        for (String voice : dev.yucktheslime.tensurahearthwright.modules.social.SmallTalk.VOICES) for (String act : small.keySet()) {
+            boolean quiet = act.equals("flirt") && (voice.equals("milim") || voice.equals("luminous"));
+            String before = "";
+            for (int i = 0; i < 12; i++) {
+                var line = dev.yucktheslime.tensurahearthwright.modules.social.SmallTalk.reply(voice, her, act, "Believer");
+                h.assertTrue((line == null) == quiet, voice + " and " + act + ": " + line);
+                if (line == null) break;
+                String key = ((net.minecraft.network.chat.contents.TranslatableContents) line.getContents()).getKey();
+                h.assertTrue(!key.equals(before) && net.minecraft.locale.Language.getInstance().has(key), "The same line twice, or no words for " + key);
+                before = key;
+            }
+        }
+        her.discard();
         h.succeed();
     }
 
