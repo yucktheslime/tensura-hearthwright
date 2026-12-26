@@ -901,7 +901,24 @@ public final class SuperPatchConfig {
 
         DragonHumanizationConfig.define(b);
         HumanoidSocialConfig.define(b);
+        shadow(b);
         SPEC = b.build();
+    }
+
+    // The Shadow Slime
+    public static ModConfigSpec.BooleanValue SHADOW_SLIME, SHADOW_UNSEALED;
+    public static ModConfigSpec.DoubleValue SHADOW_CHANCE;
+    public static ModConfigSpec.IntValue SHADOW_RANGE;
+
+    private static void shadow(ModConfigSpec.Builder b) {
+        b.push("shadowSlime");
+        SHADOW_SLIME = b.comment("Slime players pick their color and can change between slime and human form, and black slimes may awaken as Shadow Slimes.").define("enabled", true);
+        SHADOW_CHANCE = b.comment("Chance that the dark answers a black slime who was nearly killed by something stronger, asked once per Minecraft day. It grows by 0.15 every time it stays silent. 1 = always.")
+            .defineInRange("awakeningChance", 0.35, 0.0, 1.0);
+        SHADOW_RANGE = b.comment("How far All-Range Atomic reaches, in blocks.").defineInRange("allRangeRadius", 24, 12, 48);
+        SHADOW_UNSEALED = b.comment("Allows Unsealed All-Range Atomic, which tears natural land open (never buildings, villages or chests). Each player also has to switch it on with /hearthwright slime unseal.")
+            .define("unsealedAllowed", false);
+        b.pop();
     }
 
     private SuperPatchConfig() {}

@@ -244,7 +244,7 @@ public final class WeaponTraitHandler {
         }
         return victim.getType().getDescription().getString();
     }
-    static boolean eligibleEnemy(LivingEntity holder, LivingEntity enemy) {
+    public static boolean eligibleEnemy(LivingEntity holder, LivingEntity enemy) {
         if (enemy == holder || enemy instanceof Player || McaBridge.isMcaVillager(enemy)
                 || holder.isAlliedTo(enemy) || enemy.isAlliedTo(holder)
                 || TensuraBridge.isNamedBy(enemy, holder.getUUID())) return false;

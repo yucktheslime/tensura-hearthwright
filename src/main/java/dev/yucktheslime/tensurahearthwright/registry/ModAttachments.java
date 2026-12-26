@@ -7,6 +7,7 @@ import dev.yucktheslime.tensurahearthwright.data.ModularAppearanceData;
 import dev.yucktheslime.tensurahearthwright.modules.nemesis.NemesisData;
 import dev.yucktheslime.tensurahearthwright.modules.boss.DragonIdentityData;
 import dev.yucktheslime.tensurahearthwright.modules.reawakening.ReawakeningData;
+import dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowState;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -64,6 +65,15 @@ public final class ModAttachments {
             "dragon_identity",
             () -> AttachmentType.builder(() -> DragonIdentityData.EMPTY)
                 .serialize(DragonIdentityData.CODEC)
+                .copyOnDeath()
+                .build()
+        );
+
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<ShadowState>> SHADOW_SLIME =
+        ATTACHMENTS.register(
+            "shadow_slime",
+            () -> AttachmentType.builder(() -> ShadowState.NEW)
+                .serialize(ShadowState.CODEC)
                 .copyOnDeath()
                 .build()
         );

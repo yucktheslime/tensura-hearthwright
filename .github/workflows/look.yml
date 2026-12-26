@@ -29,7 +29,7 @@ jobs:
           python3 .github/scripts/fetch_mods.py ~/mods/pinned all
           HEARTHWRIGHT_STAGED_MODS=verification/look-smoke/more_mods.json python3 .github/scripts/fetch_mods.py ~/mods/look all
           HEARTHWRIGHT_STAGED_MODS=verification/roleplay-runtime-probe/staged_mods.json python3 .github/scripts/fetch_mods.py ~/mods/pinned-roleplay all
-          mkdir -p ../jars deps && cp ~/mods/pinned/{mca-neoforge,geckolib}*.jar ../jars/ && cp ~/mods/pinned/*.jar ~/mods/pinned-roleplay/*.jar ~/mods/look/*.jar deps/
+          bash .github/scripts/compile_jars.sh ~/mods/pinned ../jars && mkdir -p deps && cp ~/mods/pinned/*.jar ~/mods/pinned-roleplay/*.jar ~/mods/look/*.jar deps/
           chmod +x gradlew && ./gradlew build --no-daemon --console=plain > build.log 2>&1 || { python3 .github/scripts/report.py build.log Build; exit 1; }
       - run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends xvfb xauth libgl1-mesa-dri libglx-mesa0
       - name: Take the pictures
