@@ -41,6 +41,10 @@ public final class HearthwrightClientCommands {
                             if (mc.hitResult instanceof EntityHitResult ehr && ehr.getEntity() instanceof LivingEntity hit) {
                                 target = hit;
                             }
+                            if (target != mc.player && !dev.yucktheslime.tensurahearthwright.mcaeditor.VillagerEditAccess.holdsEditor(mc.player)) {
+                                mc.player.displayClientMessage(Component.literal("[Hearthwright] To change somebody else, hold MCA's Villager Editor."), false);
+                                return 0;
+                            }
                             if (!HearthwrightAgeGate.isShapeableAdult(target)) {
                                 mc.player.displayClientMessage(
                                         Component.literal("[Hearthwright] Body editor is available for adult entities only."),

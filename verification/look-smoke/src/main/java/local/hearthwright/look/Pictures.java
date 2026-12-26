@@ -92,6 +92,45 @@ public final class Pictures {
         } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
     }
 
+    private static Object live(ServerPlayer p) throws ReflectiveOperationException {
+        Class<?> c = Class.forName("dev.yucktheslime.tensurahearthwright.modules.roleplay.story.StorySavedData");
+        var get = c.getDeclaredMethod("get", net.minecraft.server.level.ServerLevel.class); get.setAccessible(true);
+        var live = c.getDeclaredMethod("live"); live.setAccessible(true);
+        return ((java.util.Collection<?>) live.invoke(get.invoke(null, p.serverLevel()))).iterator().next();
+    }
+
+    private static Object part(ServerPlayer p, String name) {
+        try { Object r = live(p); var f = r.getClass().getDeclaredField(name); f.setAccessible(true); return f.get(r); }
+        catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
+    }
+
+    private static BlockPos camp(ServerPlayer p) { return (BlockPos) part(p, "camp"); }
+
+    /** Turns towards the camp. */
+    private static void look(ServerPlayer p) {
+        p.teleportTo(p.serverLevel(), p.getX() - 6, p.getY(), p.getZ() - 4, 0, 0);
+        BlockPos c = camp(p);
+        p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, new net.minecraft.world.phys.Vec3(c.getX(), p.getEyeY(), c.getZ()));
+        System.out.println("[LOOK] the camp is at " + c);
+    }
+
+    private static void strike(ServerPlayer p) {
+        if (!(p.serverLevel().getEntity((java.util.UUID) part(p, "leader")) instanceof LivingEntity e)) { System.out.println("[LOOK] WRONG no leader"); return; }
+        for (int i = 0; i < 50 && e.isAlive(); i++) { e.invulnerableTime = 0; e.hurt(p.damageSources().playerAttack(p), 1000); }
+        System.out.println("[LOOK] the leader is alive " + e.isAlive());
+    }
+
+    /** What MCA: Quests has put on the maps. */
+    private static void markers(String when) throws ReflectiveOperationException {
+        System.out.println("[LOOK] markers, " + when + ": " + Class.forName("dev.otectus.mcaquests.client.QuestWaypointSync").getMethod("lastReport").invoke(null));
+        for (Object b : (Iterable<?>) Class.forName("dev.otectus.mcaquests.client.map.ClientMapWaypointRegistry").getMethod("backends").invoke(null))
+            System.out.println("[LOOK] markers, " + when + ", " + b.getClass().getMethod("id").invoke(b) + ": " + b.getClass().getMethod("appliedKeys").invoke(b));
+    }
+
+    private static void key(String name) {
+        for (var k : Minecraft.getInstance().options.keyMappings) if (k.getName().contains(name)) { System.out.println("[LOOK] key " + k.getName()); net.minecraft.client.KeyMapping.click(k.getKey()); }
+    }
+
     private BlockPos home;
 
     /** A small house of planks with a bed and a door, which MCA knows as a village. */
@@ -346,7 +385,21 @@ public final class Pictures {
                     p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(4), c);
             }); } }
             case 60 -> { if (waited(60)) { mc.setScreen(new net.minecraft.client.gui.screens.ChatScreen("")); next(); } }
-            case 61 -> { if (waited(20)) { picture(mc, "38-status"); mc.setScreen(null); next(); } }
+            case 61 -> { if (waited(20)) { picture(mc, "38-status"); mc.setScreen(null); phase = 70; at = ticks; server(mc, p -> look(p)); } }
+            case 70 -> { if (waited(60)) { markers("taken"); picture(mc, "50-marker"); key("open_map"); next(); } }
+            case 71 -> { if (waited(100)) { picture(mc, "51-world-map"); mc.setScreen(null); next(); server(mc, p -> { var c = camp(p); p.teleportTo(p.serverLevel(), c.getX() + 3, c.getY(), c.getZ() + 3, 0, 0); }); } }
+            case 72 -> { if (waited(200)) { mc.setScreen(null); markers("at the camp"); picture(mc, "52-camp"); next(); server(mc, p -> strike(p)); } }
+            case 73 -> { if (waited(200)) { mc.setScreen(null); markers("the leader is down"); picture(mc, "53-go-back"); next(); server(mc, p -> {
+                var anna = p.serverLevel().getEntity(villager);
+                p.teleportTo(p.serverLevel(), anna.getX(), anna.getY(), anna.getZ() - 2.5, 0, 0);
+            }); } }
+            case 74 -> { if (waited(100)) { next(); server(mc, p -> {
+                try {
+                    System.out.println("[LOOK] handed in " + Class.forName("dev.otectus.mcaquests.quest.QuestManager").getMethod("turnIn", ServerPlayer.class, net.minecraft.world.entity.Entity.class, ResourceLocation.class)
+                        .invoke(null, p, p.serverLevel().getEntity(villager), ResourceLocation.parse("tensura_hearthwright:goblin_names")));
+                } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
+            }); } }
+            case 75 -> { if (waited(200)) { mc.setScreen(null); markers("finished"); picture(mc, "54-finished"); phase = 62; at = ticks; } }
             case 62 -> { if (waited(200)) { book(5212731749534749055L); next(); } }
             case 63 -> { if (waited(40)) { picture(mc, "39-book-side"); book(5212821985989645410L); next(); } }
             case 64 -> { if (waited(40)) { picture(mc, "40-book-world"); book(5212640297236569759L); next(); } }

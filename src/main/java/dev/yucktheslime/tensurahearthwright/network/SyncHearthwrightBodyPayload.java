@@ -41,14 +41,11 @@ public record SyncHearthwrightBodyPayload(int entityId, HearthwrightBodyData dat
 
     private static final java.util.Map<ServerPlayer, Long> LAST_EDIT = new java.util.WeakHashMap<>();
 
-    /** Yourself, always. A villager only up close, and only as an operator, with MCA's Villager Editor in hand, as family, or as the one who named them. */
+    /** Yourself, always. Somebody else only up close and with MCA's Villager Editor in hand. */
     private static boolean mayEdit(ServerPlayer sender, LivingEntity target) {
         if (!sender.isAlive() || sender.isSpectator()) return false;
         if (target == sender) return true;
-        if (!target.isAlive() || !VillagerEditAccess.inRange(sender, target)) return false;
-        if (VillagerEditAccess.mayEdit(sender, target)) return true;
-        return McaBridge.isMcaVillager(target)
-            && (McaBridge.isSpouseOrChildOf(target, sender.getUUID()) || sender.getUUID().equals(SpellLearningEvents.namerOf(target)));
+        return target.isAlive() && VillagerEditAccess.inRange(sender, target) && VillagerEditAccess.mayEdit(sender, target);
     }
 
     public static void handleOnServer(SyncHearthwrightBodyPayload payload, IPayloadContext context) {
