@@ -33,7 +33,8 @@ public final class StoryTalkScreen extends Screen {
     private StoryTalkPayload talk;
     private List<FormattedCharSequence> words = List.of();
     private final List<Button> buttons = new ArrayList<>();
-    private int paperX, paperY, paperW, paperH, panelX, panelY, panelW, panelH, side;
+    private int paperX, paperY, paperW, paperH, panelX, panelY, panelW, panelH, side, shown = 1, first;
+    private static final int STEP = 21;
     private boolean told;
     private Component hint = Component.empty();
 
@@ -51,6 +52,7 @@ public final class StoryTalkScreen extends Screen {
             }
         } else if (mc.screen instanceof StoryTalkScreen open) {
             open.talk = talk;
+            open.first = 0;
             open.rebuildWidgets();
         } else if (mc.player != null) {
             mc.setScreen(new StoryTalkScreen(talk));
@@ -65,9 +67,11 @@ public final class StoryTalkScreen extends Screen {
     @Override
     protected void init() {
         int edge = width < 360 || height < 240 ? 6 : 12, rows = Math.max(1, talk.answers().size());
-        int step = height < 240 ? 18 : 21;
+        // never so high that it covers the face; more answers than fit are reached with the wheel or the arrow keys
+        shown = Math.max(2, Math.min(rows, (Math.min(150, height * 36 / 100) - 18) / STEP));
+        first = Math.max(0, Math.min(first, rows - shown));
         panelW = Math.min(width - edge * 2, Math.max(220, Math.min(680, width * 88 / 100)));
-        panelH = Math.max(80, rows * step + 18);
+        panelH = shown * STEP + 18;
         panelX = (width - panelW) / 2;
         panelY = height - edge - 16 - panelH;
         side = panelW < 310 ? 32 : Math.max(96, Math.min(156, panelW / 4));
@@ -81,14 +85,43 @@ public final class StoryTalkScreen extends Screen {
         paperX = width - edge - paperW;
         paperH = 36 + words.size() * 11;
         buttons.clear();
-        int x = panelX + 10 + side + 13, y = panelY + 10, room = panelX + panelW - 10 - x;
+        int x = panelX + 10 + side + 13, y = panelY + 10, room = panelX + panelW - 10 - x - (rows > shown ? 10 : 0);
         int n = 1;
         for (Answer a : talk.answers()) {
-            buttons.add(addRenderableWidget(new Row(x, y, room, step - 2, n++, coloured(a.label()), a.hint(), b -> answer(a))));
-            y += step;
+            buttons.add(addRenderableWidget(new Row(x, y, room, STEP - 2, n++, coloured(a.label()), a.hint(), b -> answer(a))));
         }
-        if (talk.answers().isEmpty()) addRenderableWidget(new Row(x, y, room, step - 2, 1, Component.translatable("message." + TensuraHearthwrightMod.MOD_ID + ".story.farewell"),
+        place();
+        if (talk.answers().isEmpty()) addRenderableWidget(new Row(x, y, room, STEP - 2, 1, Component.translatable("message." + TensuraHearthwrightMod.MOD_ID + ".story.farewell"),
             Component.empty(), b -> onClose()));
+    }
+
+    /** Puts the answers in sight where they belong and hides the others. */
+    private void place() {
+        for (int i = 0; i < buttons.size(); i++) {
+            buttons.get(i).setY(panelY + 10 + (i - first) * STEP);
+            buttons.get(i).visible = i >= first && i < first + shown;
+        }
+    }
+
+    private void scroll(int by) {
+        first = Math.max(0, Math.min(first + by, Math.max(0, buttons.size() - shown)));
+        place();
+    }
+
+    @Override
+    public boolean mouseScrolled(double x, double y, double sideways, double up) {
+        scroll(up > 0 ? -1 : 1);
+        return true;
+    }
+
+    /** The arrow keys walk through the answers. */
+    private void walk(int by) {
+        int now = -1;
+        for (int i = 0; i < buttons.size(); i++) if (buttons.get(i).isFocused()) now = i;
+        int to = now < 0 ? (by > 0 ? first : first + shown - 1) : Math.max(0, Math.min(buttons.size() - 1, now + by));
+        if (to < first) scroll(to - first);
+        if (to >= first + shown) scroll(to - first - shown + 1);
+        if (to >= 0 && to < buttons.size()) setFocused(buttons.get(to));
     }
 
     /** The kind of answer by color, for those that say it: [Heroic], [Political], [Pragmatic], [Villainous]. */
@@ -112,6 +145,10 @@ public final class StoryTalkScreen extends Screen {
             answer(talk.answers().get(n));
             return true;
         }
+        if (key == 264 || key == 265) { // down, up
+            walk(key == 264 ? 1 : -1);
+            return true;
+        }
         return super.keyPressed(key, scan, modifiers);
     }
 
@@ -125,6 +162,11 @@ public final class StoryTalkScreen extends Screen {
         if (has("icons")) g.blit(art("icons"), panelX + 15, panelY + 12, 16, 16, 0, 0, 32, 32, 512, 512);
         if (side > 40) g.drawString(font, Component.translatable("talk." + TensuraHearthwrightMod.MOD_ID + ".tab"), panelX + 35, panelY + 16, BRIGHT);
         g.fill(panelX + 16 + side, panelY + 12, panelX + 17 + side, panelY + panelH - 12, 0xAA55595C);
+        if (buttons.size() > shown) {
+            int bar = panelX + panelW - 14, high = panelH - 22, part = high * shown / buttons.size();
+            g.fill(bar, panelY + 11, bar + 5, panelY + 11 + high, 0xCC181A1C);
+            g.fill(bar, panelY + 11 + (high - part) * first / (buttons.size() - shown), bar + 5, panelY + 11 + (high - part) * first / (buttons.size() - shown) + part, 0xFF8A8D91);
+        }
     }
 
     @Override

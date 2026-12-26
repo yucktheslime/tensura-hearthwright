@@ -70,7 +70,7 @@ public final class TalkCamera {
     }
 
     /** Hearts, hotbar, boss bars and chat only stand in the way of a talk, or of the menu for a dragon's looks. */
-    private static boolean window() { return open() || Minecraft.getInstance().screen instanceof dev.yucktheslime.tensurahearthwright.client.dragon.DragonLookScreen; }
+    public static boolean window() { return open() || Minecraft.getInstance().screen instanceof dev.yucktheslime.tensurahearthwright.client.dragon.DragonLookScreen; }
 
     @SubscribeEvent
     public static void onHud(RenderGuiEvent.Pre event) { if (window()) event.setCanceled(true); }

@@ -46,7 +46,7 @@ public final class TrueDragonRenderer extends OptimizedDragonRenderer<TrueDragon
         if (DragonFormTiming.showsHuman(form)) {
             this.shadowRadius = 0.5f;
             if (!entity.isInvisible()) human.render(entity, partialTick, DragonFormTiming.humanScale(form), poseStack, bufferSource, packedLight);
-            if (this.shouldShowName(entity)) this.renderNameTag(entity, entity.getDisplayName(), poseStack, bufferSource, packedLight, partialTick);
+            if (this.shouldShowName(entity) && !dev.yucktheslime.tensurahearthwright.client.story.TalkCamera.window()) this.renderNameTag(entity, entity.getDisplayName(), poseStack, bufferSource, packedLight, partialTick);
             return;
         }
         this.shadowRadius = 2.4f * DragonFormTiming.dragonScale(form);
