@@ -104,14 +104,14 @@ public final class GiantShots {
     // ---- when it casts
 
     /** The spells of its element that fly. Learned ones are left to its human form. */
-    static List<String> spells(TrueDragonEntity d) {
+    public static List<String> spells(TrueDragonEntity d) {
         String mod = "irons_spellbooks:";
         return switch (d.getSpecies()) {
             case "storm" -> List.of(mod + "lightning_lance", mod + "ball_lightning");
             case "frost" -> List.of(mod + "icicle");
             case "scorch" -> List.of(mod + "fireball", mod + "firebolt");
             case "chaos" -> List.of(mod + "magic_missile", mod + "fireball", mod + "lightning_lance");
-            case "elemental_earth" -> List.of(mod + "magic_arrow", mod + "poison_arrow");
+            case "elemental_earth" -> List.of(mod + "magic_arrow");
             case "elemental_water" -> List.of("somakespells:water_spear", "somakespells:water_ball", "hazennstuff:water_bolt", mod + "icicle");
             case "elemental_wind" -> List.of("wind_spellbooks:wind_blade", mod + "magic_arrow");
             case "elemental_sky" -> List.of(mod + "lightning_lance", mod + "magic_arrow");
@@ -122,7 +122,11 @@ public final class GiantShots {
     /** One spell at this target, in dragon form. True when it was really cast. */
     public static boolean cast(TrueDragonEntity dragon, LivingEntity target) {
         if (!IronsSpellsBridge.isAvailable() || dragon.isHumanoidForm()) return false;
-        List<String> all = spells(dragon);
+        return cast(dragon, target, spells(dragon));
+    }
+
+    /** One of these, starting anywhere in the list. */
+    public static boolean cast(TrueDragonEntity dragon, LivingEntity target, List<String> all) {
         int start = dragon.getRandom().nextInt(all.size()), level = 5;
         float yaw = dragon.getYRot(), head = dragon.getYHeadRot(), pitch = dragon.getXRot();
         try {

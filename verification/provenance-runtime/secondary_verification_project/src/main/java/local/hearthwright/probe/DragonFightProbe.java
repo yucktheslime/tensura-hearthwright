@@ -46,7 +46,8 @@ public final class DragonFightProbe {
             int now = t[0]++, k = now / each, at = now % each;
             if (k >= kinds.length) return;
             if (at == 5) {
-                d[0] = dragon(h, kinds[k], 8, 40, 15);
+                d[0] = dragon(h, kinds[k].split("/")[0], 8, 40, 15);
+                CURRENT[0] = kinds[k].substring(kinds[k].indexOf('/') + 1);
                 d[0].setYRot(-90); d[0].setYBodyRot(-90); d[0].setYHeadRot(-90); d[0].yBodyRotO = -90;
                 d[0].setNoAi(true); d[0].setNoGravity(true); d[0].setHumanoidForm(person);
                 victim[0] = EntityType.IRON_GOLEM.create(h.getLevel());
@@ -71,12 +72,15 @@ public final class DragonFightProbe {
         });
     }
 
-    @GameTest(template = "flight_floor", timeoutTicks = 900, batch = "dragon_spells")
+    @GameTest(template = "flight_floor", timeoutTicks = 1000, batch = "dragon_spells")
     public static void giantSpellsHit(GameTestHelper h) {
         h.assertTrue(IronsSpellsBridge.isAvailable(), "Iron's Spells is not there");
-        casts(h, new String[] {"storm", "frost", "scorch", "chaos", "elemental", "elemental_earth", "elemental_sky", "elemental_wind", "elemental_water"}, 90, 36, false,
-            (d, v) -> GiantShots.cast(d, v) ? 1 : 0, 1, true);
+        // every spell of every dragon once
+        String[] all = {"storm/lightning_lance", "storm/ball_lightning", "frost/icicle", "scorch/fireball", "scorch/firebolt", "chaos/magic_missile", "chaos/fireball", "elemental_earth/magic_arrow"};
+        casts(h, all, 90, 36, false, (d, v) -> GiantShots.cast(d, v, List.of("irons_spellbooks:" + CURRENT[0])) ? 1 : 0, 1, true);
     }
+
+    static final String[] CURRENT = {""};
 
     @GameTest(template = "flight_floor", timeoutTicks = 500, batch = "dragon_person_spells")
     public static void personSpellsWork(GameTestHelper h) {

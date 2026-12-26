@@ -19,10 +19,13 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 public final class BossBlows {
     private BossBlows() {}
 
+    /** The boost alone never goes above this. Iron's Spells of this strength already do more and stay as they are. */
+    static final float MOST = 60;
+
     /** The blow before armor. Claws and teeth hit half again as hard as spells; other dragons lose a small share, so their fights last. */
     static float blow(float base, float times, float share, boolean claws, float fullHealth, boolean victimIsDragon) {
         double part = victimIsDragon ? share * 0.15 : claws ? share * 1.5 : share;
-        return (float) Math.max(base * times, fullHealth * part);
+        return (float) Math.max(Math.max(base, Math.min(base * times, MOST)), fullHealth * part);
     }
 
     @SubscribeEvent(priority = EventPriority.HIGH)
