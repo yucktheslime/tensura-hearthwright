@@ -359,6 +359,15 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
     /** How it leans, dives and rolls. The hittable parts and the picture both follow this. */
     public dev.yucktheslime.tensurahearthwright.modules.dragon.flight.FlightTilt tilt() { return tilt; }
 
+    /** The mouth while it breathes or throws a spell, also when the body leans, dives or climbs. */
+    public Vec3 mouth() {
+        double scale = getVisualScale(), forward = dev.yucktheslime.tensurahearthwright.modules.dragon.flight.FlightPlan.mouthForward(0), up = dev.yucktheslime.tensurahearthwright.modules.dragon.flight.FlightPlan.mouthHeight(0) - TrueDragonPart.MIDDLE;
+        double pitch = Math.toRadians(tilt.pitch), roll = Math.toRadians(tilt.roll), yaw = Math.toRadians(yBodyRot);
+        double side = up * Math.sin(roll), high = up * Math.cos(roll), f = forward * Math.cos(pitch) + high * Math.sin(pitch);
+        double y = high * Math.cos(pitch) - forward * Math.sin(pitch) + TrueDragonPart.MIDDLE;
+        return new Vec3(getX() + (-Math.sin(yaw) * f - Math.cos(yaw) * side) * scale, getY() + y * scale, getZ() + (Math.cos(yaw) * f - Math.sin(yaw) * side) * scale);
+    }
+
     private void tickTilt() {
         String clip = getActiveClip();
         boolean steady = clip.startsWith("breath") || clip.equals("landing") || clip.equals("takeoff");
@@ -995,7 +1004,7 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
 
     /** Clips that move the wings on purpose: flying, taking off, landing, folding and the wing attack. */
     private static final java.util.Set<String> WING_CLIPS = java.util.Set.of(
-        "swim", "stoop", "carry", "duel_stoop", "duel_lock", "walk", "sleep_curled", "fly", "flight", "flight_fast", "flight_hover", "glide", "dive_swoop", "bank_left", "bank_right",
+        "swim", "stoop", "carry", "duel_stoop", "duel_lock", "spit_air", "walk", "sleep_curled", "fly", "flight", "flight_fast", "flight_hover", "glide", "dive_swoop", "bank_left", "bank_right",
         "takeoff", "landing", "fold_wings", "wing_fold", "unfold_wings", "wing_unfold", "wing_buffet");
 
     @Override

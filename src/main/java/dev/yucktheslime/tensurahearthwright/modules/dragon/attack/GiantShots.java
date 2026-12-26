@@ -35,6 +35,10 @@ public final class GiantShots {
     private static final int PAUSE = 70;
     private static final Map<Entity, Float> GROWN = Collections.synchronizedMap(new WeakHashMap<>());
     private static final Map<TrueDragonEntity, Integer> NEXT = new WeakHashMap<>();
+    /** Head already drawn back: the tick in which the shot leaves, and for whom. */
+    private record Drawn(int tick, java.util.UUID aim) {}
+    private static final Map<TrueDragonEntity, Drawn> DRAWN = new WeakHashMap<>();
+    private static final int DRAW = 8;
 
     private GiantShots() {}
 
@@ -65,7 +69,7 @@ public final class GiantShots {
         Vec3 v = shot.getDeltaMovement();
         LivingEntity target = dragon.getTarget();
         if (target == null || v.lengthSqr() < 1e-4 || shot.distanceToSqr(dragon) > 20 * 20) return;
-        Vec3 mouth = dragon.getBreathAnchor().origin(), to = target.getBoundingBox().getCenter().subtract(mouth);
+        Vec3 mouth = dragon.mouth(), to = target.getBoundingBox().getCenter().subtract(mouth);
         if (to.lengthSqr() < 4) return;
         to = to.normalize();
         Vec3 from = mouth.add(to.scale(shot.getBbWidth() * 0.6));
@@ -150,12 +154,22 @@ public final class GiantShots {
         if (!(event.getEntity() instanceof TrueDragonEntity dragon) || dragon.level().isClientSide || !SuperPatchConfig.DRAGON_FORM_SPELLS.get()) return;
         LivingEntity target = dragon.getTarget();
         if (target == null || !target.isAlive() || dragon.isHumanoidForm() || dragon.isChangingForm() || !dragon.isAlive()) return;
+        Drawn drawn = DRAWN.get(dragon);
+        if (drawn != null) {
+            if (dragon.tickCount < drawn.tick) return;
+            DRAWN.remove(dragon);
+            if (dragon.getActiveClip().startsWith("spit_") && target.getUUID().equals(drawn.aim) && ahead(dragon, target) && DragonCombatSpellPolicy.mayTarget(dragon, target, true)) cast(dragon, target);
+            return;
+        }
         int next = NEXT.computeIfAbsent(dragon, d -> d.tickCount + 40);
         if (dragon.tickCount < next) return;
         String clip = dragon.getActiveClip();
         double far = dragon.distanceTo(target);
         if (clip.startsWith("breath") || clip.startsWith("duel_") || DragonDuel.busy(dragon) || SignatureAttacks.isCasting(dragon) || far > 72 || far < 9
             || !ahead(dragon, target) || !dragon.hasLineOfSight(target) || !DragonCombatSpellPolicy.mayTarget(dragon, target, true)) return;
-        NEXT.put(dragon, dragon.tickCount + (cast(dragon, target) ? PAUSE + dragon.getRandom().nextInt(40) : 40));
+        if (!SignatureAttacks.quiet(clip) && !clip.equals("walk")) return; // finishes what it is doing first
+        NEXT.put(dragon, dragon.tickCount + PAUSE + dragon.getRandom().nextInt(40));
+        DRAWN.put(dragon, new Drawn(dragon.tickCount + DRAW, target.getUUID()));
+        dragon.setActiveClip(dragon.isAirborne() ? "spit_air" : "spit_ground", dragon.isAirborne() ? 16 : 20);
     }
 }
