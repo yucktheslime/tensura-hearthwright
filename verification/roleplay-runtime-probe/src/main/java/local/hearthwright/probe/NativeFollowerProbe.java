@@ -89,7 +89,18 @@ public final class NativeFollowerProbe {
         var npc=(AgeableMob)BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse("mca:male_villager")).create(level);
         var husk=EntityType.HUSK.create(level);
         h.assertTrue(npc!=null&&husk!=null,"Missing native melee fixture");
-        ServerPlayer leader=h.makeMockServerPlayerInLevel();
+        // Official GameTest mock is a clientless login and MCA Quests sends registered-client
+        // payloads to it on global ticks. A packetless FakePlayer remains outside the online
+        // broadcast list; only the UUID lookup is scoped to this real server tick fixture.
+        FakePlayer leader=new FakePlayer(level,new GameProfile(UUID.randomUUID(),"MeleeFollowerOwner")) {
+            @Override public boolean isInvulnerableTo(net.minecraft.world.damagesource.DamageSource source) {
+                return source.getDirectEntity()!=husk || source.getEntity()!=husk;
+            }
+        };
+        var playerList=level.getServer().getPlayerList();
+        var playersField=net.minecraft.server.players.PlayerList.class.getDeclaredField("playersByUUID");
+        playersField.setAccessible(true);
+        @SuppressWarnings("unchecked") var lookup=(java.util.Map<UUID,ServerPlayer>)playersField.get(playerList);
         FakePlayer stranger=new FakePlayer(level,new GameProfile(UUID.randomUUID(),"MeleeStranger"));
         boolean[] hit={false},death={false},leaderHit={false};
         Consumer<LivingDamageEvent.Post> damage=e->{
@@ -106,11 +117,12 @@ public final class NativeFollowerProbe {
         Runnable cleanup=()->{
             NeoForge.EVENT_BUS.unregister(damage);NeoForge.EVENT_BUS.unregister(dead);
             npc.discard();husk.discard();
-            level.getServer().getPlayerList().remove(leader);
+            lookup.remove(leader.getUUID(),leader);
         };
         boolean scheduled=false;
         try {
-            h.assertTrue(level.getServer().getPlayerList().getPlayer(leader.getUUID())==leader,"Official mock did not register as actual server owner");
+            h.assertTrue(lookup.putIfAbsent(leader.getUUID(),leader)==null,"Fixture UUID collision");
+            h.assertTrue(playerList.getPlayer(leader.getUUID())==leader&&!playerList.getPlayers().contains(leader),"Packetless scoped UUID lookup did not register owner");
             leader.setGameMode(GameType.SURVIVAL);
             leader.getAbilities().invulnerable=false;
             leader.setPos(pos.getX()+0.5,pos.getY(),pos.getZ()+2.5);
