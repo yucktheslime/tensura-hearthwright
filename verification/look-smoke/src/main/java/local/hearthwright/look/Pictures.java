@@ -38,7 +38,7 @@ import java.util.List;
 public final class Pictures {
     private static final String[] KINDS = {"storm", "frost", "scorch", "chaos", "elemental_wind", "elemental_water"};
     /** quests: only the Quests tab and the quest book. all: everything else, 14 minutes. */
-    private static final String PART = "texts";
+    private static final String PART = "shadow";
     private int phase, at, ticks;
     private final List<Integer> ids = new ArrayList<>();
     private volatile int villager = -1;
@@ -281,6 +281,7 @@ public final class Pictures {
                 if (mc.player == null || mc.level == null || mc.getSingleplayerServer() == null || mc.getOverlay() != null || (mc.screen != null && !waited(200))) return;
                 if (mc.screen != null) { System.out.println("[LOOK] closing " + mc.screen.getClass()); mc.setScreen(null); }
                 next();
+                if (PART.equals("shadow")) { phase = 110; at = ticks; return; }
                 if (!PART.equals("all")) { phase = 50; server(mc, this::village); return; }
                 server(mc, p -> {
                     var commands = p.server.getCommands();
@@ -457,7 +458,59 @@ public final class Pictures {
             case 63 -> { if (waited(40)) { picture(mc, "39-book-side"); book(5212821985989645410L); next(); } }
             case 64 -> { if (waited(40)) { picture(mc, "40-book-world"); book(5212640297236569759L); next(); } }
             case 65 -> { if (waited(40)) { picture(mc, "41-book-star-king"); System.out.println("[LOOK] FINISHED"); Runtime.getRuntime().halt(0); } }
+            default -> { if (phase >= 110) shadow(mc); }
+        }
+    }
+
+    // ---------------------------------------------------------------- the Shadow Slime
+    private static final String SHADOW = "hearthwright shadow ";
+
+    private static void commands(ServerPlayer p, String... all) { for (String c : all) p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(4), c); }
+
+    private static void view(Minecraft mc, net.minecraft.client.CameraType type) { mc.options.setCameraType(type); mc.options.hideGui = true; }
+
+    /** Looks from an armor stand that stands somewhere else. */
+    private int eye = -1;
+
+    private void shadow(Minecraft mc) {
+        var front = net.minecraft.client.CameraType.THIRD_PERSON_FRONT; var back = net.minecraft.client.CameraType.THIRD_PERSON_BACK; var own = net.minecraft.client.CameraType.FIRST_PERSON;
+        switch (phase) {
+            case 110 -> { if (waited(100)) { mc.setScreen(null); server(mc, p -> {
+                commands(p, "gamemode creative", "time set 6000", "weather clear", "gamerule doDaylightCycle false", "gamerule doMobSpawning false", "kill @e[type=!player]", SHADOW + "slime");
+                x = p.getX(); y = p.getY(); z = p.getZ();
+                p.teleportTo(p.serverLevel(), x, y, z, 0, 4);
+                dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowSlime.set(p, dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowState.NEW);
+                dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowSlime.askColor(p);
+            }); next(); } }
+            case 111 -> { if (waited(60)) { picture(mc, "80-colors"); mc.screen.mouseClicked(mc.screen.width / 2.0 - 118 + 10 + 54, Math.max(4, (mc.screen.height - 176) / 2) + 56, 0); next(); } }
+            case 112 -> { if (waited(6)) { picture(mc, "81-black"); press(mc, "This is me"); view(mc, front); next(); } }
+            case 113 -> { if (waited(60)) { picture(mc, "82-slime"); server(mc, p -> say("size " + p.getBbWidth() + " x " + p.getBbHeight() + " " + dev.yucktheslime.tensurahearthwright.modules.shadow.SlimeForm.toggle(p))); next(); } }
+            case 114, 115, 116 -> { if (waited(8)) { picture(mc, "83-change-" + (phase - 113)); next(); } }
+            case 117 -> { if (waited(40)) { picture(mc, "84-human"); server(mc, p -> { say("size " + p.getBbWidth() + " x " + p.getBbHeight()); commands(p, SHADOW + "awaken"); }); mc.options.hideGui = false; next(); } }
+            case 118 -> { if (waited(30)) { picture(mc, "85-choice"); mc.screen.mouseClicked(mc.screen.width / 2.0 - 60, mc.screen.height / 2.0, 0); next(); } }
+            case 119 -> { if (waited(6)) { picture(mc, "86-forever"); mc.setScreen(null); view(mc, front); next(); } }
+            case 120 -> { if (waited(20)) { picture(mc, "87-cocoon"); mc.setScreen(null); server(mc, p -> say("chosen " + dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowSlime.choose(p, true))); next(); } }
+            case 121 -> { if (waited(10)) { picture(mc, "88-release"); next(); } }
+            case 122 -> { if (waited(90)) { picture(mc, "89-suit-front"); view(mc, back); next(); } }
+            case 123 -> { if (waited(10)) { picture(mc, "90-suit-back"); view(mc, own); mc.options.hideGui = false; next(); } }
+            case 124 -> { if (waited(10)) { picture(mc, "91-own-eyes"); view(mc, back); server(mc, p -> { commands(p, "time set 13500", "summon minecraft:husk ~ ~ ~14 {NoAI:1b,PersistenceRequired:1b}"); say("skills " + skillsOf(p)); }); next(); } }
+            case 125 -> { int held = ticks - at; server(mc, p -> dev.yucktheslime.tensurahearthwright.modules.shadow.Atomic.charge(p, dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowRules.Strike.ATOMIC, held));
+                if (held == 14 || held == 40 || held == 72) picture(mc, "92-charge-" + held);
+                if (held >= 75) { server(mc, p -> dev.yucktheslime.tensurahearthwright.modules.shadow.Atomic.release(p, dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowRules.Strike.ATOMIC, 1)); next(); } }
+            case 126 -> { int t = ticks - at; if (t == 5 || t == 13 || t == 26 || t == 44) picture(mc, "93-atomic-" + t); if (t > 90) { next(); server(mc, p -> {
+                commands(p, SHADOW + "reset", SHADOW + "awaken"); dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowSlime.choose(p, false);
+                commands(p, SHADOW + "grow", SHADOW + "grow", SHADOW + "grow", SHADOW + "grow", SHADOW + "grow");
+                dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowArms.summon(p);
+                var stand = net.minecraft.world.entity.EntityType.ARMOR_STAND.create(p.serverLevel());
+                stand.moveTo(x + 6, y + 13, z - 52, 7, 14); stand.setInvisible(true); stand.setNoGravity(true); p.serverLevel().addFreshEntity(stand); eye = stand.getId();
+            }); } }
+            case 127 -> { if (waited(80)) { var stand = mc.level.getEntity(eye); if (stand != null) mc.setCameraEntity(stand); view(mc, own);
+                server(mc, p -> { say("whole " + dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowSlime.of(p)); dev.yucktheslime.tensurahearthwright.modules.shadow.Atomic.release(p, dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowRules.Strike.ALL_RANGE, 1); }); next(); } }
+            case 128 -> { int t = ticks - at; if (t == 9 || t == 22 || t == 40 || t == 70) picture(mc, "94-all-range-" + t); if (t > 100) { mc.setCameraEntity(mc.player); mc.options.hideGui = false; key("main_gui"); next(); } }
+            case 129 -> { if (waited(40)) { picture(mc, "95-tensura-menu"); say("FINISHED connected " + (mc.getConnection() != null)); Runtime.getRuntime().halt(0); } }
             default -> { }
         }
     }
+
+    private static String skillsOf(ServerPlayer p) { return dev.yucktheslime.tensurahearthwright.compat.TensuraBridge.getPermanentLearnedSkillIds(p, true) + " race " + dev.yucktheslime.tensurahearthwright.compat.TensuraBridge.getRaceId(p); }
 }
