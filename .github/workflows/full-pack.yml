@@ -11,11 +11,11 @@ permissions:
 jobs:
   pack:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:
-        ours: [true, false]
+        ours: [true]
     name: full pack (our mod ${{ matrix.ours }})
     steps:
       - uses: actions/checkout@v5
@@ -38,21 +38,39 @@ jobs:
           python3 .github/scripts/fetch_mods.py ~/mods/pinned mca-neoforge geckolib
           mkdir -p ../jars && cp ~/mods/pinned/{mca-neoforge,geckolib}*.jar ../jars/
           chmod +x gradlew && ./gradlew build --no-daemon --console=plain > build.log 2>&1 || { python3 .github/scripts/report.py build.log Build; exit 1; }
-          cp build/libs/*.jar verification/full-pack/run/mods/
-      - name: Run it
+      - name: Run it four times on this one machine, so the numbers can be compared
+        env:
+          PACK_SHORT: '1'
         run: |
           export JAVA_HOME=$JAVA_HOME_21_X64
           chmod +x gradlew
-          mkdir -p verification/full-pack/run/defaultconfigs
-          printf 'removeErroringEntities = true\nremoveErroringBlockEntities = true\n' > verification/full-pack/run/defaultconfigs/neoforge-server.toml
-          timeout 24m ./gradlew -p verification/full-pack runGameTestServer --no-daemon --console=plain > pack.log 2>&1 || true
-          python3 verification/full-pack/report.py pack.log verification/full-pack/run/fullpack.txt
+          R=verification/full-pack/run
+          mkdir -p $R/defaultconfigs out
+          printf 'removeErroringEntities = true\nremoveErroringBlockEntities = true\n' > $R/defaultconfigs/neoforge-server.toml
+          curl -sSfL -o lithium.jar 'https://edge.forgecdn.net/files/8330/365/lithium-neoforge-0.15.4%2Bmc1.21.1.jar'
+          sha256sum lithium.jar
+          OURS=$(ls build/libs/*.jar | head -1); BAD=0
+          for TRY in 1-without-ours 2-with-ours 3-with-ours-and-lithium 4-with-ours-again; do
+            rm -rf $R/world $R/gametestworld $R/fullpack.txt $R/mods/hw.jar $R/mods/lithium.jar
+            case $TRY in 1-*) ;; *) cp "$OURS" $R/mods/hw.jar;; esac
+            case $TRY in *lithium) cp lithium.jar $R/mods/lithium.jar;; esac
+            timeout 11m ./gradlew -p verification/full-pack runGameTestServer --no-daemon --console=plain > out/$TRY.log 2>&1 || true
+            cp $R/fullpack.txt out/$TRY.txt || true
+            grep -q FINISHED out/$TRY.txt || { BAD=1; python3 verification/full-pack/report.py out/$TRY.log out/$TRY.txt || true; }
+          done
+          python3 - <<'P'
+          import pathlib
+          t = ''
+          for f in sorted(pathlib.Path('out').glob('*.txt')):
+              t += '== ' + f.stem + '\n' + '\n'.join(l[:190] for l in f.read_text().splitlines() if l.startswith('SCENE') or 'sword hit' in l or 'mods running' in l or 'LAND' in l or (l.startswith('   whose') )) + '\n'
+          for i in range(0, len(t), 3600): print('::notice title=Side by side::' + t[i:i+3600].replace('%', '%25').replace('\n', '%0A'))
+          P
+          exit $BAD
       - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: full-pack-${{ matrix.ours }}
           path: |
-            pack.log
-            verification/full-pack/run/fullpack.txt
+            out
             verification/full-pack/run/crash-reports
           retention-days: 3

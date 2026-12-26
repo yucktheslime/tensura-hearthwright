@@ -104,7 +104,7 @@ public final class FullPack {
         all.add(new Scene("60 zombies", 200, 600, () -> many("minecraft:zombie", 60), true));
         all.add(new Scene("one of each of our own creatures", 200, 600, () -> kinds(t -> id(t).getNamespace().equals("tensura_hearthwright"), 200), true));
         all.add(new Scene("400 sword hits", 20, 1, FullPack::hits, false));
-        for (EntityType<?> t : BuiltInRegistries.ENTITY_TYPE) if (t.getCategory() != MobCategory.MISC || id(t).getNamespace().equals("mca")) all.add(new Scene("type " + id(t), 30, 60, () -> many(id(t).toString(), 3), false));
+        if (System.getenv("PACK_SHORT") == null) for (EntityType<?> t : BuiltInRegistries.ENTITY_TYPE) if (t.getCategory() != MobCategory.MISC || id(t).getNamespace().equals("mca")) all.add(new Scene("type " + id(t), 30, 60, () -> many(id(t).toString(), 3), false));
         all.add(new Scene("80 different monsters of the pack", 200, 600, () -> kinds(t -> t.getCategory() == MobCategory.MONSTER && !id(t).getNamespace().equals("minecraft"), 80), true));
         scenes = all.iterator();
         h.succeedWhen(() -> h.assertTrue(done, "still measuring"));
