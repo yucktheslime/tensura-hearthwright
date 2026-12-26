@@ -19,6 +19,9 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.minecraft.nbt.CompoundTag;
+import net.neoforged.fml.ModList;
 
 import java.util.Map;
 import java.util.Set;
@@ -29,6 +32,10 @@ import java.util.WeakHashMap;
 @EventBusSubscriber(modid=TensuraHearthwrightMod.MOD_ID)
 public final class NativeFollowerOrders {
     private static final String PROTECT = "hearthwright_follower_protect_owner";
+    private static final String EXPLICIT_FOLLOW = "hearthwright_follower_explicit_owner";
+    private static final String RESUME = "HearthwrightNativeFollowerResume";
+    private static final Map<PathfinderMob, Resume> LOADED_RESUMES = new WeakHashMap<>();
+    private record Resume(UUID actor,UUID owner,boolean protect) {}
     private static final int MAX_HELPERS = 4;
     private static final double COMMAND_RANGE_SQ = 64, DEFENSE_RANGE_SQ = 144;
     private static final long THREAT_TICKS = 160;
@@ -58,14 +65,16 @@ public final class NativeFollowerOrders {
         } catch (ReflectiveOperationException | LinkageError | RuntimeException e) { return ""; }
     }
 
-    private static boolean nativeWait(Entity entity, ServerPlayer owner) {
+    private static boolean nativeMove(Entity entity, ServerPlayer owner, String requested) {
         try {
             Object brain = brain(entity);
             Class<?> states = Class.forName("net.conczin.mca.entity.ai.MoveState");
-            Object stay = java.util.Arrays.stream(states.getEnumConstants()).filter(x -> "STAY".equals(x.toString())).findFirst().orElse(null);
-            if (stay == null) return false;
-            brain.getClass().getMethod("setMoveState", states, Player.class).invoke(brain, stay, owner);
-            return "STAY".equals(moveState(entity)) && McaBridge.getFollowingPlayerUuid(entity).isEmpty();
+            Object state = java.util.Arrays.stream(states.getEnumConstants()).filter(x -> requested.equals(x.toString())).findFirst().orElse(null);
+            if (state == null) return false;
+            brain.getClass().getMethod("setMoveState", states, Player.class).invoke(brain, state, owner);
+            return requested.equals(moveState(entity)) && ("FOLLOW".equals(requested)
+                ? McaBridge.getFollowingPlayerUuid(entity).filter(owner.getUUID()::equals).isPresent()
+                : McaBridge.getFollowingPlayerUuid(entity).isEmpty());
         } catch (ReflectiveOperationException | LinkageError | RuntimeException e) { return false; }
     }
 
@@ -88,12 +97,87 @@ public final class NativeFollowerOrders {
         if (order == Order.PROTECT) {
             if (!supplementalCombat(mob)) return false;
             entity.getPersistentData().putUUID(PROTECT, owner.getUUID());
+            entity.getPersistentData().putUUID(EXPLICIT_FOLLOW, owner.getUUID());
             return true;
         }
-        if (order == Order.WAIT && !nativeWait(entity, owner)) return false;
+        if (order == Order.WAIT && !nativeMove(entity, owner, "STAY")) return false;
         entity.getPersistentData().remove(PROTECT);
+        if (order == Order.WAIT) entity.getPersistentData().remove(EXPLICIT_FOLLOW);
+        else entity.getPersistentData().putUUID(EXPLICIT_FOLLOW,owner.getUUID());
         clearOwnThreat(mob);
         return true;
+    }
+
+    /** Exact pinned optional MCA persistence protocol only. Other versions retain native behavior and fail closed. */
+    private static boolean exactMca() {
+        return ModList.get().getModContainerById("mca").map(c -> "7.7.36-beta.3+1.21.1".equals(c.getModInfo().getVersion().toString())).orElse(false);
+    }
+
+    private static void revokeExplicit(PathfinderMob mob) {
+        mob.getPersistentData().remove(EXPLICIT_FOLLOW);
+        mob.getPersistentData().remove(PROTECT);
+        clearOwnThreat(mob);
+    }
+
+    /** Native setMoveState/assignJob hooks revoke old orders immediately, without polling entities. */
+    public static void nativeMoveChanged(Entity entity, Player leader, boolean follow) {
+        if (!(entity instanceof PathfinderMob mob)||mob.level().isClientSide) return;
+        var data=mob.getPersistentData();
+        if (!data.hasUUID(EXPLICIT_FOLLOW)&&!data.hasUUID(PROTECT)) return;
+        UUID expected=data.hasUUID(EXPLICIT_FOLLOW)?data.getUUID(EXPLICIT_FOLLOW):data.getUUID(PROTECT);
+        if (!follow||leader==null||!expected.equals(leader.getUUID())) revokeExplicit(mob);
+    }
+
+    /** Save-time proof is generated from the current native owner, not merely the persisted protect label. */
+    public static void writeNativeResume(Entity entity, CompoundTag saved) {
+        saved.remove(RESUME);
+        if (!(entity instanceof PathfinderMob mob)||mob.level().isClientSide||!exactMca()) return;
+        var data=mob.getPersistentData();
+        if (!data.hasUUID(EXPLICIT_FOLLOW)) return;
+        UUID owner=data.getUUID(EXPLICIT_FOLLOW);
+        if (!mob.isAlive()||!McaBridge.isMcaVillagerAdult(mob)||!"FOLLOW".equals(moveState(mob))
+            ||McaBridge.getFollowingPlayerUuid(mob).filter(owner::equals).isEmpty()) {
+            revokeExplicit(mob);return;
+        }
+        CompoundTag resume=new CompoundTag();
+        resume.putUUID("actor",mob.getUUID());resume.putUUID("owner",owner);
+        resume.putBoolean("protect",data.hasUUID(PROTECT)&&owner.equals(data.getUUID(PROTECT))&&supplementalCombat(mob));
+        saved.put(RESUME,resume);
+    }
+
+    /** Never activates during an editor read on an already loaded native actor. */
+    public static void readNativeResume(Entity entity, CompoundTag saved) {
+        if (!(entity instanceof PathfinderMob mob)||!(mob.level() instanceof ServerLevel level)||!exactMca())return;
+        LOADED_RESUMES.remove(mob);
+        if (level.getEntity(mob.getUUID())==mob) return;
+        var resume=saved.getCompound(RESUME);
+        if(resume.hasUUID("actor")&&resume.hasUUID("owner")&&mob.getUUID().equals(resume.getUUID("actor")))
+            LOADED_RESUMES.put(mob,new Resume(resume.getUUID("actor"),resume.getUUID("owner"),resume.getBoolean("protect")));
+    }
+
+    /** A single loaded-entity join check; no chunk loading or global player/entity scan.
+     * If the same owner isn't already in this loaded neighborhood, discard the resume and require native Follow again. */
+    @SubscribeEvent public static void rejoin(EntityJoinLevelEvent event) {
+        if (!(event.getEntity() instanceof PathfinderMob mob)||!(event.getLevel() instanceof ServerLevel level))return;
+        Resume resume=LOADED_RESUMES.remove(mob);
+        if (resume==null) {
+            // Old or rejected serialized tags alone grant nothing. Respect an existing live native bond.
+            if ((mob.getPersistentData().hasUUID(EXPLICIT_FOLLOW)||mob.getPersistentData().hasUUID(PROTECT))
+                && McaBridge.getFollowingPlayerUuid(mob).isEmpty()) revokeExplicit(mob);
+            return;
+        }
+        if (!exactMca()||!mob.getUUID().equals(resume.actor())||!mob.isAlive()||!McaBridge.isMcaVillagerAdult(mob)
+            ||!"FOLLOW".equals(moveState(mob))) {revokeExplicit(mob);return;}
+        var owner=level.getServer().getPlayerList().getPlayer(resume.owner());
+        if(owner==null||!owner.isAlive()||owner.isSpectator()||owner.level()!=level||level.getPlayerByUUID(resume.owner())!=owner
+            ||mob.distanceToSqr(owner)>COMMAND_RANGE_SQ){revokeExplicit(mob);return;}
+        var nativeOwner=McaBridge.getFollowingPlayerUuid(mob);
+        if(nativeOwner.isPresent()&&!nativeOwner.get().equals(resume.owner())){revokeExplicit(mob);return;}
+        if(nativeOwner.isEmpty()&&!nativeMove(mob,owner,"FOLLOW")){revokeExplicit(mob);return;}
+        if(!nativeFollower(mob,owner)){revokeExplicit(mob);return;}
+        mob.getPersistentData().putUUID(EXPLICIT_FOLLOW,resume.owner());
+        if(resume.protect()&&supplementalCombat(mob))mob.getPersistentData().putUUID(PROTECT,resume.owner());
+        else mob.getPersistentData().remove(PROTECT);
     }
 
     private static boolean safeThreat(PathfinderMob mob, ServerPlayer owner, LivingEntity attacker) {

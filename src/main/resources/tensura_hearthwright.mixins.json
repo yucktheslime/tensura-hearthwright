@@ -9,6 +9,8 @@
     "VillagerCommandHandlerMixin",
     "McaRoleplayQuestionMixin",
     "McaRoleplayDialogueMixin",
+    "McaFollowerEntitySaveMixin",
+    "McaFollowerBrainAuthorityMixin",
     "PregnancyMixin",
     "BabyItemMixin",
     "IafWyvernGeometryMixin",

@@ -96,10 +96,32 @@ public final class NativeFollowerReloadProbe {
             h.assertTrue(ItemStack.isSameItemSameComponents(sword,inv.getItem(slot))&&inv.getItem(slot).getCount()==1,"Native MCA owned sword changed after reload");
             h.assertTrue(!NativeFollowerOrders.order(stranger,copy,Order.PROTECT),"Stranger stole native follow after reload");
             h.assertTrue(NativeFollowerOrders.nativeFollower(copy,rejoined)&&NativeFollowerOrders.isProtecting(copy,rejoined),"MCA follow/protect authority did not survive true save/load");
-            h.assertTrue(NativeFollowerOrders.order(rejoined,copy,Order.WAIT),"Native MCA wait after reload failed");
-            CompoundTag wait=unload(copy);AgeableMob waiting=reload(h,type,wait,AgeableMob.class);actors.add(waiting);
+            @SuppressWarnings("unchecked") var nativeMemory=(net.minecraft.world.entity.ai.memory.MemoryModuleType<Player>)
+                Class.forName("net.conczin.mca.entity.ai.MemoryModuleTypeMCA").getField("PLAYER_FOLLOWING").get(null);
+            h.assertTrue(copy.getBrain().getMemory(nativeMemory).orElse(null)==rejoined,"Reload did not resolve the actual new owner Player object");
+            // Native UI takeover then native original re-follow must never resurrect old Hearthwright protect.
+            move(copy,stranger,"FOLLOW");
+            h.assertTrue(NativeFollowerOrders.nativeFollower(copy,stranger)&&!NativeFollowerOrders.isProtecting(copy,stranger),"Native owner change kept an unrelated protect order");
+            move(copy,rejoined,"FOLLOW");
+            h.assertTrue(!NativeFollowerOrders.isProtecting(copy,rejoined),"Old protect order resurrected after native owner changed");
+            h.assertTrue(!copy.saveWithoutId(new CompoundTag()).contains("HearthwrightNativeFollowerResume"),"Old explicit binding serialized after native owner change");
+            h.assertTrue(NativeFollowerOrders.order(rejoined,copy,Order.FOLLOW),"Explicit follow before offline save failed");
+            CompoundTag offline=unload(copy);fixture.leave();AgeableMob offlineCopy=reload(h,type,offline,AgeableMob.class);actors.add(offlineCopy);
+            h.assertTrue(!NativeFollowerOrders.order(stranger,offlineCopy,Order.PROTECT)&&McaBridge.getFollowingPlayerUuid(offlineCopy).isEmpty(),"Absent owner resume granted native authority");
+            var returned=fixture.join(h);
+            h.assertTrue(!NativeFollowerOrders.nativeFollower(offlineCopy,returned)&&!NativeFollowerOrders.order(returned,offlineCopy,Order.PROTECT),
+                "Failed offline rebind resurrected stale ownership when owner later appeared");
+            move(offlineCopy,returned,"FOLLOW");
+            h.assertTrue(NativeFollowerOrders.order(returned,offlineCopy,Order.PROTECT),"Native owner could not manually renew after offline rejection");
+            // Native WAIT, without calling Hearthwright, must likewise revoke the explicit binding.
+            move(offlineCopy,returned,"STAY");
+            h.assertTrue(!offlineCopy.saveWithoutId(new CompoundTag()).contains("HearthwrightNativeFollowerResume"),"Native WAIT retained a serialized explicit binding");
+            move(offlineCopy,returned,"FOLLOW");
+            h.assertTrue(!NativeFollowerOrders.isProtecting(offlineCopy,returned)&&NativeFollowerOrders.order(returned,offlineCopy,Order.FOLLOW),"Native WAIT retained prior protect");
+            h.assertTrue(NativeFollowerOrders.order(returned,offlineCopy,Order.WAIT),"Native MCA wait after reload failed");
+            CompoundTag wait=unload(offlineCopy);AgeableMob waiting=reload(h,type,wait,AgeableMob.class);actors.add(waiting);
             h.assertTrue("STAY".equals(move(waiting))&&McaBridge.getFollowingPlayerUuid(waiting).isEmpty()
-                &&!NativeFollowerOrders.nativeFollower(waiting,rejoined)&&!NativeFollowerOrders.order(rejoined,waiting,Order.PROTECT)&&!NativeFollowerOrders.order(stranger,waiting,Order.PROTECT),
+                &&!NativeFollowerOrders.nativeFollower(waiting,returned)&&!NativeFollowerOrders.order(returned,waiting,Order.PROTECT)&&!NativeFollowerOrders.order(stranger,waiting,Order.PROTECT),
                 "Native wait unexpectedly resurrected follow or allowed unauthorized orders");
             h.succeed();
         }finally{for(Entity e:actors)e.discard();fixture.leave();stranger.discard();}
