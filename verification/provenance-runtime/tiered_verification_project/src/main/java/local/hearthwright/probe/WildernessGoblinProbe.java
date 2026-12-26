@@ -108,7 +108,7 @@ public final class WildernessGoblinProbe {
                     &&VillagerRaceChange.current(hob).equals(WildernessGoblinEncounters.HOBGOBLIN)&&ga.humanoidForm()&&ha.humanoidForm()
                     &&!ga.subtypeId().equals(ha.subtypeId())&&ga.heightScale()!=ha.heightScale(),"Goblin and hobgoblin authentic native MCA visuals not distinct");
                 // Native damage/death pipeline, no fabricated progression or operator promotion.
-                int hearts=McaBridge.getHearts(hob,p);
+                int hearts=McaBridge.getHearts(hob,p);UUID hobId=hob.getUUID();String hobName=hob.getName().getString();
                 for(int i=0;i<TitleProgression.CHAMPION_KILLS;i++){
                     Mob enemy=EntityType.HUSK.create(level);enemy.moveTo(other.getX()+3.5,other.getY(),other.getZ()+.5);enemy.setNoAi(true);
                     h.assertTrue(level.addFreshEntity(enemy),"Natural enemy fixture join failed");enemy.setHealth(.1f);
@@ -116,8 +116,13 @@ public final class WildernessGoblinProbe {
                     h.assertTrue(!enemy.isAlive(),"Actual native hostile death failed");enemy.discard();
                 }
                 var title=WorldTitleLedger.get(level).find(hob.getUUID()).orElseThrow();
-                h.assertTrue(title.role()==TitleProgression.Role.CHAMPION&&title.victories()==TitleProgression.CHAMPION_KILLS&&level.getEntity(hob.getUUID())==hob
-                    &&VillagerRaceChange.current(hob).equals(WildernessGoblinEncounters.HOBGOBLIN)&&McaBridge.getHearts(hob,p)==hearts,"Actual wilderness MCA identity/title progression not preserved");
+                System.out.println("[WILDERNESS_GOBLIN_TITLE] record="+title+" actualUuid="+hob.getUUID()+" nativeName="+hob.getName().getString()+" originalName="+hobName+" sameLoadedActor="+(level.getEntity(hobId)==hob)+" nativeRace="+VillagerRaceChange.current(hob)+" heartsBefore="+hearts+" heartsAfter="+McaBridge.getHearts(hob,p)+" existingChampion="+WorldTitleLedger.get(level).holder(TitleProgression.Role.CHAMPION)+" betrayed="+hob.getData(ModAttachments.NEMESIS_DATA.get()).isBetrayed());
+                h.assertTrue(title.role()==TitleProgression.Role.CHAMPION&&title.activeTitle(),"Actual native title role not awarded: "+title.role()+" victories="+title.victories());
+                h.assertTrue(title.victories()==TitleProgression.CHAMPION_KILLS,"Actual victory count not exact: "+title.victories());
+                h.assertTrue(hob.getUUID().equals(hobId)&&title.npc().equals(hobId)&&level.getEntity(hobId)==hob,"Native title changed encounter identity");
+                h.assertTrue(hob.getName().getString().equals(hobName)&&title.name().equals(hobName),"Native title changed encounter name");
+                h.assertTrue(VillagerRaceChange.current(hob).equals(WildernessGoblinEncounters.HOBGOBLIN),"Native title changed race");
+                h.assertTrue(McaBridge.getHearts(hob,p)==hearts,"Native title changed relationship hearts: "+hearts+" -> "+McaBridge.getHearts(hob,p));
                 hob.discard();restored.discard();
                 h.assertTrue(book.size()==initial,"Confirmed administrative removal did not release exact slots");
                 System.out.println("[WILDERNESS_GOBLIN_PROBE] actual native MCA goblin/hobgoblin, distinct humanoid appearance, native social/no forced ownership, same UUID unload/reload, proximity & disabled gates, replacement escape blocked, native twelve-kill title progression, removal cap cleanup");
