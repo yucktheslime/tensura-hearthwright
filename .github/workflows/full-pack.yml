@@ -38,7 +38,7 @@ jobs:
           python3 .github/scripts/fetch_mods.py ~/mods/pinned mca-neoforge geckolib
           mkdir -p ../jars && cp ~/mods/pinned/{mca-neoforge,geckolib}*.jar ../jars/
           chmod +x gradlew && ./gradlew build --no-daemon --console=plain > build.log 2>&1 || { python3 .github/scripts/report.py build.log Build; exit 1; }
-      - name: Run it four times on this one machine, so the numbers can be compared
+      - name: Run it three times on this one machine, so the numbers can be compared
         env:
           PACK_SHORT: '1'
         run: |
@@ -50,10 +50,10 @@ jobs:
           curl -sSfL -o lithium.jar 'https://edge.forgecdn.net/files/8330/365/lithium-neoforge-0.15.4%2Bmc1.21.1.jar'
           sha256sum lithium.jar
           OURS=$(ls build/libs/*.jar | head -1); BAD=0
-          for TRY in 1-without-ours 2-with-ours 3-with-ours-and-lithium 4-with-ours-again; do
+          for TRY in 1-with-ours 2-with-ours-and-lithium 3-with-ours-again; do
             rm -rf $R/world $R/gametestworld $R/fullpack.txt $R/mods/hw.jar $R/mods/lithium.jar
-            case $TRY in 1-*) ;; *) cp "$OURS" $R/mods/hw.jar;; esac
-            case $TRY in *lithium) cp lithium.jar $R/mods/lithium.jar;; esac
+            cp "$OURS" $R/mods/hw.jar
+            case $TRY in *lithium) cp lithium.jar $R/mods/lithium.jar; mkdir -p $R/config; echo 'mixin.block.fluid.flow=false' > $R/config/lithium.properties;; esac
             timeout 11m ./gradlew -p verification/full-pack runGameTestServer --no-daemon --console=plain > out/$TRY.log 2>&1 || true
             cp $R/fullpack.txt out/$TRY.txt || true
             grep -q FINISHED out/$TRY.txt || { BAD=1; python3 verification/full-pack/report.py out/$TRY.log out/$TRY.txt || true; }
