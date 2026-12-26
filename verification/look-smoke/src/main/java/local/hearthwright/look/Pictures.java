@@ -127,6 +127,26 @@ public final class Pictures {
             System.out.println("[LOOK] markers, " + when + ", " + b.getClass().getMethod("id").invoke(b) + ": " + b.getClass().getMethod("appliedKeys").invoke(b));
     }
 
+    /** Every step to Xaero's own store of markers, and what it says. */
+    private static void xaero() {
+        Object o = null; String at = "";
+        try {
+            for (String[] c : new String[][] {{"xaero.common.XaeroMinimapSession", "getCurrentSession"}, {null, "getWaypointsManager"}, {null, "getWorldState"}, {null, "getAutoRootContainerPath"}}) {
+                at = c[1];
+                o = c[0] != null ? Class.forName(c[0]).getMethod(c[1]).invoke(null) : o.getClass().getMethod(c[1]).invoke(o);
+                System.out.println("[LOOK] xaero " + at + " = " + o);
+                if (o == null) break;
+                if (at.equals("getWorldState")) for (String more : List.of("getAutoWorldPath", "getAutoContainerPathIgnoreCaseCache")) System.out.println("[LOOK] xaero " + more + " = " + o.getClass().getMethod(more).invoke(o));
+            }
+            Object w = Class.forName("xaero.map.WorldMapSession").getMethod("getCurrentSession").invoke(null);
+            System.out.println("[LOOK] xaero world map session = " + w);
+            if (w != null) {
+                Object m = w.getClass().getMethod("getMapProcessor").invoke(w);
+                for (String q : List.of("getMapWorld", "getCurrentWorldId", "getCurrentDimId", "getCurrentMWId", "isMapWorldUsable")) try { System.out.println("[LOOK] xaero map " + q + " = " + m.getClass().getMethod(q).invoke(m)); } catch (NoSuchMethodException e) { System.out.println("[LOOK] xaero map has no " + q); }
+            }
+        } catch (ReflectiveOperationException | RuntimeException e) { System.out.println("[LOOK] xaero stopped at " + at + ": " + e + " " + e.getCause()); }
+    }
+
     private static void key(String name) {
         for (var k : Minecraft.getInstance().options.keyMappings) if (k.getName().contains(name)) { System.out.println("[LOOK] key " + k.getName()); net.minecraft.client.KeyMapping.click(k.getKey()); }
     }
@@ -386,7 +406,7 @@ public final class Pictures {
             }); } }
             case 60 -> { if (waited(60)) { mc.setScreen(new net.minecraft.client.gui.screens.ChatScreen("")); next(); } }
             case 61 -> { if (waited(20)) { picture(mc, "38-status"); mc.setScreen(null); phase = 70; at = ticks; server(mc, p -> look(p)); } }
-            case 70 -> { if (waited(60)) { markers("taken"); picture(mc, "50-marker"); key("open_map"); next(); } }
+            case 70 -> { if (waited(60)) { markers("taken"); xaero(); picture(mc, "50-marker"); key("open_map"); next(); } }
             case 71 -> { if (waited(100)) { picture(mc, "51-world-map"); mc.setScreen(null); next(); server(mc, p -> { var c = camp(p); p.teleportTo(p.serverLevel(), c.getX() + 3, c.getY(), c.getZ() + 3, 0, 0); }); } }
             case 72 -> { if (waited(200)) { mc.setScreen(null); markers("at the camp"); picture(mc, "52-camp"); next(); server(mc, p -> strike(p)); } }
             case 73 -> { if (waited(200)) { mc.setScreen(null); markers("the leader is down"); picture(mc, "53-go-back"); next(); server(mc, p -> {
