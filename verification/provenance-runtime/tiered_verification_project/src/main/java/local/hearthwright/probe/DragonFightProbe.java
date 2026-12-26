@@ -43,12 +43,12 @@ public final class DragonFightProbe {
         for (int k = 0; k < kinds.length; k++) {
             String kind = kinds[k];
             h.runAfterDelay(5 + k * 90, () -> {
-                TrueDragonEntity d = dragon(h, kind, 10, 40, 12);
+                TrueDragonEntity d = dragon(h, kind, 8, 40, 15);
                 d.setNoAi(true); d.setNoGravity(true);
                 var victim = EntityType.IRON_GOLEM.create(h.getLevel());
                 victim.setNoAi(true); victim.setNoGravity(true);
                 victim.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000); victim.setHealth(1000);
-                Vec3 p = h.absoluteVec(new Vec3(10, 41, 48)); victim.moveTo(p.x, p.y, p.z, 0, 0);
+                Vec3 p = h.absoluteVec(new Vec3(44, 41, 15)); victim.moveTo(p.x, p.y, p.z, 0, 0);
                 h.getLevel().addFreshEntity(victim);
                 d.setTarget(victim);
                 boolean cast = GiantShots.cast(d, victim);
@@ -81,7 +81,8 @@ public final class DragonFightProbe {
                 d.setNoAi(true); d.setNoGravity(true); d.setHumanoidForm(true);
                 var victim = EntityType.IRON_GOLEM.create(h.getLevel());
                 victim.setNoAi(true); victim.setNoGravity(true);
-                Vec3 p = h.absoluteVec(new Vec3(10, 40, 24)); victim.moveTo(p.x, p.y, p.z, 0, 0);
+                victim.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100000); victim.setHealth(100000);
+                Vec3 p = h.absoluteVec(new Vec3(22, 40, 12)); victim.moveTo(p.x, p.y, p.z, 0, 0);
                 h.getLevel().addFreshEntity(victim); d.setTarget(victim);
                 int cast = 0; for (int i = 0; i < 6; i++) if (DragonCombatSpellPolicy.tryHumanSpell(d, victim)) cast++;
                 log(kind + " person cast " + cast + " of 6");
@@ -93,8 +94,12 @@ public final class DragonFightProbe {
     }
 
     static void duel(GameTestHelper h, Mob a, Mob b, Runnable keepUp, String name) {
-        var watcher = h.makeMockServerPlayerInLevel();
-        Vec3 w = h.absoluteVec(new Vec3(20, 30, 15)); watcher.moveTo(w.x, w.y, w.z); watcher.getAbilities().flying = true; watcher.setNoGravity(true);
+        var level = h.getLevel();
+        var watcher = new net.neoforged.neoforge.common.util.FakePlayer(level, new com.mojang.authlib.GameProfile(UUID.randomUUID(), "DuelWatcher"));
+        Vec3 w = h.absoluteVec(new Vec3(20, 30, 15)); watcher.moveTo(w.x, w.y, w.z);
+        level.addNewPlayer(watcher); // the dragons only think while somebody is near
+        var here = new net.minecraft.world.level.ChunkPos(BlockPos.containing(w));
+        for (int x = -8; x <= 8; x++) for (int z = -8; z <= 8; z++) level.setChunkForced(here.x + x, here.z + z, true);
         float ha = a.getHealth(), hb = b.getHealth();
         int[] n = new int[4]; double[] top = {0, 0, 1e9, 0}; Vec3[] last = {a.position(), b.position()};
         Map<String, Integer> clips = new TreeMap<>();
@@ -110,7 +115,8 @@ public final class DragonFightProbe {
         h.runAfterDelay(645, () -> {
             log(name + " ticksFighting=" + n[0] + "/640 fastest=" + top[0] + "," + top[1] + " closest=" + top[2] + " highest above=" + top[3]
                 + " health " + ha + "->" + a.getHealth() + ", " + hb + "->" + b.getHealth() + " moves=" + clips);
-            a.discard(); b.discard(); watcher.discard();
+            a.discard(); b.discard(); watcher.remove(Entity.RemovalReason.DISCARDED);
+            for (int x = -8; x <= 8; x++) for (int z = -8; z <= 8; z++) level.setChunkForced(here.x + x, here.z + z, false);
             h.assertTrue(n[0] > 300, name + ": they hardly fought in the air: " + n[0]);
             h.assertTrue(top[2] < 18 && top[3] > 18, name + ": no dive and no lock");
             h.succeed();

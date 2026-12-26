@@ -18,8 +18,9 @@ public final class FlightTilt {
                 if (pose == DuelPath.Pose.STOOP) speed = 0.24f;
             }
             case TALONS -> { wantRoll = 180 * side; wantPitch = -8; speed = 0.20f; }
-            case LOCK -> { wantPitch = -72; speed = 0.22f; }
-            case LOCK_BACK -> { wantPitch = -72; wantRoll = 180 * side; speed = 0.22f; }
+            // the clawing move itself already holds the body about 25 degrees up, so the two angles end up as the same upright stand
+            case LOCK -> { wantPitch = -52; speed = 0.22f; }
+            case LOCK_BACK -> { wantPitch = -102; wantRoll = 180 * side; speed = 0.22f; }
         }
         if (pose == DuelPath.Pose.FLY && Math.abs(roll) > 1) side = Math.signum(roll);
         pitch += (wantPitch - pitch) * speed;
