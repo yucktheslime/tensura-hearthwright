@@ -1,0 +1,1 @@
+Test-only disposable integrated world, no real saved world, no LLM provider (TOI offline mock). Actual native MCA UI and Gift packet, native inventory/hearts and delivered memory; actual test-only voicepack sound instance correlation before and after NeoForge Channel.play. No test hooks in the exact candidate JAR. Failure logs retained.
