@@ -218,6 +218,17 @@ public final class DragonFightProbe {
         dev.yucktheslime.tensurahearthwright.modules.luminous.Faith.set(p, 130);
         int faith = dev.yucktheslime.tensurahearthwright.modules.luminous.Faith.of(p);
         h.assertTrue(faith == 100, "Faith is not kept right: " + faith);
+        p.getInventory().items.set(20, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.POPPY));
+        p.getInventory().items.set(21, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND));
+        h.assertTrue(dev.yucktheslime.tensurahearthwright.modules.luminous.LuminousTalk.gift(p).is(net.minecraft.world.item.Items.DIAMOND), "The best gift is not found");
+        Mob her = arrive(h, EntityType.COW, MobSpawnType.COMMAND);
+        dev.yucktheslime.tensurahearthwright.modules.luminous.Faith.set(p, 79);
+        String early = dev.yucktheslime.tensurahearthwright.modules.luminous.LuminousTalk.follow(p, her);
+        h.assertTrue(early.equals("follow.locked") && dev.yucktheslime.tensurahearthwright.modules.luminous.LuminousTalk.with(her) == null, "She follows too early: " + early);
+        dev.yucktheslime.tensurahearthwright.modules.luminous.Faith.set(p, 80);
+        String now = dev.yucktheslime.tensurahearthwright.modules.luminous.LuminousTalk.follow(p, her);
+        h.assertTrue(now.equals("follow") && p.getUUID().equals(dev.yucktheslime.tensurahearthwright.modules.luminous.LuminousTalk.with(her)), "She does not follow her chosen: " + now);
+        her.discard();
         h.succeed();
     }
 

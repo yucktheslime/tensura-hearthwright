@@ -1,6 +1,7 @@
 package dev.yucktheslime.tensurahearthwright.modules.luminous;
 
 import dev.yucktheslime.tensurahearthwright.TensuraHearthwrightMod;
+import dev.yucktheslime.tensurahearthwright.modules.boss.mercy.BossYield;
 import dev.yucktheslime.tensurahearthwright.modules.goblin.GoblinKingEffects;
 import dev.yucktheslime.tensurahearthwright.network.StoryTalkPayload;
 import dev.yucktheslime.tensurahearthwright.network.StoryTalkPayload.Answer;
@@ -21,6 +22,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.bus.api.EventPriority;
@@ -31,10 +33,12 @@ import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Luminous Valentine of the add-on "neb" can be talked to and worshiped. She stays exactly what her mod made her; this only adds a talk in our window,
@@ -44,7 +48,8 @@ import java.util.List;
 public final class LuminousTalk {
     private static final ResourceLocation WHO = ResourceLocation.fromNamespaceAndPath("tensura_neb", "luminous_valentine");
     private static final String PREFIX = "luminous:";
-    private static final double REACH = 8;
+    private static final double REACH = 8, NEAR = 6, LOST = 28;
+    private static final String WITH = "hearthwright_luminous_with";
 
     private LuminousTalk() {}
 
@@ -90,7 +95,12 @@ public final class LuminousTalk {
 
     private static void say(ServerPlayer p, Entity e, String node) {
         List<Answer> answers = new ArrayList<>();
+        ItemStack gift = gift(p);
+        if (!node.startsWith("offer") && !gift.isEmpty()) answers.add(new Answer("give", text("answer.give", gift.getHoverName()), text("answer.give.hint", worth(gift))));
         answers.add(answer("worship"));
+        boolean mine = p.getUUID().equals(with(e));
+        answers.add(mine ? answer("stay") : Faith.rank(Faith.of(p)) >= 3 ? answer("follow")
+            : new Answer("follow", text("answer.follow.locked").withStyle(ChatFormatting.GRAY), text("answer.follow.locked.hint", Faith.of(p), Faith.CHOSEN)));
         if (!node.equals("who")) answers.add(answer("who"));
         if (!node.equals("land")) answers.add(answer("land"));
         if (!node.startsWith("faith")) answers.add(answer("faith"));
@@ -111,6 +121,15 @@ public final class LuminousTalk {
         if (choice.equals("bye") || !ready(p, e) || fighting(e)) { PacketDistributor.sendToPlayer(p, StoryTalkPayload.CLOSE); return true; }
         switch (choice) {
             case "worship" -> say(p, e, worship(p, e));
+            case "give" -> {
+                ItemStack gift = gift(p);
+                say(p, e, gift.isEmpty() ? "gifts" : offer(p, e, gift));
+            }
+            case "follow" -> say(p, e, follow(p, e));
+            case "stay" -> {
+                if (p.getUUID().equals(with(e))) part(e);
+                say(p, e, "stay");
+            }
             case "who", "land", "gifts" -> say(p, e, choice);
             case "faith" -> say(p, e, "faith." + Faith.rank(Faith.of(p)));
             default -> PacketDistributor.sendToPlayer(p, StoryTalkPayload.CLOSE);
@@ -136,6 +155,62 @@ public final class LuminousTalk {
         return "offer";
     }
 
+    /** What is in the hand comes first, otherwise the dearest thing she likes that the player carries. */
+    public static ItemStack gift(ServerPlayer p) {
+        ItemStack best = p.getMainHandItem();
+        if (worth(best) > 0) return best;
+        best = ItemStack.EMPTY;
+        for (ItemStack stack : p.getInventory().items) if (worth(stack) > (best.isEmpty() ? 0 : worth(best))) best = stack;
+        return best;
+    }
+
+    // ---- at the side of her chosen ----
+
+    /** With whom she travels, or null. */
+    public static UUID with(Entity e) { return e.getPersistentData().hasUUID(WITH) ? e.getPersistentData().getUUID(WITH) : null; }
+
+    private static void part(Entity e) {
+        e.getPersistentData().remove(WITH);
+        if (e instanceof Mob m) m.getNavigation().stop();
+    }
+
+    /** Only her chosen, and only one of them at a time. */
+    public static String follow(ServerPlayer p, Entity e) {
+        if (Faith.rank(Faith.of(p)) < 3) return "follow.locked";
+        UUID other = with(e);
+        if (other != null && !other.equals(p.getUUID())) return "follow.taken";
+        e.getPersistentData().putUUID(WITH, p.getUUID());
+        ((Mob) e).setPersistenceRequired();
+        light(p, e);
+        return "follow";
+    }
+
+    /** Whom she may fight while she travels: monsters, and whoever goes for her or her friend. Never players or somebody's companion. */
+    static boolean mayFight(Entity her, UUID friend, LivingEntity foe) {
+        if (foe == null || !foe.isAlive() || foe instanceof net.minecraft.world.entity.player.Player || BossYield.yielded(foe)) return false;
+        if (foe instanceof net.minecraft.world.entity.OwnableEntity pet && pet.getOwnerUUID() != null) return false;
+        return foe instanceof Enemy || foe instanceof Mob m && m.getTarget() != null && (m.getTarget() == her || m.getTarget().getUUID().equals(friend));
+    }
+
+    @SubscribeEvent
+    public static void onTick(EntityTickEvent.Post event) {
+        if (event.getEntity().tickCount % 10 != 0 || !isHer(event.getEntity()) || !(event.getEntity().level() instanceof ServerLevel level)) return;
+        Mob e = (Mob) event.getEntity();
+        UUID id = with(e);
+        if (id == null) return;
+        ServerPlayer friend = level.getServer().getPlayerList().getPlayer(id);
+        if (friend != null && Faith.rank(Faith.of(friend)) < 3) { part(e); return; }
+        if (e.getTarget() != null && !mayFight(e, id, e.getTarget())) e.setTarget(null);
+        if (friend == null || friend.level() != level || !friend.isAlive() || friend.isSpectator()) return;
+        LivingEntity foe = friend.getLastHurtByMob() != null && friend.tickCount - friend.getLastHurtByMobTimestamp() < 200 ? friend.getLastHurtByMob()
+            : friend.getLastHurtMob() != null && friend.tickCount - friend.getLastHurtMobTimestamp() < 200 ? friend.getLastHurtMob() : null;
+        if (e.getTarget() == null && mayFight(e, id, foe) && e.distanceToSqr(foe) < 32 * 32) e.setTarget(foe);
+        double far = e.distanceTo(friend);
+        if (e.getTarget() != null) return; // she finishes her fight first
+        if (far > LOST) BossYield.beside(level, e, friend);
+        else if (far > NEAR) e.getNavigation().moveTo(friend, 1.25);
+    }
+
     private static void light(ServerPlayer p, Entity e) {
         ServerLevel level = p.serverLevel();
         for (int i = 0; i < 24; i++) {
@@ -148,7 +223,10 @@ public final class LuminousTalk {
     /** She does not hunt those who believe in her. */
     @SubscribeEvent
     public static void onTarget(LivingChangeTargetEvent event) {
-        if (isHer(event.getEntity()) && event.getNewAboutToBeSetTarget() instanceof ServerPlayer p && Faith.of(p) >= Faith.FOLLOWER) event.setCanceled(true);
+        LivingEntity foe = event.getNewAboutToBeSetTarget();
+        if (foe == null || !isHer(event.getEntity())) return;
+        UUID friend = with(event.getEntity());
+        if (foe instanceof ServerPlayer p && Faith.of(p) >= Faith.FOLLOWER || friend != null && !mayFight(event.getEntity(), friend, foe)) event.setCanceled(true);
     }
 
     /** Whoever raises a hand against her loses all of it, the protection too. */
@@ -157,6 +235,7 @@ public final class LuminousTalk {
         if (!isHer(event.getEntity()) || !(event.getSource().getEntity() instanceof ServerPlayer p) || event.getNewDamage() <= 0) return;
         boolean had = Faith.of(p) > 0 || p.hasEffect(GoblinKingEffects.LUMINOUS_BLESSING);
         Faith.set(p, 0);
+        if (p.getUUID().equals(with(event.getEntity()))) part(event.getEntity());
         p.removeEffect(GoblinKingEffects.LUMINOUS_BLESSING);
         if (had) p.displayClientMessage(text("betrayed").withStyle(ChatFormatting.DARK_RED), true);
     }

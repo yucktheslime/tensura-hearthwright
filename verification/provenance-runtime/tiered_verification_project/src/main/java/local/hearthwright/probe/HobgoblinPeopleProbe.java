@@ -23,8 +23,10 @@ public final class HobgoblinPeopleProbe {
  @GameTest(template="floor",timeoutTicks=160,batch="hobgoblin_people")
  public static void evolvedGoblinBecomesOneMcaHobgoblin(GameTestHelper h)throws ReflectiveOperationException{
   Mob old=goblin(h);h.assertTrue(old!=null,"No native goblin");UUID master=UUID.randomUUID();
-  NamedStrengthProbe.max(old,5000);NamedStrengthProbe.fund(old,5000);
+  NamedStrengthProbe.max(old,5000);
   var api=Class.forName(NamedStrengthProbe.TEN+"storage.ep.IExistence");Object s=NamedStrengthProbe.state(old);
+  // Magicules only: aura far above what a goblin can hold kills it before it can become anybody.
+  api.getMethod("setMagicule",double.class).invoke(s,5000d);api.getMethod("markDirty").invoke(s);
   api.getMethod("setName",String.class).invoke(s,"Veldora");api.getMethod("setPermanentOwner",UUID.class).invoke(s,master);
   old.setCustomName(Component.literal("Veldora"));old.setItemSlot(EquipmentSlot.MAINHAND,new ItemStack(Items.GOLDEN_SWORD));
   evolve(old);h.assertTrue(TensuraGoblinAccess.isNativeHobgoblin(old),"Fixture did not evolve");

@@ -76,7 +76,7 @@ public final class BossYield {
     /** After everything else has seen the defeat, so it still counts for quests, titles and energy. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onDeath(LivingDeathEvent event) {
-        if (!(event.getEntity() instanceof Mob e) || !(e.level() instanceof ServerLevel level) || who(e) == null || event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
+        if (!(event.getEntity() instanceof Mob e) || !(e.level() instanceof ServerLevel level) || who(e) == null || absolute(event.getSource())) return;
         if (yielded(e)) { // a friend falls and gets up again
             event.setCanceled(true);
             recover(e, 0.5f);
@@ -87,6 +87,9 @@ public final class BossYield {
         event.setCanceled(true);
         giveIn(level, e, p, event.getSource());
     }
+
+    /** The void and /kill are not somebody's blow. A severing cut also ignores invulnerability, but somebody strikes it, and then she may yield. */
+    static boolean absolute(DamageSource source) { return source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && source.getEntity() == null; }
 
     static void giveIn(ServerLevel level, Mob e, ServerPlayer p, DamageSource source) {
         reward(level, e, source);
@@ -279,7 +282,7 @@ public final class BossYield {
         if (!any) p.displayClientMessage(text("nobody").withStyle(ChatFormatting.GRAY), true);
     }
 
-    private static void beside(ServerLevel level, Mob e, ServerPlayer owner) {
+    public static void beside(ServerLevel level, Mob e, ServerPlayer owner) {
         for (int i = 0; i < 12; i++) {
             double x = owner.getX() + level.random.nextInt(7) - 3, z = owner.getZ() + level.random.nextInt(7) - 3, y = owner.getY();
             if (!level.noCollision(e, e.getType().getDimensions().makeBoundingBox(x, y, z)) || level.noCollision(e, e.getType().getDimensions().makeBoundingBox(x, y - 1, z))) continue;
