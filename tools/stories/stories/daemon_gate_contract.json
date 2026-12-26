@@ -21,7 +21,7 @@
   },
   "party": {
     "leader": {
-      "kind": "herald",
+      "kind": "outlaw",
       "holds": "minecraft:netherite_sword",
       "health": 90,
       "names": [

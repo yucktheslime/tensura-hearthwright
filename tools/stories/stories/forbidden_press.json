@@ -18,7 +18,7 @@
   },
   "party": {
     "leader": {
-      "kind": "herald",
+      "kind": "outlaw",
       "holds": "minecraft:book",
       "health": 60,
       "names": [

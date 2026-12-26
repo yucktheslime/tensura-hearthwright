@@ -18,7 +18,7 @@
   },
   "party": {
     "leader": {
-      "kind": "herald",
+      "kind": "outlaw",
       "holds": "minecraft:iron_hoe",
       "health": 50,
       "names": [

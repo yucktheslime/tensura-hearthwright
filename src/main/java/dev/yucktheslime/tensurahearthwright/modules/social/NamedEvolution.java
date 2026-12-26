@@ -21,7 +21,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
  * A racial villager that a strong player names through Tensura evolves: goblin to hobgoblin, orc to high orc, ogre to kijin, lizardman to
  * dragonewt, lesser daemon to greater daemon, giant to ancient giant. Every other race, slimes, elves, dwarves and beastfolk included, gets
  * stronger instead. It stays the same villager, with its family and memories. Tensura has already taken the price for the name, so nothing more is
- * paid here. Tensura's own wild goblins are not touched: they evolve by Tensura's rules.
+ * paid here. Tensura's own wild goblins evolve by Tensura's rules; {@link HobgoblinPeople} then makes them people.
  */
 public final class NamedEvolution {
     private NamedEvolution() {}

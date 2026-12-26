@@ -208,6 +208,7 @@ public final class SuperPatchConfig {
     public static final ModConfigSpec.IntValue WILDERNESS_GOBLIN_INTERVAL;
     public static final ModConfigSpec.IntValue WILDERNESS_GOBLIN_CAP;
     public static final ModConfigSpec.BooleanValue NAMED_EVOLUTION;
+    public static final ModConfigSpec.BooleanValue HOBGOBLINS_ARE_PEOPLE;
     public static final ModConfigSpec.DoubleValue NAMED_EVOLUTION_TIMES;
 
     public static final ModConfigSpec.BooleanValue ELEMENTAL_AFFINITY_ENABLED;
@@ -606,6 +607,9 @@ public final class SuperPatchConfig {
         HUMAN_VILLAGE_SHARE = b
             .comment("How many of the new villages are human.")
             .defineInRange("humanVillageShare", 0.5, 0.0, 1.0);
+        HOBGOBLINS_ARE_PEOPLE = b
+            .comment("Every hobgoblin of Tensura becomes an MCA villager with the hobgoblin race. It keeps its name, master, strength, skills and gear.")
+            .define("hobgoblinsArePeople", true);
         NAMED_EVOLUTION = b
             .comment("A villager of any race gets stronger when a strong player names it through Tensura, and goblins, orcs, ogres, lizardmen, lesser daemons and giants evolve.")
             .define("namedVillagersEvolve", true);

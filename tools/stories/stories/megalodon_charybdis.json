@@ -18,7 +18,7 @@
   },
   "party": {
     "leader": {
-      "kind": "herald",
+      "kind": "outlaw",
       "holds": "minecraft:nautilus_shell",
       "health": 72,
       "names": [
