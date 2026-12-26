@@ -89,7 +89,7 @@ public final class WildernessGoblinProbe {
                 h.assertTrue(WildernessGoblinEncounters.tryAt(p,origin,WildernessGoblinEncounters.HOBGOBLIN).isEmpty(),"Duplicate nearby encounter spawned");
                 h.assertTrue(NemesisHandler.triggerEscape(level,gob,List.of())==null&&level.getEntity(gob.getUUID())==gob&&gob.isAlive(),"Encounter identity discarded by replacement escape");
                 UUID id=gob.getUUID();String name=gob.getName().getString();
-                Object cloth=gob.getClass().getMethod("getClothes").invoke(gob),hair=gob.getClass().getMethod("getHair").invoke(gob);
+                Object cloth=gob.getClass().getMethod("getClothes").invoke(gob),hair=gob.getClass().getMethod("getHairStyleId").invoke(gob);
                 h.assertTrue(cloth instanceof String&&!cloth.toString().isBlank()&&hair instanceof String&&!hair.toString().isBlank(),"Native MCA randomized appearance missing");
                 CompoundTag tag=gob.saveWithoutId(new CompoundTag());
                 gob.remove(Entity.RemovalReason.UNLOADED_TO_CHUNK);
@@ -97,7 +97,7 @@ public final class WildernessGoblinProbe {
                 Mob restored=(Mob)gob.getType().create(level);restored.load(tag);
                 h.assertTrue(level.addFreshEntity(restored),"Real same UUID encounter reload did not join");
                 actors.add(restored);h.assertTrue(restored.getUUID().equals(id)&&restored.getName().getString().equals(name)&&WildernessGoblinEncounters.isEncounter(restored)&&book.size()==initial+1,"Reload duplicated or changed identity");
-                h.assertTrue(cloth.equals(restored.getClass().getMethod("getClothes").invoke(restored))&&hair.equals(restored.getClass().getMethod("getHair").invoke(restored)),"Reload changed native appearance");
+                h.assertTrue(cloth.equals(restored.getClass().getMethod("getClothes").invoke(restored))&&hair.equals(restored.getClass().getMethod("getHairStyleId").invoke(restored)),"Reload changed native appearance");
                 BlockPos other=level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,second);
                 p.setPos(other.getX()-56,other.getY(),other.getZ());
                 Mob hob=WildernessGoblinEncounters.tryAt(p,second,WildernessGoblinEncounters.HOBGOBLIN).orElseThrow(()->new IllegalStateException("Native hobgoblin encounter did not spawn at prepared safe loaded site "+other));
