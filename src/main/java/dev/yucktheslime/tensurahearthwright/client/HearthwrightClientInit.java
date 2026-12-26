@@ -39,6 +39,8 @@ public final class HearthwrightClientInit {
         RaceVisualHooks.setMakeshiftDefaultActive(false);
 
         modEventBus.addListener(HearthwrightClientInit::onAddLayers);
+        modEventBus.addListener(RecallKey::register);
+        NeoForge.EVENT_BUS.addListener(RecallKey::tick);
         modEventBus.addListener(dev.yucktheslime.tensurahearthwright.client.dragon.DragonSpawnEggColors::register);
         modEventBus.addListener(HearthwrightClientInit::onRegisterEntityRenderers);
         SyncSpellCirclePayload.setClientCueReceiver(SpellCircleClientRenderer::acceptCue);

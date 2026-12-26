@@ -51,6 +51,8 @@ public final class BossYield {
     private static final ResourceLocation SWORD = ResourceLocation.fromNamespaceAndPath("tensura_blade", "training_blade");
     private static final String KEY = "hearthwright_yielded";
     private static final double NEAR = 6, LOST = 28;
+    /** After his last blow he still counts as fighting for this long; after being called he looks for no new fight for that long. */
+    private static final int STILL_FIGHTING = 100, CALLED = 200;
 
     private BossYield() {}
 
@@ -180,6 +182,7 @@ public final class BossYield {
         boolean peace = yielded(by) && (event.getEntity() instanceof Player || !mayFight((Mob) by, event.getEntity()))
             || by instanceof Player && yielded(event.getEntity());
         if (peace && !event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) event.setCanceled(true);
+        else if (yielded(by)) data(by).putLong("fought", by.level().getGameTime());
     }
 
     // ---- at somebody's side ----
@@ -232,14 +235,48 @@ public final class BossYield {
         if (owner == null || owner.level() != level || !owner.isAlive() || owner.isSpectator()) return;
         LivingEntity foe = owner.getLastHurtByMob() != null && owner.tickCount - owner.getLastHurtByMobTimestamp() < 200 ? owner.getLastHurtByMob()
             : owner.getLastHurtMob() != null && owner.tickCount - owner.getLastHurtMobTimestamp() < 200 ? owner.getLastHurtMob() : null;
-        if (e.getTarget() == null && !waits(e) && mayFight(e, foe) && e.distanceToSqr(foe) < 32 * 32) {
+        long now = level.getGameTime();
+        boolean called = now < data(e).getLong("called");
+        if (called) e.setTarget(null);
+        if (e.getTarget() == null && !called && !waits(e) && mayFight(e, foe) && e.distanceToSqr(foe) < 32 * 32) {
             e.setTarget(foe);
             if (who(e).equals("reinhard")) call(e, "provoke", foe); // he only fights whom he remembers
         }
         double far = e.distanceTo(owner);
         if (waits(e)) { if (e.getTarget() == null) e.getNavigation().stop(); }
-        else if (far > LOST) beside(level, e, owner);
+        else if (pulledBack(far, !called && fighting(e, now), reach(level))) beside(level, e, owner);
         else if (far > NEAR && e.getTarget() == null) e.getNavigation().moveTo(owner, 1.25);
+    }
+
+    private static boolean fighting(Mob e, long now) {
+        if (e.getTarget() != null) data(e).putLong("fought", now);
+        long since = now - data(e).getLong("fought");
+        return data(e).contains("fought") && since >= 0 && since < STILL_FIGHTING;
+    }
+
+    /** Nobody is pulled out of a fight, unless he would be left behind where the world stands still. */
+    static boolean pulledBack(double far, boolean fighting, double reach) { return far > (fighting ? reach : LOST); }
+
+    private static double reach(ServerLevel level) { return Math.max(LOST, (level.getServer().getPlayerList().getSimulationDistance() - 1) * 16.0); }
+
+    /** The player calls: whoever stands at his side leaves the fight and comes at once. */
+    public static void recall(ServerPlayer p) {
+        CompoundTag kept = Worthy.kept(p);
+        if (!p.isAlive() || p.isSpectator()) return;
+        boolean any = false;
+        for (String who : new java.util.TreeSet<>(WHO.values())) {
+            String place = "hearthwright_companion_" + who;
+            if (!kept.hasUUID(place) || !(p.serverLevel().getEntity(kept.getUUID(place)) instanceof Mob e) || !yielded(e) || !p.getUUID().equals(owner(e)) || waits(e)) continue;
+            data(e).putLong("called", p.level().getGameTime() + CALLED);
+            data(e).remove("fought");
+            e.setTarget(null);
+            e.setAggressive(false);
+            call(e, "resetEncounter");
+            if (e.distanceTo(p) > NEAR) beside(p.serverLevel(), e, p);
+            p.displayClientMessage(text("called", e.getDisplayName()), true);
+            any = true;
+        }
+        if (!any) p.displayClientMessage(text("nobody").withStyle(ChatFormatting.GRAY), true);
     }
 
     private static void beside(ServerLevel level, Mob e, ServerPlayer owner) {
