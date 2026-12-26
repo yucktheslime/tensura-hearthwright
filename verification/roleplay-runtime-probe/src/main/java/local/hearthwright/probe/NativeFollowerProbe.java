@@ -165,7 +165,15 @@ public final class NativeFollowerProbe {
             NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST,LivingDeathEvent.class,dead);
             // Trigger the normal damage pipeline from the genuine hostile; do not set the follower target or damage the victim manually.
             float before=leader.getHealth();
+            var nearbyBefore=level.getEntitiesOfClass(PathfinderMob.class,leader.getBoundingBox().inflate(12),m->m==npc).contains(npc);
+            org.slf4j.LoggerFactory.getLogger("NativeFollowerProbe").info("Physical threat before: protected={} nativeFollow={} existingTarget={} validLOS={} canAttack={} ally={} ownerAlly={} ownerDistanceSq={} attackerDistanceSq={} candidateQuery={} profession={}",
+                NativeFollowerOrders.isProtecting(npc,leader),NativeFollowerOrders.nativeFollower(npc,leader),npc.getTarget(),
+                npc.getSensing().hasLineOfSight(husk),npc.canAttack(husk),npc.isAlliedTo(husk)||husk.isAlliedTo(npc),leader.isAlliedTo(husk)||husk.isAlliedTo(leader),
+                npc.distanceToSqr(leader),npc.distanceToSqr(husk),nearbyBefore,McaBridge.getProfessionId(npc));
             boolean landed=husk.doHurtTarget(leader);
+            org.slf4j.LoggerFactory.getLogger("NativeFollowerProbe").info("Physical threat after: protected={} nativeFollow={} actualTarget={} expectedTarget={} validLOS={} canAttack={} candidateQuery={}",
+                NativeFollowerOrders.isProtecting(npc,leader),NativeFollowerOrders.nativeFollower(npc,leader),npc.getTarget(),husk.getUUID(),
+                npc.getSensing().hasLineOfSight(husk),npc.canAttack(husk),level.getEntitiesOfClass(PathfinderMob.class,leader.getBoundingBox().inflate(12),m->m==npc).contains(npc));
             org.slf4j.LoggerFactory.getLogger("NativeFollowerProbe").info("Actual hostile melee result={} leaderHP={}->{} positiveEvent={} gameMode={} difficulty={}",landed,before,leader.getHealth(),leaderHit[0],leader.gameMode.getGameModeForPlayer(),level.getDifficulty());
             h.assertTrue(leaderHit[0],"Native hostile attack did not cause positive owner damage");
             h.assertTrue(npc.getTarget()==husk,"Damage-driven protect did not assign genuine attacker");
