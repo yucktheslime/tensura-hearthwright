@@ -55,7 +55,8 @@
      "ended": [
       "true_name",
       "charter_sworn",
-      "camp_broken"
+      "camp_broken",
+      "failed"
      ]
     }
    ],
@@ -94,7 +95,8 @@
     {
      "story": "ironclad_toll_bridge",
      "ended": [
-      "toll_racket"
+      "toll_racket",
+      "failed"
      ]
     }
    ],
@@ -111,7 +113,8 @@
     {
      "story": "border_ransom",
      "ended": [
-      "sold_out"
+      "sold_out",
+      "failed"
      ]
     }
    ],
@@ -158,7 +161,8 @@
     {
      "story": "miner_beneath_the_ridge",
      "ended": [
-      "salvage_taken"
+      "salvage_taken",
+      "failed"
      ]
     }
    ],
@@ -180,7 +184,8 @@
     {
      "story": "apprentice_forbidden_grimoire",
      "ended": [
-      "book_seized"
+      "book_seized",
+      "failed"
      ]
     }
    ],
@@ -197,7 +202,8 @@
     {
      "story": "forbidden_press",
      "ended": [
-      "press_broken"
+      "press_broken",
+      "failed"
      ]
     }
    ],
@@ -243,7 +249,8 @@
     {
      "story": "church_inquisition",
      "ended": [
-      "bribe_taken"
+      "bribe_taken",
+      "failed"
      ]
     }
    ],
@@ -416,10 +423,20 @@
      ]
     },
     {
-     "story": "marshland_migration"
+     "any": [
+      {
+       "story": "marshland_migration"
+      },
+      {
+       "deed": [
+        "killed:tensura:orc_lord",
+        "killed:tensura:orc_disaster"
+       ]
+      }
+     ]
     }
    ],
-   "omen": "The hungry you met by the water were only the first. The ground is trembling with the rest.",
+   "omen": "Scouts report hungry travelers fleeing an orc host. The ground is trembling beyond the villages.",
    "news": "The orc famine march has turned toward the villages.",
    "dark": [
     "scapegoat",
@@ -434,10 +451,7 @@
       "killed:cataclysm:ender_guardian",
       "killed:cataclysm:ignis",
       "killed:cataclysm:the_harbinger",
-      "killed:cataclysm:the_leviathan",
-      "killed:mowziesmobs:frostmaw",
       "killed:mowziesmobs:ferrous_wroughtnaut",
-      "killed:mowziesmobs:umvuthi",
       "killed:bosses_of_mass_destruction:lich",
       "killed:bosses_of_mass_destruction:gauntlet",
       "killed:bosses_of_mass_destruction:obsidilith",
@@ -536,6 +550,12 @@
        "ended": [
         "warrant_dismissed",
         "warrant_torn"
+       ]
+      },
+      {
+       "story": "orc_lord_famine_march",
+       "ended": [
+        "agreed"
        ]
       }
      ]
