@@ -35,63 +35,53 @@ public final class DragonFightProbe {
         return d;
     }
 
+    /** One dragon after the other casts at a golem with this much health. */
+    interface Caster { int cast(TrueDragonEntity d, LivingEntity victim); }
+
+    static void casts(GameTestHelper h, String[] kinds, int each, double far, boolean person, Caster caster, int wanted, boolean giant) {
+        List<String> bad = new ArrayList<>();
+        int[] t = {0}, done = {0}; float[] size = {0, 0}; Set<String> what = new TreeSet<>();
+        TrueDragonEntity[] d = {null}; Mob[] victim = {null};
+        h.onEachTick(() -> {
+            int now = t[0]++, k = now / each, at = now % each;
+            if (k >= kinds.length) return;
+            if (at == 5) {
+                d[0] = dragon(h, kinds[k], 8, 40, 15);
+                d[0].setYRot(-90); d[0].setYBodyRot(-90); d[0].setYHeadRot(-90); d[0].yBodyRotO = -90;
+                d[0].setNoAi(true); d[0].setNoGravity(true); d[0].setHumanoidForm(person);
+                victim[0] = EntityType.IRON_GOLEM.create(h.getLevel());
+                victim[0].setNoAi(true); victim[0].setNoGravity(true);
+                victim[0].getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000); victim[0].setHealth(1000);
+                Vec3 p = h.absoluteVec(new Vec3(8 + far, 41, 15)); victim[0].moveTo(p.x, p.y, p.z, 0, 0);
+                h.getLevel().addFreshEntity(victim[0]);
+                size[0] = size[1] = 0; what.clear();
+                done[0] = caster.cast(d[0], victim[0]);
+            } else if (at > 5 && at < each - 1) {
+                for (Projectile s : h.getLevel().getEntitiesOfClass(Projectile.class, new AABB(d[0].position(), d[0].position()).inflate(80), s -> s.getOwner() == d[0])) {
+                    what.add(BuiltInRegistries.ENTITY_TYPE.getKey(s.getType()).getPath());
+                    if (s.getBbWidth() > size[0]) { size[0] = s.getBbWidth(); size[1] = s.getType().getDimensions().width(); }
+                }
+            } else if (at == each - 1) {
+                float lost = 1000 - victim[0].getHealth();
+                log(kinds[k] + (person ? " person" : " dragon") + " casts=" + done[0] + " shot=" + what + " width " + size[1] + " -> " + size[0] + " damage=" + lost);
+                if (done[0] < wanted || giant && (lost < 60 || size[0] <= size[1] * 1.5f)) bad.add(kinds[k]);
+                d[0].discard(); victim[0].discard();
+                if (k == kinds.length - 1) { h.assertTrue(bad.isEmpty(), "These did not cast, grow or hit: " + bad); h.succeed(); }
+            }
+        });
+    }
+
     @GameTest(template = "flight_floor", timeoutTicks = 900, batch = "dragon_spells")
     public static void giantSpellsHit(GameTestHelper h) {
         h.assertTrue(IronsSpellsBridge.isAvailable(), "Iron's Spells is not there");
-        String[] kinds = {"storm", "frost", "scorch", "chaos", "elemental", "elemental_earth", "elemental_sky", "elemental_wind", "elemental_water"};
-        List<String> bad = new ArrayList<>();
-        for (int k = 0; k < kinds.length; k++) {
-            String kind = kinds[k];
-            h.runAfterDelay(5 + k * 90, () -> {
-                TrueDragonEntity d = dragon(h, kind, 8, 40, 15);
-                d.setYRot(-90); d.setYBodyRot(-90); d.setYHeadRot(-90); d.yBodyRotO = -90;
-                d.setNoAi(true); d.setNoGravity(true);
-                var victim = EntityType.IRON_GOLEM.create(h.getLevel());
-                victim.setNoAi(true); victim.setNoGravity(true);
-                victim.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000); victim.setHealth(1000);
-                Vec3 p = h.absoluteVec(new Vec3(44, 41, 15)); victim.moveTo(p.x, p.y, p.z, 0, 0);
-                h.getLevel().addFreshEntity(victim);
-                d.setTarget(victim);
-                boolean cast = GiantShots.cast(d, victim);
-                float[] size = {0, 0};
-                Set<String> what = new TreeSet<>();
-                for (int t = 1; t < 70; t++) h.runAfterDelay(t, () -> {
-                    for (Projectile s : h.getLevel().getEntitiesOfClass(Projectile.class, new AABB(d.position(), d.position()).inflate(80), s -> s.getOwner() == d)) {
-                        what.add(BuiltInRegistries.ENTITY_TYPE.getKey(s.getType()).getPath()); size[0] = Math.max(size[0], s.getBbWidth()); size[1] = s.getType().getDimensions().width();
-                    }
-                });
-                h.runAfterDelay(75, () -> {
-                    float lost = 1000 - victim.getHealth();
-                    log(kind + " dragon form cast=" + cast + " shot=" + what + " width " + size[1] + " -> " + size[0] + " damage=" + lost);
-                    if (!cast || !what.isEmpty() && size[0] <= size[1] * 1.5f || lost < 60) bad.add(kind);
-                    d.discard(); victim.discard();
-                });
-            });
-        }
-        h.runAfterDelay(20 + kinds.length * 90, () -> { h.assertTrue(bad.isEmpty(), "These did not cast, grow or hit: " + bad); h.succeed(); });
+        casts(h, new String[] {"storm", "frost", "scorch", "chaos", "elemental", "elemental_earth", "elemental_sky", "elemental_wind", "elemental_water"}, 90, 36, false,
+            (d, v) -> GiantShots.cast(d, v) ? 1 : 0, 1, true);
     }
 
     @GameTest(template = "flight_floor", timeoutTicks = 500, batch = "dragon_person_spells")
     public static void personSpellsWork(GameTestHelper h) {
-        String[] kinds = {"storm", "frost", "scorch", "chaos", "elemental", "elemental_earth"};
-        List<String> bad = new ArrayList<>();
-        for (int k = 0; k < kinds.length; k++) {
-            String kind = kinds[k];
-            h.runAfterDelay(5 + k * 60, () -> {
-                TrueDragonEntity d = dragon(h, kind, 10, 40, 12);
-                d.setNoAi(true); d.setNoGravity(true); d.setHumanoidForm(true);
-                var victim = EntityType.IRON_GOLEM.create(h.getLevel());
-                victim.setNoAi(true); victim.setNoGravity(true);
-                victim.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100000); victim.setHealth(100000);
-                Vec3 p = h.absoluteVec(new Vec3(22, 40, 12)); victim.moveTo(p.x, p.y, p.z, 0, 0);
-                h.getLevel().addFreshEntity(victim); d.setTarget(victim);
-                int cast = 0; for (int i = 0; i < 6; i++) if (DragonCombatSpellPolicy.tryHumanSpell(d, victim)) cast++;
-                log(kind + " person cast " + cast + " of 6");
-                if (cast < 6) bad.add(kind);
-                h.runAfterDelay(50, () -> { d.discard(); victim.discard(); });
-            });
-        }
-        h.runAfterDelay(20 + kinds.length * 60, () -> { h.assertTrue(bad.isEmpty(), "These could not cast as a person: " + bad); h.succeed(); });
+        casts(h, new String[] {"storm", "frost", "scorch", "chaos", "elemental", "elemental_earth"}, 60, 14, true,
+            (d, v) -> { int n = 0; for (int i = 0; i < 6 && v.isAlive(); i++) { if (DragonCombatSpellPolicy.tryHumanSpell(d, v)) n++; v.setHealth(1000); } return n; }, 6, false);
     }
 
     static void duel(GameTestHelper h, Mob a, Mob b, Runnable keepUp, String name) {
