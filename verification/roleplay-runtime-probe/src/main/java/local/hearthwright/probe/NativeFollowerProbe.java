@@ -132,12 +132,24 @@ public final class NativeFollowerProbe {
             joinGrace.setInt(leader,0);
             leader.setPos(pos.getX()+0.5,pos.getY(),pos.getZ()+2.5);
             stranger.setPos(pos.getX()+0.5,pos.getY(),pos.getZ()+2.5);
-            npc.setAge(0);npc.setPos(pos.getX()+0.5,pos.getY(),pos.getZ()+0.5);
+            npc.setPos(pos.getX()+0.5,pos.getY(),pos.getZ()+0.5);
+            npc.finalizeSpawn(level,level.getCurrentDifficultyAt(pos),net.minecraft.world.entity.MobSpawnType.COMMAND,null);
+            npc.setAge(0);
             husk.setPos(pos.getX()+1.8,pos.getY(),pos.getZ()+0.5);
             husk.setNoAi(true);husk.setHealth(1);
             h.assertTrue(level.addFreshEntity(npc)&&level.addFreshEntity(husk),"Actual native melee entities could not join");
             npc.getClass().getMethod("setProfession",VillagerProfession.class).invoke(npc,VillagerProfession.NONE);
-            npc.setItemSlot(EquipmentSlot.MAINHAND,new ItemStack(Items.IRON_SWORD));
+            // MCA 7.7.36-beta.3 equips its inventory stack by reference and clears idle hand slots.
+            // Give gear via that real inventory ownership model rather than a transient hand-only prop.
+            var inventory=(net.minecraft.world.Container)npc.getClass().getMethod("getInventory").invoke(npc);
+            ItemStack sword=new ItemStack(Items.IRON_SWORD);
+            sword.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,Component.literal("Melee Follower's Sword"));
+            int slot=-1;
+            for(int i=0;i<inventory.getContainerSize();i++) if(inventory.getItem(i).isEmpty()){slot=i;break;}
+            h.assertTrue(slot>=0,"No empty native inventory slot");
+            inventory.setItem(slot,sword);
+            npc.setItemSlot(EquipmentSlot.MAINHAND,inventory.getItem(slot));
+            ItemStack expectedSword=sword.copy();
             npc.setCustomName(Component.literal("Melee Follower"));
             UUID id=npc.getUUID();
             String name=npc.getName().getString();
@@ -163,7 +175,23 @@ public final class NativeFollowerProbe {
                         hit[0],death[0],husk.isAlive(),npc.isAlive(),npc.getTarget(),level.getServer().getPlayerList().getPlayer(leader.getUUID())==leader);
                     h.assertTrue(hit[0]&&death[0]&&!husk.isAlive(),"No genuine native follower melee fatal damage was observed");
                     h.assertTrue(npc.isAlive()&&npc.getUUID().equals(id)&&level.getEntity(id)==npc&&npc.getName().getString().equals(name),"Native follower actor changed");
-                    h.assertTrue(npc.getMainHandItem().is(Items.IRON_SWORD)&&clothes.equals(npc.getClass().getMethod("getClothes").invoke(npc)),"Native gear or outfit changed");
+                    var seen=java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<ItemStack,Boolean>());
+                    for(int i=0;i<inventory.getContainerSize();i++) seen.add(inventory.getItem(i));
+                    for(EquipmentSlot equipmentSlot:EquipmentSlot.values()) seen.add(npc.getItemBySlot(equipmentSlot));
+                    int owned=0; boolean retainedComponents=true;
+                    for(ItemStack stack:seen) if(!stack.isEmpty()&&stack.is(Items.IRON_SWORD)&&
+                        java.util.Objects.equals(stack.get(net.minecraft.core.component.DataComponents.CUSTOM_NAME),expectedSword.get(net.minecraft.core.component.DataComponents.CUSTOM_NAME))) {
+                        owned+=stack.getCount();
+                        ItemStack normalized=stack.copy(); normalized.setDamageValue(expectedSword.getDamageValue());
+                        retainedComponents &= ItemStack.isSameItemSameComponents(normalized,expectedSword)
+                            &&stack.getDamageValue()>=expectedSword.getDamageValue()
+                            &&stack.getDamageValue()<=expectedSword.getDamageValue()+1;
+                    }
+                    Object currentClothes=npc.getClass().getMethod("getClothes").invoke(npc);
+                    org.slf4j.LoggerFactory.getLogger("NativeFollowerProbe").info("Owned exact sword copies={} componentsPreserved={} equipped={} clothesBefore={} clothesAfter={}",
+                        owned,retainedComponents,npc.getMainHandItem(),clothes,currentClothes);
+                    h.assertTrue(owned==1&&retainedComponents,"Native owned gear lost, duplicated or altered");
+                    h.assertTrue(clothes.equals(currentClothes),"Native outfit changed");
                     h.assertTrue(NativeFollowerOrders.order(leader,npc,Order.FOLLOW)&&!NativeFollowerOrders.isProtecting(npc,leader),"Follow order did not cancel supplemental protect");
                     h.assertTrue(NativeFollowerOrders.order(leader,npc,Order.WAIT)&&McaBridge.getFollowingPlayerUuid(npc).isEmpty(),"Native WAIT failed after real combat");
                     h.assertTrue(!NativeFollowerOrders.order(stranger,npc,Order.PROTECT)&&!NativeFollowerOrders.order(leader,npc,Order.PROTECT),"Unauthorized stale or stranger command after WAIT");
