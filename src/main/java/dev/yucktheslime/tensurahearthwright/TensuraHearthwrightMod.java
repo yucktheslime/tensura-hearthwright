@@ -84,7 +84,8 @@ public final class TensuraHearthwrightMod {
         NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.boss.ElementalAffinityHandler.class);
         NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.boss.GluttonyEscalationHandler.class);
         dev.yucktheslime.tensurahearthwright.network.StoryAnswerPayload.alsoFor((player, story, choice) -> dev.yucktheslime.tensurahearthwright.modules.dragon.DragonTalk.answer(player, story, choice)
-            || dev.yucktheslime.tensurahearthwright.modules.luminous.LuminousTalk.answer(player, story, choice));
+            || dev.yucktheslime.tensurahearthwright.modules.luminous.LuminousTalk.answer(player, story, choice)
+            || dev.yucktheslime.tensurahearthwright.modules.boss.mercy.YieldTalk.answer(player, story, choice));
         // Phase 7 (v0.5.0) Reputation Reactions & Add-on Coexistence (zero entity replacement)
         NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.reputation.ReputationReactionHandler.class);
         // Phase 8 (v0.6.0) Dragon Humanization, Empty Soul Vessel, Ice & Fire Stage-5 Ascension & Humanoid Social Gate

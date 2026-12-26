@@ -66,11 +66,13 @@ public final class StoryTalkScreen extends Screen {
 
     @Override
     protected void init() {
-        int edge = width < 360 || height < 240 ? 6 : 12, rows = Math.max(1, talk.answers().size());
+        int edge = width < 360 || height < 240 ? 6 : 12, rows = Math.max(1, rows().size());
         // never so high that it covers the face; more answers than fit are reached with the wheel or the arrow keys
         shown = Math.max(2, Math.min(rows, (Math.min(150, height * 36 / 100) - 18) / STEP));
         first = Math.max(0, Math.min(first, rows - shown));
         panelW = Math.min(width - edge * 2, Math.max(220, Math.min(680, width * 88 / 100)));
+        List<Answer> tabs = tabs();
+        shown = Math.max(shown, tabs.size());
         panelH = shown * STEP + 18;
         panelX = (width - panelW) / 2;
         panelY = height - edge - 16 - panelH;
@@ -87,13 +89,23 @@ public final class StoryTalkScreen extends Screen {
         buttons.clear();
         int x = panelX + 10 + side + 13, y = panelY + 10, room = panelX + panelW - 10 - x - (rows > shown ? 10 : 0);
         int n = 1;
-        for (Answer a : talk.answers()) {
+        for (int i = 0; i < tabs.size(); i++) {
+            Answer a = tabs.get(i);
+            addRenderableWidget(new Tab(panelX + 10, panelY + 10 + i * STEP, side, 20, a.label(), a.hint(), talk.step().startsWith(a.id().substring(TAB.length()) + "/"), i, b -> answer(a)));
+        }
+        for (Answer a : rows()) {
             buttons.add(addRenderableWidget(new Row(x, y, room, STEP - 2, n++, coloured(a.label()), a.hint(), b -> answer(a))));
         }
         place();
         if (talk.answers().isEmpty()) addRenderableWidget(new Row(x, y, room, STEP - 2, 1, Component.translatable("message." + TensuraHearthwrightMod.MOD_ID + ".story.farewell"),
             Component.empty(), b -> onClose()));
     }
+
+    private static final String TAB = "tab:";
+
+    /** Answers called tab:something stand at the left like the tabs of MCA Conversations; the step begins with the open one: something/... */
+    private List<Answer> tabs() { return talk.answers().stream().filter(a -> a.id().startsWith(TAB)).toList(); }
+    private List<Answer> rows() { return talk.answers().stream().filter(a -> !a.id().startsWith(TAB)).toList(); }
 
     /** Puts the answers in sight where they belong and hides the others. */
     private void place() {
@@ -142,7 +154,7 @@ public final class StoryTalkScreen extends Screen {
     public boolean keyPressed(int key, int scan, int modifiers) {
         int n = key - '1';
         if (n >= 0 && n < buttons.size() && buttons.get(n).active) {
-            answer(talk.answers().get(n));
+            answer(rows().get(n));
             return true;
         }
         if (key == 264 || key == 265) { // down, up
@@ -158,9 +170,9 @@ public final class StoryTalkScreen extends Screen {
         frame(g, "panel_parchment", paperX, paperY, paperW, paperH, 48, 48, 12, 0xF0E4D6B4, 0xFF8A7350);
         if (has("parchment_tail")) g.blit(art("parchment_tail"), paperX + 8, paperY + paperH - 6, 0, 0, 24, 18, 24, 18);
         frame(g, "panel_charcoal", panelX, panelY, panelW, panelH, 48, 48, 12, 0xF0181A1C, 0xFF9A896B);
-        frame(g, "selection_cyan", panelX + 10, panelY + 10, side, 20, 36, 24, 8, 0xFF34373B, GOLD);
-        if (has("icons")) g.blit(art("icons"), panelX + 15, panelY + 12, 16, 16, 0, 0, 32, 32, 512, 512);
-        if (side > 40) g.drawString(font, Component.translatable("talk." + TensuraHearthwrightMod.MOD_ID + ".tab"), panelX + 35, panelY + 16, BRIGHT);
+        if (tabs().isEmpty()) frame(g, "selection_cyan", panelX + 10, panelY + 10, side, 20, 36, 24, 8, 0xFF34373B, GOLD);
+        if (tabs().isEmpty() && has("icons")) g.blit(art("icons"), panelX + 15, panelY + 12, 16, 16, 0, 0, 32, 32, 512, 512);
+        if (tabs().isEmpty() && side > 40) g.drawString(font, Component.translatable("talk." + TensuraHearthwrightMod.MOD_ID + ".tab"), panelX + 35, panelY + 16, BRIGHT);
         g.fill(panelX + 16 + side, panelY + 12, panelX + 17 + side, panelY + panelH - 12, 0xAA55595C);
         if (buttons.size() > shown) {
             int bar = panelX + panelW - 14, high = panelH - 22, part = high * shown / buttons.size();
@@ -188,7 +200,7 @@ public final class StoryTalkScreen extends Screen {
             int size = (int) (FACE * 0.62f / Math.max(0.5f, high * 0.3f));
             InventoryScreen.renderEntityInInventoryFollowsMouse(g, faceX + 4, faceY + 4, faceX + FACE - 4, faceY + FACE - 4, size, who.getEyeHeight() - high / 2f, faceX + FACE / 2f, faceY + FACE / 2f, who);
         }
-        Component below = hint.getString().isEmpty() ? Component.translatable("talk." + TensuraHearthwrightMod.MOD_ID + ".keys", Math.max(1, talk.answers().size())) : hint;
+        Component below = hint.getString().isEmpty() ? Component.translatable("talk." + TensuraHearthwrightMod.MOD_ID + ".keys", Math.max(1, rows().size())) : hint;
         int w = Math.min(panelW, Math.max(font.width(below) + 24, Math.min(panelW, 560))), x = (width - w) / 2, top = panelY + panelH + 3;
         frame(g, "panel_charcoal", x, top, w, 18, 48, 48, 12, 0xE0181A1C, 0xFF55595C);
         g.drawCenteredString(font, below, width / 2, top + 5, QUIET);
@@ -213,6 +225,30 @@ public final class StoryTalkScreen extends Screen {
         RenderSystem.enableBlend();
         for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) if (dw[i] > 0 && dh[j] > 0) g.blit(art(name), dx[i], dy[j], dw[i], dh[j], u[i], v[j], uw[i], vh[j], tw, th);
         RenderSystem.disableBlend();
+    }
+
+    /** One of the tabs at the left. */
+    private final class Tab extends Button {
+        private final Component about;
+        private final boolean open;
+        private final int icon;
+
+        Tab(int x, int y, int w, int h, Component label, Component about, boolean open, int icon, OnPress press) {
+            super(x, y, w, h, label, press, DEFAULT_NARRATION);
+            this.about = about;
+            this.open = open;
+            this.icon = icon;
+        }
+
+        @Override
+        protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partial) {
+            boolean on = active && isHoveredOrFocused();
+            if (on) hint = about;
+            if (open) frame(g, "selection_cyan", getX(), getY(), getWidth(), getHeight(), 36, 24, 8, 0xFF34373B, GOLD);
+            else frame(g, on ? "row_hover" : "row_idle", getX(), getY(), getWidth(), getHeight(), 32, 20, 6, on ? 0xFF3A3E43 : 0xFF242629, on ? GOLD : 0xFF55595C);
+            if (has("icons")) g.blit(art("icons"), getX() + 5, getY() + 2, 16, 16, icon == 0 ? 0 : 32, icon == 0 ? 0 : 96, 32, 32, 512, 512); // speech, people
+            if (getWidth() > 40) g.drawString(font, getMessage(), getX() + 25, getY() + 6, open || on ? BRIGHT : LIGHT);
+        }
     }
 
     /** One answer. */

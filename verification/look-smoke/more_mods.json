@@ -19,6 +19,21 @@
    "fileId": 10383856,
    "fileName": "dlgstdneo-1.0.0a.jar",
    "sha256": "c696febb12c441a2a7890533e5ec4243c7af0cf18ddeacaa5cd386a07e00c97b"
+  },
+  {
+   "fileId": 9335377,
+   "fileName": "Tensura-Blade 1.0.11.jar",
+   "sha256": "43804d50e2112fa8b2baaee7f3520045ccdfbce2056239970336c5a7db7d049d"
+  },
+  {
+   "fileId": 10571223,
+   "fileName": "foxboss_leon_cromwell-1.0.4.jar",
+   "sha256": "e62c72bceeabe1a1d76e3742d96cd82b4ebe9d923dc4716f1216489bf727ba88"
+  },
+  {
+   "fileId": 10570935,
+   "fileName": "foxboss-1.1.2.jar",
+   "sha256": "a60705b69769476a650e82aa07b56192563c32bf79928007a43eeea994d3da3b"
   }
  ]
 }

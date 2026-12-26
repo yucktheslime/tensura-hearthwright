@@ -1,6 +1,9 @@
 package local.hearthwright.look;
 
 import dev.yucktheslime.tensurahearthwright.entity.dragon.TrueDragonEntity;
+import dev.yucktheslime.tensurahearthwright.modules.boss.mercy.BossYield;
+import dev.yucktheslime.tensurahearthwright.modules.boss.mercy.Worthy;
+import dev.yucktheslime.tensurahearthwright.modules.boss.mercy.YieldTalk;
 import dev.yucktheslime.tensurahearthwright.modules.dragon.DragonTalk;
 import dev.yucktheslime.tensurahearthwright.modules.dragon.look.DragonLookChoice;
 import dev.yucktheslime.tensurahearthwright.modules.dragon.look.DragonLookHandler;
@@ -85,6 +88,49 @@ public final class Pictures {
             m.setAccessible(true);
             m.invoke(data);
         } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
+    }
+
+    private LivingEntity foe;
+    private int milim;
+    private volatile boolean given;
+
+    private static void say(String what) { System.out.println("[LOOK] yield: " + what); }
+
+    private static Object rejection(ServerPlayer p) {
+        try { return Class.forName("dev.tensurablade.DragonEligibility").getMethod("rejection", net.minecraft.world.entity.player.Player.class).invoke(null, p); }
+        catch (ReflectiveOperationException e) { return e; }
+    }
+
+    private void arrive(ServerPlayer p, String who) {
+        given = false;
+        Mob e = (Mob) BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse(who)).create(p.serverLevel());
+        e.moveTo(x, y, z - 4, 0, 0);
+        e.finalizeSpawn(p.serverLevel(), p.serverLevel().getCurrentDifficultyAt(e.blockPosition()), net.minecraft.world.entity.MobSpawnType.COMMAND, null);
+        say(who + " arrived " + p.serverLevel().addFreshEntity(e) + " with " + e.getHealth());
+        villager = e.getId();
+    }
+
+    /** Hits until he gives in. */
+    private boolean beaten(Minecraft mc, String name) {
+        if (given) return true;
+        server(mc, p -> {
+            if (given || !(p.level().getEntity(villager) instanceof Mob e)) return;
+            for (int i = 0; i < 20 && !BossYield.yielded(e) && e.isAlive(); i++) { e.invulnerableTime = 0; e.hurt(p.damageSources().playerAttack(p), 100000); }
+            if (ticks % 40 == 0) say(name + " has " + e.getHealth() + " alive " + e.isAlive());
+            if (BossYield.yielded(e)) { given = true; say(name + " gave in, health " + e.getHealth() + "/" + e.getMaxHealth() + ", worthy " + Worthy.is(p)); }
+        });
+        return false;
+    }
+
+    private void click(Minecraft mc) {
+        if (mc.screen != null) return;
+        var e = mc.level.getEntity(villager);
+        if (e != null) mc.gameMode.interact(mc.player, e, InteractionHand.MAIN_HAND);
+    }
+
+    private void after(ServerPlayer p, String name) {
+        LivingEntity e = (LivingEntity) p.level().getEntity(villager);
+        say(name + " ten seconds later: " + (e == null ? "missing" : "alive " + e.isAlive() + " health " + e.getHealth() + " target " + ((Mob) e).getTarget() + " pose " + e.getPose()));
     }
 
     private boolean waited(int n) { return ticks - at >= n; }
@@ -173,23 +219,56 @@ public final class Pictures {
                 System.out.println("[LOOK] FINISHED"); }); next(); } }
             case 18 -> { if (waited(40)) { mc.setScreen(null); next(); } }
             case 19 -> { if (waited(30)) { mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)); next(); } }
-            case 20 -> { if (waited(30)) { picture(mc, "10-protection"); mc.setScreen(null); next(); server(mc, p -> {
+            case 20 -> { if (waited(30)) { picture(mc, "10-protection"); mc.setScreen(null); next(); server(mc, p -> { p.level().getEntity(villager).discard(); arrive(p, "tensura_blade:reinhard_challenge_boss"); say("rejected before: " + rejection(p)); }); } }
+            case 21 -> { if (beaten(mc, "Reinhard")) next(); }
+            case 22 -> { if (waited(40)) { click(mc); next(); } }
+            case 23 -> { if (waited(50)) { picture(mc, "11-reinhard-talk"); press(mc, "Relationships"); next(); } }
+            case 24 -> { if (waited(30)) { picture(mc, "12-reinhard-relationships"); press(mc, "You're pretty strong. You should join me."); next(); } }
+            case 25 -> { if (waited(30)) { picture(mc, "13-reinhard-joined"); mc.setScreen(null); next(); server(mc, p -> {
+                say("owner is the player " + p.getUUID().equals(BossYield.owner(p.level().getEntity(villager))) + ", rejected now: " + rejection(p));
+                p.teleportTo(p.serverLevel(), x, y, z + 11, 180, 0);
+                Mob husk = net.minecraft.world.entity.EntityType.HUSK.create(p.serverLevel());
+                husk.moveTo(x + 3, y, z + 8, 0, 0); husk.setPersistenceRequired();
+                p.serverLevel().addFreshEntity(husk); foe = husk;
+                p.setLastHurtMob(husk);
+            }); } }
+            case 26 -> { if (waited(160)) { picture(mc, "14-at-your-side"); next(); server(mc, p -> {
+                var e = p.level().getEntity(villager);
+                say("follower is " + Math.round(e.distanceTo(p)) + " blocks away, the husk is " + (foe.isAlive() ? "alive with " + foe.getHealth() : "dead"));
+                p.getInventory().clearContent();
+                p.teleportTo(p.serverLevel(), e.getX(), e.getY(), e.getZ() + 2, 180, 0);
+                YieldTalk.answer(p, "yield:" + e.getId(), "leave");
+                YieldTalk.answer(p, "yield:" + e.getId(), "go");
+                say("gone " + e.isRemoved() + ", sword " + p.getInventory().items.stream().filter(i -> !i.isEmpty()).toList());
+                var sword = p.getInventory().items.stream().filter(i -> !i.isEmpty()).findFirst();
+                p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(4), "hearthwright worthy @s false");
+                say("after the command false: " + rejection(p));
+                p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(4), "hearthwright worthy");
+                say("after the command: " + rejection(p));
+                p.teleportTo(p.serverLevel(), x, y, z, 180, 0);
+                arrive(p, "foxboss_leon_cromwell:leon_cromwell");
+            }); } }
+            case 27 -> { if (waited(20) && beaten(mc, "Leon")) { next(); } }
+            case 28 -> { if (waited(200)) { click(mc); if (waited(230)) { picture(mc, "15-leon"); mc.setScreen(null); next(); server(mc, p -> { after(p, "Leon"); p.level().getEntity(villager).discard(); arrive(p, "foxboss:milim"); }); } } }
+            case 29 -> { if (waited(20) && beaten(mc, "Milim")) { milim = ticks; phase = 40; at = ticks; } }
+            case 40 -> { if (waited(200)) { click(mc); if (waited(230)) { picture(mc, "16-milim"); mc.setScreen(null); phase = 30; at = ticks; server(mc, p -> { after(p, "Milim"); p.level().getEntity(villager).discard(); });
+                server(mc, p -> {
                 System.out.println("[LOOK] star king: mod seen " + star("loaded", String.class, "tensura_veldanava") + ", fallen in a new world " + fallen(p));
                 slay(p);
                 System.out.println("[LOOK] star king: fallen after his defeat " + fallen(p));
                 x = p.getX(); y = p.getY(); z = p.getZ();
                 System.out.println("[LOOK] star king: the way opens " + star("go", ServerPlayer.class, p) + ", fallen now " + fallen(p) + ", player in " + p.level().dimension().location() + " at " + p.blockPosition());
-            }); } }
-            case 21 -> { if (waited(200)) { picture(mc, "11-star-king"); next(); } }
-            case 22 -> { if (waited(300)) { picture(mc, "12-star-king-fight"); next(); server(mc, p -> {
+            }); } } }
+            case 30 -> { if (waited(200)) { picture(mc, "21-star-king"); next(); } }
+            case 31 -> { if (waited(300)) { picture(mc, "22-star-king-fight"); next(); server(mc, p -> {
                 int there = 0;
                 for (var e : p.serverLevel().getAllEntities()) if (BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getNamespace().equals("tensura_veldanava")) { there++; System.out.println("[LOOK] star king: there " + BuiltInRegistries.ENTITY_TYPE.getKey(e.getType())); }
                 System.out.println("[LOOK] star king: " + there + " of his, player in " + p.level().dimension().location() + " alive " + p.isAlive() + ", fallen " + fallen(p));
                 p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(4), "veldanava boss status");
                 p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(4), "hearthwright_story web");
             }); } }
-            case 23 -> { if (waited(60)) { mc.setScreen(new net.minecraft.client.gui.screens.ChatScreen("")); next(); } }
-            case 24 -> { if (waited(20)) { picture(mc, "13-progress"); Runtime.getRuntime().halt(0); } }
+            case 32 -> { if (waited(60)) { mc.setScreen(new net.minecraft.client.gui.screens.ChatScreen("")); next(); } }
+            case 33 -> { if (waited(20)) { picture(mc, "23-progress"); Runtime.getRuntime().halt(0); } }
             default -> { }
         }
     }
