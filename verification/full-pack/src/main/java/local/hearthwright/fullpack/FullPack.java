@@ -103,9 +103,9 @@ public final class FullPack {
         all.add(new Scene("40 MCA villagers", 200, 600, () -> { many("mca:male_villager", 20); many("mca:female_villager", 20); }, true));
         all.add(new Scene("60 zombies", 200, 600, () -> many("minecraft:zombie", 60), true));
         all.add(new Scene("one of each of our own creatures", 200, 600, () -> kinds(t -> id(t).getNamespace().equals("tensura_hearthwright"), 200), true));
-        all.add(new Scene("80 different monsters of the pack", 200, 600, () -> kinds(t -> t.getCategory() == MobCategory.MONSTER && !id(t).getNamespace().equals("minecraft"), 80), true));
         all.add(new Scene("400 sword hits", 20, 1, FullPack::hits, false));
         for (EntityType<?> t : BuiltInRegistries.ENTITY_TYPE) if (t.getCategory() != MobCategory.MISC || id(t).getNamespace().equals("mca")) all.add(new Scene("type " + id(t), 30, 60, () -> many(id(t).toString(), 3), false));
+        all.add(new Scene("80 different monsters of the pack", 200, 600, () -> kinds(t -> t.getCategory() == MobCategory.MONSTER && !id(t).getNamespace().equals("minecraft"), 80), true));
         scenes = all.iterator();
         h.succeedWhen(() -> h.assertTrue(done, "still measuring"));
     }
@@ -173,15 +173,35 @@ public final class FullPack {
                 COST.clear(); TICKS.clear();
                 if (scene.samples) { watch = new Watch(Thread.currentThread()); watch.start(); }
             } else if (age > scene.settle) TICKS.add(System.nanoTime() - tickStart);
-            if (age < scene.settle + scene.measure) return;
+            strays();
+            boolean late = System.nanoTime() - sceneStart > 100_000_000_000L;
+            if (late) say("   cut short after 100 seconds, " + age + " steps: " + scene.name);
+            if (age < scene.settle + scene.measure && !(late && TICKS.size() > 1) && !(late && age > 2 && TICKS.isEmpty() && (TICKS.add(System.nanoTime() - tickStart)))) return;
             finish();
+            int chunks = level.getChunkSource().getLoadedChunksCount();
+            if (chunks > chunksBefore + 400) say("   LAND LOADED: " + chunksBefore + " to " + chunks + " chunks during " + scene.name);
         }
         if (!scenes.hasNext()) { closing(); done = true; return; }
         List<Entity> old = new ArrayList<>();
         level.getAllEntities().forEach(e -> { if (!(e instanceof Player)) old.add(e); });
         old.forEach(Entity::discard);
-        scene = scenes.next(); age = 0;
+        scene = scenes.next(); age = 0; sceneStart = System.nanoTime(); chunksBefore = level.getChunkSource().getLoadedChunksCount();
         scene.start.run();
+    }
+
+    private static long sceneStart;
+    private static int chunksBefore;
+    private static final Map<String, Integer> STRAYS = new TreeMap<>();
+
+    /** Whatever ends up far from the test makes the server load land nobody looks at. It is named and taken away. */
+    private static void strays() {
+        List<Entity> far = new ArrayList<>();
+        level.getAllEntities().forEach(e -> { if (!(e instanceof Player) && e.position().distanceToSqr(base.getCenter()) > 250 * 250) far.add(e); });
+        for (Entity e : far) {
+            String who = id(e.getType()) + (e instanceof net.minecraft.world.entity.projectile.Projectile p && p.getOwner() != null ? " shot by " + id(p.getOwner().getType()) : "");
+            if (STRAYS.merge(who, 1, Integer::sum) == 1) say(String.format("   FAR AWAY: %s at %.0f %.0f %.0f, speed %.1f, step %d of %s", who, e.getX() - base.getX(), e.getY() - base.getY(), e.getZ() - base.getZ(), e.getDeltaMovement().length(), age, scene.name));
+            e.discard();
+        }
     }
 
     private static final TreeMap<Double, String> TYPES = new TreeMap<>(Comparator.reverseOrder());
@@ -205,6 +225,7 @@ public final class FullPack {
         StringBuilder b = new StringBuilder("SLOWEST CREATURES, ms for one creature in one step (" + TYPES.size() + " kinds measured):\n");
         TYPES.entrySet().stream().limit(45).forEach(e -> b.append(String.format("   %.3f %s%n", e.getKey(), e.getValue())));
         say(b.toString());
+        say("FAR AWAY in all: " + STRAYS);
         say("FINISHED");
     }
 

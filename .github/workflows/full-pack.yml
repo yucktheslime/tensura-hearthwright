@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ours: [true]
+        ours: [true, false]
     name: full pack (our mod ${{ matrix.ours }})
     steps:
       - uses: actions/checkout@v5
@@ -45,7 +45,7 @@ jobs:
           chmod +x gradlew
           mkdir -p verification/full-pack/run/defaultconfigs
           printf 'removeErroringEntities = true\nremoveErroringBlockEntities = true\n' > verification/full-pack/run/defaultconfigs/neoforge-server.toml
-          timeout 28m ./gradlew -p verification/full-pack runGameTestServer --no-daemon --console=plain > pack.log 2>&1 || true
+          timeout 24m ./gradlew -p verification/full-pack runGameTestServer --no-daemon --console=plain > pack.log 2>&1 || true
           python3 verification/full-pack/report.py pack.log verification/full-pack/run/fullpack.txt
       - uses: actions/upload-artifact@v6
         if: always()
