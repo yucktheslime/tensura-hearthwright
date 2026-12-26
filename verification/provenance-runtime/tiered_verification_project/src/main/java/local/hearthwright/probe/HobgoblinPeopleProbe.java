@@ -29,7 +29,7 @@ public final class HobgoblinPeopleProbe {
   api.getMethod("setMagicule",double.class).invoke(s,5000d);api.getMethod("markDirty").invoke(s);
   api.getMethod("setName",String.class).invoke(s,"Veldora");api.getMethod("setPermanentOwner",UUID.class).invoke(s,master);
   old.setCustomName(Component.literal("Veldora"));old.setItemSlot(EquipmentSlot.MAINHAND,new ItemStack(Items.GOLDEN_SWORD));
-  evolve(old);h.assertTrue(TensuraGoblinAccess.isNativeHobgoblin(old),"Fixture did not evolve");
+  evolve(old);h.assertTrue(TensuraGoblinAccess.isNativeHobgoblin(old),"Fixture did not evolve");double had=NamedStrengthProbe.cap(old);
   StringBuilder seen=new StringBuilder();Map<Integer,String> last=new HashMap<>();
   for(int t=1;t<60;t++){int at=t;h.runAfterDelay(t,()->{for(Entity e:h.getLevel().getAllEntities())if(e instanceof Mob x&&(x==old||McaBridge.isMcaVillager(x))){
    String now=(x==old?"old":"mca")+" hp="+x.getHealth()+"/"+x.getMaxHealth()+" gone="+x.getRemovalReason()+" by="+(x.getLastDamageSource()==null?"-":x.getLastDamageSource().getMsgId())+" far="+Math.round(Math.sqrt(x.blockPosition().distSqr(h.absolutePos(new BlockPos(3,2,3)))));
@@ -38,7 +38,7 @@ public final class HobgoblinPeopleProbe {
    var all=near(h);h.assertTrue(all.size()==1&&!old.isAlive(),"Expected one person, found "+all+" old="+old.getRemovalReason()+seen);Mob m=all.get(0);
    h.assertTrue(McaBridge.isMcaVillager(m)&&"tensura:hobgoblin".equals(VillagerRaceChange.current(m)),"Not an MCA hobgoblin: "+m);
    h.assertTrue(m.getName().getString().contains("Veldora")&&"Veldora".equals(NamedStrengthProbe.read(m,"getName"))&&master.equals(NamedStrengthProbe.read(m,"getPermanentOwner")),"Name or master lost: "+m.getName().getString());
-   h.assertTrue(NamedStrengthProbe.cap(m)>=5000,"Magicules lost: "+NamedStrengthProbe.cap(m));
+   h.assertTrue(NamedStrengthProbe.cap(m)>=had-1,"Magicules lost: "+had+" -> "+NamedStrengthProbe.cap(m));
    h.assertTrue(m.getMainHandItem().is(Items.GOLDEN_SWORD),"Gear lost: "+m.getMainHandItem());
    System.out.println("[HOBGOBLIN_PEOPLE] "+m.getName().getString()+" race="+VillagerRaceChange.current(m)+" cap="+NamedStrengthProbe.cap(m)+" hp="+m.getHealth()+"/"+m.getMaxHealth());
    m.discard();h.succeed();

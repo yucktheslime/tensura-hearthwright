@@ -114,7 +114,9 @@ public final class HobgoblinPeople {
             if (!space.equals("tensura") && !path.equals("generic.max_health") && !path.equals("generic.attack_damage") && !path.equals("generic.armor")) continue;
             var from = old.getAttribute(attribute);
             var to = mob.getAttribute(attribute);
-            if (from != null && to != null && from.getValue() > to.getValue()) to.setBaseValue(Math.max(to.getBaseValue(), from.getValue()));
+            if (from == null || to == null || from.getValue() <= to.getValue()) continue;
+            to.setBaseValue(Math.max(to.getBaseValue(), from.getValue()));
+            for (int i = 0; i < 4 && to.getValue() < from.getValue(); i++) to.setBaseValue(to.getBaseValue() + from.getValue() - to.getValue()); // what its new race takes off
         }
         try {
             var get = Class.forName("io.github.manasmods.tensura.storage.TensuraStorages").getMethod("getExistenceFrom", LivingEntity.class);

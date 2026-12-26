@@ -2,6 +2,7 @@ package dev.yucktheslime.tensurahearthwright.modules.dragon;
 
 import dev.yucktheslime.tensurahearthwright.TensuraHearthwrightMod;
 import dev.yucktheslime.tensurahearthwright.entity.dragon.TrueDragonEntity;
+import dev.yucktheslime.tensurahearthwright.modules.social.SmallTalk;
 import dev.yucktheslime.tensurahearthwright.network.StoryTalkPayload;
 import dev.yucktheslime.tensurahearthwright.network.StoryTalkPayload.Answer;
 import net.minecraft.ChatFormatting;
@@ -60,16 +61,20 @@ public final class DragonTalk {
     }
 
     private static void say(ServerPlayer p, LivingEntity e, String node) {
+        say(p, e, node, node.startsWith("hello_owner") || node.equals("bond") || node.equals("no_room")
+            ? text(node, p.getGameProfile().getName()) : text(voice(e) + "." + node, e.getDisplayName()));
+    }
+
+    private static void say(ServerPlayer p, LivingEntity e, String node, Component line) {
         boolean mine = p.getUUID().equals(owner(e)), wild = owner(e) == null, ours = e instanceof TrueDragonEntity;
         List<Answer> answers = new ArrayList<>();
+        SmallTalk.add(answers, voice(e), e);
         if (!node.equals("who")) answers.add(answer("who"));
         if (!node.equals("why")) answers.add(answer("why"));
         if (ours && wild && !node.equals("bond")) answers.add(answer("bond"));
         if (ours && wild) answers.add(answer("fight"));
         if (mine) answers.add(answer("change"));
         answers.add(answer("bye"));
-        MutableComponent line = node.startsWith("hello_owner") || node.equals("bond") || node.equals("no_room")
-            ? text(node, p.getGameProfile().getName()) : text(voice(e) + "." + node, e.getDisplayName());
         PacketDistributor.sendToPlayer(p, new StoryTalkPayload(PREFIX + e.getId(), node, e.getId(), e.getDisplayName(), line, answers));
     }
 
@@ -99,7 +104,10 @@ public final class DragonTalk {
                     : DragonHumanizationService.requestForm(e, p, false).success());
                 if (done) close(p); else say(p, e, "no_room");
             }
-            default -> close(p);
+            default -> {
+                Component line = SmallTalk.reply(voice(e), e, choice, p.getGameProfile().getName());
+                if (line == null) close(p); else say(p, e, choice, line);
+            }
         }
         return true;
     }

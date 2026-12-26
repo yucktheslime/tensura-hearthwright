@@ -228,6 +228,19 @@ public final class DragonFightProbe {
         dev.yucktheslime.tensurahearthwright.modules.luminous.Faith.set(p, 80);
         String now = dev.yucktheslime.tensurahearthwright.modules.luminous.LuminousTalk.follow(p, her);
         h.assertTrue(now.equals("follow") && p.getUUID().equals(dev.yucktheslime.tensurahearthwright.modules.luminous.LuminousTalk.with(her)), "She does not follow her chosen: " + now);
+        var small = dev.yucktheslime.tensurahearthwright.modules.social.SmallTalk.LINES;
+        for (String voice : dev.yucktheslime.tensurahearthwright.modules.social.SmallTalk.VOICES) for (String act : small.keySet()) {
+            boolean quiet = act.equals("flirt") && (voice.equals("milim") || voice.equals("luminous"));
+            String before = "";
+            for (int i = 0; i < 12; i++) {
+                var line = dev.yucktheslime.tensurahearthwright.modules.social.SmallTalk.reply(voice, her, act, "Believer");
+                h.assertTrue((line == null) == quiet, voice + " and " + act + ": " + line);
+                if (line == null) break;
+                String key = ((net.minecraft.network.chat.contents.TranslatableContents) line.getContents()).getKey();
+                h.assertTrue(!key.equals(before) && net.minecraft.locale.Language.getInstance().has(key), "The same line twice, or no words for " + key);
+                before = key;
+            }
+        }
         her.discard();
         h.succeed();
     }

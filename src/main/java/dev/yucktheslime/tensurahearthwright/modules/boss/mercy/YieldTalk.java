@@ -1,8 +1,10 @@
 package dev.yucktheslime.tensurahearthwright.modules.boss.mercy;
 
 import dev.yucktheslime.tensurahearthwright.TensuraHearthwrightMod;
+import dev.yucktheslime.tensurahearthwright.modules.social.SmallTalk;
 import dev.yucktheslime.tensurahearthwright.network.StoryTalkPayload;
 import dev.yucktheslime.tensurahearthwright.network.StoryTalkPayload.Answer;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -55,6 +57,10 @@ public final class YieldTalk {
     }
 
     private static void say(ServerPlayer p, Mob e, String node, String tab) {
+        say(p, e, node, tab, BossYield.text(BossYield.who(e) + "." + node, p.getGameProfile().getName()));
+    }
+
+    private static void say(ServerPlayer p, Mob e, String node, String tab, Component line) {
         List<Answer> answers = new ArrayList<>();
         answers.add(new Answer("tab:talk", BossYield.text("tab.talk"), BossYield.text("tab.talk.hint")));
         if (decides(p, e)) answers.add(new Answer("tab:bond", BossYield.text("tab.bond"), BossYield.text("tab.bond.hint")));
@@ -67,13 +73,14 @@ public final class YieldTalk {
             answers.add(answer("leave"));
             answers.add(answer("bye"));
         } else {
+            SmallTalk.add(answers, BossYield.who(e), e);
             if (!node.equals("praise")) answers.add(answer("praise"));
             if (!node.equals("why")) answers.add(answer("why"));
             if (!node.equals("home")) answers.add(answer("home"));
             answers.add(answer("bye"));
         }
         PacketDistributor.sendToPlayer(p, new StoryTalkPayload(PREFIX + e.getId(), tab + "/" + node, e.getId(), e.getDisplayName(),
-            BossYield.text(BossYield.who(e) + "." + node, p.getGameProfile().getName()), answers));
+            line, answers));
     }
 
     private static Answer answer(String id) { return new Answer(id, BossYield.text("answer." + id), BossYield.text("answer." + id + ".hint")); }
@@ -106,7 +113,10 @@ public final class YieldTalk {
                 BossYield.speak(p, e, "farewell");
                 BossYield.leave(p, e);
             }
-            default -> close(p);
+            default -> {
+                Component line = SmallTalk.reply(BossYield.who(e), e, choice, p.getGameProfile().getName());
+                if (line == null) close(p); else say(p, e, choice, "talk", line);
+            }
         }
         return true;
     }

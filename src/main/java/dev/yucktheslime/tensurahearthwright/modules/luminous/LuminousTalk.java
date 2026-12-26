@@ -3,6 +3,7 @@ package dev.yucktheslime.tensurahearthwright.modules.luminous;
 import dev.yucktheslime.tensurahearthwright.TensuraHearthwrightMod;
 import dev.yucktheslime.tensurahearthwright.modules.boss.mercy.BossYield;
 import dev.yucktheslime.tensurahearthwright.modules.goblin.GoblinKingEffects;
+import dev.yucktheslime.tensurahearthwright.modules.social.SmallTalk;
 import dev.yucktheslime.tensurahearthwright.network.StoryTalkPayload;
 import dev.yucktheslime.tensurahearthwright.network.StoryTalkPayload.Answer;
 import net.minecraft.ChatFormatting;
@@ -93,7 +94,9 @@ public final class LuminousTalk {
         else say(p, e, offer(p, e, held));
     }
 
-    private static void say(ServerPlayer p, Entity e, String node) {
+    private static void say(ServerPlayer p, Entity e, String node) { say(p, e, node, text(node, p.getGameProfile().getName(), Faith.of(p))); }
+
+    private static void say(ServerPlayer p, Entity e, String node, Component line) {
         List<Answer> answers = new ArrayList<>();
         ItemStack gift = gift(p);
         if (!node.startsWith("offer") && !gift.isEmpty()) answers.add(new Answer("give", text("answer.give", gift.getHoverName()), text("answer.give.hint", worth(gift))));
@@ -101,12 +104,13 @@ public final class LuminousTalk {
         boolean mine = p.getUUID().equals(with(e));
         answers.add(mine ? answer("stay") : Faith.rank(Faith.of(p)) >= 3 ? answer("follow")
             : new Answer("follow", text("answer.follow.locked").withStyle(ChatFormatting.GRAY), text("answer.follow.locked.hint", Faith.of(p), Faith.CHOSEN)));
+        SmallTalk.add(answers, "luminous", (Mob) e);
         if (!node.equals("who")) answers.add(answer("who"));
         if (!node.equals("land")) answers.add(answer("land"));
         if (!node.startsWith("faith")) answers.add(answer("faith"));
         if (!node.equals("gifts")) answers.add(answer("gifts"));
         answers.add(answer("bye"));
-        PacketDistributor.sendToPlayer(p, new StoryTalkPayload(PREFIX + e.getId(), node, e.getId(), e.getDisplayName(), text(node, p.getGameProfile().getName(), Faith.of(p)), answers));
+        PacketDistributor.sendToPlayer(p, new StoryTalkPayload(PREFIX + e.getId(), node, e.getId(), e.getDisplayName(), line, answers));
     }
 
     private static Answer answer(String id) { return new Answer(id, text("answer." + id), text("answer." + id + ".hint")); }
@@ -132,7 +136,10 @@ public final class LuminousTalk {
             }
             case "who", "land", "gifts" -> say(p, e, choice);
             case "faith" -> say(p, e, "faith." + Faith.rank(Faith.of(p)));
-            default -> PacketDistributor.sendToPlayer(p, StoryTalkPayload.CLOSE);
+            default -> {
+                Component line = SmallTalk.reply("luminous", (Mob) e, choice, p.getGameProfile().getName());
+                if (line == null) PacketDistributor.sendToPlayer(p, StoryTalkPayload.CLOSE); else say(p, e, choice, line);
+            }
         }
         return true;
     }
