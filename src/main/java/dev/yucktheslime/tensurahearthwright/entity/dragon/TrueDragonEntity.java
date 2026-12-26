@@ -758,7 +758,7 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
             if(pass&&!isAirborne())return Double.POSITIVE_INFINITY;
             // from the ground it walks up between ranged attacks instead of standing still and casting
             if(!pass&&a!=BossAction.TAKEOFF_REPOSITION&&!isHumanoidForm()&&!DragonMeleeReach.isPhysical(a)&&pilot.closingIn(target))return Double.POSITIVE_INFINITY;
-            if(dev.yucktheslime.tensurahearthwright.modules.dragon.flight.DragonDuel.fighting(this)&&a!=BossAction.MAGIC_CIRCLE_BARRAGE)return Double.POSITIVE_INFINITY; // flying against another dragon: claws and spells, no standing still to breathe
+            if(dev.yucktheslime.tensurahearthwright.modules.dragon.flight.DragonDuel.fighting(this))return Double.POSITIVE_INFINITY; // flying against another dragon: claws and thrown spells, nothing it has to stop for
             if(DragonCombatSpellPolicy.isBreath(a)){
                 var mode=BreathAttackMode.fromBossAction(a);
                 if(!SuperPatchConfig.DRAGON_BREATH_V042_ENABLED.get()||DragonBreathController.isOnCooldown(getId(),sl.getGameTime())

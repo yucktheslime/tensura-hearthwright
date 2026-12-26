@@ -150,7 +150,7 @@ public final class DragonDuel {
 
     private static void claw(LivingEntity from, LivingEntity to) {
         double hit = from instanceof TrueDragonEntity t ? 14 * t.getTacticalBrain().currentPhase().damageMultiplier()
-            : from.getAttribute(Attributes.ATTACK_DAMAGE) == null ? 10 : from.getAttributeValue(Attributes.ATTACK_DAMAGE);
+            : Math.max(from.getAttribute(Attributes.ATTACK_DAMAGE) == null ? 10 : from.getAttributeValue(Attributes.ATTACK_DAMAGE), to.getMaxHealth() * 0.01);
         to.hurt(from.damageSources().mobAttack(from), (float) hit);
     }
 

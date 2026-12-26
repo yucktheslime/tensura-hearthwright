@@ -160,7 +160,7 @@ public final class DragonPilot {
         if (climb > 0) climb--;
 
         if (mode == Mode.CIRCLE && aimTime <= 0 && DragonDuel.fly(level, dragon)) { // against another dragon in the air
-            if (time > AIR_TIME * 5 && !acting && !DragonDuel.busy(dragon)) { mode = Mode.LAND; time = 0; spot = null; }
+            time = 0;
             return;
         }
         dragon.duelPose(DuelPath.Pose.FLY);

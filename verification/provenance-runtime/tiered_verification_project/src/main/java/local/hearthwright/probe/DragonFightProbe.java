@@ -44,6 +44,7 @@ public final class DragonFightProbe {
             String kind = kinds[k];
             h.runAfterDelay(5 + k * 90, () -> {
                 TrueDragonEntity d = dragon(h, kind, 8, 40, 15);
+                d.setYRot(-90); d.setYBodyRot(-90); d.setYHeadRot(-90); d.yBodyRotO = -90;
                 d.setNoAi(true); d.setNoGravity(true);
                 var victim = EntityType.IRON_GOLEM.create(h.getLevel());
                 victim.setNoAi(true); victim.setNoGravity(true);

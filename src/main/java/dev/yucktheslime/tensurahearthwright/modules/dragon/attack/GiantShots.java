@@ -43,6 +43,7 @@ public final class GiantShots {
 
     /** A spell that is half a block wide becomes about two blocks, a big fireball about five. */
     static float grow(float width, float dragon) {
+        if (width >= 3f) return 1f; // clouds and fields on the ground are big enough
         float w = Math.max(0.2f, width);
         return Mth.clamp(w * 3.6f, 1.8f, 5f) * Mth.clamp(dragon / 1.35f, 0.4f, 2f) / w;
     }
@@ -110,7 +111,7 @@ public final class GiantShots {
             case "frost" -> List.of(mod + "icicle", mod + "snowball");
             case "scorch" -> List.of(mod + "fireball", mod + "firebolt", mod + "magma_bomb");
             case "chaos" -> List.of(mod + "magic_missile", mod + "fireball", mod + "lightning_lance");
-            case "elemental_earth" -> List.of(mod + "acid_orb", mod + "poison_arrow");
+            case "elemental_earth" -> List.of(mod + "magic_arrow", mod + "poison_arrow");
             case "elemental_water" -> List.of("somakespells:water_spear", "somakespells:water_ball", "hazennstuff:water_bolt", mod + "icicle");
             case "elemental_wind" -> List.of("wind_spellbooks:wind_blade", mod + "magic_arrow");
             case "elemental_sky" -> List.of(mod + "lightning_lance", mod + "magic_arrow");
@@ -134,6 +135,12 @@ public final class GiantShots {
         }
     }
 
+    /** Its mouth points at least roughly there. Otherwise the shot would have to fly back through its own body. */
+    private static boolean ahead(TrueDragonEntity dragon, LivingEntity target) {
+        double to = Math.toDegrees(Math.atan2(-(target.getX() - dragon.getX()), target.getZ() - dragon.getZ()));
+        return Math.abs(Mth.wrapDegrees(to - dragon.yBodyRot)) < 70;
+    }
+
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onDragonTick(EntityTickEvent.Post event) {
         if (!(event.getEntity() instanceof TrueDragonEntity dragon) || dragon.level().isClientSide || !SuperPatchConfig.DRAGON_FORM_SPELLS.get()) return;
@@ -144,7 +151,7 @@ public final class GiantShots {
         String clip = dragon.getActiveClip();
         double far = dragon.distanceTo(target);
         if (clip.startsWith("breath") || clip.startsWith("duel_") || DragonDuel.busy(dragon) || SignatureAttacks.isCasting(dragon) || far > 72 || far < 9
-            || !dragon.hasLineOfSight(target) || !DragonCombatSpellPolicy.mayTarget(dragon, target, true)) return;
+            || !ahead(dragon, target) || !dragon.hasLineOfSight(target) || !DragonCombatSpellPolicy.mayTarget(dragon, target, true)) return;
         NEXT.put(dragon, dragon.tickCount + (cast(dragon, target) ? PAUSE + dragon.getRandom().nextInt(40) : 40));
     }
 }

@@ -107,6 +107,7 @@ public final class SignatureAttacks {
             return;
         }
         if (s.cooldown > 0) { s.cooldown--; return; }
+        if (dev.yucktheslime.tensurahearthwright.modules.dragon.flight.DragonDuel.fighting(dragon)) return; // the flight comes first
         if (!fighting || !DragonCombatSpellPolicy.mayTarget(dragon, target, true)) { s.waited = 0; return; }
         String clip = dragon.getActiveClip();
         s.waited++;
