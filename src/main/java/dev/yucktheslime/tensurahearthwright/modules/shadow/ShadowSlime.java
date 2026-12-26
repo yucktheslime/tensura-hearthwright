@@ -160,6 +160,7 @@ public final class ShadowSlime {
         p.setHealth(Math.max(p.getHealth(), p.getMaxHealth() * 0.3f));
         p.stopRiding();
         p.stopUsingItem();
+        if (p.containerMenu != p.inventoryMenu) p.closeContainer();
         COCOONS.remove(p);
         set(p, s.withPath(ShadowState.Path.CHOOSING));
         SlimeForm.refresh(p);

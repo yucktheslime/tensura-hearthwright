@@ -11,6 +11,10 @@ package dev.yucktheslime.tensurahearthwright.modules.weapons;
 public record LegendVfxCue(String power, int phase, int holder, int follow, double fx, double fy, double fz, float holderHeight,
                            double tx, double ty, double tz, float height, float width, float radius, float yaw, int seed, double[] points) {
     public static final int HIT = 0, SECOND = 1, HELD = 2, MAX_POINTS = 24;
+    /** The Shadow Slime is no weapon power, but it is drawn with the same tools. New ones go to the end: the place is what is sent. */
+    public static final java.util.List<String> SHADOW = java.util.List.of("shadow_cocoon", "shadow_rise", "shadow_hush", "shadow_latent", "shadow_arms",
+        "shadow_charge", "shadow_atomic", "shadow_quiet", "shadow_all_range", "shadow_cut");
+    public static boolean known(String power) { return LegacyWeaponRules.isMajor(power) || SHADOW.contains(power); }
 
     /** How long it is on screen, in ticks. */
     public static int life(String power, int phase) {
@@ -23,6 +27,12 @@ public record LegendVfxCue(String power, int phase, int holder, int follow, doub
             case "inferno_eruption", "seismic_pulse", "final_judgment", "ashen_wake", "rulers_command", "life_reaver", "predators_gluttony", "blood_tempo" -> 32;
             case "winters_grasp", "plague_bearer" -> phase == SECOND ? 34 : 22;
             case "true_edge", "adaptive_aegis", "crimson_pact" -> 16;
+            case "shadow_cocoon" -> 46;
+            case "shadow_rise" -> 48;
+            case "shadow_atomic" -> 64;
+            case "shadow_all_range" -> 90;
+            case "shadow_hush", "shadow_latent" -> 34;
+            case "shadow_cut" -> 14;
             case "echo_strike", "absolute_severance", "spirit_bane", "aegis_shatter", "mirror_reflection" -> 20;
             default -> 26;
         };
@@ -40,7 +50,8 @@ public record LegendVfxCue(String power, int phase, int holder, int follow, doub
             case "glacial_prison", "tidal_cage", "storm_vortex" -> 11;
             case "inferno_eruption" -> 10;
             case "death_sentence" -> 9;
-            case "winters_grasp", "plague_bearer" -> 8;
+            case "winters_grasp", "plague_bearer", "shadow_charge" -> 8;
+            case "shadow_cocoon" -> 10;
             default -> 0;
         };
     }

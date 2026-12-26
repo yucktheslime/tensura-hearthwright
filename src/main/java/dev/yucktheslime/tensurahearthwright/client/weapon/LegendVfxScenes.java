@@ -31,7 +31,7 @@ public final class LegendVfxScenes extends LegendVfxBrush {
      */
     public void draw(LegendVfxCue c, float ticks, float running, float sinceHit, double sx, double sy, double sz) {
         age = ticks; clock = running; since = sinceHit; seed = c.seed(); life = c.life();
-        if (!(age >= 0) || age >= life || !LegacyWeaponRules.isMajor(c.power())) return;
+        if (!(age >= 0) || age >= life || !LegendVfxCue.known(c.power())) return;
         boolean stays = LegendVfxCue.onTarget(c.power(), c.phase()); // then the shift belongs to the target alone
         hx = c.fx() + (stays ? 0 : sx); hy = c.fy() + (stays ? 0 : sy); hz = c.fz() + (stays ? 0 : sz); hh = Math.max(.6, c.holderHeight());
         tx = c.tx() + sx; ty = c.ty() + sy; tz = c.tz() + sz;
@@ -79,6 +79,16 @@ public final class LegendVfxScenes extends LegendVfxBrush {
             case "spirit_bane" -> spiritBane();
             case "aegis_shatter" -> aegisShatter();
             case "rulers_command" -> rulersCommand();
+            case "shadow_cocoon" -> shadowCocoon();
+            case "shadow_rise" -> shadowRise();
+            case "shadow_hush" -> shadowHush();
+            case "shadow_latent" -> shadowLatent();
+            case "shadow_arms" -> shadowArms();
+            case "shadow_charge" -> shadowCharge();
+            case "shadow_atomic" -> shadowAtomic();
+            case "shadow_quiet" -> shadowQuiet();
+            case "shadow_all_range" -> shadowAllRange();
+            case "shadow_cut" -> shadowCut();
             default -> held(c.power());
         }
     }
@@ -136,6 +146,119 @@ public final class LegendVfxScenes extends LegendVfxBrush {
     private void drink(int palette, double start, double arrive, int n) {
         double y1 = hy + hh * .6; in(palette); stream(CORE, n, tx, cy, tz, hx, y1, hz, .8, .13, start, arrive - start + 4, true);
         float t = clamp((float) ((age - arrive) / 11)); if (t > 0 && t < 1) { double w = Math.min(1, (1 - t) * 3) * Math.min(1, t * 8); belt(frame(BAND0, 3, 2), hx, hy + .1 + t * hh, hz, .75, .42 * w, clock * 22, yaw, 8); belt(frame(BAND0, 3, 3), hx, hy + .1 + t * hh * .6, hz, .92, .3 * w, -clock * 18, yaw + 90, 10); }
+    }
+
+    // ---------------------------------------------------------------- the Shadow Slime
+    /** Three rings of runes on the ground that turn against each other. Always ours, never a circle of Tensura's elements. */
+    private void shadowSeal(double x, double y, double z, double r, double g) {
+        if (r * g < .05) return;
+        in(SHADOW); flat(POOL, x, y + .035 + lift, z, r * .95 * g, clock * .6);
+        in(VOID); flat(RING_OUT, x, y + .05 + lift, z, r * g, clock * 2.2); flat(RING_MID, x, y + .066 + lift, z, r * .82 * g, -clock * 3.1); flat(RING_IN, x, y + .082 + lift, z, r * .5 * g, clock * 4.4);
+    }
+    /** The upper half of a ball, made of four round strips that turn against each other. */
+    private void dome(int cell, double x, double y, double z, double r, double speed, int salt) {
+        if (r < .05) return;
+        double[] lat = {0, 26, 50, 72, 90}; int sides = r > 14 ? 20 : 14;
+        for (int i = 0; i < 4; i++) { double v = ((salt * 5 + i * 9) % 12) / 32.0; hoop(cell, x, y, z, cos(lat[i]) * r, sin(lat[i]) * r, cos(lat[i + 1]) * r, sin(lat[i + 1]) * r, sides, i == 3 ? 4 : r > 14 ? 10 : 7, clock * speed * (i % 2 == 0 ? 1 : -1) * (1 + .2 * i) + salt * 50, 0, 0, v, v + .62); }
+    }
+    /** A strand of slime that winds up around a body. */
+    private void coil(double x, double y, double z, double r, double h, double from, double to, double turns, double turn, double w) {
+        if (to - from < .02) return;
+        int n = 13; double[] p = new double[n * 3];
+        for (int i = 0; i < n; i++) { double t = from + (to - from) * i / (n - 1), a = turn + t * 360 * turns, q = r * (1 - .35 * t * t); p[i * 3] = x + cos(a) * q; p[i * 3 + 1] = y + t * h; p[i * 3 + 2] = z + sin(a) * q; }
+        path(STRAND0 + (int) (turn / 90) % 2, p, w * .5, w, w * .2, 4, -clock * .08);
+    }
+    /** Held as long as the choice is open: a quiet ring, a few strands that never quite touch the cocoon, motes that rise. */
+    private void shadowCocoon() {
+        double g = Math.min(k(0, 9), 1 - k(life - 8, life)), beat = Math.sin(clock * .09);
+        shadowSeal(hx, hy, hz, R + .06 * beat, g);
+        in(VOID); belt(frame(BAND0, 3, 3), hx, hy + 1.15 + .25 * beat, hz, 1.62 * g, .13 * g, clock * 2.4, clock * .8, 12);
+        in(SHADOW); for (int i = 0; i < 3; i++) coil(hx, hy, hz, 1.35, 2.5 * g, .05, .95, .55, i * 120 + clock * 1.6, .085 * g);
+        in(VOID, g); rise(BIT, 16, hx, hy, hz, R * .95, 2.7, .06, 54, 60);
+    }
+    /** All of it at once: the cocoon tears, a pillar of violet light stands where it was, and three fronts run over the ground. */
+    private void shadowRise() {
+        double r = 1.5 * pop(0, 5) * (1 - into(5, 13)); in(SHADOW); shell(SKIN0, hx, hy + .9 - r * .9, hz, r * 1.1, 1, 16, 1); in(VOID); shell(TORN0, hx, hy + 1 - r * 1.2, hz, r * 1.45, 1, -22, 2);
+        double p = out(3, 8) * (1 - into(27, 42)); in(VOID); tube(RAYS, hx, hy, hz, 1.25 * p, 1.6 * p, 15 * out(3, 9), 12, 6, clock * 6); tube(LIGHT_TORN, hx, hy, hz, .62 * p, .46 * p, 22 * out(4, 11), 8, 4, -clock * 9);
+        shadowSeal(hx, hy, hz, 3.4, env(2, 9, 34, 46));
+        for (int i = 0; i < 3; i++) { in(i == 1 ? SHADOW : VOID); wave(hx, hy, hz, .6, R * (1 + .12 * i), 4 + i * 5, 20, 1.25 - .2 * i); }
+        in(SHADOW); burst(CORE_DARK, 22, hx, hy + 1, hz, 5.2, 2.6, .19, 4, 24, true); in(VOID); burst(SHARD, 16, hx, hy + 1.1, hz, 5.6, 1.4, .24, 5, 20, false);
+        double c = env(12, 19, 34, 46); belt(frame(BAND0, 3, 2), hx, hy + hh + .75, hz, .95 * c, .2 * c, clock * 9, clock * 2, 9); belt(frame(BAND0, 3, 3), hx, hy + hh * .5, hz, 1.5 * c, .26 * c, -clock * 7, 60 + clock, 14);
+        if (!calm) for (int i = 0; i < 4; i++) if (age > 5 + i * 3 && age < 12 + i * 3) { double a = i * 95 + 30; bolt(hx + cos(a) * .4, hy + 3 + i, hz + sin(a) * .4, hx + cos(a) * 3.6, hy + .1, hz + sin(a) * 3.6, .15, 20 + i); }
+    }
+    /** The opposite: everything draws back into the chest and is gone. */
+    private void shadowHush() {
+        double in = 1 - into(2, 20), cy1 = hy + hh * .62;
+        shadowSeal(hx, hy, hz, R * in, k(0, 4));
+        in(VOID); for (int i = 0; i < 3; i++) belt(frame(BAND0, 3, 2), hx, hy + hh * (.2 + .3 * i) * in + (cy1 - hy) * (1 - in), hz, (1.9 - .3 * i) * in, .2 * in, clock * (8 + 3 * i) * (i % 2 == 0 ? 1 : -1), i * 120, 12);
+        in(SHADOW); for (int i = 0; i < 4; i++) coil(hx, hy, hz, 1.5 * in, hh, .1, .1 + .85 * in, .6, i * 90 - clock * 9, .1);
+        in(VOID); gather(CORE, 18, hx, cy1, hz, 2.6, .11, 0, 24, true);
+        double s = .34 * env(18, 22, 25, 33); board(STAR, hx + fx * .3, cy1, hz + fz * .3, s, s, clock * 8);
+    }
+    /** For a moment the background character stands in dark fire. */
+    private void shadowLatent() {
+        double g = env(0, 5, 22, 33); in(SHADOW); tube(frame(FLAMES0, 4, 2), hx, hy - .04, hz, .72 * g, .5 * g, 2.5 * g, 10, 5, clock * 5); in(VOID); tube(frame(FLAMES0, 4, 2), hx, hy - .04, hz, .95 * g, .75 * g, 1.7 * g, 10, 6, -clock * 6);
+        shadowSeal(hx, hy, hz, 1.7, g); wave(hx, hy, hz, .4, 3.6, 0, 13, .8); in(VOID); rise(BIT, 14, hx, hy, hz, .8, 2.6 * g, .08, 20, 90);
+        for (int s = -1; s <= 1; s += 2) { double ex = hx + fx * .34 - fz * .11 * s, ez = hz + fz * .34 + fx * .11 * s, y = hy + hh * .9; board(SPARK, ex, y, ez, .09 * g, .06 * g, 0); }
+    }
+    /** Slime runs up the body and closes to a suit; from the hand it goes on and becomes a blade. */
+    private void shadowArms() {
+        double a = k(5, 21), b = k(0, 14); in(SHADOW); for (int i = 0; i < 5; i++) coil(hx, hy, hz, .62, hh * 1.02, a, b, 1.1, i * 72 + clock * 7, .15); in(VOID); for (int i = 0; i < 2; i++) coil(hx, hy, hz, .7, hh * 1.05, a, b, 1.3, i * 180 + 40 - clock * 8, .05);
+        double g = env(0, 5, 12, 22); in(SHADOW); flat(POOL, hx, hy + .05 + lift, hz, 1.15 * g, clock * 3); in(VOID); flat(RING_IN, hx, hy + .07 + lift, hz, .8 * g, -clock * 6); wave(hx, hy, hz, .3, 1.9, 9, 12, .45);
+        double sx = hx + fx * .35 - fz * .42, sz = hz + fz * .35 + fx * .42, h = 1.5 * out(8, 14) * (1 - into(16, 23)); line(LIGHT, sx, hy + hh * .5, sz, sx + fx * h * .5, hy + hh * .5 + h, sz + fz * h * .5, .11, .02, 1, clock * .1);
+        in(SHADOW); burst(DROP, 14, hx, hy + hh * .5, hz, 1.5, 1.5, .11, 10, 13, false);
+    }
+    /** While the key is held. Everything grows with the time it has been held, not with the age, which stays in the middle. */
+    private void shadowCharge() {
+        double g = Math.min(k(0, 7), 1 - k(life - 8, life)), full = clamp(clock / 58f), quick = 5 + 9 * full, y = hy + hh * .55, wide = 1.05 + 1.35 * full;
+        shadowSeal(hx, hy, hz, 1.5 + 1.9 * full, g);
+        in(VOID); for (int i = 0; i < 3; i++) belt(frame(BAND0, 3, 2), hx, y + (i - 1) * .52, hz, wide * (1 - .13 * Math.abs(i - 1)) * g, (.17 + .13 * full) * g, clock * quick * (i % 2 == 0 ? 1 : -1.2), i * 120 + clock * 1.5, 9 + 11 * full);
+        in(SHADOW); belt(TORN0, hx, y, hz, wide * 1.22 * g, .34 * g, -clock * quick * .5, clock, 5);
+        double h = (1 + 4.6 * full) * g; in(VOID); line(LIGHT, hx, hy + hh * .95, hz, hx, hy + hh * .95 + h, hz, .16 * g, .05 * g, 1, -clock * .12); in(VOID); line(LIGHT, hx, hy + hh * .95, hz, hx, hy + hh * .95 + h * .86, hz, .06 * g, .02 * g, 1, -clock * .2);
+        in(VOID, g); double loop = clock % 26; float keep = age; age = (float) loop; gather(CORE, 14, hx, y, hz, 2.4 + 1.6 * full, .085, 0, 26, true); age = keep;
+        if (full >= 1) { double t = (clock % 14) / 14.0, r = 1.6 + 3.2 * t, w = .5 * (1 - t); ring(frame(BAND0, 3, 2), hx, hy + .1 + lift, hz, r, r + w, 14, 8, clock * 4); if (!calm) sparksAround(hx, y, hz, wide * .55, 3); }
+    }
+    /** The front of a strike: swallows everything up to its edge, stands, and shrinks away. */
+    private void swallow(double x, double y, double z, double r, double start, double grown, double leave, double gone) {
+        double o = out(start, grown) * (1 - into(leave, gone)), a = r * o; if (a < .1) return;
+        in(VOID); dome(RAYS, x, y - .05, z, a, 4, 1); dome(LIGHT_TORN, x, y - .05, z, a * .94, -6, 2); in(SHADOW); dome(SKIN1, x, y - .05, z, a * .82, 3, 3); // a curtain of light around something black
+        in(VOID); flat(RING_OUT, x, y + .06 + lift, z, a * 1.12, clock * 1.8); flat(RING_MID, x, y + .08 + lift, z, a * .8, -clock * 2.6); belt(frame(BAND0, 3, 2), x, y + r * .07, z, a * 1.06, r * .11 * o, clock * 4, 0, 0);
+    }
+    /** A line of light goes to the place, and the place is gone: dome, pillar, three fronts, and what flies out of it. */
+    private void shadowAtomic() {
+        double y0 = hy + hh * .72, sx = hx + fx * .5, sz = hz + fz * .5, go = out(0, 6), left = into(9, 16), dx = tx - sx, dy = ty + .6 - y0, dz = tz - sz;
+        if (go > left) for (int i = 0; i < 2; i++) { in(i == 0 ? VOID : SOUL); double w = i == 0 ? .34 : .13; line(LIGHT, sx + dx * left, y0 + dy * left, sz + dz * left, sx + dx * go, y0 + dy * go, sz + dz * go, w * .4, w, 3, -clock * .3); }
+        in(VOID); cut(CUT, sx, y0, sz, yaw, 62, 40, 1.9, .8 * (1 - into(5, 11)), 200, out(0, 3), 1f);
+        shadowSeal(tx, ty, tz, R * .9, env(3, 9, 42, 58)); swallow(tx, ty, tz, R, 7, 19, 38, 60);
+        double p = out(7, 11) * (1 - into(30, 50)), top = R * 3.1 * out(7, 15); in(VOID); tube(RAYS, tx, ty, tz, R * .2 * p, R * .26 * p, top * .8, 12, 6, clock * 5); in(VOID); tube(LIGHT_TORN, tx, ty, tz, R * .09 * p, R * .07 * p, top, 8, 4, -clock * 8);
+        for (int i = 0; i < 3; i++) { in(i == 1 ? SHADOW : VOID); wave(tx, ty, tz, R * .3, R * (1.45 + .3 * i), 9 + i * 6, 22, R * (.16 - .03 * i)); }
+        double h = env(16, 24, 38, 54); in(VOID); hoop(frame(BAND0, 3, 2), tx, ty + R * 1.25, tz, R * .62 * h, -R * .04, R * .66 * h, R * .04, 16, 6, clock * 6, clock, 8);
+        in(VOID); burst(CORE, 24, tx, ty + R * .2, tz, R * 1.35, 2.4, .1 + R * .022, 9, 34, true); in(SHADOW); burst(CORE_DARK, 18, tx, ty + R * .2, tz, R * 1.2, 3, .12 + R * .022, 10, 32, true); smoke(12, tx, ty + .4, tz, R * 1.1, R * .35, R * .13, 16, 40);
+        if (!calm && age > 8 && age < 34) for (int i = 0; i < 4; i++) { double a = i * 90 + (int) (clock / 5) * 37; in(VOID); bolt(tx, ty + R * .8, tz, tx + cos(a) * R, ty + .1, tz + sin(a) * R, .1 + R * .014, 60 + i); }
+    }
+    /** Folded so small that nobody hears it. */
+    private void shadowQuiet() {
+        double y0 = hy + hh * .72, sx = hx + fx * .5, sz = hz + fz * .5, go = out(0, 6), left = into(6, 11); in(VOID);
+        if (go > left) line(LIGHT, sx + (tx - sx) * left, y0 + (ty + .5 - y0) * left, sz + (tz - sz) * left, sx + (tx - sx) * go, y0 + (ty + .5 - y0) * go, sz + (tz - sz) * go, .02, .08, 2, -clock * .3);
+        double close = R * (1 - into(5, 15)) * out(3, 6); if (close > .1) { in(SHADOW); ring(frame(BAND0, 3, 2), tx, ty + .06 + lift, tz, close * .86, close, 16, 8, clock * 6); in(VOID); ring(LIGHT, tx, ty + .08 + lift, tz, close * .96, close * 1.01, 16, 8, -clock * 6); }
+        double p = env(12, 15, 18, 26); in(SHADOW); dome(TORN1, tx, ty, tz, R * .5 * p, 14, 1); in(VOID); tube(LIGHT_TORN, tx, ty, tz, .3 * p, .22 * p, 5 * p, 7, 3, clock * 10); burst(BIT, 14, tx, ty + .5, tz, R * .7, 1, .09, 13, 13, true);
+    }
+    /** From the player outwards, to the edge and beyond: the same light, but there is no place left that is not in it. */
+    private void shadowAllRange() {
+        shadowSeal(hx, hy, hz, R * .75, env(0, 8, 64, 84)); swallow(hx, hy, hz, R, 2, 18, 56, 86);
+        double p = out(2, 8) * (1 - into(48, 74)), top = Math.min(70, R * 2.6) * out(2, 14); in(VOID); tube(RAYS, hx, hy, hz, R * .13 * p, R * .17 * p, top * .85, 14, 7, clock * 4); in(VOID); tube(LIGHT_TORN, hx, hy, hz, R * .055 * p, R * .045 * p, top, 10, 5, -clock * 7);
+        for (int i = 0; i < 6; i++) { double w = 14 + i * 3, a = i * 60 + clock * .5, d = R * .62, q = out(w, w + 6) * (1 - into(w + 26, w + 44)); if (q < .02) continue; double px = hx + cos(a) * d, pz = hz + sin(a) * d; in(VOID); tube(LIGHT_TORN, px, hy, pz, R * .035 * q, R * .028 * q, R * 1.1 * q, 7, 3, clock * 9); flat(RING_IN, px, hy + .09 + lift, pz, R * .13 * q, -clock * 5); }
+        for (int i = 0; i < 5; i++) { in(i % 2 == 1 ? SHADOW : VOID); wave(hx, hy, hz, R * .12, R * (1.2 + .1 * i), 3 + i * 9, 26, R * (.09 - .01 * i)); }
+        for (int i = 0; i < 2; i++) { double h = env(16 + i * 5, 28 + i * 5, 54, 76); in(VOID); hoop(frame(BAND0, 3, 2 + i), hx, hy + R * (1.12 + .2 * i), hz, R * (.7 - .22 * i) * h, -R * .025, R * (.73 - .22 * i) * h, R * .025, 20, 8, clock * (i == 0 ? 3 : -4), clock * .5, 6); }
+        in(VOID); burst(CORE, 26, hx, hy + 1, hz, R, 5, .34, 6, 48, true); in(SHADOW); burst(CORE_DARK, 22, hx, hy + 1, hz, R * .9, 6, .4, 8, 46, true); smoke(14, hx, hy + .5, hz, R * .95, R * .16, R * .06, 20, 52);
+        if (!calm && age > 6 && age < 56) for (int i = 0; i < 5; i++) { double a = i * 72 + (int) (clock / 6) * 41; in(VOID); bolt(hx, hy + R * .7, hz, hx + cos(a) * R * .95, hy + .1, hz + sin(a) * R * .95, .3, 80 + i); }
+    }
+    /** The blade flows out to its full reach and back. */
+    private void shadowCut() {
+        double y0 = hy + hh * .72, sx = hx + fx * .35, sz = hz + fz * .35, go = out(0, 4) * (1 - into(6, 13)); if (go < .02) return;
+        double ex = sx + (tx - sx) * go, ey = y0 + (ty - y0) * go, ez = sz + (tz - sz) * go; double[] p = bow(sx, y0, sz, ex, ey, ez, .22 * Math.sin(clock * .9), .3 * Math.sin(clock * .7), 0, 1);
+        in(SHADOW); path(STRAND0, p, .15, .26, .02, 3, -clock * .15); in(VOID); path(LIGHT, p, .05, .08, .015, 2, -clock * .25);
+        float s = out(0, 4); in(VOID); cut(CUT, ex, ey, ez, yaw, 80, 30, 1.2, .5 * (1 - into(4, 12)), 170, s, 1f); in(SHADOW); burst(DROP, 9, ex, ey, ez, 1.4, 1.5, .09, 3, 10, false);
     }
 
     // ---------------------------------------------------------------- the powers

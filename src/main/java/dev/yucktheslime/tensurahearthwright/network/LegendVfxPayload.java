@@ -24,7 +24,8 @@ public record LegendVfxPayload(LegendVfxCue cue) implements CustomPacketPayload 
         @Override
         public LegendVfxPayload decode(FriendlyByteBuf b) {
             int id = b.readVarInt();
-            String power = id >= 0 && id < LegacyWeaponRules.MAJOR_IDS.size() ? LegacyWeaponRules.MAJOR_IDS.get(id) : "";
+            int own = id - LegacyWeaponRules.MAJOR_IDS.size();
+            String power = id >= 0 && own < 0 ? LegacyWeaponRules.MAJOR_IDS.get(id) : own >= 0 && own < LegendVfxCue.SHADOW.size() ? LegendVfxCue.SHADOW.get(own) : "";
             int phase = b.readVarInt(), holder = b.readVarInt() - 1, follow = b.readVarInt() - 1;
             double x = b.readDouble(), y = b.readDouble(), z = b.readDouble();
             float hh = b.readFloat(), tx = b.readFloat(), ty = b.readFloat(), tz = b.readFloat(), h = b.readFloat(), w = b.readFloat(), r = b.readFloat(), yaw = b.readFloat();
@@ -38,7 +39,8 @@ public record LegendVfxPayload(LegendVfxCue cue) implements CustomPacketPayload 
         @Override
         public void encode(FriendlyByteBuf b, LegendVfxPayload payload) {
             LegendVfxCue c = payload.cue();
-            b.writeVarInt(Math.max(0, LegacyWeaponRules.MAJOR_IDS.indexOf(c.power())));
+            int own = LegendVfxCue.SHADOW.indexOf(c.power());
+            b.writeVarInt(own >= 0 ? LegacyWeaponRules.MAJOR_IDS.size() + own : Math.max(0, LegacyWeaponRules.MAJOR_IDS.indexOf(c.power())));
             b.writeVarInt(c.phase());
             b.writeVarInt(c.holder() + 1);
             b.writeVarInt(c.follow() + 1);

@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {"layer0": "tensura_hearthwright:item/shadow_slime_blade"},
+  "display": {
+    "thirdperson_righthand": {"rotation": [0, -90, 55], "translation": [0, 6.5, 1.2], "scale": [1.35, 1.35, 0.95]},
+    "thirdperson_lefthand": {"rotation": [0, 90, -55], "translation": [0, 6.5, 1.2], "scale": [1.35, 1.35, 0.95]},
+    "firstperson_righthand": {"rotation": [0, -90, 25], "translation": [1.13, 4.6, 1.13], "scale": [0.92, 0.92, 0.68]},
+    "firstperson_lefthand": {"rotation": [0, 90, -25], "translation": [1.13, 4.6, 1.13], "scale": [0.92, 0.92, 0.68]}
+  }
+}

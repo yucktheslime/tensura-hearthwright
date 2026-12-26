@@ -41,6 +41,7 @@ public final class HearthwrightClientInit {
         modEventBus.addListener(HearthwrightClientInit::onAddLayers);
         modEventBus.addListener(RecallKey::register);
         NeoForge.EVENT_BUS.addListener(RecallKey::tick);
+        dev.yucktheslime.tensurahearthwright.client.shadow.ShadowClient.init(modEventBus);
         modEventBus.addListener(dev.yucktheslime.tensurahearthwright.client.dragon.DragonSpawnEggColors::register);
         modEventBus.addListener(HearthwrightClientInit::onRegisterEntityRenderers);
         SyncSpellCirclePayload.setClientCueReceiver(SpellCircleClientRenderer::acceptCue);
@@ -77,6 +78,7 @@ public final class HearthwrightClientInit {
             if (raw instanceof PlayerRenderer playerRenderer) {
                 playerRenderer.addLayer(new HearthwrightBodyLayer(playerRenderer));
                 playerRenderer.addLayer(new RaceTraitRenderLayer(playerRenderer));
+                playerRenderer.addLayer(new dev.yucktheslime.tensurahearthwright.client.shadow.ShadowSuitLayer<>(playerRenderer));
                 attachedCount++;
             }
         }

@@ -4,6 +4,10 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.yucktheslime.tensurahearthwright.client.models.RaceTraitRenderer;
 import dev.yucktheslime.tensurahearthwright.compat.McaModularAppearanceBridge;
+import dev.yucktheslime.tensurahearthwright.data.RaceColorLock;
+import dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowSlime;
+import dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowState;
+import dev.yucktheslime.tensurahearthwright.modules.shadow.SlimeForm;
 import dev.yucktheslime.tensurahearthwright.registry.ModAttachments;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.EntityModel;
@@ -31,15 +35,20 @@ import java.util.WeakHashMap;
  *
  * Looks only. The villager stays the same MCA entity with the same hitbox, job, family and saved data. No packets are
  * sent: the random roll uses game time and the UUID, so everyone on the server sees the same form.
+ *
+ * Slime players change the same way, only faster and when they want to. The cocoon of an awakening black slime is drawn here too.
  */
 public final class SlimeFormMorph {
     private static final Map<LivingEntity, State> STATES = new WeakHashMap<>();
+    /** Living goo, almost black. */
+    private static final int COCOON = 0x1B1424;
     private static RaceTraitRenderer blobRenderer;
     private static boolean redrawing;
 
     private static final class State {
         int ticks = -1, humanUntil; // ticks into the change that is running, or -1
-        boolean known, isSlime, toPerson, slime, alwaysBlob;
+        boolean known, isSlime, toPerson, slime, alwaysBlob, player, cocoon;
+        int length = SlimeMorphTiming.MORPH_TICKS;
         int fallbackHair = 0x8FD3FF;
     }
 
@@ -47,19 +56,22 @@ public final class SlimeFormMorph {
 
     @SubscribeEvent
     public static void onEntityTick(EntityTickEvent.Post event) {
-        if (!(event.getEntity() instanceof LivingEntity e) || !e.level().isClientSide || e instanceof Player) return;
+        if (!(event.getEntity() instanceof LivingEntity e) || !e.level().isClientSide) return;
+        boolean player = e instanceof Player;
         State s = STATES.get(e);
         if (s == null) {
-            if (!McaModularAppearanceBridge.isVillagerLike(e)) return;
+            if (player ? ShadowSlime.of(e).color() < 0 : !McaModularAppearanceBridge.isVillagerLike(e)) return;
             STATES.put(e, s = new State());
+            s.player = player;
+            if (player) s.length = SlimeForm.CHANGE;
             readRace(e, s);
-        } else if (e.tickCount % 20 == 0) {
+        } else if (player || e.tickCount % 20 == 0) {
             readRace(e, s);
         }
         if (!s.slime && !s.isSlime && s.ticks < 0) return;
 
         if (e.hurtTime > 0) s.humanUntil = e.tickCount + 200;
-        boolean target = s.slime && RaceVisualHooks.isVisualsEnabled() && !mustStayHuman(e, s)
+        boolean target = s.player ? s.slime : s.slime && RaceVisualHooks.isVisualsEnabled() && !mustStayHuman(e, s)
                 && (s.alwaysBlob || SlimeMorphTiming.wantsSlime(seed(e), e.level().getGameTime()));
         if (!s.known) { // first sight: no transformation
             s.known = true;
@@ -69,20 +81,29 @@ public final class SlimeFormMorph {
             if (target == s.isSlime) return;
             s.ticks = 0;
             s.toPerson = s.isSlime;
-        } else if (++s.ticks >= SlimeMorphTiming.MORPH_TICKS) { // a change always finishes before the next one starts
+        } else if (++s.ticks >= s.length) { // a change always finishes before the next one starts
             s.ticks = -1;
             s.isSlime = !s.toPerson;
             return;
         }
         if (e.isInvisible()) return;
-        if (s.ticks == at(s.toPerson ? SlimeMorphTiming.SPLASH_FROM_SLIME : SlimeMorphTiming.SPLASH_FROM_PERSON)) splash(e, s, 18, 0.1, 0.22, 0.9f);
-        if (s.ticks == at(SlimeMorphTiming.SHOOTS_UP)) splash(e, s, 10, 0.05, 0.32, 1.2f);
-        if (s.ticks == at(SlimeMorphTiming.POP)) pop(e, s);
+        if (s.ticks == at(s, s.toPerson ? SlimeMorphTiming.SPLASH_FROM_SLIME : SlimeMorphTiming.SPLASH_FROM_PERSON)) splash(e, s, 18, 0.1, 0.22, 0.9f);
+        if (s.ticks == at(s, SlimeMorphTiming.SHOOTS_UP)) splash(e, s, 10, 0.05, 0.32, 1.2f);
+        if (s.ticks == at(s, SlimeMorphTiming.POP)) pop(e, s);
     }
 
-    private static int at(float part) { return Math.round(part * SlimeMorphTiming.MORPH_TICKS); }
+    private static int at(State s, float part) { return Math.round(part * s.length); }
+
+    private static int rgb(LivingEntity e, State s, float partial) { return s.player ? s.fallbackHair : McaHairColor.rgb(e, partial, s.fallbackHair); }
 
     private static void readRace(LivingEntity e, State s) {
+        if (s.player) {
+            ShadowState mine = ShadowSlime.of(e);
+            s.slime = mine.slime() && mine.color() >= 0;
+            s.cocoon = mine.choosing();
+            if (mine.color() >= 0) s.fallbackHair = RaceColorLock.tensuraSlime(mine.color());
+            return;
+        }
         s.slime = false;
         if (!e.hasData(ModAttachments.DESCENDANT_TENSURA.get())) return;
         RaceVisualState race = RaceVisualState.resolveForDescendant(e, e.getData(ModAttachments.DESCENDANT_TENSURA.get()));
@@ -99,7 +120,7 @@ public final class SlimeFormMorph {
     }
 
     private static DustParticleOptions dust(LivingEntity e, State s, float size) {
-        int rgb = McaHairColor.rgb(e, 0f, s.fallbackHair);
+        int rgb = rgb(e, s, 0f);
         return new DustParticleOptions(new Vector3f((rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f), size);
     }
 
@@ -135,16 +156,23 @@ public final class SlimeFormMorph {
         if (redrawing) return;
         LivingEntity e = event.getEntity();
         State s = STATES.get(e);
-        if (s == null || !s.known || (s.ticks < 0 && !s.isSlime) || e.isInvisible()) return;
+        if (s == null || !s.known || (s.ticks < 0 && !s.isSlime && !s.cocoon) || e.isInvisible()) return;
         float partial = event.getPartialTick();
         event.setCanceled(true);
-        if (s.ticks < 0) {
-            drawBlob(event, e, s, 1f, 1f, 0f, partial);
+        if (s.cocoon) {
+            float beat = Mth.sin((e.tickCount + partial) * 0.09f);
+            drawBlob(event, e, s, 1f, 2.1f + 0.07f * beat, 5f - 0.12f * beat, 0.35f, partial, COCOON);
             return;
         }
-        var f = SlimeMorphTiming.frame((s.ticks + partial) / SlimeMorphTiming.MORPH_TICKS, s.toPerson);
+        int rgb = rgb(e, s, partial);
+        float size = s.player ? 1.05f : Mth.clamp(e.getBbHeight() / 1.8f, 0.5f, 1.3f);
+        if (s.ticks < 0) {
+            drawBlob(event, e, s, size, 1f, 1f, 0f, partial, rgb);
+            return;
+        }
+        var f = SlimeMorphTiming.frame((s.ticks + partial) / s.length, s.toPerson);
         if (f.body()) drawBody(event, e, s, f, partial);
-        if (f.slime()) drawBlob(event, e, s, f.width(), f.height(), f.pull(), partial);
+        if (f.slime()) drawBlob(event, e, s, size, f.width(), f.height(), f.pull(), partial, rgb);
     }
 
     /** Draws the villager once more, by its own renderer, with every point and color passed through the melt. */
@@ -158,7 +186,7 @@ public final class SlimeFormMorph {
             p[2] = p[2] * w * f.bodyWidth() + sway * 0.6f;
         };
         ShapedBuffers.Gel gel = f.gel() <= 0f ? y -> 0f : y -> Mth.clamp((line - y) / 0.12f, 0f, 1f);
-        var buffers = new ShapedBuffers(event.getMultiBufferSource(), event.getPoseStack(), shape, gel, McaHairColor.rgb(e, partial, s.fallbackHair));
+        var buffers = new ShapedBuffers(event.getMultiBufferSource(), event.getPoseStack(), shape, gel, rgb(e, s, partial));
         redrawing = true;
         try {
             @SuppressWarnings("unchecked") T villager = (T) e;
@@ -168,11 +196,10 @@ public final class SlimeFormMorph {
         }
     }
 
-    private static void drawBlob(RenderLivingEvent.Pre<?, ?> event, LivingEntity e, State s, float width, float height, float pull, float partial) {
+    private static void drawBlob(RenderLivingEvent.Pre<?, ?> event, LivingEntity e, State s, float size, float width, float height, float pull, float partial, int rgb) {
         if (blobRenderer == null) blobRenderer = new RaceTraitRenderer();
-        float ticks = e.tickCount + partial, size = Mth.clamp(e.getBbHeight() / 1.8f, 0.5f, 1.3f), w = size * width, h = size * height;
-        float hop = s.ticks < 0 && e.onGround() ? Math.abs(Mth.sin(e.walkAnimation.position(partial) * 0.5f)) * 0.25f * Math.min(1f, e.walkAnimation.speed(partial)) : 0f;
-        int rgb = McaHairColor.rgb(e, partial, s.fallbackHair);
+        float ticks = e.tickCount + partial, w = size * width, h = size * height;
+        float hop = s.ticks < 0 && !s.cocoon && e.onGround() ? Math.abs(Mth.sin(e.walkAnimation.position(partial) * 0.5f)) * 0.25f * Math.min(1f, e.walkAnimation.speed(partial)) : 0f;
         PoseStack pose = event.getPoseStack();
         MultiBufferSource buffers = event.getMultiBufferSource();
         if (pull > 0f) {
