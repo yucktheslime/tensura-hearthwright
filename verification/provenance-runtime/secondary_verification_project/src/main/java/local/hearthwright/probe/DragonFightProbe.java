@@ -136,4 +136,35 @@ public final class DragonFightProbe {
         a.setAirborne(true);
         duel(h, a, b, () -> { a.setTarget(b); b.setTarget(a); }, "scorch against Ice and Fire's ice dragon");
     }
+
+    static Mob arrive(GameTestHelper h, EntityType<? extends Mob> type, MobSpawnType how) {
+        var level = h.getLevel(); Mob m = type.create(level); Vec3 p = h.absoluteVec(new Vec3(10, 30, 10));
+        m.moveTo(p.x, p.y, p.z, 0, 0); m.setNoAi(true); m.setNoGravity(true);
+        m.finalizeSpawn(level, level.getCurrentDifficultyAt(m.blockPosition()), how, null);
+        return level.addFreshEntity(m) ? m : null;
+    }
+
+    @GameTest(template = "flight_floor", timeoutTicks = 100, batch = "one_boss")
+    public static void oneBossPerWorld(GameTestHelper h) {
+        var setting = dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.ONE_PER_WORLD_BOSSES; var before = setting.get();
+        setting.set(List.of("minecraft:ravager", "minecraft:elder_guardian@spawner"));
+        List<Mob> all = new ArrayList<>();
+        try {
+            Mob first = arrive(h, EntityType.RAVAGER, MobSpawnType.NATURAL); all.add(first);
+            h.assertTrue(first != null, "The first one was stopped");
+            h.assertTrue(arrive(h, EntityType.RAVAGER, MobSpawnType.NATURAL) == null, "A second one came");
+            first.discard();
+            h.assertTrue(arrive(h, EntityType.RAVAGER, MobSpawnType.NATURAL) == null, "It came back after its death");
+            Mob egg = arrive(h, EntityType.RAVAGER, MobSpawnType.SPAWN_EGG); all.add(egg);
+            h.assertTrue(egg != null, "An egg was stopped");
+            h.assertTrue(arrive(h, EntityType.ELDER_GUARDIAN, MobSpawnType.NATURAL) == null, "One came in the wild that has a home");
+            Mob home = arrive(h, EntityType.ELDER_GUARDIAN, MobSpawnType.SPAWNER); all.add(home);
+            h.assertTrue(home != null, "Its own spawner was stopped");
+            h.assertTrue(arrive(h, EntityType.ELDER_GUARDIAN, MobSpawnType.SPAWNER) == null, "Its spawner made a second one");
+            Mob other = arrive(h, EntityType.WITCH, MobSpawnType.NATURAL); all.add(other);
+            h.assertTrue(other != null, "A creature that is not on the list was stopped");
+            log("one boss per world works");
+            h.succeed();
+        } finally { setting.set(before); for (Mob m : all) if (m != null) m.discard(); }
+    }
 }

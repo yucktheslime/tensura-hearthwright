@@ -198,6 +198,7 @@ public final class SuperPatchConfig {
     public static final ModConfigSpec.DoubleValue DRAGON_BLOW_TIMES;
     public static final ModConfigSpec.DoubleValue DRAGON_BLOW_SHARE;
     public static final ModConfigSpec.IntValue KINGDOMS_WAR_SAVE_SECONDS;
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> ONE_PER_WORLD_BOSSES;
     public static final ModConfigSpec.BooleanValue NATURAL_VILLAGER_RACES;
     public static final ModConfigSpec.DoubleValue HUMAN_VILLAGE_SHARE;
     public static final ModConfigSpec.BooleanValue NAMED_EVOLUTION;
@@ -581,6 +582,9 @@ public final class SuperPatchConfig {
         KINGDOMS_WAR_SAVE_SECONDS = b
             .comment("MCA Kingdoms freezes the game for a moment every 2 seconds to save its village wars. This makes it wait so many seconds between them. 2 = leave it alone.")
             .defineInRange("mcaKingdomsWarSaveSeconds", 60, 2, 3600);
+        ONE_PER_WORLD_BOSSES = b
+            .comment("Bosses that may appear by themselves only once in a world, and never again after they die. With @spawner behind the name it never appears in the wild, only from its own spawner. Eggs, commands and summoning items always work.")
+            .defineListAllowEmpty("onePerWorldBosses", List.of("foxboss_leon_cromwell:leon_cromwell@spawner", "foxboss:milim"), () -> "", o -> o instanceof String);
         b.pop();
 
         b.push("naturalRaces");
