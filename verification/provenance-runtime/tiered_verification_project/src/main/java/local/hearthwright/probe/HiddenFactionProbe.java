@@ -148,4 +148,52 @@ public final class HiddenFactionProbe {
         }
     }
 
+    @GameTest(template="floor",timeoutTicks=120,batch="faction_editor_private")
+    public static void actualPrivateEditorProtocol(GameTestHelper h) throws Exception {
+        var p=NamedStrengthProbe.player(h);var other=NamedStrengthProbe.player(h);
+        double chance=SuperPatchConfig.NEMESIS_HIDDEN_ALLEGIANCE_CHANCE.get();boolean enabled=SuperPatchConfig.FACTION_ENABLED.get();
+        SuperPatchConfig.NEMESIS_HIDDEN_ALLEGIANCE_CHANCE.set(0.0);SuperPatchConfig.FACTION_ENABLED.set(true);
+        var a=actor(h,"ADULT",4);var b=actor(h,"TEEN",5);
+        var zero=dev.yucktheslime.tensurahearthwright.network.AllegianceEditorPayload.NONE;UUID request=UUID.randomUUID();
+        try{
+            var open=new dev.yucktheslime.tensurahearthwright.network.AllegianceEditorPayload.Ask(a.getUUID(),request,zero,"open","","");
+            var denied=dev.yucktheslime.tensurahearthwright.network.AllegianceEditorPayload.handle(p,open);
+            h.assertTrue(!denied.allowed()&&denied.rows().isEmpty()&&denied.current().isEmpty()&&denied.token().equals(zero),"Unheld editor received secret data");
+            p.setItemSlot(EquipmentSlot.MAINHAND,new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("mca:villager_editor"))));
+            var view=dev.yucktheslime.tensurahearthwright.network.AllegianceEditorPayload.handle(p,open);
+            h.assertTrue(view.allowed()&&!view.rows().isEmpty()&&!view.token().equals(zero),"Authorized private editor read refused");
+            var join=new dev.yucktheslime.tensurahearthwright.network.AllegianceEditorPayload.Ask(a.getUUID(),request,view.token(),"join","legacy:fallen_court","spy");
+            var wrong=new dev.yucktheslime.tensurahearthwright.network.AllegianceEditorPayload.Ask(b.getUUID(),request,view.token(),"join","legacy:fallen_court","general");
+            var wrongResponse=dev.yucktheslime.tensurahearthwright.network.AllegianceEditorPayload.handle(p,wrong);
+            h.assertTrue(!wrongResponse.allowed()&&wrongResponse.rows().isEmpty()&&FactionLedger.get(h.getLevel()).member(b.getUUID()).isEmpty(),"Token moved to another target");
+            var outsider=dev.yucktheslime.tensurahearthwright.network.AllegianceEditorPayload.handle(other,join);
+            h.assertTrue(!outsider.allowed()&&outsider.rows().isEmpty(),"Other player obtained private editor session");
+            var joined=dev.yucktheslime.tensurahearthwright.network.AllegianceEditorPayload.handle(p,join);
+            h.assertTrue(joined.allowed()&&joined.changed()&&joined.current().equals("legacy:fallen_court")&&joined.rank().equals("spy"),"Actual editor join failed");
+            var replay=dev.yucktheslime.tensurahearthwright.network.AllegianceEditorPayload.handle(p,join);
+            h.assertTrue(!replay.allowed()&&replay.rows().isEmpty(),"Replayed mutation token accepted");
+            p.setItemSlot(EquipmentSlot.MAINHAND,ItemStack.EMPTY);
+            var leave=new dev.yucktheslime.tensurahearthwright.network.AllegianceEditorPayload.Ask(a.getUUID(),request,joined.token(),"leave","","");
+            var unheld=dev.yucktheslime.tensurahearthwright.network.AllegianceEditorPayload.handle(p,leave);
+            h.assertTrue(!unheld.allowed()&&unheld.rows().isEmpty()&&FactionLedger.get(h.getLevel()).member(a.getUUID()).isPresent(),"Dropped editor retained action authority");
+            p.setItemSlot(EquipmentSlot.MAINHAND,new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("mca:villager_editor"))));
+            var savedPos=p.position();p.setPos(savedPos.x+100,savedPos.y,savedPos.z);
+            var remote=dev.yucktheslime.tensurahearthwright.network.AllegianceEditorPayload.handle(p,open);
+            h.assertTrue(!remote.allowed()&&remote.rows().isEmpty(),"Distant editor obtained private data");p.setPos(savedPos.x,savedPos.y,savedPos.z);
+            var again=dev.yucktheslime.tensurahearthwright.network.AllegianceEditorPayload.handle(p,open);
+            h.assertTrue(again.allowed(),"Authorized refresh failed");
+            other.setItemSlot(EquipmentSlot.MAINHAND,new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("mca:villager_editor"))));
+            h.assertTrue(HiddenFactionService.editor(other,a.getUUID(),"join","legacy:fallen_court","general"),"Second authorized editor change failed");
+            var stale=new dev.yucktheslime.tensurahearthwright.network.AllegianceEditorPayload.Ask(a.getUUID(),request,again.token(),"leave","","");
+            var staleReply=dev.yucktheslime.tensurahearthwright.network.AllegianceEditorPayload.handle(p,stale);
+            h.assertTrue(!staleReply.allowed()&&staleReply.rows().isEmpty()&&FactionLedger.get(h.getLevel()).member(a.getUUID()).orElseThrow().rank()==NemesisRank.GENERAL,"Stale snapshot overrode concurrent editor change");
+            var window=dev.yucktheslime.tensurahearthwright.mcaeditor.RowWindow.of(52,5,999);
+            h.assertTrue(window.count()==4&&window.first()==48&&!window.canScroll(1)&&window.canScroll(-1),"Faction pagination failed at cap");
+            h.succeed();
+        }finally{
+            SuperPatchConfig.NEMESIS_HIDDEN_ALLEGIANCE_CHANCE.set(chance);SuperPatchConfig.FACTION_ENABLED.set(enabled);
+            a.discard();b.discard();p.discard();other.discard();
+        }
+    }
+
 }

@@ -210,6 +210,11 @@ public final class HiddenFactionService {
         return enabled()&&p!=null&&p.isAlive()&&!p.isSpectator()&&target instanceof LivingEntity e&&e.isAlive()
             &&target.level()==p.level()&&combatAge(e)&&VillagerEditAccess.mayEdit(p,e)&&VillagerEditAccess.inRange(p,e);
     }
+    /** Private editor reads use exactly the same native held-tool and range gate as mutations. */
+    public static Optional<FactionLedger> editorLedger(ServerPlayer p,UUID target){
+        if(p==null||target==null||!editAllowed(p,p.serverLevel().getEntity(target)))return Optional.empty();
+        FactionLedger ledger=FactionLedger.get(p.serverLevel());legacyFactions(ledger);return Optional.of(ledger);
+    }
     /** Same server entry for editor payload and command. No public packet containing secret faction data. */
     public static boolean editor(ServerPlayer p,UUID target,String action,String faction,String rank){
         if(p==null)return false;Entity e=p.serverLevel().getEntity(target);

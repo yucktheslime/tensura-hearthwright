@@ -2,6 +2,7 @@ package dev.yucktheslime.tensurahearthwright.mixin.client;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import dev.yucktheslime.tensurahearthwright.client.mcaeditor.TensuraRacePage;
+import dev.yucktheslime.tensurahearthwright.client.mcaeditor.AllegiancePage;
 import net.conczin.mca.client.gui.VillagerEditorScreen;
 import net.conczin.mca.entity.VillagerEntityMCA;
 import net.minecraft.client.gui.screens.Screen;
@@ -40,6 +41,7 @@ public abstract class McaVillagerEditorScreenMixin extends Screen {
     /** Made on first use: MCA's constructor already calls setPage. */
     @Unique
     private TensuraRacePage tensuraHearthwright$racePage;
+    @Unique private AllegiancePage tensuraHearthwright$allegiance;
 
     private McaVillagerEditorScreenMixin(Component title) {
         super(title);
@@ -56,12 +58,15 @@ public abstract class McaVillagerEditorScreenMixin extends Screen {
             target = "Lnet/conczin/mca/client/gui/VillagerEditorScreen;getPages()[Ljava/lang/String;"))
     private String[] tensuraHearthwright$addTab(String[] pages) {
         TensuraRacePage racePage = tensuraHearthwright$racePage();
-        return racePage == null || pages == null ? pages : racePage.withTab(pages);
+        if(racePage==null||pages==null)return pages;
+        if(tensuraHearthwright$allegiance==null)tensuraHearthwright$allegiance=new AllegiancePage((VillagerEditorScreen)(Object)this,villagerUUID,playerUUID);
+        return tensuraHearthwright$allegiance.withTab(racePage.withTab(pages));
     }
 
     @Inject(method = "setPage", at = @At("TAIL"))
     private void tensuraHearthwright$buildPage(String newPage, CallbackInfo ci) {
         TensuraRacePage racePage = tensuraHearthwright$racePage();
+        if(tensuraHearthwright$allegiance!=null)tensuraHearthwright$allegiance.afterPageBuilt(newPage,widget->this.addRenderableWidget(widget),()->this.setPage(AllegiancePage.PAGE_ID));
         if (racePage != null) {
             racePage.afterPageBuilt(newPage, widget -> this.addRenderableWidget(widget), () -> this.setPage(TensuraRacePage.PAGE_ID));
         }
@@ -78,6 +83,7 @@ public abstract class McaVillagerEditorScreenMixin extends Screen {
     @Inject(method = "mouseScrolled", at = @At("HEAD"), cancellable = true)
     private void tensuraHearthwright$scrollParts(double mouseX, double mouseY, double scrollX, double scrollY,
                                                   CallbackInfoReturnable<Boolean> cir) {
+        if(tensuraHearthwright$allegiance!=null&&AllegiancePage.PAGE_ID.equals(this.page)&&tensuraHearthwright$allegiance.wheel(mouseX,mouseY,scrollY)){cir.setReturnValue(true);return;}
         TensuraRacePage racePage = tensuraHearthwright$racePage();
         if (racePage != null && TensuraRacePage.PAGE_ID.equals(this.page)
                 && racePage.wheel(mouseX, mouseY, scrollY, () -> this.setPage(TensuraRacePage.PAGE_ID))) {
