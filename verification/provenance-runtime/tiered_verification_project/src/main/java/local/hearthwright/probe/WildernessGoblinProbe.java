@@ -56,12 +56,16 @@ public final class WildernessGoblinProbe {
         var book=WildernessGoblinLedger.get(level);
         boolean setting=SuperPatchConfig.WILDERNESS_GOBLINS_ENABLED.get();
         var actors=new ArrayList<Mob>();
+        int[] initial={-1};
+        boolean[] cleaned={false};
         Runnable cleanup=()->{
+            if(cleaned[0])return;cleaned[0]=true;
             SuperPatchConfig.WILDERNESS_GOBLINS_ENABLED.set(setting);
             level.setDayTime(oldTime);
             for(Mob actor:actors){WorldTitleLedger.get(level).recordDeath(actor.getUUID(),level.getGameTime());if(!actor.isRemoved())actor.discard();}
             p.discard();for(ChunkPos cp:forced)level.setChunkForced(cp.x,cp.z,false);
         };
+        h.runAfterDelay(900,()->{if(!cleaned[0]){cleanup.run();h.fail("Native wilderness fixture entity registration did not complete within 900 ticks");}});
         h.startSequence().thenWaitUntil(()->{
             for(BlockPos at:List.of(origin,second)){
                 var chunk=level.getChunkSource().getChunkNow(at.getX()>>4,at.getZ()>>4);
@@ -75,12 +79,12 @@ public final class WildernessGoblinProbe {
                 level.setBlockAndUpdate(site,Blocks.AIR.defaultBlockState());
                 level.setBlockAndUpdate(site.above(),Blocks.AIR.defaultBlockState());
             }
-            int initial=book.size();
+            initial[0]=book.size();
             try{
                 BlockPos first=level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,origin);
                 p.setPos(first.getX()-56,first.getY(),first.getZ());
                 SuperPatchConfig.WILDERNESS_GOBLINS_ENABLED.set(false);
-                h.assertTrue(WildernessGoblinEncounters.tryAt(p,origin,WildernessGoblinEncounters.GOBLIN).isEmpty()&&book.size()==initial,"Disabled feature spawned an NPC");
+                h.assertTrue(WildernessGoblinEncounters.tryAt(p,origin,WildernessGoblinEncounters.GOBLIN).isEmpty()&&book.size()==initial[0],"Disabled feature spawned an NPC");
                 SuperPatchConfig.WILDERNESS_GOBLINS_ENABLED.set(true);
                 Mob gob=WildernessGoblinEncounters.tryAt(p,origin,WildernessGoblinEncounters.GOBLIN).orElseThrow(()->new IllegalStateException("Native goblin encounter did not spawn at prepared safe loaded site "+first));
                 actors.add(gob);
@@ -93,10 +97,10 @@ public final class WildernessGoblinProbe {
                 h.assertTrue(cloth instanceof String&&!cloth.toString().isBlank()&&hair instanceof String&&!hair.toString().isBlank(),"Native MCA randomized appearance missing");
                 CompoundTag tag=gob.saveWithoutId(new CompoundTag());
                 gob.remove(Entity.RemovalReason.UNLOADED_TO_CHUNK);
-                h.assertTrue(book.contains(id)&&book.size()==initial+1,"Chunk unload wrongly released living encounter slot");
+                h.assertTrue(book.contains(id)&&book.size()==initial[0]+1,"Chunk unload wrongly released living encounter slot");
                 Mob restored=(Mob)gob.getType().create(level);restored.load(tag);
                 h.assertTrue(level.addFreshEntity(restored),"Real same UUID encounter reload did not join");
-                actors.add(restored);h.assertTrue(restored.getUUID().equals(id)&&restored.getName().getString().equals(name)&&WildernessGoblinEncounters.isEncounter(restored)&&book.size()==initial+1,"Reload duplicated or changed identity");
+                actors.add(restored);h.assertTrue(restored.getUUID().equals(id)&&restored.getName().getString().equals(name)&&WildernessGoblinEncounters.isEncounter(restored)&&book.size()==initial[0]+1,"Reload duplicated or changed identity");
                 h.assertTrue(cloth.equals(restored.getClass().getMethod("getClothes").invoke(restored))&&hair.equals(restored.getClass().getMethod("getHairStyleId").invoke(restored)),"Reload changed native appearance");
                 BlockPos other=level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,second);
                 p.setPos(other.getX()-56,other.getY(),other.getZ());
@@ -107,6 +111,16 @@ public final class WildernessGoblinProbe {
                 h.assertTrue(McaBridge.isMcaVillagerAdult(hob)&&WildernessGoblinEncounters.isEncounter(hob)&&!hob.getUUID().equals(id)
                     &&VillagerRaceChange.current(hob).equals(WildernessGoblinEncounters.HOBGOBLIN)&&ga.humanoidForm()&&ha.humanoidForm()
                     &&!ga.subtypeId().equals(ha.subtypeId())&&ga.heightScale()!=ha.heightScale(),"Goblin and hobgoblin authentic native MCA visuals not distinct");
+            }catch(ReflectiveOperationException ex){cleanup.run();throw new IllegalStateException(ex);}
+            catch(RuntimeException ex){cleanup.run();throw ex;}
+        }).thenWaitUntil(()->{
+            h.assertTrue(actors.size()==3,"Prepared native encounter actors absent");
+            Mob restored=actors.get(1),hob=actors.get(2);
+            h.assertTrue(level.getEntity(restored.getUUID())==restored&&level.getEntity(hob.getUUID())==hob,
+                "Native level exact actor lookup not yet visible after remote chunk entity registration");
+        }).thenExecute(()->{
+            Mob restored=actors.get(1),hob=actors.get(2);BlockPos other=hob.blockPosition();
+            try {
                 // Native damage/death pipeline, no fabricated progression or operator promotion.
                 int hearts=McaBridge.getHearts(hob,p);UUID hobId=hob.getUUID();String hobName=hob.getName().getString();
                 for(int i=0;i<TitleProgression.CHAMPION_KILLS;i++){
@@ -124,10 +138,9 @@ public final class WildernessGoblinProbe {
                 h.assertTrue(VillagerRaceChange.current(hob).equals(WildernessGoblinEncounters.HOBGOBLIN),"Native title changed race");
                 h.assertTrue(McaBridge.getHearts(hob,p)==hearts,"Native title changed relationship hearts: "+hearts+" -> "+McaBridge.getHearts(hob,p));
                 hob.discard();restored.discard();
-                h.assertTrue(book.size()==initial,"Confirmed administrative removal did not release exact slots");
+                h.assertTrue(book.size()==initial[0],"Confirmed administrative removal did not release exact slots");
                 System.out.println("[WILDERNESS_GOBLIN_PROBE] actual native MCA goblin/hobgoblin, distinct humanoid appearance, native social/no forced ownership, same UUID unload/reload, proximity & disabled gates, replacement escape blocked, native twelve-kill title progression, removal cap cleanup");
-            }catch(ReflectiveOperationException ex){throw new IllegalStateException(ex);}
-            finally{cleanup.run();}
+            }finally{cleanup.run();}
         }).thenSucceed();
     }
 }
