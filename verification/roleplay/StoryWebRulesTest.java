@@ -7,7 +7,10 @@ import java.util.*;
 /** The web as Esau asked for it: do this and a quest opens, don't and it stays shut, fail it and it never comes back. */
 public final class StoryWebRulesTest {
     static final class Player implements StoryWebRules.Facts {
-        final Map<String, String> ended = new HashMap<>(); final Map<String, Integer> deeds = new HashMap<>(); double magicules = 500; String race = "tensura:human";
+        final Map<String, String> ended = new HashMap<>(); final Map<String, Integer> deeds = new HashMap<>(); double magicules = 500; String race = "tensura:human"; final Set<String> mods = new HashSet<>();
+        final Set<String> world = new HashSet<>();
+        public boolean world(String what) { return world.contains(what); }
+        public boolean loaded(String m) { return mods.contains(m); }
         public String ended(String s) { return ended.get(s); }
         public double magicules() { return magicules; }
         public String race() { return race; }
@@ -93,12 +96,24 @@ public final class StoryWebRulesTest {
         is(w, council, "conclave_broken_seal", State.LOCKED);
         council.magicules = 20000;
         is(w, council, "conclave_broken_seal", State.OPEN);
-        yes(w.links().size() == 36 && w.links().values().stream().filter(l -> l.scope() == StoryWebRules.Scope.WORLD).count() == 8, "story classification changed");
+        yes(w.links().size() == 37 && w.links().values().stream().filter(l -> l.scope() == StoryWebRules.Scope.WORLD).count() == 8, "story classification changed");
         for (String bad : List.of("{\"schema\":1,\"stories\":{\"x\":{\"scope\":\"side\",\"opens\":[{\"luck\":1}]}}}", "{\"schema\":1,\"stories\":{\"x\":{\"scope\":\"mine\"}}}", "{\"schema\":1,\"stories\":{\"x\":{\"scope\":\"side\",\"typo\":1}}}")) {
             boolean thrown = false;
             try { StoryWebRules.parse(JsonParser.parseString(bad)); } catch (IllegalArgumentException e) { thrown = true; }
             yes(thrown, "accepted: " + bad);
         }
+        Player star = new Player();
+        for (String kind : w.watched("dragon:")) star.world.add("dragon:" + kind);
+        yes(star.world.size() == 8, "kinds of True Dragons: " + star.world);
+        star.deeds.put("demon_lord", 1);
+        is(w, star, "star_king_returns", State.LOCKED); // without his mod it never opens
+        star.mods.add("tensura_veldanava");
+        is(w, star, "star_king_returns", State.OPEN);
+        star.deeds.clear(); is(w, star, "star_king_returns", State.LOCKED);
+        star.deeds.put("hero", 1); is(w, star, "star_king_returns", State.OPEN);
+        star.deeds.clear(); star.world.add("hero"); is(w, star, "star_king_returns", State.LOCKED); // one of the two is not enough for somebody who is neither
+        star.world.add("demon_lord"); is(w, star, "star_king_returns", State.OPEN);
+        star.world.remove("dragon:chaos"); is(w, star, "star_king_returns", State.LOCKED);
         is(StoryWebRules.empty(), new Player(), "anything", State.OPEN);
         System.out.println("Story web checks passed: " + checks);
     }

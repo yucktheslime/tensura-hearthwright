@@ -167,4 +167,90 @@ public final class DragonFightProbe {
             h.succeed();
         } finally { setting.set(before); for (Mob m : all) if (m != null) m.discard(); }
     }
+
+    @GameTest(template = "flight_floor", timeoutTicks = 260, batch = "dragon_wounds")
+    public static void woundsDoNotHealAndChaosIsTrue(GameTestHelper h) {
+        TrueDragonEntity storm = dragon(h, "storm", 5, 30, 5), chaos = dragon(h, "chaos", 40, 30, 40);
+        storm.setNoAi(true); chaos.setNoAi(true);
+        Mob golem = arrive(h, EntityType.IRON_GOLEM, MobSpawnType.COMMAND);
+        golem.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000); golem.setHealth(1000);
+        golem.getAttribute(Attributes.ARMOR).setBaseValue(30); golem.getAttribute(Attributes.ARMOR_TOUGHNESS).setBaseValue(20);
+        golem.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 400, 3));
+        golem.hurt(h.getLevel().damageSources().mobAttack(chaos), 40);
+        float lost = 1000 - golem.getHealth();
+        log("chaos took " + lost + " from full armor and resistance IV");
+        h.assertTrue(lost >= 119, "Chaos was softened: " + lost);
+        golem.heal(50);
+        h.assertTrue(golem.getHealth() == 1000 - lost, "It healed although a True Dragon wounded it");
+        Mob other = arrive(h, EntityType.COW, MobSpawnType.COMMAND);
+        other.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000); other.setHealth(1000);
+        other.hurt(h.getLevel().damageSources().mobAttack(storm), 5);
+        float after = other.getHealth(); other.heal(20);
+        h.assertTrue(after < 1000 && other.getHealth() == after, "The storm dragon's wound healed");
+        try {
+            Object no = Class.forName("io.github.manasmods.tensura.ability.SkillUtils").getMethod("shouldCancelHealing", LivingEntity.class).invoke(null, other);
+            log("Tensura's own regeneration is stopped: " + no);
+            h.assertTrue((Boolean) no, "Tensura would still heal it");
+        } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
+        h.runAfterDelay(110, () -> {
+            float now = other.getHealth(); other.heal(20);
+            h.assertTrue(other.getHealth() > now, "It never heals again");
+            for (Mob m : List.of(storm, chaos, golem, other)) m.discard();
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "flight_floor", timeoutTicks = 100, batch = "luminous")
+    public static void protectionOfLuminous(GameTestHelper h) {
+        var blessing = dev.yucktheslime.tensurahearthwright.modules.goblin.GoblinKingEffects.LUMINOUS_BLESSING;
+        float[] lost = new float[4];
+        for (int i = 0; i < 4; i++) { // zombie without and with it, spider without and with it
+            Mob cow = arrive(h, EntityType.COW, MobSpawnType.COMMAND), by = arrive(h, i < 2 ? EntityType.HUSK : EntityType.SPIDER, MobSpawnType.COMMAND);
+            cow.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200); cow.setHealth(200);
+            if (i % 2 == 1) cow.addEffect(new net.minecraft.world.effect.MobEffectInstance(blessing, 1000, 1));
+            cow.hurt(h.getLevel().damageSources().mobAttack(by), 100);
+            lost[i] = 200 - cow.getHealth();
+            cow.discard(); by.discard();
+        }
+        log("protection of Luminous: undead " + lost[0] + " -> " + lost[1] + ", others " + lost[2] + " -> " + lost[3]);
+        h.assertTrue(Math.abs(lost[1] / lost[0] - 0.70f) < 0.01f && Math.abs(lost[3] / lost[2] - 0.925f) < 0.01f, "Her protection is wrong");
+        var p = new net.neoforged.neoforge.common.util.FakePlayer(h.getLevel(), new com.mojang.authlib.GameProfile(UUID.randomUUID(), "Believer"));
+        dev.yucktheslime.tensurahearthwright.modules.luminous.Faith.set(p, 130);
+        int faith = dev.yucktheslime.tensurahearthwright.modules.luminous.Faith.of(p);
+        h.assertTrue(faith == 100, "Faith is not kept right: " + faith);
+        h.succeed();
+    }
+
+    /** The road to the Star-King: a killed True Dragon counts, a tamed one counts, a wild one that dies by itself does not. */
+    @GameTest(template = "flight_floor", timeoutTicks = 300, batch = "star_king")
+    public static void trueDragonsAreCounted(GameTestHelper h) {
+        var server = h.getLevel().getServer();
+        var hero = new net.neoforged.neoforge.common.util.FakePlayer(h.getLevel(), new com.mojang.authlib.GameProfile(UUID.randomUUID(), "DragonJudge"));
+        var thrones = dev.yucktheslime.tensurahearthwright.modules.dragon.DragonThrones.get(h.getLevel());
+        List<dev.yucktheslime.tensurahearthwright.entity.dragon.TrueDragonEntity> all = new java.util.ArrayList<>();
+        for (String kind : List.of("elemental_earth", "elemental_sky", "elemental_wind")) {
+            thrones.clear(kind);
+            var d = dev.yucktheslime.tensurahearthwright.registry.ModEntities.TRUE_DRAGON.get().create(h.getLevel());
+            d.configureSpecies(kind, false);
+            d.setNoAi(true);
+            var at = h.absolutePos(new net.minecraft.core.BlockPos(4, 3, 4));
+            d.moveTo(at.getX(), at.getY(), at.getZ(), 0, 0);
+            h.assertTrue(h.getLevel().addFreshEntity(d), "no " + kind);
+            all.add(d);
+        }
+        log("counted before: " + dev.yucktheslime.tensurahearthwright.modules.roleplay.web.StoryWitness.count(server));
+        all.get(0).setLastHurtByPlayer(hero);
+        all.get(0).die(h.getLevel().damageSources().playerAttack(hero));
+        all.get(1).bindPact(hero, dev.yucktheslime.tensurahearthwright.modules.boss.PactPath.RAISED_FROM_HATCHLING);
+        all.get(2).die(h.getLevel().damageSources().fellOutOfWorld());
+        h.runAfterDelay(130, () -> {
+            boolean killed = dev.yucktheslime.tensurahearthwright.modules.roleplay.story.StoryWeb.worldDid(server, "dragon:elemental_earth"),
+                tamed = dev.yucktheslime.tensurahearthwright.modules.roleplay.story.StoryWeb.worldDid(server, "dragon:elemental_sky"),
+                fell = dev.yucktheslime.tensurahearthwright.modules.roleplay.story.StoryWeb.worldDid(server, "dragon:elemental_wind");
+            log("counted: killed " + killed + ", tamed " + tamed + ", fell by itself " + fell + ", all " + dev.yucktheslime.tensurahearthwright.modules.roleplay.web.StoryWitness.count(server));
+            all.forEach(net.minecraft.world.entity.Entity::discard);
+            h.assertTrue(killed && tamed && !fell, "killed " + killed + ", tamed " + tamed + ", fell by itself " + fell);
+            h.succeed();
+        });
+    }
 }

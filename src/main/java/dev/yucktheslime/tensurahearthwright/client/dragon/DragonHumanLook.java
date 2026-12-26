@@ -4,9 +4,9 @@ import dev.yucktheslime.tensurahearthwright.modules.dragon.look.DragonLookChoice
 
 /** The human look of each kind of dragon; every dragon then gets its own on top, see DragonLookChoice.born. MCA paths are read from the installed MCA mod; nothing is copied from it. */
 record DragonHumanLook(String key, String skin, String clothes, String hairStyle, int skinRgb, int hairRgb, int hornRgb, int scaleRgb,
-                       String eyes, String horns, float height) {
+                       String eyes, String horns, float height, float width, float chest) {
     private DragonHumanLook(String key, String skin, String clothes, String hairStyle, int skinRgb, int hairRgb, int hornRgb, int scaleRgb) {
-        this(key, skin, clothes, hairStyle, skinRgb, hairRgb, hornRgb, scaleRgb, key, "horns_dragon_swept", 1f);
+        this(key, skin, clothes, hairStyle, skinRgb, hairRgb, hornRgb, scaleRgb, key, "horns_dragon_swept", 1f, 1f, 0f);
     }
 
     static final DragonHumanLook STORM = new DragonHumanLook("storm", "male/2", "male/guard/0", "male/20", 0xECCEB8, 0x3A425C, 0x78CDE1, 0x343C54);
@@ -39,7 +39,7 @@ record DragonHumanLook(String key, String skin, String clothes, String hairStyle
         return new DragonHumanLook(key, c.woman() ? "female/2" : "male/2", c.clothes(), c.hair(),
                 c.skin() == DragonLookChoice.OWN_SKIN ? skinRgb : DragonLookChoice.SKINS[c.skin()], hairRgb,
                 c.hornColor() == DragonLookChoice.OWN ? hornRgb : DragonLookChoice.HORN_COLORS[c.hornColor()], scaleRgb,
-                c.eyes() == DragonLookChoice.OWN ? key : "c" + c.eyes(), DragonLookChoice.HORNS.get(c.horns()), c.height() / 100f);
+                c.eyes() == DragonLookChoice.OWN ? key : "c" + c.eyes(), DragonLookChoice.HORNS.get(c.horns()), c.height() / 100f, c.width() / 100f, c.woman() ? c.chest() / 100f : 0f);
     }
 
     static DragonHumanLook of(String species) {

@@ -1,0 +1,26 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.78'
+}
+version='1.0.0'
+group='local.hearthwright'
+java.toolchain.languageVersion=JavaLanguageVersion.of(21)
+neoForge {
+    version='21.1.268'
+    runs {
+        client {
+            client()
+            gameDirectory=file(providers.gradleProperty('probeRunDir').getOrElse('client-run'))
+            jvmArguments.addAll '-Xmx4G'
+            programArguments.addAll '--width', '1280', '--height', '720'
+        }
+    }
+    mods { hearthwright_look { sourceSet sourceSets.main } }
+}
+repositories { mavenCentral(); maven { url='https://maven.neoforged.net/releases' } }
+dependencies {
+    // Same binary-loading approach as the server probe, not the candidate's source tree.
+    implementation files(providers.gradleProperty('hearthwrightProbeJar').get())
+    runtimeOnly fileTree(dir: providers.gradleProperty('probeDependencies').get(), include: ['*.jar'])
+    compileOnly fileTree(dir: providers.gradleProperty('probeDependencies').get(), include: ['*.jar'])
+}

@@ -511,7 +511,7 @@
    ]
   },
   "sun_cult_frost_giant": {
-   "scope": "world",
+   "scope": "side",
    "opens": [
     {
      "any": [
@@ -527,11 +527,7 @@
      ]
     }
    ],
-   "omen": "story.tensura_hearthwright.sun_cult_frost_giant.web.omen",
-   "news": "story.tensura_hearthwright.sun_cult_frost_giant.web.news",
-   "dark": [
-    "plunder"
-   ]
+   "omen": "story.tensura_hearthwright.sun_cult_frost_giant.web.omen"
   },
   "conclave_broken_seal": {
    "scope": "world",
@@ -568,6 +564,47 @@
    "news": "story.tensura_hearthwright.conclave_broken_seal.web.news",
    "dark": [
     "silence_sold"
+   ]
+  },
+  "star_king_returns": {
+   "scope": "world",
+   "opens": [
+    {
+     "mod": "tensura_veldanava"
+    },
+    {
+     "world": [
+      "dragon:storm",
+      "dragon:frost",
+      "dragon:scorch",
+      "dragon:chaos",
+      "dragon:elemental_earth",
+      "dragon:elemental_wind",
+      "dragon:elemental_sky",
+      "dragon:elemental_water"
+     ]
+    },
+    {
+     "any": [
+      {
+       "deed": [
+        "demon_lord",
+        "hero"
+       ]
+      },
+      {
+       "world": [
+        "demon_lord",
+        "hero"
+       ]
+      }
+     ]
+    }
+   ],
+   "omen": "story.tensura_hearthwright.star_king_returns.web.omen",
+   "news": "story.tensura_hearthwright.star_king_returns.web.news",
+   "dark": [
+    "knelt"
    ]
   }
  }

@@ -15,13 +15,26 @@ import net.minecraft.world.entity.LivingEntity;
 
 /**
  * Damage no armor, enchantment or potion softens. Only a cornered True Dragon has it, in its last phase, and only for two moves that can be seen
- * coming: the narrow breath ray and the ultimate roar. The Stardust Nova always has it.
+ * coming: the narrow breath ray and the ultimate roar. The Stardust Nova always has it, and so has everything the Chaos Dragon does.
  */
 public final class TrueDamage {
     private static final ResourceKey<DamageType> KEY = ResourceKey.create(Registries.DAMAGE_TYPE,
         ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID, "true_dragon"));
 
+    static final ResourceKey<DamageType> CHAOS = ResourceKey.create(Registries.DAMAGE_TYPE,
+        ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID, "chaos_dragon"));
+
     private TrueDamage() {}
+
+    static boolean chaos(TrueDragonEntity dragon) { return "chaos".equals(dragon.getSpecies()) && SuperPatchConfig.CHAOS_TRUE_DAMAGE.get(); }
+
+    /** The same blow again, as damage nothing softens. False when the type is not there. */
+    static boolean chaosBlow(TrueDragonEntity dragon, net.minecraft.world.entity.Entity direct, LivingEntity victim, float amount) {
+        var type = dragon.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolder(CHAOS).orElse(null);
+        if (type == null) return false;
+        victim.hurt(new DamageSource(type, direct, dragon), amount);
+        return true;
+    }
 
     private static boolean dragon(LivingEntity caster) {
         return caster instanceof TrueDragonEntity d && !d.isHumanoidForm() && SuperPatchConfig.TRUE_DRAGON_TRUE_DAMAGE.get();

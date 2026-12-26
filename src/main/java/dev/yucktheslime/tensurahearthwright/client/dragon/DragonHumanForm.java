@@ -40,10 +40,30 @@ final class DragonHumanForm {
     private RaceTraitRenderer traits;
 
     private static PlayerModel<LivingEntity> body(float grow, boolean outer) {
-        PlayerModel<LivingEntity> m = new PlayerModel<>(
-                LayerDefinition.create(PlayerModel.createMesh(new CubeDeformation(grow), false), 64, 64).bakeRoot(), false);
+        MeshDefinition mesh = PlayerModel.createMesh(new CubeDeformation(grow), false);
+        chest(mesh, grow);
+        PlayerModel<LivingEntity> m = new PlayerModel<>(LayerDefinition.create(mesh, 64, 64).bakeRoot(), false);
         setOuter(m, outer);
         return m;
+    }
+
+    /** A chest that leans out of the front of the body and takes its picture from there, so every outfit fits it. */
+    private static void chest(MeshDefinition mesh, float grow) {
+        PartPose at = PartPose.offset(0f, 2f, -2f);
+        mesh.getRoot().getChild("body").addOrReplaceChild(CHEST,
+                CubeListBuilder.create().texOffs(18, 21).addBox(-4f, 0f, 0f, 8f, 4f, 2f, new CubeDeformation(grow)), at);
+        mesh.getRoot().getChild("jacket").addOrReplaceChild(CHEST,
+                CubeListBuilder.create().texOffs(18, 37).addBox(-4f, 0f, 0f, 8f, 4f, 2f, new CubeDeformation(grow + 0.25f)), at);
+    }
+
+    private static final String CHEST = "chest";
+
+    private static void shape(PlayerModel<?> m, float chest) {
+        for (var part : new net.minecraft.client.model.geom.ModelPart[] {m.body.getChild(CHEST), m.jacket.getChild(CHEST)}) {
+            part.visible = chest > 0.02f;
+            part.xRot = -(0.12f + 0.62f * chest);
+            part.xScale = 0.985f; // its sides would flicker against the body's
+        }
     }
 
     /** MCA hair sits a little off the head and its outer layer is thinner than a player's hat layer. */
@@ -51,6 +71,7 @@ final class DragonHumanForm {
         MeshDefinition mesh = PlayerModel.createMesh(new CubeDeformation(0.125f), false);
         mesh.getRoot().addOrReplaceChild("hat",
                 CubeListBuilder.create().texOffs(32, 0).addBox(-4f, -8f, -4f, 8f, 8f, 8f, new CubeDeformation(0.425f)), PartPose.ZERO);
+        chest(mesh, 0.125f);
         PlayerModel<LivingEntity> m = new PlayerModel<>(LayerDefinition.create(mesh, 64, 64).bakeRoot(), false);
         m.leftLeg.visible = m.rightLeg.visible = m.leftPants.visible = m.rightPants.visible = false;
         return m;
@@ -116,7 +137,9 @@ final class DragonHumanForm {
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(180f - bodyYaw));
         if (e.deathTime > 0) pose.mulPose(Axis.ZP.rotationDegrees(90f * Math.min(1f, Mth.sqrt((e.deathTime + partial - 1f) / 20f * 1.6f))));
-        pose.scale(-size * k.height(), -size * k.height(), size * k.height());
+        float wide = size * k.height() * k.width(), chest = e.isBaby() ? 0f : k.chest();
+        for (PlayerModel<?> m : java.util.List.of(skin, face, clothes, hair)) shape(m, m == face ? 0f : chest);
+        pose.scale(-wide, -size * k.height(), wide);
         pose.scale(0.9375f, 0.9375f, 0.9375f);
         pose.translate(0f, -1.501f, 0f);
 

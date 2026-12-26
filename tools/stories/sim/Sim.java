@@ -176,6 +176,8 @@ public final class Sim {
         check(SimAccess.live(level), "gone after taking it");
 
         boolean died = false, broke = false, far = false;
+        int journeys = 0;
+        com.github.wal_bos.veldanava.boss.FightData.down = true;
         String reach = null, fight = null;
         for (int round = 0; quest() != null; round++) {
             check(round < 400, "stuck at " + a.graph.node);
@@ -242,6 +244,31 @@ public final class Sim {
                 check(!a.graph.node.equals(step.id()), "the answer didn't count");
                 if (c.price() != null) check(hero.getInventory().has.values().stream().mapToInt(i -> i).sum() == s.steps().get(a.graph.node).spoils().stream().mapToInt(Cost::count).sum(), "not paid: " + hero.getInventory().has);
                 seconds(1);
+                continue;
+            }
+            if (step.goal() == Fact.STAR_KING_DOWN) {
+                int before = com.github.wal_bos.veldanava.Encounter.visits;
+                String d = decide(journeys >= 2 ? List.of("beat_him", "strike") : List.of("beat_him", "fall", "strike"));
+                if (d.equals("strike")) { check(leader.hurt(hero, 3), "the blow did nothing"); seconds(3); check(s.steps().get(a.graph.node).party() == Party.FIGHT, "the herald doesn't mind"); check(com.github.wal_bos.veldanava.Encounter.visits == before, "taken away in the middle of a fight"); continue; }
+                if (journeys > 0) { // the first time the way opens by itself, after that the herald has to be asked twice
+                    walk(hero, leader.getX(), leader.getZ(), 3);
+                    seconds(1); click(hero, leader); seconds(3);
+                    check(com.github.wal_bos.veldanava.Encounter.visits == before, "one click was enough");
+                    click(hero, leader);
+                }
+                for (int i = 0; com.github.wal_bos.veldanava.Encounter.visits == before; i++) {
+                    check(i < 40, "the way never opened");
+                    seconds(1);
+                    if (restarts && i % 8 == 7) { click(hero, leader); seconds(1); click(hero, leader); }
+                }
+                check(a.graph.node.equals(step.id()), "he counts as beaten because he was beaten long ago");
+                journeys++;
+                seconds(5);
+                check(a.graph.node.equals(step.id()), "won without a fight");
+                if (d.equals("fall")) continue;
+                com.github.wal_bos.veldanava.boss.FightData.down = true;
+                seconds(3);
+                check(s.steps().get(a.graph.node).ending(), "nobody noticed that he fell: " + a.graph.node);
                 continue;
             }
             // a fight
@@ -392,7 +419,10 @@ public final class Sim {
                     List<String> deeds = new ArrayList<>(List.of("named", "died"));
                     StoryWeb.rules().watched("killed:").stream().sorted().forEach(k -> deeds.add("killed:" + k));
                     StoryWeb.rules().links().forEach((k, l) -> { if (l.relic() != null) deeds.add("relic:" + k); });
+                    deeds.add("hero");
                     StoryWeb.deed(hero, deeds.get(dice.nextInt(deeds.size())));
+                    List<String> kinds = StoryWeb.rules().watched("dragon:").stream().sorted().toList();
+                    StoryWeb.worldDeed(server, "dragon:" + kinds.get(dice.nextInt(kinds.size())));
                 }
                 if (dev.yucktheslime.tensurahearthwright.compat.TensuraBridge.magicules > 120000) break;
                 StoryWeb.watch(hero);

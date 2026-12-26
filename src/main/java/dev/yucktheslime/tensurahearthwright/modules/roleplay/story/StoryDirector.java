@@ -107,6 +107,7 @@ public final class StoryDirector {
             case LEADER_DOWN -> r.leaderDown;
             case CAPTIVE_DEAD -> r.captiveDead;
             case NAMED -> r.named;
+            case STAR_KING_DOWN -> r.starKingDown;
             case DAWN -> StoryRules.dawn(s.when().time(), player.serverLevel().getServer().overworld().getDayTime());
         };
     }
@@ -138,6 +139,7 @@ public final class StoryDirector {
             ServerPlayer holder = r.phase == Phase.OFFERED ? taker(level, data, r, s) : level.getServer().getPlayerList().getPlayer(r.player);
             if (r.phase == Phase.OFFERED || holder != null || level.getGameTime() > r.late) follow(level, data, r, s, holder);
             if (!data.live().contains(r)) return;
+            if (r.phase == Phase.RUNNING) journey(level, data, r, s, holder);
             if (r.phase == Phase.OFFERED) call(level, data, r, s);
             else if (!StoryStage.tick(level, data, r, s, holder)) {
                 TensuraHearthwrightMod.LOGGER.warn("[Stories] {}: the camp at {} could not be put up", r.story, r.camp);
@@ -196,6 +198,40 @@ public final class StoryDirector {
         StoryTalk.follow(level, r, s, step, p); // first the leader has his say, then things happen
         StoryStage.turn(level, data, r, s, step, p);
         if (step.ending()) aftermath(level, data, r, step, p);
+        if (step.journey() != null && p != null) r.leavesAt = level.getGameTime() + 80; // time to hear the last words
+    }
+
+    /** The road to the Star-King: opens it when it is time, and notices when he has fallen. */
+    private static void journey(ServerLevel level, StorySavedData data, StoryRecord r, StoryScript s, ServerPlayer p) {
+        Step step = s.steps().get(r.step);
+        if (step == null || step.journey() == null || r.hostile) return;
+        if (r.sent && !r.starKingDown && StarKing.fallen(level.getServer())) {
+            r.starKingDown = true;
+            r.leavesAt = 0;
+            data.setDirty();
+        } else if (r.leavesAt > 0 && level.getGameTime() >= r.leavesAt && p != null && p.isAlive()) {
+            r.leavesAt = 0;
+            if (StarKing.go(p)) r.sent = true;
+            else p.sendSystemMessage(StoryText.ours("no_way").withStyle(ChatFormatting.GRAY));
+            data.setDirty();
+        }
+    }
+
+    /** A click on the herald while the way is open. The first one asks, the second one goes. True when it was meant for that. */
+    static boolean again(ServerPlayer p, StoryRecord r) {
+        StoryScript s = StoryCatalog.get(r.story);
+        Step step = s == null ? null : s.steps().get(r.step);
+        if (step == null || step.journey() == null || r.hostile || r.starKingDown || !p.getUUID().equals(r.player)) return false;
+        long now = p.serverLevel().getServer().overworld().getGameTime();
+        if (r.leavesAt > 0) return true;
+        if (now <= r.againUntil) {
+            r.againUntil = 0;
+            r.leavesAt = now + 40;
+        } else {
+            r.againUntil = now + 200;
+            p.sendSystemMessage(StoryText.ours("again").withStyle(ChatFormatting.GOLD));
+        }
+        return true;
     }
 
     /** The village's standing, hearts and pay are in the quest file. Here is what MCA: Quests can't do: anger, and peace with the goblins. */

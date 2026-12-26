@@ -132,6 +132,8 @@ public final class StoryWeb {
             @Override public double magicules() { return TensuraBridge.getMaxMagicules(p).orElse(0); }
             @Override public String race() { return TensuraBridge.getRaceId(p).map(ResourceLocation::toString).orElse(null); }
             @Override public int deeds(String what) { return mine.deeds.getOrDefault(what, 0); }
+            @Override public boolean loaded(String mod) { return StarKing.loaded(mod); }
+            @Override public boolean world(String what) { return book.world.deeds.containsKey(what); }
         };
     }
 
@@ -143,6 +145,16 @@ public final class StoryWeb {
         book.of(p.getUUID()).deeds.merge(what, 1, Integer::sum);
         book.setDirty();
     }
+
+    /** Something the whole world shares from now on. True when it is new. */
+    public static boolean worldDeed(MinecraftServer server, String what) {
+        Book book = Book.get(server);
+        if (book.world.deeds.putIfAbsent(what, 1) != null) return false;
+        book.setDirty();
+        return true;
+    }
+
+    public static boolean worldDid(MinecraftServer server, String what) { return Book.get(server).world.deeds.containsKey(what); }
 
     public static boolean did(ServerPlayer p, String what) { return book(p).of(p.getUUID()).deeds.getOrDefault(what, 0) > 0; }
 

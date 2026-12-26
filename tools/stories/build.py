@@ -19,7 +19,7 @@ NAMES = {'player_name': '{player}', 'leader_name': 'the stranger', 'settlement_n
          'price': 'the price', 'direction': 'that way', 'giver_name': 'me'}
 TIMES, KINDS = ('day', 'night', 'any'), ('goblin', 'hobgoblin', 'trickster', 'outlaw', 'herald', 'mourner')
 STAGES, FATES = ('wait', 'fight', 'duel', 'leave', 'ally'), ('free', 'lost')
-FACTS_ABOUT = ('found', 'hostile', 'leader_down', 'captive_dead', 'dawn')
+FACTS_ABOUT = ('found', 'hostile', 'leader_down', 'captive_dead', 'dawn', 'star_king_down')
 NEEDS = ('stronger', 'stronger_or_known')
 SHAPE = {
     '': ({'id', 'event', 'prose', 'title', 'notice', 'category', 'difficulty', 'when', 'site', 'party', 'days_to_finish', 'giver', 'leader', 'start',
@@ -33,7 +33,7 @@ SHAPE = {
     'cost': ({'item', 'count'}, set()),
     'giver': ({'hook', 'offer', 'accept', 'decline', 'failed'}, set()),
     'leader': ({'hostile', 'busy', 'poor'}, {'threat'}),
-    'step': (set(), {'giver', 'leader', 'goal', 'party', 'choices', 'then'}),
+    'step': (set(), {'giver', 'leader', 'goal', 'party', 'choices', 'then', 'journey'}),
     'choice': ({'id', 'say', 'hint', 'go'}, {'price', 'needs'}),
     'ending': ({'outcome'}, {'party', 'captive', 'leader', 'giver', 'close', 'standing', 'hearts', 'giver_hearts', 'village_hearts', 'xp', 'money',
                              'audiences', 'title', 'truce_days', 'one_of', 'spoils'}),
@@ -143,6 +143,9 @@ class Story:
             if step.get('party'):
                 one_of(where, step['party'], STAGES)
                 stage['party'] = step['party']
+            if step.get('journey'):
+                one_of(where, step['journey'], ('star_king',))
+                stage['journey'] = step['journey']
             if step.get('leader'):
                 stage['line'] = self.say(f'step.{name}.leader', step['leader'])
             if step.get('choices'):
@@ -253,7 +256,7 @@ def web(stories):
     links, text = json.loads((HERE / 'web.json').read_text(encoding='utf-8')), {}
     if stories.keys() != links['stories'].keys():
         stop('web.json', f'does not match the stories: {sorted(stories.keys() ^ links["stories"].keys())}')
-    deeds = re.compile(r'evolved|named|died|(killed|advancement):[a-z0-9_]+:[a-z0-9_/.]+|relic:[a-z0-9_]+')
+    deeds = re.compile(r'evolved|named|died|demon_lord|hero|(killed|advancement):[a-z0-9_]+:[a-z0-9_/.]+|relic:[a-z0-9_]+')
 
     def walk(where, needs):
         for need in needs:
@@ -269,7 +272,11 @@ def web(stories):
                 for name in need['deed']:
                     if not deeds.fullmatch(name) or name.startswith('relic:') and 'relic' not in links['stories'].get(name[6:], {}):
                         stop(f'web.json {where}', f"nobody watches for '{name}'")
-            elif not need.keys() & {'magicules', 'race'}:
+            elif 'world' in need:
+                for name in need['world']:
+                    if not re.fullmatch(r'demon_lord|hero|dragon:(storm|frost|scorch|chaos|elemental_(earth|wind|sky|water))', name):
+                        stop(f'web.json {where}', f"nobody watches the world for '{name}'")
+            elif not need.keys() & {'magicules', 'race', 'mod', 'world'}:
                 stop(f'web.json {where}', f'unknown condition {need}')
     # Every story has to be reachable: one that waits for another in a circle would never come.
     open_now, before = set(), None

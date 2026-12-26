@@ -5,6 +5,7 @@
   "plugin": "dev.yucktheslime.tensurahearthwright.mixin.SuperPatchMixinPlugin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "TensuraHealingMixin",
     "ServerInteractionManagerMixin",
     "VillagerCommandHandlerMixin",
     "McaRoleplayQuestionMixin",
@@ -26,7 +27,8 @@
     "client.UnifiedMcaModelRenderMixin",
     "client.McaVillagerEditorScreenMixin",
     "client.IafPersonRendererMixin",
-    "client.GiantShotMixin"
+    "client.GiantShotMixin",
+    "client.TalkCameraMixin"
   ],
   "injectors": {
     "defaultRequire": 0
