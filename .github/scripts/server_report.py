@@ -18,7 +18,7 @@ def note(kind, name, text):
 short = lambda line: re.sub(r'^\[[^\]]*\] \[([^\]]*)\] ?(\[[^\]]*\]:?)? ?', '', line)[:500]
 totals = [short(line) for line in lines if re.search(r'GAME TESTS|required tests|optional tests|BUILD (SUCCESSFUL|FAILED)|^\s+- |All \d+', line)]
 note('notice', '', '\n'.join(totals[-60:]) or 'no totals: the server never got that far')
-failed = [i for i, line in enumerate(lines) if re.search(r'failed!|Crash report|Failed to start|What went wrong|Exception in|ModLoadingException|Missing or unsupported', line)]
+failed = [i for i, line in enumerate(lines) if re.search(r'failed!|failed at|failed on|Crash report|Failed to start|What went wrong|Exception in|ModLoadingException|Missing or unsupported', line)]
 text, last = '', -1
 for i in failed[:40]:
     if i <= last:
