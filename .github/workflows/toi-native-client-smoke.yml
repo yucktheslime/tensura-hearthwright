@@ -1,0 +1,90 @@
+# One isolated, authorized client smoke against the exact delivered binary.
+name: Native TOI add-on graphical client smoke
+on:
+  push:
+    branches: [rodwave/toi-conversations-client-smoke]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: hearthwright-client-smoke
+  cancel-in-progress: false
+jobs:
+  graphical:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/mods
+          key: client-smoke-${{ hashFiles('verification/toi-native-client-smoke/build.gradle', 'verification/roleplay-runtime-probe/staged_mods.json') }}
+          restore-keys: |
+            roleplay-
+            server-
+            gradle-
+      - uses: actions/download-artifact@v7
+        with:
+          name: hearthwright
+          path: candidate
+          github-token: ${{ github.token }}
+          run-id: 51895373294
+      - uses: actions/download-artifact@v7
+        with:
+          name: native-bridge-review
+          path: addon
+          github-token: ${{ github.token }}
+          run-id: 51899703990
+      - uses: actions/download-artifact@v7
+        with:
+          name: toi-compat-candidate
+          path: toi
+          github-token: ${{ github.token }}
+          run-id: 51868702654
+      - name: Verify exact candidate and pinned minimal dependency closure
+        env:
+          EXPECTED_SHA: 672091b986bb2d7d61b33512f9e98ef533d1e0d057906d8eb9cfa4df7a95be44
+        run: |
+          mkdir -p client-smoke-report client-smoke-deps
+          python3 - <<'PY'
+          import hashlib, os, pathlib, re
+          paths = list(pathlib.Path('candidate').glob('*.jar'))
+          assert len(paths) == 1, 'Expected one exact candidate JAR'
+          actual = hashlib.sha256(paths[0].read_bytes()).hexdigest()
+          expected = os.environ['EXPECTED_SHA'].lower()
+          assert re.fullmatch(r'[a-f0-9]{64}', expected) and actual == expected, 'Candidate hash mismatch'
+          print(paths[0], actual)
+          pathlib.Path('client-smoke-report/artifact-verification.txt').write_text(f'{paths[0]} {actual} {paths[0].stat().st_size} bytes\n')
+          PY
+          python3 .github/scripts/fetch_mods.py ~/mods/pinned mca-neoforge geckolib
+          cp ~/mods/pinned/{mca-neoforge,geckolib}*.jar "$PWD/client-smoke-deps/"
+          HEARTHWRIGHT_STAGED_MODS=verification/roleplay-runtime-probe/staged_mods.json python3 .github/scripts/fetch_mods.py ~/mods/pinned-roleplay all
+          cp ~/mods/pinned-roleplay/*.jar "$PWD/client-smoke-deps/"
+          TOI=$(find toi -type f -name 'a-trade-of-immersion*hwcompat*.jar' | head -1)
+          echo "1287219c2e57d6ee6a976ccef0e2bbd9979965df652971260101eb59dd45e3fd  $TOI" | sha256sum -c -
+          ADDON=$(find addon -type f -name '*.jar' | head -1)
+          echo "6266b4318a4a85efe276255ca8b7fa723d4dbd9724e62ee05f07ba5ec98baf30  $ADDON" | sha256sum -c -
+          cp "$TOI" "$ADDON" "$PWD/client-smoke-deps/"
+      - name: Install isolated virtual display and Mesa software graphics
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libglx-mesa0 mesa-utils imagemagick x11-utils
+      - name: One official NeoForge graphical development launch
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          export JAVA_HOME=$JAVA_HOME_21_X64 PATH=$JAVA_HOME_21_X64/bin:$PATH
+          CANDIDATE="$(find "$PWD/candidate" -maxdepth 1 -type f -name '*.jar' -print -quit)"
+          test -n "$CANDIDATE"
+          export CANDIDATE PROBE_DEPENDENCIES="$PWD/client-smoke-deps"
+          xvfb-run --auto-servernum --server-args="-screen 0 1280x720x24 -ac +extension GLX +render -noreset" bash verification/toi-native-client-smoke/capture.sh
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: native-toi-client-smoke-evidence
+          path: client-smoke-report/
+          if-no-files-found: warn
+          retention-days: 3

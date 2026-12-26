@@ -1,0 +1,1 @@
+This test-only probe reuses the previous exact Xvfb graphical launch harness. Forces actual transformed client classes to load and requires their specific mixin-injected native hooks, then proves real title screen rendered. No world or user account, no paid model, no claim of native audio playback or Gift interaction. Original candidate binaries unchanged.
