@@ -73,6 +73,7 @@ public final class Pictures {
     private void tick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         ticks++;
+        if (mc.screen != null && mc.screen.getClass().getSimpleName().equals("DestinyScreen")) mc.setScreen(null);
         try { step(mc); } catch (Throwable t) { System.out.println("[LOOK] WRONG " + t); t.printStackTrace(); next(); }
         if (phase > 0 && waited(2400)) { picture(mc, "stuck-in-phase-" + phase); System.out.println("[LOOK] FINISHED stuck"); Runtime.getRuntime().halt(1); }
     }

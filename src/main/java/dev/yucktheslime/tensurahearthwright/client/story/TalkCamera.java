@@ -69,10 +69,16 @@ public final class TalkCamera {
         if (share > 0.001f) event.setFOV(Math.max(30, event.getFOV() - 10 * share));
     }
 
-    /** Hearts, hotbar and crosshair only stand in the way of a talk. */
-    @SubscribeEvent
-    public static void onHud(RenderGuiEvent.Pre event) { if (open()) event.setCanceled(true); }
+    /** Hearts, hotbar, boss bars and chat only stand in the way of a talk, or of the menu for a dragon's looks. */
+    private static boolean window() { return open() || Minecraft.getInstance().screen instanceof dev.yucktheslime.tensurahearthwright.client.dragon.DragonLookScreen; }
 
     @SubscribeEvent
-    public static void onHand(RenderHandEvent event) { if (open()) event.setCanceled(true); }
+    public static void onHud(RenderGuiEvent.Pre event) { if (window()) event.setCanceled(true); }
+
+    /** The name is in the window already; over the head it would cover the picture. */
+    @SubscribeEvent
+    public static void onName(net.neoforged.neoforge.client.event.RenderNameTagEvent event) { if (window()) event.setCanRender(net.neoforged.neoforge.common.util.TriState.FALSE); }
+
+    @SubscribeEvent
+    public static void onHand(RenderHandEvent event) { if (window()) event.setCanceled(true); }
 }

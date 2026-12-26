@@ -118,7 +118,11 @@ public final class DragonLookScreen extends Screen {
         int x = width / 2 - 130, y = top();
         g.drawCenteredString(font, title, width / 2, y - 14, 0xFFFFFF);
         InventoryScreen.renderEntityInInventoryFollowsMouse(g, x, y, x + 120, y + 150, 55, 0.0625f, mouseX, mouseY, dragon);
-        g.drawCenteredString(font, Component.literal("The colors of hair and tail come from the dragon"), x + 60, y + 158, 0xA0A0A0);
+        int line = y + 157;
+        for (var part : font.split(Component.literal("Hair and tail keep the dragon's own color"), 124)) {
+            g.drawCenteredString(font, part, x + 60, line, 0xD0D0D0);
+            line += 10;
+        }
     }
 
     @Override

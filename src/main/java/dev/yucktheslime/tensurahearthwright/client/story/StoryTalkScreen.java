@@ -69,7 +69,7 @@ public final class StoryTalkScreen extends Screen {
         panelW = Math.min(width - edge * 2, Math.max(220, Math.min(680, width * 88 / 100)));
         panelH = Math.max(80, rows * step + 18);
         panelX = (width - panelW) / 2;
-        panelY = height - edge - 18 - panelH;
+        panelY = height - edge - 16 - panelH;
         side = panelW < 310 ? 32 : Math.max(96, Math.min(156, panelW / 4));
         paperW = Math.min(width - edge * 2, Math.max(200, Math.min(390, width * 54 / 100)));
         paperY = edge + 14;
@@ -147,9 +147,9 @@ public final class StoryTalkScreen extends Screen {
             InventoryScreen.renderEntityInInventoryFollowsMouse(g, faceX + 4, faceY + 4, faceX + FACE - 4, faceY + FACE - 4, size, who.getEyeHeight() - high / 2f, faceX + FACE / 2f, faceY + FACE / 2f, who);
         }
         Component below = hint.getString().isEmpty() ? Component.translatable("talk." + TensuraHearthwrightMod.MOD_ID + ".keys", Math.max(1, talk.answers().size())) : hint;
-        int w = Math.min(panelW, font.width(below) + 24), x = (width - w) / 2, top = panelY + panelH + 3;
-        g.fill(x, top, x + w, top + 14, 0xCC181A1C);
-        g.drawCenteredString(font, below, width / 2, top + 3, QUIET);
+        int w = Math.min(panelW, Math.max(font.width(below) + 24, Math.min(panelW, 560))), x = (width - w) / 2, top = panelY + panelH + 3;
+        frame(g, "panel_charcoal", x, top, w, 18, 48, 48, 12, 0xE0181A1C, 0xFF55595C);
+        g.drawCenteredString(font, below, width / 2, top + 5, QUIET);
     }
 
     private static ResourceLocation art(String name) { return ResourceLocation.fromNamespaceAndPath("mcaconversations", "textures/gui/cinematic/" + name + ".png"); }
@@ -190,8 +190,14 @@ public final class StoryTalkScreen extends Screen {
             if (on) hint = about;
             frame(g, !active ? "row_disabled" : on ? "row_hover" : "row_idle", getX(), getY(), getWidth(), getHeight(), 32, 20, 6, on ? 0xFF3A3E43 : 0xFF242629, on ? GOLD : 0xFF55595C);
             int y = getY() + (getHeight() - 8) / 2;
-            g.drawString(font, number + ".", getX() + 7, y, GOLD);
-            renderScrollingString(g, font, getMessage(), getX() + 22, getY(), getX() + getWidth() - 6, getY() + getHeight(), !active ? 0xFF929497 : on ? BRIGHT : LIGHT);
+            if (has("icons")) g.blit(art("icons"), getX() + 5, getY() + (getHeight() - 14) / 2, 14, 14, 8 * 32, 0, 32, 32, 512, 512);
+            int right = getX() + getWidth() - 20;
+            Component text = getMessage();
+            if (font.width(text) <= right - getX() - 28) g.drawString(font, text, getX() + 24, y, !active ? 0xFF929497 : on ? BRIGHT : LIGHT);
+            else renderScrollingString(g, font, text, getX() + 24, getY(), right - 4, getY() + getHeight(), !active ? 0xFF929497 : on ? BRIGHT : LIGHT);
+            g.fill(right, y - 3, right + 14, y + 10, 0xFF55595C);
+            g.fill(right + 1, y - 2, right + 13, y + 9, 0xFF1C1E21);
+            g.drawCenteredString(font, String.valueOf(number), right + 7, y, QUIET);
         }
     }
 
