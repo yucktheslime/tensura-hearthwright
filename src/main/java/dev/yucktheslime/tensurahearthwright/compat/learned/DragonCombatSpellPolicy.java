@@ -43,9 +43,9 @@ public final class DragonCombatSpellPolicy {
     private static String wind(String name){return "wind_spellbooks:"+name;}
     public static List<String> innateCandidates(ElementalAffinity a){
         return switch(a){
-            case STORM -> List.of(spell("lightning_lance"),spell("chain_lightning"),spell("electrocute"));
-            case FROST -> List.of(spell("icicle"),spell("ice_spikes"),spell("cone_of_cold"));
-            case SCORCH -> List.of(spell("firebolt"),spell("fireball"),spell("flaming_strike"));
+            case STORM -> List.of(spell("lightning_lance"),spell("chain_lightning"),spell("lightning_bolt"),spell("ball_lightning"));
+            case FROST -> List.of(spell("icicle"),spell("ice_spikes"),spell("ray_of_frost"),spell("snowball"));
+            case SCORCH -> List.of(spell("firebolt"),spell("fireball"),spell("magma_bomb"),spell("flaming_strike"));
             case WIND,SKY -> List.of(wind("wind_blade"),wind("tornado"),wind("almighty_push"));
             case EARTH -> List.of(spell("root"),spell("earthquake"),spell("stomp"));
             case CHAOS -> List.of(spell("magic_missile"),spell("black_hole"),spell("sonic_boom"));
@@ -86,7 +86,7 @@ public final class DragonCombatSpellPolicy {
         var innateSpells=liveInnate(d,enabled);
         if(spells.isEmpty())return false;
         int start=d.getRandom().nextInt(spells.size());
-        for(int i=0;i<Math.min(3,spells.size());i++){
+        for(int i=0;i<spells.size();i++){
             String id=spells.get((start+i)%spells.size());
             int learned=SpellLearningLedger.learnedLevel(d,id);
             boolean innate=innateSpells.contains(id);
