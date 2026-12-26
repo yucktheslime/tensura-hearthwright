@@ -84,7 +84,9 @@ public final class HobgoblinPeople {
         for (EquipmentSlot slot : EquipmentSlot.values()) {
             ItemStack worn = old.getItemBySlot(slot);
             if (worn.isEmpty() || slot == EquipmentSlot.BODY) continue;
-            mob.setItemSlot(slot, worn.copy());
+            // A villager keeps its things in its bag and takes them out when needed; what it only holds, MCA throws away.
+            ItemStack rest = mob instanceof InventoryCarrier bag ? bag.getInventory().addItem(worn.copy()) : worn.copy();
+            if (!rest.isEmpty()) mob.spawnAtLocation(rest);
             old.setItemSlot(slot, ItemStack.EMPTY);
         }
         if (old instanceof InventoryCarrier from && mob instanceof InventoryCarrier to) for (ItemStack stack : from.getInventory().removeAllItems()) {

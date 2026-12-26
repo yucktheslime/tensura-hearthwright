@@ -39,7 +39,7 @@ public final class HobgoblinPeopleProbe {
    h.assertTrue(McaBridge.isMcaVillager(m)&&"tensura:hobgoblin".equals(VillagerRaceChange.current(m)),"Not an MCA hobgoblin: "+m);
    h.assertTrue(m.getName().getString().contains("Veldora")&&"Veldora".equals(NamedStrengthProbe.read(m,"getName"))&&master.equals(NamedStrengthProbe.read(m,"getPermanentOwner")),"Name or master lost: "+m.getName().getString());
    h.assertTrue(NamedStrengthProbe.cap(m)>=had*.97,"Magicules lost: "+had+" -> "+NamedStrengthProbe.cap(m));
-   h.assertTrue(m.getMainHandItem().is(Items.GOLDEN_SWORD),"Gear lost: "+m.getMainHandItem());
+   h.assertTrue(((net.minecraft.world.entity.npc.InventoryCarrier)m).getInventory().countItem(Items.GOLDEN_SWORD)==1,"Gear lost: "+((net.minecraft.world.entity.npc.InventoryCarrier)m).getInventory());
    System.out.println("[HOBGOBLIN_PEOPLE] "+m.getName().getString()+" race="+VillagerRaceChange.current(m)+" cap="+NamedStrengthProbe.cap(m)+" hp="+m.getHealth()+"/"+m.getMaxHealth());
    m.discard();h.succeed();
   }catch(ReflectiveOperationException e){throw new IllegalStateException(e);}});
