@@ -56,7 +56,7 @@ public final class DragonLookScreen extends Screen {
 
     private static String of(String what, int now, int many) { return now < 0 ? what + ": its own" : what + " " + (now + 1) + "/" + many; }
 
-    private int top() { return Math.max(24, height / 2 - ROW * 5); }
+    private int top() { return Math.max(16, height / 2 - ROW * 5); }
 
     @Override
     protected void init() {
