@@ -38,6 +38,6 @@ java -cp "$OUT/rules:$GSON" DialogueContractTest src/main/resources/data/tensura
 echo "== playing every way through every story"
 python3 -I tools/stories/sim/world.py "$OUT/world"
 mkdir "$OUT/sim"
-javac -proc:none -nowarn -d "$OUT/sim" -cp "$GSON" -sourcepath "$OUT/world" $ROLEPLAY/story/*.java $JAVA/network/Story*.java tools/stories/sim/client/*.java \
+javac -proc:none -nowarn -d "$OUT/sim" -cp "$GSON" -sourcepath "$OUT/world" $ROLEPLAY/story/*.java $JAVA/network/Story*.java tools/stories/sim/client/*.java tools/stories/sim/veldanava/*.java \
     tools/stories/sim/*.java $(find "$OUT/world/dev/otectus" -name '*.java')
 java -cp "$OUT/sim:$GSON" dev.sim.Sim src/main/resources "${1:-3}" $2

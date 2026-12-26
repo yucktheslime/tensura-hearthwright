@@ -25,6 +25,7 @@ Conditions:
 | `{"magicules": 8000}` | the player can hold at least so many |
 | `{"race": ["tensura:hobgoblin"]}` | the player is of this race now |
 | `{"deed": ["evolved"], "times": 3}` | the player did it so often (left out: once) |
+| `{"mod": "tensura_veldanava"}` | this mod is there (only Veldanava's is known, see StarKing.java) |
 | `{"any": [ ... ]}` | one of the conditions inside is true |
 
 Deeds: `evolved`, `named` (gave a true name), `died`, `killed:<entity>`, `advancement:<id>` of any mod, `relic:<story>`.

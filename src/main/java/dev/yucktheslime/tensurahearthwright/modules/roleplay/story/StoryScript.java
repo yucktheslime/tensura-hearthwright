@@ -24,7 +24,7 @@ public record StoryScript(String id, String quest, String circumstance, String c
     /** What the people in the camp do. WAIT: stand and talk. LEAVE is also what happens to whoever is left after a fight. */
     public enum Party { WAIT, FIGHT, DUEL, LEAVE, ALLY }
     /** What the quest can ask our side about. The same words are in the quest files. */
-    public enum Fact { FOUND, HOSTILE, LEADER_DOWN, CAPTIVE_DEAD, DAWN, NAMED }
+    public enum Fact { FOUND, HOSTILE, LEADER_DOWN, CAPTIVE_DEAD, DAWN, NAMED, STAR_KING_DOWN }
     public enum Needs { NOTHING, STRONGER, STRONGER_OR_KNOWN }
     public enum Fate { UNCHANGED, FREE, LOST }
 
@@ -42,7 +42,7 @@ public record StoryScript(String id, String quest, String circumstance, String c
     }
     /** line: the leader's. giver: what the villager says when asked in the meantime. close: the villager's last words after an ending. */
     public record Step(String id, Fact goal, Party party, String line, String giver, String close, List<Choice> choices, boolean ending, Fate captive,
-                       int truceDays, int giverHearts, int villageHearts, List<Cost> spoils) {
+                       int truceDays, int giverHearts, int villageHearts, List<Cost> spoils, String journey) {
         public Choice choice(String wanted) {
             for (Choice c : choices) if (c.id.equals(wanted)) return c;
             return null;
@@ -106,7 +106,7 @@ public record StoryScript(String id, String quest, String circumstance, String c
     }
 
     private static Step step(String id, JsonElement value) {
-        JsonObject o = object(value, "step " + id, "goal", "party", "line", "giver", "close", "choices", "ending", "captive", "truce_days", "giver_hearts", "village_hearts", "spoils");
+        JsonObject o = object(value, "step " + id, "goal", "party", "line", "giver", "close", "choices", "ending", "captive", "truce_days", "giver_hearts", "village_hearts", "spoils", "journey");
         boolean ending = o.has("ending");
         List<Choice> choices = new ArrayList<>();
         Set<String> seen = new HashSet<>();
@@ -123,7 +123,7 @@ public record StoryScript(String id, String quest, String circumstance, String c
         for (JsonElement e : o.has("spoils") ? array(o, "spoils") : new JsonArray()) spoils.add(cost(e));
         return new Step(id, word(Fact.class, o, "goal", null, true), word(Party.class, o, "party", ending ? Party.LEAVE : Party.WAIT), maybe(o, "line"), maybe(o, "giver"),
             maybe(o, "close"), List.copyOf(choices), ending, word(Fate.class, o, "captive", Fate.UNCHANGED), number(o, "truce_days", 0, 400, 0),
-            number(o, "giver_hearts", -100, 100, 0), number(o, "village_hearts", -100, 100, 0), List.copyOf(spoils));
+            number(o, "giver_hearts", -100, 100, 0), number(o, "village_hearts", -100, 100, 0), List.copyOf(spoils), maybe(o, "journey"));
     }
 
     // ---- reading ----

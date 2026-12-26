@@ -511,7 +511,7 @@
    ]
   },
   "sun_cult_frost_giant": {
-   "scope": "world",
+   "scope": "side",
    "opens": [
     {
      "any": [
@@ -527,11 +527,7 @@
      ]
     }
    ],
-   "omen": "Snow falls out of a clear and burning sky.",
-   "news": "Sun and frost are both claiming the same border.",
-   "dark": [
-    "plunder"
-   ]
+   "omen": "Snow falls out of a clear and burning sky."
   },
   "conclave_broken_seal": {
    "scope": "world",
@@ -568,6 +564,41 @@
    "news": "The great powers have been called to a conclave, and one of the seals is broken.",
    "dark": [
     "silence_sold"
+   ]
+  },
+  "star_king_returns": {
+   "scope": "world",
+   "opens": [
+    {
+     "mod": "tensura_veldanava"
+    },
+    {
+     "any": [
+      {
+       "story": "conclave_broken_seal"
+      },
+      {
+       "story": "sky_shadow_pact"
+      },
+      {
+       "story": "daemon_gate_contract"
+      },
+      {
+       "deed": [
+        "killed:tensura_hearthwright:true_dragon"
+       ],
+       "times": 3
+      }
+     ]
+    },
+    {
+     "magicules": 60000
+    }
+   ],
+   "omen": "For one breath, every magicule in your body turned toward the sky, like grass toward the sun.",
+   "news": "The Star-King is awake. Veldanava has come back to claim everything he has given.",
+   "dark": [
+    "knelt"
    ]
   }
  }

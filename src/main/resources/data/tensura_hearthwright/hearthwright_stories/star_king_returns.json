@@ -1,0 +1,235 @@
+{
+ "schema": 1,
+ "id": "star_king_returns",
+ "quest": "tensura_hearthwright:star_king_returns",
+ "circumstance": "tensura_hearthwright:star_king_returns",
+ "category": "politics",
+ "title": "story.tensura_hearthwright.star_king_returns.title",
+ "when": {
+  "time": "any",
+  "weight": 20,
+  "rest_days": 0
+ },
+ "site": {
+  "near": 40,
+  "far": 80,
+  "fire": "minecraft:soul_campfire"
+ },
+ "party": {
+  "leader": {
+   "kind": "herald",
+   "holds": "minecraft:golden_sword",
+   "health": 160,
+   "names": [
+    "Aurelith, First Herald",
+    "Solenne, Voice of the Star",
+    "Caelum, Herald of Gold",
+    "Ysmere, Keeper of the Debt",
+    "Orphiel, Hand of the Dawn",
+    "Maristel, Last Listener",
+    "Theron, Bearer of the White Fire",
+    "Isaveth, Herald of the First Day"
+   ]
+  },
+  "others": [
+   {
+    "kind": "herald",
+    "count": 2,
+    "holds": "minecraft:golden_sword"
+   }
+  ]
+ },
+ "days_to_finish": 21,
+ "lines": {
+  "hook": "story.tensura_hearthwright.star_king_returns.hook",
+  "offer": "story.tensura_hearthwright.star_king_returns.offer",
+  "accept": "story.tensura_hearthwright.star_king_returns.accept",
+  "decline": "story.tensura_hearthwright.star_king_returns.decline",
+  "failed": "story.tensura_hearthwright.star_king_returns.failed",
+  "hostile": "story.tensura_hearthwright.star_king_returns.hostile",
+  "busy": "story.tensura_hearthwright.star_king_returns.busy",
+  "poor": "story.tensura_hearthwright.star_king_returns.poor"
+ },
+ "start": "go_out",
+ "steps": {
+  "go_out": {
+   "giver": "story.tensura_hearthwright.star_king_returns.step.go_out.giver",
+   "goal": "found"
+  },
+  "claim": {
+   "giver": "story.tensura_hearthwright.star_king_returns.step.go_out.giver",
+   "line": "story.tensura_hearthwright.star_king_returns.step.claim.leader",
+   "choices": [
+    {
+     "id": "why",
+     "label": "story.tensura_hearthwright.star_king_returns.step.claim.why",
+     "hint": "story.tensura_hearthwright.star_king_returns.step.claim.why.hint"
+    },
+    {
+     "id": "fight",
+     "label": "story.tensura_hearthwright.star_king_returns.step.claim.fight",
+     "hint": "story.tensura_hearthwright.star_king_returns.step.claim.fight.hint"
+    },
+    {
+     "id": "kneel",
+     "label": "story.tensura_hearthwright.star_king_returns.step.claim.kneel",
+     "hint": "story.tensura_hearthwright.star_king_returns.step.claim.kneel.hint"
+    },
+    {
+     "id": "attack",
+     "label": "story.tensura_hearthwright.star_king_returns.step.claim.attack",
+     "hint": "story.tensura_hearthwright.star_king_returns.step.claim.attack.hint"
+    }
+   ]
+  },
+  "debt": {
+   "giver": "story.tensura_hearthwright.star_king_returns.step.go_out.giver",
+   "line": "story.tensura_hearthwright.star_king_returns.step.debt.leader",
+   "choices": [
+    {
+     "id": "fight",
+     "label": "story.tensura_hearthwright.star_king_returns.step.debt.fight",
+     "hint": "story.tensura_hearthwright.star_king_returns.step.debt.fight.hint"
+    },
+    {
+     "id": "terms",
+     "label": "story.tensura_hearthwright.star_king_returns.step.debt.terms",
+     "hint": "story.tensura_hearthwright.star_king_returns.step.debt.terms.hint"
+    },
+    {
+     "id": "attack",
+     "label": "story.tensura_hearthwright.star_king_returns.step.debt.attack",
+     "hint": "story.tensura_hearthwright.star_king_returns.step.debt.attack.hint"
+    }
+   ]
+  },
+  "terms": {
+   "giver": "story.tensura_hearthwright.star_king_returns.step.go_out.giver",
+   "line": "story.tensura_hearthwright.star_king_returns.step.terms.leader",
+   "choices": [
+    {
+     "id": "star",
+     "label": "story.tensura_hearthwright.star_king_returns.step.terms.star",
+     "hint": "story.tensura_hearthwright.star_king_returns.step.terms.star.hint",
+     "price": {
+      "item": "minecraft:nether_star",
+      "count": 1
+     }
+    },
+    {
+     "id": "kneel",
+     "label": "story.tensura_hearthwright.star_king_returns.step.terms.kneel",
+     "hint": "story.tensura_hearthwright.star_king_returns.step.terms.kneel.hint"
+    },
+    {
+     "id": "fight",
+     "label": "story.tensura_hearthwright.star_king_returns.step.terms.fight",
+     "hint": "story.tensura_hearthwright.star_king_returns.step.terms.fight.hint"
+    },
+    {
+     "id": "attack",
+     "label": "story.tensura_hearthwright.star_king_returns.step.terms.attack",
+     "hint": "story.tensura_hearthwright.star_king_returns.step.terms.attack.hint"
+    }
+   ]
+  },
+  "gate": {
+   "giver": "story.tensura_hearthwright.star_king_returns.step.go_out.giver",
+   "line": "story.tensura_hearthwright.star_king_returns.step.gate.leader",
+   "choices": [
+    {
+     "id": "ready",
+     "label": "story.tensura_hearthwright.star_king_returns.step.gate.ready",
+     "hint": "story.tensura_hearthwright.star_king_returns.step.gate.ready.hint"
+    },
+    {
+     "id": "terms",
+     "label": "story.tensura_hearthwright.star_king_returns.step.gate.terms",
+     "hint": "story.tensura_hearthwright.star_king_returns.step.gate.terms.hint"
+    },
+    {
+     "id": "attack",
+     "label": "story.tensura_hearthwright.star_king_returns.step.gate.attack",
+     "hint": "story.tensura_hearthwright.star_king_returns.step.gate.attack.hint"
+    }
+   ]
+  },
+  "last_terms": {
+   "giver": "story.tensura_hearthwright.star_king_returns.step.go_out.giver",
+   "line": "story.tensura_hearthwright.star_king_returns.step.last_terms.leader",
+   "choices": [
+    {
+     "id": "star",
+     "label": "story.tensura_hearthwright.star_king_returns.step.last_terms.star",
+     "hint": "story.tensura_hearthwright.star_king_returns.step.last_terms.star.hint",
+     "price": {
+      "item": "minecraft:nether_star",
+      "count": 1
+     }
+    },
+    {
+     "id": "kneel",
+     "label": "story.tensura_hearthwright.star_king_returns.step.last_terms.kneel",
+     "hint": "story.tensura_hearthwright.star_king_returns.step.last_terms.kneel.hint"
+    },
+    {
+     "id": "ready",
+     "label": "story.tensura_hearthwright.star_king_returns.step.last_terms.ready",
+     "hint": "story.tensura_hearthwright.star_king_returns.step.last_terms.ready.hint"
+    }
+   ]
+  },
+  "challenge": {
+   "giver": "story.tensura_hearthwright.star_king_returns.step.challenge.giver",
+   "goal": "star_king_down",
+   "journey": "star_king",
+   "line": "story.tensura_hearthwright.star_king_returns.step.challenge.leader"
+  },
+  "fight": {
+   "giver": "story.tensura_hearthwright.star_king_returns.step.fight.giver",
+   "goal": "leader_down",
+   "party": "fight"
+  },
+  "gift_kept": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.star_king_returns.end.gift_kept.giver",
+   "close": "story.tensura_hearthwright.star_king_returns.end.gift_kept.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.star_king_returns.end.gift_kept.leader",
+   "spoils": [
+    {
+     "item": "minecraft:nether_star",
+     "count": 2
+    },
+    {
+     "item": "minecraft:diamond",
+     "count": 16
+    }
+   ],
+   "truce_days": 14
+  },
+  "debt_sleeps": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.star_king_returns.end.debt_sleeps.giver",
+   "close": "story.tensura_hearthwright.star_king_returns.end.debt_sleeps.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.star_king_returns.end.debt_sleeps.leader"
+  },
+  "knelt": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.star_king_returns.end.knelt.giver",
+   "close": "story.tensura_hearthwright.star_king_returns.end.knelt.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.star_king_returns.end.knelt.leader",
+   "giver_hearts": -15,
+   "village_hearts": -8
+  },
+  "silenced": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.star_king_returns.end.silenced.giver",
+   "close": "story.tensura_hearthwright.star_king_returns.end.silenced.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.star_king_returns.end.silenced.leader"
+  }
+ }
+}

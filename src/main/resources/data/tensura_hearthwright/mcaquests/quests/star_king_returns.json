@@ -1,0 +1,641 @@
+{
+ "format_version": 2,
+ "id": "tensura_hearthwright:star_king_returns",
+ "enabled": true,
+ "weight": 1,
+ "category": "story",
+ "difficulty": "hard",
+ "title": {
+  "translate": "story.tensura_hearthwright.star_king_returns.title"
+ },
+ "repeat": {
+  "type": "repeatable"
+ },
+ "giver": {
+  "adult_only": true,
+  "min_hearts": -20
+ },
+ "dialogue": {
+  "offer": {
+   "translate": "story.tensura_hearthwright.star_king_returns.offer",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "accept": {
+   "translate": "story.tensura_hearthwright.star_king_returns.accept"
+  },
+  "decline": {
+   "translate": "story.tensura_hearthwright.star_king_returns.decline"
+  },
+  "failed": {
+   "translate": "story.tensura_hearthwright.star_king_returns.failed"
+  },
+  "step.go_out": {
+   "translate": "story.tensura_hearthwright.star_king_returns.step.go_out.giver"
+  },
+  "step.claim": {
+   "translate": "story.tensura_hearthwright.star_king_returns.step.go_out.giver"
+  },
+  "step.debt": {
+   "translate": "story.tensura_hearthwright.star_king_returns.step.go_out.giver"
+  },
+  "step.terms": {
+   "translate": "story.tensura_hearthwright.star_king_returns.step.go_out.giver"
+  },
+  "step.gate": {
+   "translate": "story.tensura_hearthwright.star_king_returns.step.go_out.giver"
+  },
+  "step.last_terms": {
+   "translate": "story.tensura_hearthwright.star_king_returns.step.go_out.giver"
+  },
+  "step.challenge": {
+   "translate": "story.tensura_hearthwright.star_king_returns.step.challenge.giver"
+  },
+  "step.fight": {
+   "translate": "story.tensura_hearthwright.star_king_returns.step.fight.giver"
+  },
+  "step.gift_kept": {
+   "translate": "story.tensura_hearthwright.star_king_returns.end.gift_kept.giver"
+  },
+  "close.gift_kept": {
+   "translate": "story.tensura_hearthwright.star_king_returns.end.gift_kept.close",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.debt_sleeps": {
+   "translate": "story.tensura_hearthwright.star_king_returns.end.debt_sleeps.giver"
+  },
+  "close.debt_sleeps": {
+   "translate": "story.tensura_hearthwright.star_king_returns.end.debt_sleeps.close"
+  },
+  "step.knelt": {
+   "translate": "story.tensura_hearthwright.star_king_returns.end.knelt.giver"
+  },
+  "close.knelt": {
+   "translate": "story.tensura_hearthwright.star_king_returns.end.knelt.close"
+  },
+  "step.silenced": {
+   "translate": "story.tensura_hearthwright.star_king_returns.end.silenced.giver"
+  },
+  "close.silenced": {
+   "translate": "story.tensura_hearthwright.star_king_returns.end.silenced.close"
+  },
+  "in_progress": {
+   "translate": "story.tensura_hearthwright.star_king_returns.step.go_out.giver"
+  },
+  "ready": {
+   "translate": "story.tensura_hearthwright.star_king_returns.end.gift_kept.giver"
+  },
+  "complete": {
+   "translate": "story.tensura_hearthwright.star_king_returns.end.gift_kept.close",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  }
+ },
+ "objectives": [
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "star_king_returns",
+   "goal": "found",
+   "text": "story.tensura_hearthwright.star_king_returns.step.go_out.goal"
+  },
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "star_king_returns",
+   "goal": "star_king_down",
+   "text": "story.tensura_hearthwright.star_king_returns.step.challenge.goal"
+  },
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "star_king_returns",
+   "goal": "leader_down",
+   "text": "story.tensura_hearthwright.star_king_returns.step.fight.goal"
+  }
+ ],
+ "rewards": [
+  {
+   "type": "mcaquests:xp",
+   "amount": 15
+  }
+ ],
+ "reputation": {
+  "complete": {
+   "delta": 0
+  }
+ },
+ "turn_in": {
+  "mode": "original_giver"
+ },
+ "conditions": {
+  "type": "tensura_hearthwright:story_open",
+  "story": "star_king_returns"
+ },
+ "failure": {
+  "deadline_ticks": 504000,
+  "fail_on_giver_death": true,
+  "failure_hearts": -3
+ },
+ "narrative": {
+  "archetype": "tensura_hearthwright:star_king_returns",
+  "circumstance_category": "politics",
+  "lifestyle_tags": [
+   "story"
+  ],
+  "allow_random_direct_offer": false,
+  "allow_emergent_opportunity": true,
+  "ownership": "personal",
+  "discovery_channel": "conversation",
+  "graph": {
+   "entry": "go_out",
+   "allow_dynamic_substitution": false,
+   "nodes": [
+    {
+     "id": "go_out",
+     "objective_indices": [
+      0
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "star_king_returns",
+        "is": "hostile"
+       }
+      },
+      {
+       "target": "claim",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "star_king_returns",
+        "is": "found"
+       }
+      }
+     ]
+    },
+    {
+     "id": "claim",
+     "choices": [
+      {
+       "id": "why",
+       "label_key": "story.tensura_hearthwright.star_king_returns.step.claim.why",
+       "tooltip_key": "story.tensura_hearthwright.star_king_returns.step.claim.why.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "star_king_returns",
+        "choice": "why"
+       },
+       "next_node": "debt"
+      },
+      {
+       "id": "fight",
+       "label_key": "story.tensura_hearthwright.star_king_returns.step.claim.fight",
+       "tooltip_key": "story.tensura_hearthwright.star_king_returns.step.claim.fight.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "star_king_returns",
+        "choice": "fight"
+       },
+       "next_node": "gate"
+      },
+      {
+       "id": "kneel",
+       "label_key": "story.tensura_hearthwright.star_king_returns.step.claim.kneel",
+       "tooltip_key": "story.tensura_hearthwright.star_king_returns.step.claim.kneel.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "star_king_returns",
+        "choice": "kneel"
+       },
+       "next_node": "terms"
+      },
+      {
+       "id": "attack",
+       "label_key": "story.tensura_hearthwright.star_king_returns.step.claim.attack",
+       "tooltip_key": "story.tensura_hearthwright.star_king_returns.step.claim.attack.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "star_king_returns",
+        "choice": "attack"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "star_king_returns",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "debt",
+     "choices": [
+      {
+       "id": "fight",
+       "label_key": "story.tensura_hearthwright.star_king_returns.step.debt.fight",
+       "tooltip_key": "story.tensura_hearthwright.star_king_returns.step.debt.fight.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "star_king_returns",
+        "choice": "fight"
+       },
+       "next_node": "gate"
+      },
+      {
+       "id": "terms",
+       "label_key": "story.tensura_hearthwright.star_king_returns.step.debt.terms",
+       "tooltip_key": "story.tensura_hearthwright.star_king_returns.step.debt.terms.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "star_king_returns",
+        "choice": "terms"
+       },
+       "next_node": "terms"
+      },
+      {
+       "id": "attack",
+       "label_key": "story.tensura_hearthwright.star_king_returns.step.debt.attack",
+       "tooltip_key": "story.tensura_hearthwright.star_king_returns.step.debt.attack.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "star_king_returns",
+        "choice": "attack"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "star_king_returns",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "terms",
+     "choices": [
+      {
+       "id": "star",
+       "label_key": "story.tensura_hearthwright.star_king_returns.step.terms.star",
+       "tooltip_key": "story.tensura_hearthwright.star_king_returns.step.terms.star.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "star_king_returns",
+        "choice": "star"
+       },
+       "next_node": "debt_sleeps"
+      },
+      {
+       "id": "kneel",
+       "label_key": "story.tensura_hearthwright.star_king_returns.step.terms.kneel",
+       "tooltip_key": "story.tensura_hearthwright.star_king_returns.step.terms.kneel.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "star_king_returns",
+        "choice": "kneel"
+       },
+       "next_node": "knelt"
+      },
+      {
+       "id": "fight",
+       "label_key": "story.tensura_hearthwright.star_king_returns.step.terms.fight",
+       "tooltip_key": "story.tensura_hearthwright.star_king_returns.step.terms.fight.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "star_king_returns",
+        "choice": "fight"
+       },
+       "next_node": "gate"
+      },
+      {
+       "id": "attack",
+       "label_key": "story.tensura_hearthwright.star_king_returns.step.terms.attack",
+       "tooltip_key": "story.tensura_hearthwright.star_king_returns.step.terms.attack.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "star_king_returns",
+        "choice": "attack"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "star_king_returns",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "gate",
+     "choices": [
+      {
+       "id": "ready",
+       "label_key": "story.tensura_hearthwright.star_king_returns.step.gate.ready",
+       "tooltip_key": "story.tensura_hearthwright.star_king_returns.step.gate.ready.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "star_king_returns",
+        "choice": "ready"
+       },
+       "next_node": "challenge"
+      },
+      {
+       "id": "terms",
+       "label_key": "story.tensura_hearthwright.star_king_returns.step.gate.terms",
+       "tooltip_key": "story.tensura_hearthwright.star_king_returns.step.gate.terms.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "star_king_returns",
+        "choice": "terms"
+       },
+       "next_node": "last_terms"
+      },
+      {
+       "id": "attack",
+       "label_key": "story.tensura_hearthwright.star_king_returns.step.gate.attack",
+       "tooltip_key": "story.tensura_hearthwright.star_king_returns.step.gate.attack.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "star_king_returns",
+        "choice": "attack"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "star_king_returns",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "last_terms",
+     "choices": [
+      {
+       "id": "star",
+       "label_key": "story.tensura_hearthwright.star_king_returns.step.last_terms.star",
+       "tooltip_key": "story.tensura_hearthwright.star_king_returns.step.last_terms.star.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "star_king_returns",
+        "choice": "star"
+       },
+       "next_node": "debt_sleeps"
+      },
+      {
+       "id": "kneel",
+       "label_key": "story.tensura_hearthwright.star_king_returns.step.last_terms.kneel",
+       "tooltip_key": "story.tensura_hearthwright.star_king_returns.step.last_terms.kneel.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "star_king_returns",
+        "choice": "kneel"
+       },
+       "next_node": "knelt"
+      },
+      {
+       "id": "ready",
+       "label_key": "story.tensura_hearthwright.star_king_returns.step.last_terms.ready",
+       "tooltip_key": "story.tensura_hearthwright.star_king_returns.step.last_terms.ready.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "star_king_returns",
+        "choice": "ready"
+       },
+       "next_node": "challenge"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "star_king_returns",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "challenge",
+     "objective_indices": [
+      1
+     ],
+     "transitions": [
+      {
+       "target": "gift_kept",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "star_king_returns",
+        "is": "star_king_down"
+       }
+      },
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "star_king_returns",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "fight",
+     "objective_indices": [
+      2
+     ],
+     "transitions": [
+      {
+       "target": "silenced",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "star_king_returns",
+        "is": "leader_down"
+       }
+      }
+     ]
+    },
+    {
+     "id": "gift_kept",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.gift_kept",
+     "consequences": [
+      {
+       "reputation_delta": 60,
+       "outcome_tag": "gift_kept"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 500
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 40
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "royal_authority",
+       "delta": 20
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "local_community",
+       "delta": 25
+      },
+      {
+       "type": "mcaquests:grant_title",
+       "title": "tensura_hearthwright:equal_of_the_star_king",
+       "scope": "village"
+      }
+     ]
+    },
+    {
+     "id": "debt_sleeps",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.debt_sleeps",
+     "consequences": [
+      {
+       "reputation_delta": 25,
+       "outcome_tag": "debt_sleeps"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 150
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 18
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "royal_authority",
+       "delta": 8
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "local_community",
+       "delta": 10
+      }
+     ]
+    },
+    {
+     "id": "knelt",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.knelt",
+     "consequences": [
+      {
+       "reputation_delta": -30,
+       "outcome_tag": "knelt"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 60
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "royal_authority",
+       "delta": -12
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "local_community",
+       "delta": -12
+      }
+     ]
+    },
+    {
+     "id": "silenced",
+     "terminal_outcome": "partial_success",
+     "complete_dialogue_key": "close.silenced",
+     "consequences": [
+      {
+       "reputation_delta": 6,
+       "outcome_tag": "silenced"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 120
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 5
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "medium"
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

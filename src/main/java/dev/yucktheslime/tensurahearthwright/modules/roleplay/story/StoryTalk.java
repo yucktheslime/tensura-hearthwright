@@ -86,6 +86,7 @@ final class StoryTalk {
         } else if (facing(p, r) != null) {
             Step step = s.steps().get(r.step);
             if (step != null && !step.choices().isEmpty()) show(p, r, s, step, step.line());
+            else StoryDirector.again(p, r);
         }
     }
 
@@ -118,6 +119,7 @@ final class StoryTalk {
         end(p, r);
         if (step.line() == null || step.party() == Party.DUEL) return; // a duel is announced when it starts
         StoryStage.shout(level, s, r, step.line());
+        if (p.level() != level) p.sendSystemMessage(StoryText.said(r.leaderName, StoryText.of(step.line(), s, r, r.playerName))); // he is with the Star-King, and hears it there
         if (!step.choices().isEmpty()) p.sendSystemMessage(StoryText.ours("answer", r.leaderName).withStyle(ChatFormatting.GRAY));
     }
 

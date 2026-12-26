@@ -36,6 +36,8 @@ final class StoryRecord {
     String playerName = "", step = "";
     Party party = Party.WAIT;
     boolean found, hostile, leaderDown, captiveDead, named;
+    /** The way to the Star-King has been opened, and he has fallen since. */
+    boolean sent, starKingDown;
     /** raised: the camp has been put up. cleared: everybody has gone again. */
     boolean raised, cleared;
     /** The world has been told of it. */
@@ -54,6 +56,8 @@ final class StoryRecord {
     // Only for the moment, not saved.
     boolean offered, talking, resting, hinted;
     int calling, away, fighting, unseen;
+    /** Game time when the hero is taken there, and until when a second click on the herald opens the way again. */
+    long leavesAt, againUntil;
 
     StoryRecord(UUID id, String story, int village, String villageName, BlockPos center, BlockPos camp, String wind, UUID giver, String giverName, String leaderName,
                 String captiveName, String missing) {
@@ -98,6 +102,8 @@ final class StoryRecord {
         t.putBoolean("leader_down", leaderDown);
         t.putBoolean("captive_dead", captiveDead);
         t.putBoolean("named", named);
+        t.putBoolean("sent", sent);
+        t.putBoolean("star_king_down", starKingDown);
         t.putBoolean("raised", raised);
         t.putBoolean("cleared", cleared);
         t.putBoolean("announced", announced);
@@ -131,6 +137,8 @@ final class StoryRecord {
         r.leaderDown = t.getBoolean("leader_down");
         r.captiveDead = t.getBoolean("captive_dead");
         r.named = t.getBoolean("named");
+        r.sent = t.getBoolean("sent");
+        r.starKingDown = t.getBoolean("star_king_down");
         r.raised = t.getBoolean("raised");
         r.cleared = t.getBoolean("cleared");
         r.announced = t.getBoolean("announced");

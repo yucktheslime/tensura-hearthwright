@@ -132,6 +132,7 @@ public final class StoryWeb {
             @Override public double magicules() { return TensuraBridge.getMaxMagicules(p).orElse(0); }
             @Override public String race() { return TensuraBridge.getRaceId(p).map(ResourceLocation::toString).orElse(null); }
             @Override public int deeds(String what) { return mine.deeds.getOrDefault(what, 0); }
+            @Override public boolean loaded(String mod) { return StarKing.loaded(mod); }
         };
     }
 

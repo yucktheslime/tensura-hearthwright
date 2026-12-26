@@ -1,0 +1,136 @@
+{
+  "id": "star_king_returns",
+  "event": 37,
+  "prose": "The main quest. Veldanava, who made the world, comes back to claim everything he ever gave: magicules, names, life itself. The herald only opens the way; the fight, the return and the reward of the Star-King belong to the add-on tensura_veldanava. Without it this story never opens.",
+  "title": "The Star-King Returns",
+  "notice": "A herald in gold has lit a white fire outside the village. He says the one who made the world is coming back for it.",
+  "category": "politics",
+  "difficulty": "hard",
+  "when": {"time": "any", "weight": 20, "rest_days": 0},
+  "site": {"near": 40, "far": 80, "fire": "minecraft:soul_campfire"},
+  "party": {
+    "leader": {"kind": "herald", "holds": "minecraft:golden_sword", "health": 160,
+      "names": ["Aurelith, First Herald", "Solenne, Voice of the Star", "Caelum, Herald of Gold", "Ysmere, Keeper of the Debt", "Orphiel, Hand of the Dawn", "Maristel, Last Listener", "Theron, Bearer of the White Fire", "Isaveth, Herald of the First Day"]},
+    "others": [{"kind": "herald", "count": 2, "holds": "minecraft:golden_sword"}]
+  },
+  "days_to_finish": 21,
+  "giver": {
+    "hook": "{player_name}, please! There is a man in gold outside, and the birds stopped singing when he came.",
+    "offer": "He calls himself {leader_name}. He says Veldanava is coming back. The Star-King, the one who made all of this. He gave us magicules, names, the breath in our chests, and now he wants everything back. The herald waits by a white fire to the {direction}. If anybody can answer him, it is you.",
+    "accept": "Then go, and choose your words. Whatever you tell him, you say it for every village there is.",
+    "decline": "I understand. I would not want to be the one who answers a god, either.",
+    "failed": "The white fire went out by itself. Nobody knows if he is still coming. That is the worst part."
+  },
+  "leader": {
+    "hostile": "You raise a blade against the hand that made it? So be it.",
+    "busy": "One voice answers for this world. Let {player_name} speak.",
+    "poor": "You offer the Star-King empty hands? Bring what I asked for."
+  },
+  "start": "go_out",
+  "steps": {
+    "go_out": {
+      "giver": "The white fire is still burning out there. He is waiting for you.",
+      "goal": {"is": "found", "text": "Find the herald by the white fire"},
+      "then": [{"if": "hostile", "go": "fight"}, {"if": "found", "go": "claim"}]
+    },
+    "claim": {
+      "leader": "You are the one they sent, {player_name}. Hear it, then. In the beginning there was only him. He gave the dragons their storms, the spirits their fire, and you your little life. He gave it all away, and then he slept. Now he is awake, and he has come to claim everything he has given.",
+      "choices": [
+        {"id": "why", "say": "Why would he take it back?", "hint": "Ask what woke him.", "go": "debt"},
+        {"id": "fight", "say": "Then he can try. Take me to him.", "hint": "Answer for the whole world.", "go": "gate"},
+        {"id": "kneel", "say": "What if we give it back?", "hint": "Hear what kneeling would cost.", "go": "terms"},
+        {"id": "attack", "say": "[Draw your weapon]", "hint": "Give your answer to the messenger.", "go": "fight"}
+      ],
+      "then": [{"if": "hostile", "go": "fight"}]
+    },
+    "debt": {
+      "leader": "Because he looked. Dragons dying over a field. Goblins sold for silver. Kings who bury petitions under gold. He asked himself if the gift was wasted. One of you could show him that it was not. I have seen worlds that never tried.",
+      "choices": [
+        {"id": "fight", "say": "I'll show him. Take me there.", "hint": "Answer for the whole world.", "go": "gate"},
+        {"id": "terms", "say": "Is there another way?", "hint": "Ask for terms.", "go": "terms"},
+        {"id": "attack", "say": "He can start with you.", "hint": "Fight the herald.", "go": "fight"}
+      ],
+      "then": [{"if": "hostile", "go": "fight"}]
+    },
+    "terms": {
+      "leader": "There are two. Bring back a star, a real one, torn out of the Nether, and he will let the debt sleep for one more age. Or kneel, here, for all of them. He will take a little from everybody, and nobody will ever know who agreed to it. Except you.",
+      "choices": [
+        {"id": "star", "say": "Take this star.", "hint": "Costs one Nether star. The debt sleeps.", "go": "debt_sleeps", "price": {"item": "minecraft:nether_star", "count": 1}},
+        {"id": "kneel", "say": "I kneel, for all of them.", "hint": "It ends quietly. Everybody in this world pays for it.", "go": "knelt"},
+        {"id": "fight", "say": "Neither. Take me to him.", "hint": "Answer for the whole world.", "go": "gate"},
+        {"id": "attack", "say": "No more terms.", "hint": "Fight the herald.", "go": "fight"}
+      ],
+      "then": [{"if": "hostile", "go": "fight"}]
+    },
+    "gate": {
+      "leader": "Think well, {player_name}. He is not cruel, but he is not small. Bring your best blade, your friends' prayers and every trick you know. If you fall, come back to my fire, and I will open the way again. Say the word, and the sky opens.",
+      "choices": [
+        {"id": "ready", "say": "I am ready. Open the sky.", "hint": "You are taken to Veldanava at once. Get your gear ready first!", "go": "challenge"},
+        {"id": "terms", "say": "Wait. Tell me the terms again.", "hint": "Hear the other two ways.", "go": "last_terms"},
+        {"id": "attack", "say": "I'll open it with your head.", "hint": "Fight the herald.", "go": "fight"}
+      ],
+      "then": [{"if": "hostile", "go": "fight"}]
+    },
+    "last_terms": {
+      "leader": "A star from the Nether, or your knees on the ground. Or him. I will not say it a third time.",
+      "choices": [
+        {"id": "star", "say": "Take this star.", "hint": "Costs one Nether star. The debt sleeps.", "go": "debt_sleeps", "price": {"item": "minecraft:nether_star", "count": 1}},
+        {"id": "kneel", "say": "I kneel, for all of them.", "hint": "It ends quietly. Everybody in this world pays for it.", "go": "knelt"},
+        {"id": "ready", "say": "Him. Open the sky.", "hint": "You are taken to Veldanava at once. Get your gear ready first!", "go": "challenge"}
+      ],
+      "then": [{"if": "hostile", "go": "fight"}]
+    },
+    "challenge": {
+      "journey": "star_king",
+      "leader": "Then look up. He is already looking at you.",
+      "giver": "The sky over the hills is the wrong color. If you fell up there, the herald can open the way again. He is still at his fire.",
+      "goal": {"is": "star_king_down", "text": "Defeat Veldanava, the Star-King"},
+      "then": [{"if": "star_king_down", "go": "gift_kept"}, {"if": "hostile", "go": "fight"}]
+    },
+    "fight": {
+      "party": "fight",
+      "giver": "You attacked the herald of a god? Then finish it, before the god notices!",
+      "goal": {"is": "leader_down", "text": "Defeat the herald"},
+      "then": [{"if": "leader_down", "go": "silenced"}]
+    }
+  },
+  "endings": {
+    "gift_kept": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "He laughed, {player_name}. For the first time since the beginning, he laughed. Keep it, he said. Keep all of it. They have earned it.",
+      "giver": "The birds are singing again. You stood in front of the one who made the world, and he let us keep it.",
+      "close": "They will tell this one when we are all long gone. Thank you, {player_name}. For everything he gave, and for everything you did not let him take.",
+      "standing": 60, "hearts": 40, "xp": 500, "truce_days": 14,
+      "title": {"id": "equal_of_the_star_king", "name": "Equal of the Star-King"},
+      "audiences": {"royal_authority": 20, "local_community": 25},
+      "spoils": [{"item": "minecraft:nether_star", "count": 2}, {"item": "minecraft:diamond", "count": 16}]
+    },
+    "debt_sleeps": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "A star for a world. He has accepted worse trades. Sleep well, little world.",
+      "giver": "The fire outside turned from white to red, and then it was only a fire. You bought us an age.",
+      "close": "One more age. Let's use it better than the last.",
+      "standing": 25, "hearts": 18, "xp": 150,
+      "audiences": {"royal_authority": 8, "local_community": 10}
+    },
+    "knelt": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "It is done. A little from everybody. You will feel it in the evenings.",
+      "giver": "I feel so tired since this morning. Everybody does. What did you tell him?",
+      "close": "You knelt for us, and nobody asked us. I hope it was worth it.",
+      "standing": -30, "giver_hearts": -15, "village_hearts": -8, "xp": 60,
+      "audiences": {"royal_authority": -12, "local_community": -12}
+    },
+    "silenced": {
+      "outcome": "partial_success",
+      "party": "leave",
+      "leader": "He heard that. He hears everything.",
+      "giver": "The herald is gone, and the sky is still up there. Maybe that was an answer, too.",
+      "close": "No herald, no message. Let's hope a god forgets.",
+      "standing": 6, "hearts": 5, "xp": 120, "money": "medium"
+    }
+  }
+}
