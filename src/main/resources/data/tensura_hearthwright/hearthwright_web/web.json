@@ -573,26 +573,32 @@
      "mod": "tensura_veldanava"
     },
     {
-     "any": [
-      {
-       "story": "conclave_broken_seal"
-      },
-      {
-       "story": "sky_shadow_pact"
-      },
-      {
-       "story": "daemon_gate_contract"
-      },
-      {
-       "deed": [
-        "killed:tensura_hearthwright:true_dragon"
-       ],
-       "times": 3
-      }
+     "world": [
+      "dragon:storm",
+      "dragon:frost",
+      "dragon:scorch",
+      "dragon:chaos",
+      "dragon:elemental_earth",
+      "dragon:elemental_wind",
+      "dragon:elemental_sky",
+      "dragon:elemental_water"
      ]
     },
     {
-     "magicules": 60000
+     "any": [
+      {
+       "deed": [
+        "demon_lord",
+        "hero"
+       ]
+      },
+      {
+       "world": [
+        "demon_lord",
+        "hero"
+       ]
+      }
+     ]
     }
    ],
    "omen": "story.tensura_hearthwright.star_king_returns.web.omen",

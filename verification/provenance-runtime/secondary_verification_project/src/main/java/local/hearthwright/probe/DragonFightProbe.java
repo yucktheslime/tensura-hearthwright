@@ -220,4 +220,37 @@ public final class DragonFightProbe {
         h.assertTrue(faith == 100, "Faith is not kept right: " + faith);
         h.succeed();
     }
+
+    /** The road to the Star-King: a killed True Dragon counts, a tamed one counts, a wild one that dies by itself does not. */
+    @GameTest(template = "flight_floor", timeoutTicks = 300, batch = "star_king")
+    public static void trueDragonsAreCounted(GameTestHelper h) {
+        var server = h.getLevel().getServer();
+        var hero = new net.neoforged.neoforge.common.util.FakePlayer(h.getLevel(), new com.mojang.authlib.GameProfile(UUID.randomUUID(), "DragonJudge"));
+        var thrones = dev.yucktheslime.tensurahearthwright.modules.dragon.DragonThrones.get(h.getLevel());
+        List<dev.yucktheslime.tensurahearthwright.entity.dragon.TrueDragonEntity> all = new java.util.ArrayList<>();
+        for (String kind : List.of("elemental_earth", "elemental_sky", "elemental_wind")) {
+            thrones.clear(kind);
+            var d = dev.yucktheslime.tensurahearthwright.registry.ModEntities.TRUE_DRAGON.get().create(h.getLevel());
+            d.configureSpecies(kind, false);
+            d.setNoAi(true);
+            var at = h.absolutePos(new net.minecraft.core.BlockPos(4, 3, 4));
+            d.moveTo(at.getX(), at.getY(), at.getZ(), 0, 0);
+            h.assertTrue(h.getLevel().addFreshEntity(d), "no " + kind);
+            all.add(d);
+        }
+        log("counted before: " + dev.yucktheslime.tensurahearthwright.modules.roleplay.web.StoryWitness.count(server));
+        all.get(0).setLastHurtByPlayer(hero);
+        all.get(0).die(h.getLevel().damageSources().playerAttack(hero));
+        all.get(1).bindPact(hero, dev.yucktheslime.tensurahearthwright.modules.boss.PactPath.RAISED_FROM_HATCHLING);
+        all.get(2).die(h.getLevel().damageSources().fellOutOfWorld());
+        h.runAfterDelay(130, () -> {
+            boolean killed = dev.yucktheslime.tensurahearthwright.modules.roleplay.story.StoryWeb.worldDid(server, "dragon:elemental_earth"),
+                tamed = dev.yucktheslime.tensurahearthwright.modules.roleplay.story.StoryWeb.worldDid(server, "dragon:elemental_sky"),
+                fell = dev.yucktheslime.tensurahearthwright.modules.roleplay.story.StoryWeb.worldDid(server, "dragon:elemental_wind");
+            log("counted: killed " + killed + ", tamed " + tamed + ", fell by itself " + fell + ", all " + dev.yucktheslime.tensurahearthwright.modules.roleplay.web.StoryWitness.count(server));
+            all.forEach(net.minecraft.world.entity.Entity::discard);
+            h.assertTrue(killed && tamed && !fell, "killed " + killed + ", tamed " + tamed + ", fell by itself " + fell);
+            h.succeed();
+        });
+    }
 }

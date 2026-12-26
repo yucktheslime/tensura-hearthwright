@@ -37,6 +37,8 @@ public final class StoryWebRules {
         String race();
         int deeds(String what);
         default boolean loaded(String mod) { return false; }
+        /** Something anybody in this world has done, at any time. */
+        default boolean world(String what) { return false; }
     }
 
     /** A story nobody wrote into the web: anybody can get it, again and again, until they fail it. */
@@ -66,12 +68,14 @@ public final class StoryWebRules {
             @Override public String race() { return facts.race(); }
             @Override public int deeds(String what) { return what.equals("relic:" + story) ? 1 : facts.deeds(what); }
             @Override public boolean loaded(String mod) { return facts.loaded(mod); }
+            @Override public boolean world(String what) { return facts.world(what); }
         }) == State.OPEN;
     }
 
     public static boolean holds(Need n, Facts facts) {
         return switch (n.kind) {
             case "any" -> n.any.stream().anyMatch(x -> holds(x, facts));
+            case "world" -> n.names.stream().allMatch(facts::world);
             case "mod" -> n.names.stream().allMatch(facts::loaded);
             case "magicules" -> facts.magicules() >= n.number;
             case "race" -> facts.race() != null && n.names.contains(facts.race());
@@ -91,7 +95,7 @@ public final class StoryWebRules {
     }
 
     private static void collect(Need n, String beginning, Set<String> out) {
-        if (n.kind.equals("deed")) for (String s : n.names) if (s.startsWith(beginning)) out.add(s.substring(beginning.length()));
+        if (n.kind.equals("deed") || n.kind.equals("world")) for (String s : n.names) if (s.startsWith(beginning)) out.add(s.substring(beginning.length()));
         n.any.forEach(x -> collect(x, beginning, out));
     }
 
@@ -125,6 +129,7 @@ public final class StoryWebRules {
         if (o.has("any")) return only(o, new Need("any", Set.of(), 0, needs(o, "any")), "any");
         if (o.has("story")) return only(o, new Need("story:" + text(o, "story"), names(o.get("ended")), 0, List.of()), "story", "ended");
         if (o.has("magicules")) return only(o, new Need("magicules", Set.of(), o.get("magicules").getAsDouble(), List.of()), "magicules");
+        if (o.has("world")) return only(o, new Need("world", names(o.get("world")), 0, List.of()), "world");
         if (o.has("mod")) return only(o, new Need("mod", Set.of(text(o, "mod")), 0, List.of()), "mod");
         if (o.has("race")) return only(o, new Need("race", names(o.get("race")), 0, List.of()), "race");
         if (o.has("deed")) return only(o, new Need("deed", names(o.get("deed")), o.has("times") ? o.get("times").getAsInt() : 1, List.of()), "deed", "times");

@@ -8,6 +8,8 @@ import java.util.*;
 public final class StoryWebRulesTest {
     static final class Player implements StoryWebRules.Facts {
         final Map<String, String> ended = new HashMap<>(); final Map<String, Integer> deeds = new HashMap<>(); double magicules = 500; String race = "tensura:human"; final Set<String> mods = new HashSet<>();
+        final Set<String> world = new HashSet<>();
+        public boolean world(String what) { return world.contains(what); }
         public boolean loaded(String m) { return mods.contains(m); }
         public String ended(String s) { return ended.get(s); }
         public double magicules() { return magicules; }
@@ -101,13 +103,17 @@ public final class StoryWebRulesTest {
             yes(thrown, "accepted: " + bad);
         }
         Player star = new Player();
-        star.magicules = 60000;
-        star.ended.put("conclave_broken_seal", "sealed");
+        for (String kind : w.watched("dragon:")) star.world.add("dragon:" + kind);
+        yes(star.world.size() == 8, "kinds of True Dragons: " + star.world);
+        star.deeds.put("demon_lord", 1);
         is(w, star, "star_king_returns", State.LOCKED); // without his mod it never opens
         star.mods.add("tensura_veldanava");
         is(w, star, "star_king_returns", State.OPEN);
-        star.magicules = 59999;
-        is(w, star, "star_king_returns", State.LOCKED);
+        star.deeds.clear(); is(w, star, "star_king_returns", State.LOCKED);
+        star.deeds.put("hero", 1); is(w, star, "star_king_returns", State.OPEN);
+        star.deeds.clear(); star.world.add("hero"); is(w, star, "star_king_returns", State.LOCKED); // one of the two is not enough for somebody who is neither
+        star.world.add("demon_lord"); is(w, star, "star_king_returns", State.OPEN);
+        star.world.remove("dragon:chaos"); is(w, star, "star_king_returns", State.LOCKED);
         is(StoryWebRules.empty(), new Player(), "anything", State.OPEN);
         System.out.println("Story web checks passed: " + checks);
     }

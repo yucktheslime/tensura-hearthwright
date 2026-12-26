@@ -256,7 +256,7 @@ def web(stories):
     links, text = json.loads((HERE / 'web.json').read_text(encoding='utf-8')), {}
     if stories.keys() != links['stories'].keys():
         stop('web.json', f'does not match the stories: {sorted(stories.keys() ^ links["stories"].keys())}')
-    deeds = re.compile(r'evolved|named|died|(killed|advancement):[a-z0-9_]+:[a-z0-9_/.]+|relic:[a-z0-9_]+')
+    deeds = re.compile(r'evolved|named|died|demon_lord|hero|(killed|advancement):[a-z0-9_]+:[a-z0-9_/.]+|relic:[a-z0-9_]+')
 
     def walk(where, needs):
         for need in needs:
@@ -272,7 +272,11 @@ def web(stories):
                 for name in need['deed']:
                     if not deeds.fullmatch(name) or name.startswith('relic:') and 'relic' not in links['stories'].get(name[6:], {}):
                         stop(f'web.json {where}', f"nobody watches for '{name}'")
-            elif not need.keys() & {'magicules', 'race', 'mod'}:
+            elif 'world' in need:
+                for name in need['world']:
+                    if not re.fullmatch(r'demon_lord|hero|dragon:(storm|frost|scorch|chaos|elemental_(earth|wind|sky|water))', name):
+                        stop(f'web.json {where}', f"nobody watches the world for '{name}'")
+            elif not need.keys() & {'magicules', 'race', 'mod', 'world'}:
                 stop(f'web.json {where}', f'unknown condition {need}')
     # Every story has to be reachable: one that waits for another in a circle would never come.
     open_now, before = set(), None

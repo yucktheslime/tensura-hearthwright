@@ -419,7 +419,10 @@ public final class Sim {
                     List<String> deeds = new ArrayList<>(List.of("named", "died"));
                     StoryWeb.rules().watched("killed:").stream().sorted().forEach(k -> deeds.add("killed:" + k));
                     StoryWeb.rules().links().forEach((k, l) -> { if (l.relic() != null) deeds.add("relic:" + k); });
+                    deeds.add("hero");
                     StoryWeb.deed(hero, deeds.get(dice.nextInt(deeds.size())));
+                    List<String> kinds = StoryWeb.rules().watched("dragon:").stream().sorted().toList();
+                    StoryWeb.worldDeed(server, "dragon:" + kinds.get(dice.nextInt(kinds.size())));
                 }
                 if (dev.yucktheslime.tensurahearthwright.compat.TensuraBridge.magicules > 120000) break;
                 StoryWeb.watch(hero);

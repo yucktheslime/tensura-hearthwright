@@ -25,9 +25,10 @@ Conditions:
 | `{"magicules": 8000}` | the player can hold at least so many |
 | `{"race": ["tensura:hobgoblin"]}` | the player is of this race now |
 | `{"deed": ["evolved"], "times": 3}` | the player did it so often (left out: once) |
+| `{"world": ["demon_lord", "hero"]}` | somebody on the server did each of these, not all the same player. Also `dragon:<kind>`: that kind of True Dragon was killed or tamed |
 | `{"mod": "tensura_veldanava"}` | this mod is there (only Veldanava's is known, see StarKing.java) |
 | `{"any": [ ... ]}` | one of the conditions inside is true |
 
-Deeds: `evolved`, `named` (gave a true name), `died`, `killed:<entity>`, `advancement:<id>` of any mod, `relic:<story>`.
+Deeds: `evolved`, `named` (gave a true name), `died`, `demon_lord`, `hero` (became one), `killed:<entity>`, `advancement:<id>` of any mod, `relic:<story>`.
 
 In the game, `/hearthwright_story web` shows a player what is open, done, closed and lost. Operators can empty their own and the world's history with `/hearthwright_story forget`. A story begun with `/hearthwright_story start` ignores the web and leaves no trace in it.

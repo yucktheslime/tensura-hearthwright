@@ -155,6 +155,10 @@ public final class StoryEvents {
             if (state != StoryWebRules.State.LOCKED) for (int i = 0; i < in.size(); i++) line.append(i == 0 ? " " : ", ").append(Component.translatable(in.get(i).title()));
             p.sendSystemMessage(line);
         }
+        java.util.Set<String> dragons = StoryWeb.rules().watched("dragon:");
+        if (!dragons.isEmpty() && StarKing.loaded(StarKing.MOD)) p.sendSystemMessage(StoryText.ours("star_king.progress",
+            dragons.stream().filter(k -> StoryWeb.worldDid(p.serverLevel().getServer(), "dragon:" + k)).count(), dragons.size(),
+            StoryText.ours(StoryWeb.worldDid(p.serverLevel().getServer(), "demon_lord") ? "yes" : "not_yet"), StoryText.ours(StoryWeb.worldDid(p.serverLevel().getServer(), "hero") ? "yes" : "not_yet")));
         return 1;
     }
 
