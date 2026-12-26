@@ -20,7 +20,7 @@ public final class DragonLookScreen extends Screen {
     private final LivingEntity dragon;
     private final DragonLookChoice before;
     private DragonLookChoice now;
-    private boolean saved;
+    private boolean saved, style;
 
     private DragonLookScreen(LivingEntity dragon, DragonLookChoice current) {
         super(Component.literal("Human form"));
@@ -48,7 +48,8 @@ public final class DragonLookScreen extends Screen {
     static <T> T step(List<T> all, T current, int by) { return all.get(Math.floorMod(Math.max(0, all.indexOf(current)) + by, all.size())); }
 
     static DragonLookChoice withBody(DragonLookChoice c, boolean woman) {
-        return new DragonLookChoice(woman, DragonLookChoice.hair(woman).get(woman ? 15 : 1), DragonLookChoice.clothes(woman).get(0), c.skin(), c.eyes(), c.horns(), c.hornColor(), c.height());
+        return new DragonLookChoice(woman, DragonLookChoice.hair(woman).get(woman ? 15 : 1), DragonLookChoice.clothes(woman).get(0), c.skin(), c.eyes(), c.horns(), c.hornColor(), c.height(),
+            c.width(), c.chest());
     }
 
     /** Goes round through its own color (-1) and all the others. */
@@ -56,29 +57,44 @@ public final class DragonLookScreen extends Screen {
 
     private static String of(String what, int now, int many) { return now < 0 ? what + ": its own" : what + " " + (now + 1) + "/" + many; }
 
-    private int top() { return Math.max(16, height / 2 - ROW * 5); }
+    private int top() { return Math.max(16, height / 2 - ROW * 4 - 8); }
+
+    private static int within(int v, int low, int high) { return Math.max(low, Math.min(high, v)); }
 
     @Override
     protected void init() {
         int x = width / 2 + 10, y = top();
         DragonLookChoice c = shown();
-        addRenderableWidget(Button.builder(Component.literal(c.woman() ? "Woman" : "Man"), b -> set(withBody(c, !c.woman()))).bounds(x, y, 150, 20).build());
-        List<String> hair = DragonLookChoice.hair(c.woman()), clothes = DragonLookChoice.clothes(c.woman());
-        row(x, y + ROW, "Hairstyle " + (hair.indexOf(c.hair()) + 1) + "/" + hair.size(), by -> set(c.hair(step(hair, c.hair(), by))));
-        row(x, y + ROW * 2, "Clothes " + (clothes.indexOf(c.clothes()) + 1) + "/" + clothes.size(), by -> set(c.clothes(step(clothes, c.clothes(), by))));
-        row(x, y + ROW * 3, of("Skin", c.skin(), DragonLookChoice.SKINS.length), by -> set(c.skin(round(c.skin(), by, DragonLookChoice.SKINS.length))));
-        row(x, y + ROW * 4, of("Eyes", c.eyes(), DragonLookChoice.EYES), by -> set(c.eyes(round(c.eyes(), by, DragonLookChoice.EYES))));
-        int horns = DragonLookChoice.HORNS.size();
-        row(x, y + ROW * 5, c.horns() == horns - 1 ? "No horns" : "Horns " + (c.horns() + 1) + "/" + (horns - 1), by -> set(c.horns(Math.floorMod(c.horns() + by, horns))));
-        row(x, y + ROW * 6, of("Horn color", c.hornColor(), DragonLookChoice.HORN_COLORS.length), by -> set(c.hornColor(round(c.hornColor(), by, DragonLookChoice.HORN_COLORS.length))));
-        row(x, y + ROW * 7, "Height " + c.height() + "%", by -> set(c.height(Math.max(DragonLookChoice.SHORT, Math.min(DragonLookChoice.TALL, c.height() + by)))));
-        addRenderableWidget(Button.builder(Component.literal("Surprise me"), b -> set(DragonLookChoice.born(java.util.UUID.randomUUID(), c.woman()))).bounds(x, y + ROW * 8, 150, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Original look"), b -> set(null)).bounds(x, y + ROW * 9 + 4, 73, 20).build());
+        Button body = addRenderableWidget(Button.builder(Component.literal("Body"), b -> { style = false; rebuildWidgets(); }).bounds(x, y, 73, 20).build());
+        Button other = addRenderableWidget(Button.builder(Component.literal("Style"), b -> { style = true; rebuildWidgets(); }).bounds(x + 77, y, 73, 20).build());
+        body.active = style;
+        other.active = !style;
+        y += ROW + 4;
+        if (style) {
+            List<String> hair = DragonLookChoice.hair(c.woman()), clothes = DragonLookChoice.clothes(c.woman());
+            row(x, y, "Hairstyle " + (hair.indexOf(c.hair()) + 1) + "/" + hair.size(), by -> set(c.hair(step(hair, c.hair(), by))));
+            row(x, y + ROW, "Clothes " + (clothes.indexOf(c.clothes()) + 1) + "/" + clothes.size(), by -> set(c.clothes(step(clothes, c.clothes(), by))));
+            row(x, y + ROW * 2, of("Eyes", c.eyes(), DragonLookChoice.EYES), by -> set(c.eyes(round(c.eyes(), by, DragonLookChoice.EYES))));
+            int horns = DragonLookChoice.HORNS.size();
+            row(x, y + ROW * 3, c.horns() == horns - 1 ? "No horns" : "Horns " + (c.horns() + 1) + "/" + (horns - 1), by -> set(c.horns(Math.floorMod(c.horns() + by, horns))));
+            row(x, y + ROW * 4, of("Horn color", c.hornColor(), DragonLookChoice.HORN_COLORS.length), by -> set(c.hornColor(round(c.hornColor(), by, DragonLookChoice.HORN_COLORS.length))));
+        } else {
+            addRenderableWidget(Button.builder(Component.literal(c.woman() ? "Woman" : "Man"), b -> set(withBody(c, !c.woman()))).bounds(x, y, 150, 20).build());
+            int build = c.build();
+            row(x, y + ROW, "Body: " + (build < 0 ? "my own" : DragonLookChoice.BUILDS.get(build)), by -> set(c.build(Math.floorMod(build < 0 ? (by > 0 ? 0 : -1) : build + by, c.builds()))));
+            row(x, y + ROW * 2, "Height " + c.height() + "%", by -> set(c.height(within(c.height() + by, DragonLookChoice.SHORT, DragonLookChoice.TALL))));
+            row(x, y + ROW * 3, "Width " + c.width() + "%", by -> set(c.width(within(c.width() + by * 2, DragonLookChoice.THIN, DragonLookChoice.WIDE))));
+            if (c.woman()) row(x, y + ROW * 4, "Chest " + c.chest() + "%", by -> set(c.chest(within(c.chest() + by * 5, 0, 100))));
+            row(x, y + ROW * (c.woman() ? 5 : 4), of("Skin", c.skin(), DragonLookChoice.SKINS.length), by -> set(c.skin(round(c.skin(), by, DragonLookChoice.SKINS.length))));
+        }
+        y += ROW * 6 + 4;
+        addRenderableWidget(Button.builder(Component.literal("Surprise me"), b -> set(DragonLookChoice.born(java.util.UUID.randomUUID(), c.woman()))).bounds(x, y, 73, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("Original look"), b -> set(null)).bounds(x + 77, y, 73, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Done"), b -> {
             saved = true;
             PacketDistributor.sendToServer(new DragonLookPayload(dragon.getId(), now, false));
             onClose();
-        }).bounds(x + 77, y + ROW * 9 + 4, 73, 20).build());
+        }).bounds(x, y + ROW, 150, 20).build());
     }
 
     private void row(int x, int y, String label, java.util.function.IntConsumer change) {

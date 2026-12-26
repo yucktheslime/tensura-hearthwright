@@ -31,13 +31,15 @@ public record DragonLookPayload(int dragon, DragonLookChoice choice, boolean ope
         b.writeVarInt(p.choice.horns());
         b.writeVarInt(p.choice.hornColor() + 1);
         b.writeVarInt(p.choice.height());
+        b.writeVarInt(p.choice.width());
+        b.writeVarInt(p.choice.chest());
     }
 
     private static DragonLookPayload read(RegistryFriendlyByteBuf b) {
         int dragon = b.readVarInt();
         boolean open = b.readBoolean();
         return new DragonLookPayload(dragon, b.readBoolean() ? new DragonLookChoice(b.readBoolean(), b.readUtf(64), b.readUtf(64), b.readVarInt() - 1,
-            b.readVarInt() - 1, b.readVarInt(), b.readVarInt() - 1, b.readVarInt()) : null, open);
+            b.readVarInt() - 1, b.readVarInt(), b.readVarInt() - 1, b.readVarInt(), b.readVarInt(), b.readVarInt()) : null, open);
     }
 
     @Override
@@ -45,7 +47,7 @@ public record DragonLookPayload(int dragon, DragonLookChoice choice, boolean ope
 
     @SubscribeEvent
     public static void onRegister(RegisterPayloadHandlersEvent event) {
-        event.registrar("2").playBidirectional(TYPE, CODEC, (payload, context) -> context.enqueueWork(() -> {
+        event.registrar("3").playBidirectional(TYPE, CODEC, (payload, context) -> context.enqueueWork(() -> {
             if (context.flow().isServerbound()) {
                 if (context.player() instanceof ServerPlayer player) DragonLookHandler.request(player, payload.dragon, payload.choice);
             } else {

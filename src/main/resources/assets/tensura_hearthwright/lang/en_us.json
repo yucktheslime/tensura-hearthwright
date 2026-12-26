@@ -504,6 +504,8 @@
   "talk.tensura_hearthwright.dragon.answer.change.hint": "It needs open space",
   "talk.tensura_hearthwright.dragon.answer.look": "Change how you look.",
   "talk.tensura_hearthwright.dragon.answer.look.hint": "Body, height, hairstyle, clothes, skin, eyes and horns",
+  "talk.tensura_hearthwright.tab": "Conversation",
+  "talk.tensura_hearthwright.keys": "Click an answer or press 1 to %s. Esc leaves.",
   "talk.tensura_hearthwright.dragon.answer.bye": "Farewell.",
   "talk.tensura_hearthwright.dragon.answer.bye.hint": "End the talk",
   "story.tensura_hearthwright.ancient_foundry_abyssal.title": "The Surveyor's Broken Compass",

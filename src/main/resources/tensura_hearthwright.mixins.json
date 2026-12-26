@@ -26,7 +26,8 @@
     "client.UnifiedMcaModelRenderMixin",
     "client.McaVillagerEditorScreenMixin",
     "client.IafPersonRendererMixin",
-    "client.GiantShotMixin"
+    "client.GiantShotMixin",
+    "client.TalkCameraMixin"
   ],
   "injectors": {
     "defaultRequire": 0

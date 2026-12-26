@@ -1,0 +1,138 @@
+package local.hearthwright.look;
+
+import dev.yucktheslime.tensurahearthwright.entity.dragon.TrueDragonEntity;
+import dev.yucktheslime.tensurahearthwright.modules.dragon.DragonTalk;
+import dev.yucktheslime.tensurahearthwright.modules.dragon.look.DragonLookChoice;
+import dev.yucktheslime.tensurahearthwright.modules.dragon.look.DragonLookHandler;
+import dev.yucktheslime.tensurahearthwright.registry.ModEntities;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.EntityHitResult;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.common.NeoForge;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Opens a new world, puts dragons in human form in a row and takes pictures of them and of our windows. */
+@Mod("hearthwright_look")
+public final class Pictures {
+    private static final String[] KINDS = {"storm", "frost", "scorch", "chaos", "elemental_wind", "elemental_water"};
+    private int phase, at, ticks;
+    private final List<Integer> ids = new ArrayList<>();
+    private volatile int villager = -1;
+    private double x, y, z;
+
+    public Pictures() { NeoForge.EVENT_BUS.addListener(this::tick); }
+
+    private void next() { phase++; at = ticks; System.out.println("[LOOK] phase " + phase); }
+
+    private static ServerPlayer player(Minecraft mc) { return mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID()); }
+
+    private void server(Minecraft mc, java.util.function.Consumer<ServerPlayer> what) {
+        mc.getSingleplayerServer().execute(() -> { try { what.accept(player(mc)); } catch (Throwable t) { System.out.println("[LOOK] WRONG " + t); t.printStackTrace(); } });
+    }
+
+    private static void picture(Minecraft mc, String name) {
+        try {
+            Files.createDirectories(Path.of("pictures"));
+            try (var image = Screenshot.takeScreenshot(mc.getMainRenderTarget())) { image.writeToFile(Path.of("pictures", name + ".png")); }
+            System.out.println("[LOOK] picture " + name + " screen " + (mc.screen == null ? "none" : mc.screen.getClass().getSimpleName()));
+        } catch (Exception e) { System.out.println("[LOOK] WRONG picture " + e); }
+    }
+
+    private void stand(Minecraft mc, double dx, double dz, float yaw, float pitch) { server(mc, p -> p.teleportTo(p.serverLevel(), x + dx, y, z + dz, yaw, pitch)); }
+
+    private void turn(Minecraft mc, float yaw) {
+        server(mc, p -> { for (int id : ids) if (p.level().getEntity(id) instanceof LivingEntity e) { e.moveTo(e.getX(), e.getY(), e.getZ(), yaw, 0); e.setYBodyRot(yaw); e.setYHeadRot(yaw); } });
+    }
+
+    private void press(Minecraft mc, String label) {
+        for (var c : new ArrayList<>(mc.screen.children())) if (c instanceof Button b && b.active && b.getMessage().getString().equals(label)) { b.onPress(); return; }
+        System.out.println("[LOOK] WRONG no button " + label);
+    }
+
+    private boolean waited(int n) { return ticks - at >= n; }
+
+    private void tick(ClientTickEvent.Post event) {
+        Minecraft mc = Minecraft.getInstance();
+        ticks++;
+        try { step(mc); } catch (Throwable t) { System.out.println("[LOOK] WRONG " + t); t.printStackTrace(); next(); }
+        if (phase > 0 && waited(2400)) { picture(mc, "stuck-in-phase-" + phase); System.out.println("[LOOK] FINISHED stuck"); Runtime.getRuntime().halt(1); }
+    }
+
+    private void step(Minecraft mc) {
+        switch (phase) {
+            case 0 -> { if (mc.screen instanceof TitleScreen && mc.getOverlay() == null) { mc.options.pauseOnLostFocus = false; CreateWorldScreen.openFresh(mc, mc.screen); next(); } }
+            case 1 -> {
+                if (mc.screen instanceof CreateWorldScreen && mc.getOverlay() == null) for (var c : mc.screen.children())
+                    if (c instanceof Button b && b.active && b.getMessage().getContents() instanceof TranslatableContents t && t.getKey().equals("selectWorld.create")) { b.onPress(); next(); return; }
+            }
+            case 2 -> {
+                if (mc.player == null || mc.level == null || mc.getSingleplayerServer() == null || mc.getOverlay() != null || (mc.screen != null && !waited(200))) return;
+                if (mc.screen != null) { System.out.println("[LOOK] closing " + mc.screen.getClass()); mc.setScreen(null); }
+                next();
+                server(mc, p -> {
+                    var commands = p.server.getCommands();
+                    for (String c : List.of("gamemode creative", "time set 6000", "weather clear", "gamerule doDaylightCycle false", "gamerule doMobSpawning false")) commands.performPrefixedCommand(p.createCommandSourceStack().withPermission(4), c);
+                    x = Math.floor(p.getX()) + 0.5; z = Math.floor(p.getZ()) + 0.5; y = 180;
+                    for (int i = -14; i <= 14; i++) for (int j = -14; j <= 14; j++) p.serverLevel().setBlockAndUpdate(BlockPos.containing(x + i, y - 1, z + j), Blocks.GRASS_BLOCK.defaultBlockState());
+                    p.teleportTo(p.serverLevel(), x, y, z, 0, 5);
+                    for (int i = 0; i < KINDS.length; i++) {
+                        TrueDragonEntity d = ModEntities.TRUE_DRAGON.get().create(p.serverLevel());
+                        d.configureSpecies(KINDS[i], false);
+                        d.setHumanoidForm(true);
+                        d.setNoAi(true);
+                        d.moveTo(x + (2.5 - i) * 1.6, y, z + 5, 180, 0);
+                        d.setYBodyRot(180); d.setYHeadRot(180);
+                        if (!p.serverLevel().addFreshEntity(d)) System.out.println("[LOOK] WRONG no " + KINDS[i]);
+                        ids.add(d.getId());
+                    }
+                    Mob v = (Mob) BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse("mca:female_villager")).create(p.serverLevel());
+                    v.moveTo(x, y, z - 4, 0, 0); v.setNoAi(true); v.setCustomName(Component.literal("Anna"));
+                    p.serverLevel().addFreshEntity(v);
+                    villager = v.getId();
+                });
+            }
+            case 3 -> { if (waited(160)) { mc.setScreen(null); picture(mc, "1-born"); next(); } }
+            case 4 -> {
+                DragonLookChoice c = new DragonLookChoice(true, "female/15", "female/cleric/2", -1, -1, 0, -1, 100, 100, 40);
+                for (int i = 0; i < ids.size(); i++) if (mc.level.getEntity(ids.get(i)) instanceof LivingEntity e)
+                    DragonLookChoice.write(e, i < 5 ? c.build(i) : new DragonLookChoice(false, "male/1", "male/guard/0", -1, -1, 0, -1, 100, 100, 40).build(3));
+                next();
+            }
+            case 5 -> { if (waited(20)) { picture(mc, "2-body-types-front"); turn(mc, 100); next(); } }
+            case 6 -> { if (waited(60)) { picture(mc, "3-body-types-side"); turn(mc, 180); next(); } }
+            case 7 -> { if (waited(40)) { server(mc, p -> { var e = (LivingEntity) p.level().getEntity(ids.get(2)); p.teleportTo(p.serverLevel(), e.getX(), y, e.getZ() - 3, 0, 0); }); next(); } }
+            case 8 -> { if (waited(30)) { server(mc, p -> DragonTalk.open(p, (LivingEntity) p.level().getEntity(ids.get(2)))); next(); } }
+            case 9 -> { if (waited(50)) { picture(mc, "4-talk"); mc.setScreen(null); next(); } }
+            case 10 -> { if (waited(30)) { server(mc, p -> DragonLookHandler.open(p, (LivingEntity) p.level().getEntity(ids.get(2)))); next(); } }
+            case 11 -> { if (waited(30)) { picture(mc, "5-look-body"); press(mc, "Style"); next(); } }
+            case 12 -> { if (waited(20)) { picture(mc, "6-look-style"); mc.setScreen(null); server(mc, p -> p.teleportTo(p.serverLevel(), x, y, z - 1, 180, 0)); next(); } }
+            case 13 -> {
+                if (!waited(40)) return;
+                var v = mc.level.getEntity(villager);
+                mc.gameMode.interactAt(mc.player, v, new EntityHitResult(v, v.position().add(0, 1, 0)), InteractionHand.MAIN_HAND);
+                next();
+            }
+            case 14 -> { if (waited(100)) { picture(mc, "7-mca-to-compare"); next(); System.out.println("[LOOK] FINISHED"); Runtime.getRuntime().halt(0); } }
+            default -> { }
+        }
+    }
+}
