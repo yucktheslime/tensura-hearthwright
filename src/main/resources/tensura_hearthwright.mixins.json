@@ -18,7 +18,11 @@
     "IafWyvernGeometryMixin",
     "WyvernDisplayNameMixin",
     "IafPersonPartMixin",
-    "KingdomsWarSaveMixin"
+    "KingdomsWarSaveMixin",
+    "SocialAnswerMixin",
+    "SocialFirstMessageMixin",
+    "SocialContactMixin",
+    "HeardMessageMixin"
   ],
   "client": [
     "client.HumanoidModelReputationMixin",
@@ -31,7 +35,8 @@
     "client.GiantShotMixin",
     "client.TalkCameraMixin",
     "client.StoryBoardMixin",
-    "client.QuestMarkersMixin"
+    "client.QuestMarkersMixin",
+    "client.SocialOpenMixin"
   ],
   "injectors": {
     "defaultRequire": 0

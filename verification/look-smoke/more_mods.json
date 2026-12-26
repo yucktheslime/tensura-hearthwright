@@ -59,6 +59,11 @@
    "fileId": 9067277,
    "fileName": "xaeroworldmap-neoforge-1.21.1-1.47.0.jar",
    "sha256": "6a42b6f01bd96b496e5fcc07d4541bad1a699d9ec8ad58ad40d5dcfe23a7d4c7"
+  },
+  {
+   "fileId": 10431602,
+   "fileName": "mca-se-NeoForge-1.21.1-v1.0.2.jar",
+   "sha256": "8a5045609fa702f407dd5608d884257198063ba56379788b939844d553acd37f"
   }
  ]
 }

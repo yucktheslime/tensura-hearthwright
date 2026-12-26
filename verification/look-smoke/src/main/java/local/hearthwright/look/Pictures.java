@@ -38,7 +38,7 @@ import java.util.List;
 public final class Pictures {
     private static final String[] KINDS = {"storm", "frost", "scorch", "chaos", "elemental_wind", "elemental_water"};
     /** quests: only the Quests tab and the quest book. all: everything else, 14 minutes. */
-    private static final String PART = "quests";
+    private static final String PART = "texts";
     private int phase, at, ticks;
     private final List<Integer> ids = new ArrayList<>();
     private volatile int villager = -1;
@@ -219,6 +219,13 @@ public final class Pictures {
         catch (ReflectiveOperationException e) { return e; }
     }
 
+    /** Sends a message of MCA Social Expansion like its own screens do. */
+    private static void social(String name, Object... with) {
+        try { net.neoforged.neoforge.network.PacketDistributor.sendToServer((net.minecraft.network.protocol.common.custom.CustomPacketPayload) java.util.Arrays.stream(Class.forName("com.joelj.mcasocial.network." + name).getConstructors())
+            .filter(c -> c.getParameterCount() == with.length && c.getParameterTypes()[0] == java.util.UUID.class).findFirst().orElseThrow().newInstance(with)); }
+        catch (ReflectiveOperationException e) { System.out.println("[LOOK] WRONG " + name + " " + e); }
+    }
+
     private void arrive(ServerPlayer p, String who) {
         given = false;
         Mob e = (Mob) BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse(who)).create(p.serverLevel());
@@ -265,7 +272,7 @@ public final class Pictures {
         switch (phase) {
             case 0 -> { if (mc.screen instanceof TitleScreen && mc.getOverlay() == null) { mc.options.pauseOnLostFocus = false; CreateWorldScreen.openFresh(mc, mc.screen); next(); } }
             case 1 -> {
-                if (PART.equals("quests") && mc.screen instanceof CreateWorldScreen c && mc.getOverlay() == null)
+                if (!PART.equals("all") && mc.screen instanceof CreateWorldScreen c && mc.getOverlay() == null)
                     for (var type : c.getUiState().getNormalPresetList()) if (type.preset() != null && type.preset().is(net.minecraft.world.level.levelgen.presets.WorldPresets.FLAT)) c.getUiState().setWorldType(type);
                 if (mc.screen instanceof CreateWorldScreen && mc.getOverlay() == null) for (var c : mc.screen.children())
                     if (c instanceof Button b && b.active && b.getMessage().getContents() instanceof TranslatableContents t && t.getKey().equals("selectWorld.create")) { b.onPress(); next(); return; }
@@ -274,7 +281,7 @@ public final class Pictures {
                 if (mc.player == null || mc.level == null || mc.getSingleplayerServer() == null || mc.getOverlay() != null || (mc.screen != null && !waited(200))) return;
                 if (mc.screen != null) { System.out.println("[LOOK] closing " + mc.screen.getClass()); mc.setScreen(null); }
                 next();
-                if (PART.equals("quests")) { phase = 50; server(mc, this::village); return; }
+                if (!PART.equals("all")) { phase = 50; server(mc, this::village); return; }
                 server(mc, p -> {
                     var commands = p.server.getCommands();
                     for (String c : List.of("gamemode creative", "time set 6000", "weather clear", "gamerule doDaylightCycle false", "gamerule doMobSpawning false")) commands.performPrefixedCommand(p.createCommandSourceStack().withPermission(4), c);
@@ -390,7 +397,29 @@ public final class Pictures {
             }); } }
             case 32 -> { if (waited(60)) { mc.setScreen(new net.minecraft.client.gui.screens.ChatScreen("")); next(); } }
             case 33 -> { if (waited(20)) { picture(mc, "23-progress"); Runtime.getRuntime().halt(0); } }
-            case 50 -> { if (waited(300)) { server(mc, p -> resident(p)); next(); } }
+            case 50 -> { if (waited(300)) { server(mc, p -> resident(p)); next(); if (PART.equals("texts")) phase = 80; } }
+            case 80 -> { if (waited(200)) { next(); server(mc, p -> p.setItemInHand(InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("mcasocial:smartphone"))))); } }
+            case 81 -> { if (waited(40)) { var v = mc.level.getEntity(villager); mc.gameMode.interactAt(mc.player, v, new EntityHitResult(v, v.position().add(0, 1, 0)), InteractionHand.MAIN_HAND); next(); } }
+            case 82 -> { if (waited(60)) { picture(mc, "61-in-person"); mc.setScreen(null); social("RequestOpenContactPacket", mc.level.getEntity(villager).getUUID(), 0); next(); } }
+            case 83 -> { if (waited(60)) { picture(mc, "62-messages-empty"); press(mc, "Say hello"); next(); } }
+            case 84 -> { if (waited(200)) { picture(mc, "63-first-answer"); press(mc, "Ask about their day"); next(); } }
+            case 85 -> { if (waited(200)) { press(mc, "Tell a joke"); next(); } }
+            case 86 -> { if (waited(200)) { picture(mc, "64-three-answers"); press(mc, "More..."); next(); } }
+            case 87 -> { if (waited(30)) { picture(mc, "65-more"); mc.setScreen(null); social("ContactInteractPacket", mc.level.getEntity(villager).getUUID(), "chismear", 0); next(); } }
+            case 88 -> { if (waited(60)) { picture(mc, "66-toast"); next(); server(mc, p -> dev.yucktheslime.tensurahearthwright.modules.text.Texts.setBrain(new dev.yucktheslime.tensurahearthwright.api.TextBrain() {
+                public boolean ready(ServerPlayer player, java.util.UUID contact) { return true; }
+                public boolean typed(ServerPlayer player, java.util.UUID contact, String text) { dev.yucktheslime.tensurahearthwright.modules.text.Texts.reply(player, contact, "", "You wrote: " + text); return true; }
+            })); social("RequestOpenContactPacket", mc.level.getEntity(villager).getUUID(), 1); } }
+            case 89 -> { if (waited(60)) {
+                for (var c : mc.screen.children()) if (c instanceof net.minecraft.client.gui.components.EditBox b) b.setValue("Are you coming to the market tomorrow?");
+                press(mc, "Send"); next(); } }
+            case 90 -> { if (waited(40)) { picture(mc, "67-letter-typed"); mc.setScreen(null); next(); server(mc, p -> { p.level().getEntity(villager).discard(); p.setItemInHand(InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND)); x = p.getX(); y = p.getY(); z = p.getZ() + 7; arrive(p, "tensura_neb:luminous_valentine"); ((Mob) p.level().getEntity(villager)).setNoAi(true); }); } }
+            case 91 -> { if (waited(40)) { server(mc, p -> dev.yucktheslime.tensurahearthwright.modules.luminous.LuminousTalk.open(p, p.level().getEntity(villager), net.minecraft.world.item.ItemStack.EMPTY)); next(); } }
+            case 92 -> { if (waited(60)) { picture(mc, "68-luminous-menu"); press(mc, "Give her: Diamond"); next(); } }
+            case 93 -> { if (waited(40)) { picture(mc, "69-luminous-gift"); press(mc, "Travel with me. (locked)"); next(); } }
+            case 94 -> { if (waited(40)) { picture(mc, "70-luminous-locked"); press(mc, "Tell a joke"); next(); } }
+            case 95 -> { if (waited(40)) { picture(mc, "71-luminous-joke"); say("connected " + (mc.getConnection() != null)); next(); } }
+            case 96 -> { if (waited(20)) Runtime.getRuntime().halt(0); }
             case 51 -> { if (waited(200)) { var v = mc.level.getEntity(villager); mc.gameMode.interactAt(mc.player, v, new EntityHitResult(v, v.position().add(0, 1, 0)), InteractionHand.MAIN_HAND); next(); } }
             case 52 -> { if (waited(100)) { picture(mc, "31-talk"); tab(mc, null); next(); } }
             case 53 -> { if (waited(100)) { picture(mc, "32-quests-tab"); tab(mc, "SIDE"); next(); } }

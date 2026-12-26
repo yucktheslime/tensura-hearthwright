@@ -19,6 +19,7 @@ Hearthwright starts without these, but the part named here only works when the m
 | Minecraft Comes Alive Reborn | `mca` | Luke100000 and the MCA team | villagers, families, villages |
 | MCA: Quests | `mcaquests` | otectus | runs every story as a quest |
 | MCA: Conversations | `mcaconversations` | otectus | the talk window and its Quests tab |
+| MCA Social Expansion | `mcasocial` | _XavierCodes_ | who can be written to from afar, what can be said and answered; we show it as text messages |
 | MCA: Kingdoms | `mcakingdoms` | otectus | kingdoms and wars |
 | MCA: Crime | `mcacrime` | otectus | crime and guards |
 | MCA Outlaws | `mcaoutlaws` | Tato | outlaws in the stories |

@@ -239,6 +239,17 @@ public final class DragonFightProbe {
         h.assertTrue(dev.yucktheslime.tensurahearthwright.modules.boss.mercy.BossYield.absolute(sources.genericKill())
             && dev.yucktheslime.tensurahearthwright.modules.boss.mercy.BossYield.absolute(sources.fellOutOfWorld())
             && !dev.yucktheslime.tensurahearthwright.modules.boss.mercy.BossYield.absolute(new net.minecraft.world.damagesource.DamageSource(drained, wolf)), "A friend could die of drained energy");
+        var answers = new java.util.ArrayList<dev.yucktheslime.tensurahearthwright.network.StoryTalkPayload.Answer>();
+        for (int i = 0; i < 14; i++) answers.add(new dev.yucktheslime.tensurahearthwright.network.StoryTalkPayload.Answer("a" + i, net.minecraft.network.chat.Component.literal("x"), net.minecraft.network.chat.Component.empty()));
+        var wire = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), h.getLevel().registryAccess());
+        dev.yucktheslime.tensurahearthwright.network.StoryTalkPayload.CODEC.encode(wire, new dev.yucktheslime.tensurahearthwright.network.StoryTalkPayload("s", "t", 1, net.minecraft.network.chat.Component.empty(), net.minecraft.network.chat.Component.empty(), answers));
+        h.assertTrue(dev.yucktheslime.tensurahearthwright.network.StoryTalkPayload.CODEC.decode(wire).answers().size() == 14, "A long menu does not arrive");
+        var threads = new dev.yucktheslime.tensurahearthwright.modules.text.TextThreads();
+        UUID anna = UUID.randomUUID();
+        for (int i = 0; i < 50; i++) threads.add(p.getUUID(), anna, i == 0 ? "Anna" : "", new dev.yucktheslime.tensurahearthwright.modules.text.TextThreads.Line(i % 2 == 0, net.minecraft.network.chat.Component.literal("line " + i), 1), i);
+        var kept = dev.yucktheslime.tensurahearthwright.modules.text.TextThreads.load(threads.save(new net.minecraft.nbt.CompoundTag(), h.getLevel().registryAccess()), h.getLevel().registryAccess()).of(p.getUUID(), anna);
+        h.assertTrue(kept.name.equals("Anna") && kept.lines.size() == 40 && kept.lines.getLast().text().getString().equals("line 49") && !kept.lines.getLast().mine(), "Messages are not kept: " + kept.name + " " + kept.lines.size());
+        h.assertTrue(dev.yucktheslime.tensurahearthwright.modules.text.Texts.front("\u00a7b[Phone] \u00a7fAnna: ").equals("Anna"), "The name in front is not found");
         var small = dev.yucktheslime.tensurahearthwright.modules.social.SmallTalk.LINES;
         for (String voice : dev.yucktheslime.tensurahearthwright.modules.social.SmallTalk.VOICES) for (String act : small.keySet()) {
             boolean quiet = act.equals("flirt") && (voice.equals("milim") || voice.equals("luminous"));
