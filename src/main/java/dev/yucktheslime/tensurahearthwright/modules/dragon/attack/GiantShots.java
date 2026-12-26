@@ -108,8 +108,8 @@ public final class GiantShots {
         String mod = "irons_spellbooks:";
         return switch (d.getSpecies()) {
             case "storm" -> List.of(mod + "lightning_lance", mod + "ball_lightning");
-            case "frost" -> List.of(mod + "icicle", mod + "snowball");
-            case "scorch" -> List.of(mod + "fireball", mod + "firebolt", mod + "magma_bomb");
+            case "frost" -> List.of(mod + "icicle");
+            case "scorch" -> List.of(mod + "fireball", mod + "firebolt");
             case "chaos" -> List.of(mod + "magic_missile", mod + "fireball", mod + "lightning_lance");
             case "elemental_earth" -> List.of(mod + "magic_arrow", mod + "poison_arrow");
             case "elemental_water" -> List.of("somakespells:water_spear", "somakespells:water_ball", "hazennstuff:water_bolt", mod + "icicle");
