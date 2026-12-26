@@ -104,6 +104,9 @@ public final class FullPack {
         all.add(new Scene("60 zombies", 200, 600, () -> many("minecraft:zombie", 60), true));
         all.add(new Scene("one of each of our own creatures", 200, 600, () -> kinds(t -> id(t).getNamespace().equals("tensura_hearthwright"), 200), true));
         all.add(new Scene("the real one-per-world bosses", 40, 1, FullPack::bosses, false));
+        all.add(new Scene("the way to the real Star-King", 20, 1, FullPack::starKing, false));
+        all.add(new Scene("standing before the real Star-King", 300, 200, () -> {}, true));
+        all.add(new Scene("the real Star-King falls", 20, 1, FullPack::starKingFalls, false));
         all.add(new Scene("400 sword hits", 20, 1, FullPack::hits, false));
         if (System.getenv("PACK_SHORT") == null) for (EntityType<?> t : BuiltInRegistries.ENTITY_TYPE) if (t.getCategory() != MobCategory.MISC || id(t).getNamespace().equals("mca")) all.add(new Scene("type " + id(t), 30, 60, () -> many(id(t).toString(), 3), false));
         all.add(new Scene("80 different monsters of the pack", 200, 600, () -> kinds(t -> t.getCategory() == MobCategory.MONSTER && !id(t).getNamespace().equals("minecraft"), 80), true));
@@ -174,6 +177,50 @@ public final class FullPack {
     }
 
     private static void check(String what, boolean ok) { say("BOSS " + (ok ? "ok: " : "WRONG: ") + what); }
+
+    private static Object star(String method, Class<?> type, Object with) throws ReflectiveOperationException {
+        var m = Class.forName("dev.yucktheslime.tensurahearthwright.modules.roleplay.story.StarKing").getDeclaredMethod(method, type);
+        m.setAccessible(true);
+        return m.invoke(null, with);
+    }
+
+    private static Object fightData() throws ReflectiveOperationException {
+        return Class.forName("com.github.wal_bos.veldanava.boss.FightData").getMethod("get", net.minecraft.server.MinecraftServer.class).invoke(null, level.getServer());
+    }
+
+    private static void slay() throws ReflectiveOperationException {
+        Object data = fightData();
+        var m = data.getClass().getDeclaredMethod("markSlain");
+        m.setAccessible(true);
+        m.invoke(data);
+    }
+
+    /** What the herald does, with the real add-on. He was beaten once before, as in Esau's world. */
+    private static void starKing() {
+        try {
+            check("the story sees his mod", Boolean.TRUE.equals(star("loaded", String.class, "tensura_veldanava")));
+            check("he is not fallen in a new world", Boolean.FALSE.equals(star("fallen", net.minecraft.server.MinecraftServer.class, level.getServer())));
+            slay();
+            check("the story sees that he has fallen", Boolean.TRUE.equals(star("fallen", net.minecraft.server.MinecraftServer.class, level.getServer())));
+            check("the way opens", Boolean.TRUE.equals(star("go", ServerPlayer.class, hero)));
+            check("he is awake again", Boolean.FALSE.equals(star("fallen", net.minecraft.server.MinecraftServer.class, level.getServer())));
+            say("   the player is in " + hero.level().dimension().location() + " at " + hero.blockPosition());
+            check("the player has left the ordinary world", hero.level() != level);
+        } catch (Throwable x) { check("the way to him: " + (x.getCause() == null ? x : x.getCause()), false); }
+    }
+
+    private static void starKingFalls() {
+        try {
+            Object fight = fightData().getClass().getMethod("active").invoke(fightData());
+            check("a real fight was going on", fight != null);
+            int there = 0;
+            for (Entity e : hero.serverLevel().getAllEntities()) if (id(e.getType()).getNamespace().equals("tensura_veldanava")) { there++; say("   there: " + id(e.getType())); }
+            check("he is really there", there > 0);
+            slay();
+            check("the story notices his fall", Boolean.TRUE.equals(star("fallen", net.minecraft.server.MinecraftServer.class, level.getServer())));
+        } catch (Throwable x) { check("his fall: " + (x.getCause() == null ? x : x.getCause()), false); }
+        hero.teleportTo(level, base.getX() + 0.5, base.getY(), base.getZ() + 0.5, Set.of(), 0, 0);
+    }
 
     private static void hits() {
         ServerPlayer p = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "Fighter"));
