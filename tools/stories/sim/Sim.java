@@ -257,7 +257,7 @@ public final class Sim {
                     click(hero, leader);
                 }
                 for (int i = 0; com.github.wal_bos.veldanava.Encounter.visits == before; i++) {
-                    check(i < 40, "the way never opened");
+                    check(i < 400, "the way never opened"); // the server restarts every few seconds in half of the lives
                     seconds(1);
                     if (restarts && i % 8 == 7) { click(hero, leader); seconds(1); click(hero, leader); }
                 }

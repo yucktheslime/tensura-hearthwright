@@ -43,7 +43,7 @@ jobs:
             "-PhearthwrightProbeJar=$JAR" "-PprobeDependencies=$PWD/deps" "-PprobeRunDir=$R" --no-daemon --console=plain > out/game.log 2>&1 || true
           cp $R/pictures/*.png out/ || true
           cp $R/crash-reports/*.txt out/ || true
-          grep -E "\[LOOK\]|Quest book|FTB|\[Stories\]|error:|WRONG|talk.*Mixin|Caused by" out/game.log | head -160 > out/short.txt || true
+          grep -E "\[LOOK\]|Quest book|FTB|\[Stories\]|error:|WRONG|talk.*Mixin|Caused by|\[xaero|xaero.*(Exception|rror|WARN)" out/game.log | head -220 > out/short.txt || true
           tail -60 out/game.log >> out/short.txt
           rm out/game.log
           cd out && git init -q -b claude/look-out && git add . && git -c user.name=build -c user.email=build@localhost commit -qm "Pictures of ${{ github.sha }}"
