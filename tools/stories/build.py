@@ -11,6 +11,8 @@ import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 RES = HERE.parents[1] / 'src/main/resources'
+sys.path.insert(0, str(HERE))
+import ftb  # noqa: E402
 MOD = 'tensura_hearthwright'
 KEY = f'story.{MOD}.'
 DAY = 24000
@@ -317,10 +319,16 @@ def outputs():
         files.update(story.files)
         text.update(story.text)
         scripts[story.id] = story.s
+    plain = json.loads((HERE / 'web.json').read_text(encoding='utf-8'))['stories']
     links, words = web(scripts)
+    book, marks = ftb.book(scripts, plain), {}
+    for name in scripts:
+        marks[f'data/{MOD}/advancement/story/{name}.json'] = json.dumps({'criteria': {'over': {'trigger': 'minecraft:impossible'}}}, indent=1) + '\n'
     files[f'data/{MOD}/hearthwright_web/web.json'] = links
     text.update(words)
     out = {RES / name: json.dumps(value, indent=1, ensure_ascii=False) + '\n' for name, value in files.items()}
+    out.update({RES / 'quest_book' / name: value for name, value in book.items()})
+    out.update({RES / name: value for name, value in marks.items()})
     lang = RES / f'assets/{MOD}/lang/en_us.json'
     words = {k: v for k, v in json.loads(lang.read_text(encoding='utf-8')).items() if not k.startswith(KEY)}
     out[lang] = json.dumps({**words, **text}, indent=2, ensure_ascii=False) + '\n'

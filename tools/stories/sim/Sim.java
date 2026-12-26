@@ -456,6 +456,30 @@ public final class Sim {
         System.out.println("web, life " + seed + ": " + over.size() + " stories, " + worlds.size() + " of the world");
     }
 
+    /** The Quests tab: the hero asks for a story, thinks better of it, asks again and takes it, and nobody else is bothered meanwhile. */
+    static void asks(String story) {
+        StoryScript s = SimAccess.script(story);
+        world(s.when().time() == Time.NIGHT, 7); plan = null; restarts = false;
+        hero.moveTo(giver.getX() + 2, 64, giver.getZ(), 0, 0); buddy.moveTo(giver.getX() + 3, 64, giver.getZ() + 1, 0, 0);
+        dev.yucktheslime.tensurahearthwright.compat.TensuraBridge.magicules = 1000;
+        StoryBoard.asked(hero, giver.getUUID(), "");
+        StoryBoard.asked(hero, giver.getUUID(), story);
+        check(win != null && win.answers().size() == 2 && win.story().startsWith("board:"), "the villager says nothing about " + story);
+        seconds(15);
+        check(hooks.isEmpty(), "somebody is called although the hero is still thinking: " + hooks);
+        check(StoryBoard.answer(hero, win.story(), "not_now") && !SimAccess.live(level), "it goes on after a no");
+        check(!SimAccess.rests(level, story), "the village rests although nobody has heard of it");
+        StoryBoard.asked(hero, giver.getUUID(), story);
+        String window = win.story();
+        check(StoryBoard.answer(buddy, window, "take") && quest() == null, "a friend can answer for the hero");
+        check(StoryBoard.answer(hero, window, "take"), "the yes went elsewhere");
+        seconds(15);
+        check(quest() != null && SimAccess.live(level), "the quest was not taken");
+        check(hooks.isEmpty(), "the friend was called for a story that is taken: " + hooks);
+        StoryBoard.asked(buddy, giver.getUUID(), story);
+        check(level.entities.size() > 0 && SimAccess.live(level), "a second one began in the same village");
+    }
+
     static int runs; static final Map<String, Integer> reached = new TreeMap<>();
     static final Map<String, List<String>> best = new TreeMap<>();
     static void explore(String story, List<String> so, boolean missing, long seed) {
@@ -507,6 +531,8 @@ public final class Sim {
         for (int i = 1; i <= 6; i++) life(400, i);
         SimAccess.web(JsonParser.parseString(Files.readString(data.resolve("hearthwright_web/web.json"))));
         check(StoryWeb.rules().links().size() == stories.size(), "the web does not know every story");
+        for (String id : List.of("goblin_names", "border_ransom", "midnight_wake", "two_houses_one_letter")) asks(id);
+        System.out.println("asked for in the Quests tab: ok");
         for (int i = 1; i <= 12; i++) web(i);
         Set<String> never = new TreeSet<>(StoryWeb.rules().links().keySet()); never.removeAll(webbed.keySet());
         System.out.println("not met in these 12 lives (chance; build.py proves that every story can open): " + never);

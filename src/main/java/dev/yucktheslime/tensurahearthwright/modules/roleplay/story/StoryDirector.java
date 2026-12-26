@@ -420,6 +420,8 @@ public final class StoryDirector {
     static String start(ServerLevel level, StorySavedData data, StoryScript s, Mob giver) {
         return start(level,data,s,giver,null,StoryWeb.Gate.TEST);
     }
+    /** Somebody asked this villager for it; the web has already said yes. */
+    static String begin(ServerLevel level, StorySavedData data, StoryScript s, Mob giver) { return start(level, data, s, giver, null, StoryWeb.Gate.WEB); }
     private static String start(ServerLevel level, StorySavedData data, StoryScript s, Mob giver, UUID nativeVictim, StoryWeb.Gate gate) {
         McaHome home = McaHome.of(giver);
         if (!QuestsLink.ready()) return "MCA: Quests 2.0.6 is not there, see the server log";
@@ -459,6 +461,7 @@ public final class StoryDirector {
             if (!r.announced) StoryWeb.began(level, r, s);
             r.announced = true;
         }
+        if (!data.live().contains(r) || StoryBoard.tick(level, data, r, s)) return;
         Mob giver = StoryStage.mob(level, r.giver);
         if (giver == null || giver.getTarget()!=null || recentlyHurt(giver)) return;
         ServerPlayer next = null;

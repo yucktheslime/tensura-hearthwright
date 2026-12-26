@@ -84,6 +84,15 @@ public final class Quests {
         p.sendSystemMessage(Component.literal("<" + v.getName().getString() + "> ").append(QuestDialogueHooks.resolve(p, v, q, state, written)));
     }
 
+    /** From the notice board, or from our own window. */
+    public static boolean accept(ServerPlayer p, UUID opportunity) {
+        OpportunityView o = offers.get(opportunity);
+        if (o == null) return false;
+        shown = o.questDefinitionId();
+        take(p, Sim.level.getEntity(open.get(o.circumstanceId()).npc));
+        return true;
+    }
+
     static ActiveQuest take(ServerPlayer p, Entity v) {
         OpportunityView o = offerOf(v, shown);
         QuestDefinition q = quests.get(shown);

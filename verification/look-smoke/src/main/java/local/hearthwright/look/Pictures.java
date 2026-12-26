@@ -37,6 +37,8 @@ import java.util.List;
 @Mod("hearthwright_look")
 public final class Pictures {
     private static final String[] KINDS = {"storm", "frost", "scorch", "chaos", "elemental_wind", "elemental_water"};
+    /** quests: only the Quests tab and the quest book. all: everything else, 14 minutes. */
+    private static final String PART = "quests";
     private int phase, at, ticks;
     private final List<Integer> ids = new ArrayList<>();
     private volatile int villager = -1;
@@ -88,6 +90,63 @@ public final class Pictures {
             m.setAccessible(true);
             m.invoke(data);
         } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
+    }
+
+    private BlockPos home;
+
+    /** A small house of planks with a bed and a door, which MCA knows as a village. */
+    private void village(ServerPlayer p) {
+        var level = p.serverLevel();
+        for (String c : List.of("gamemode creative", "time set 1000", "weather clear", "gamerule doDaylightCycle false", "gamerule doMobSpawning false", "difficulty normal",
+            "forceload add ~-112 ~-112 ~112 ~112")) p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(4), c);
+        home = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, p.blockPosition()).offset(6, -1, 6);
+        for (int i = 1; i <= 7; i++) for (int j = 1; j <= 7; j++) for (int k = 0; k <= 4; k++)
+            level.setBlockAndUpdate(home.offset(i, k, j), (k == 0 || k == 4 || i == 1 || i == 7 || j == 1 || j == 7 ? Blocks.OAK_PLANKS : Blocks.AIR).defaultBlockState());
+        var door = Blocks.OAK_DOOR.defaultBlockState().setValue(net.minecraft.world.level.block.DoorBlock.FACING, net.minecraft.core.Direction.NORTH);
+        level.setBlockAndUpdate(home.offset(4, 1, 1), door);
+        level.setBlockAndUpdate(home.offset(4, 2, 1), door.setValue(net.minecraft.world.level.block.DoorBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER));
+        var bed = Blocks.WHITE_BED.defaultBlockState().setValue(net.minecraft.world.level.block.BedBlock.FACING, net.minecraft.core.Direction.EAST);
+        level.setBlockAndUpdate(home.offset(3, 1, 4), bed);
+        level.setBlockAndUpdate(home.offset(4, 1, 4), bed.setValue(net.minecraft.world.level.block.BedBlock.PART, net.minecraft.world.level.block.state.properties.BedPart.HEAD));
+    }
+
+    private void resident(ServerPlayer p) {
+        var level = p.serverLevel();
+        try {
+            var manager = Class.forName("net.conczin.mca.server.world.data.VillageManager");
+            Object result = manager.getMethod("processBuilding", BlockPos.class).invoke(manager.getMethod("get", net.minecraft.server.level.ServerLevel.class).invoke(null, level), home.offset(3, 1, 4));
+            var npc = (net.minecraft.world.entity.AgeableMob) BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse("mca:female_villager")).create(level);
+            npc.setAge(0);
+            npc.moveTo(home.getX() + 4.5, home.getY() + 1, home.getZ() - 1.5, 180, 0);
+            npc.setCustomName(Component.literal("Anna"));
+            level.addFreshEntity(npc);
+            npc.getBrain().setMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.HOME, net.minecraft.core.GlobalPos.of(level.dimension(), home.offset(4, 1, 4)));
+            Object residency = npc.getClass().getMethod("getResidency").invoke(npc);
+            residency.getClass().getMethod("seekHome").invoke(residency);
+            npc.setNoAi(true);
+            villager = npc.getId();
+            say("building " + result + ", home " + residency.getClass().getMethod("getHomeVillage").invoke(residency));
+            p.teleportTo(level, npc.getX(), npc.getY(), npc.getZ() - 2.5, 0, 0);
+        } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
+    }
+
+    /** Opens the Quests tab, and one of our folders in it. */
+    private void tab(Minecraft mc, String folder) throws ReflectiveOperationException {
+        for (var f : mc.screen.getClass().getDeclaredFields()) if (f.getType().getSimpleName().equals("CinematicDialogueGui")) {
+            f.setAccessible(true);
+            var g = f.get(mc.screen).getClass().getDeclaredField("selectedCategoryId");
+            g.setAccessible(true);
+            g.set(f.get(mc.screen), "quests");
+            System.out.println("[LOOK] quests tab opened, folder " + folder);
+        }
+        if (folder == null) return;
+        var f = Class.forName("dev.yucktheslime.tensurahearthwright.client.story.StoryBoardRows").getDeclaredField("folder");
+        f.setAccessible(true);
+        for (Object o : f.getType().getEnumConstants()) if (o.toString().equals(folder)) f.set(null, o);
+    }
+
+    private static void book(long id) throws ReflectiveOperationException {
+        Class.forName("dev.ftb.mods.ftbquests.client.ClientQuestFile").getMethod("openBookToQuestObject", long.class).invoke(null, id);
     }
 
     private LivingEntity foe;
@@ -143,10 +202,12 @@ public final class Pictures {
         if (phase > 0 && waited(2400)) { picture(mc, "stuck-in-phase-" + phase); System.out.println("[LOOK] FINISHED stuck"); Runtime.getRuntime().halt(1); }
     }
 
-    private void step(Minecraft mc) {
+    private void step(Minecraft mc) throws ReflectiveOperationException {
         switch (phase) {
             case 0 -> { if (mc.screen instanceof TitleScreen && mc.getOverlay() == null) { mc.options.pauseOnLostFocus = false; CreateWorldScreen.openFresh(mc, mc.screen); next(); } }
             case 1 -> {
+                if (PART.equals("quests") && mc.screen instanceof CreateWorldScreen c && mc.getOverlay() == null)
+                    for (var type : c.getUiState().getNormalPresetList()) if (type.preset() != null && type.preset().is(net.minecraft.world.level.levelgen.presets.WorldPresets.FLAT)) c.getUiState().setWorldType(type);
                 if (mc.screen instanceof CreateWorldScreen && mc.getOverlay() == null) for (var c : mc.screen.children())
                     if (c instanceof Button b && b.active && b.getMessage().getContents() instanceof TranslatableContents t && t.getKey().equals("selectWorld.create")) { b.onPress(); next(); return; }
             }
@@ -154,6 +215,7 @@ public final class Pictures {
                 if (mc.player == null || mc.level == null || mc.getSingleplayerServer() == null || mc.getOverlay() != null || (mc.screen != null && !waited(200))) return;
                 if (mc.screen != null) { System.out.println("[LOOK] closing " + mc.screen.getClass()); mc.setScreen(null); }
                 next();
+                if (PART.equals("quests")) { phase = 50; server(mc, this::village); return; }
                 server(mc, p -> {
                     var commands = p.server.getCommands();
                     for (String c : List.of("gamemode creative", "time set 6000", "weather clear", "gamerule doDaylightCycle false", "gamerule doMobSpawning false")) commands.performPrefixedCommand(p.createCommandSourceStack().withPermission(4), c);
@@ -269,6 +331,26 @@ public final class Pictures {
             }); } }
             case 32 -> { if (waited(60)) { mc.setScreen(new net.minecraft.client.gui.screens.ChatScreen("")); next(); } }
             case 33 -> { if (waited(20)) { picture(mc, "23-progress"); Runtime.getRuntime().halt(0); } }
+            case 50 -> { if (waited(300)) { server(mc, p -> resident(p)); next(); } }
+            case 51 -> { if (waited(200)) { click(mc); next(); } }
+            case 52 -> { if (waited(100)) { picture(mc, "31-talk"); tab(mc, null); next(); } }
+            case 53 -> { if (waited(100)) { picture(mc, "32-quests-tab"); tab(mc, "SIDE"); next(); } }
+            case 54 -> { if (waited(30)) { picture(mc, "33-side-quests"); tab(mc, "WORLD"); next(); } }
+            case 55 -> { if (waited(30)) { picture(mc, "34-world-quests"); tab(mc, "EVERYDAY"); next(); } }
+            case 56 -> { if (waited(30)) { picture(mc, "35-everyday"); next();
+                net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.yucktheslime.tensurahearthwright.network.StoryBoardPayload.Ask(mc.level.getEntity(villager).getUUID(), "goblin_names")); } }
+            case 57 -> { if (waited(60)) { picture(mc, "36-the-villager-asks"); if (mc.screen != null) press(mc, "I'll do it."); next(); } }
+            case 58 -> { if (waited(40)) { picture(mc, "37-taken"); mc.setScreen(null); next(); } }
+            case 59 -> { if (waited(300)) { next(); server(mc, p -> {
+                for (String c : List.of("hearthwright_story status", "hearthwright_story web", "advancement grant @s only tensura_hearthwright:story/two_houses_one_letter"))
+                    p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(4), c);
+            }); } }
+            case 60 -> { if (waited(60)) { mc.setScreen(new net.minecraft.client.gui.screens.ChatScreen("")); next(); } }
+            case 61 -> { if (waited(20)) { picture(mc, "38-status"); mc.setScreen(null); next(); } }
+            case 62 -> { if (waited(200)) { book(5212731749534749055L); next(); } }
+            case 63 -> { if (waited(40)) { picture(mc, "39-book-side"); book(5212821985989645410L); next(); } }
+            case 64 -> { if (waited(40)) { picture(mc, "40-book-world"); book(5212640297236569759L); next(); } }
+            case 65 -> { if (waited(40)) { picture(mc, "41-book-star-king"); System.out.println("[LOOK] FINISHED"); Runtime.getRuntime().halt(0); } }
             default -> { }
         }
     }

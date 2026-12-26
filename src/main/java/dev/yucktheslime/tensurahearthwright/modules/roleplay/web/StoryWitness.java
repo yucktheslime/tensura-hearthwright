@@ -56,6 +56,7 @@ public final class StoryWitness {
             AdvancementHolder a = p.server.getAdvancements().get(ResourceLocation.parse(id));
             if (a != null && p.getAdvancements().getOrStartProgress(a).isDone()) StoryWeb.deed(p, "advancement:" + id);
         }
+        StoryMarks.look(p);
         rank(p, "demon_lord", TensuraBridge.isTrueDemonLord(p));
         rank(p, "hero", TensuraBridge.isTrueHero(p));
         StoryWeb.watch(p);

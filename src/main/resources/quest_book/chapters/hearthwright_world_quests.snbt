@@ -1,0 +1,183 @@
+{
+	default_hide_dependency_lines: false
+	default_quest_shape: ""
+	filename: "hearthwright_world_quests"
+	group: ""
+	icon: {
+		id: "minecraft:nether_star"
+	}
+	id: "4857A9FA40425462"
+	order_index: 0
+	progression_mode: "flexible"
+	quest_links: [ ]
+	quests: [
+		{
+			icon: {
+				id: "minecraft:golden_sword"
+			}
+			id: "48574EDFD3CDB900"
+			shape: "hexagon"
+			size: 1.5d
+			tasks: [
+				{
+					advancement: "tensura_hearthwright:story/sky_shadow_pact"
+					criterion: ""
+					icon: {
+						id: "minecraft:golden_sword"
+					}
+					id: "4857184116E9BA71"
+					type: "advancement"
+				}
+			]
+			x: 0.0d
+			y: -3.75d
+		}
+		{
+			icon: {
+				id: "minecraft:netherite_sword"
+			}
+			id: "4857532549B7967E"
+			shape: "hexagon"
+			size: 1.5d
+			tasks: [
+				{
+					advancement: "tensura_hearthwright:story/daemon_gate_contract"
+					criterion: ""
+					icon: {
+						id: "minecraft:netherite_sword"
+					}
+					id: "4857C101DB395326"
+					type: "advancement"
+				}
+			]
+			x: 0.0d
+			y: -2.25d
+		}
+		{
+			icon: {
+				id: "minecraft:stone_axe"
+			}
+			id: "4857AD5166796B4C"
+			shape: "hexagon"
+			size: 1.5d
+			tasks: [
+				{
+					advancement: "tensura_hearthwright:story/orc_lord_famine_march"
+					criterion: ""
+					icon: {
+						id: "minecraft:stone_axe"
+					}
+					id: "48574CC6950E1FF8"
+					type: "advancement"
+				}
+			]
+			x: 0.0d
+			y: -0.75d
+		}
+		{
+			icon: {
+				id: "minecraft:diamond_axe"
+			}
+			id: "4857A2A01609EE9D"
+			shape: "hexagon"
+			size: 1.5d
+			tasks: [
+				{
+					advancement: "tensura_hearthwright:story/outer_boss_breach"
+					criterion: ""
+					icon: {
+						id: "minecraft:diamond_axe"
+					}
+					id: "48572C27AF095395"
+					type: "advancement"
+				}
+			]
+			x: 0.0d
+			y: 0.75d
+		}
+		{
+			icon: {
+				id: "minecraft:nautilus_shell"
+			}
+			id: "485795F86586E8C5"
+			shape: "hexagon"
+			size: 1.5d
+			tasks: [
+				{
+					advancement: "tensura_hearthwright:story/megalodon_charybdis"
+					criterion: ""
+					icon: {
+						id: "minecraft:nautilus_shell"
+					}
+					id: "48570FA7BB5902D5"
+					type: "advancement"
+				}
+			]
+			x: 0.0d
+			y: 2.25d
+		}
+		{
+			icon: {
+				id: "minecraft:amethyst_shard"
+			}
+			id: "4857F79B4F1D4CCA"
+			shape: "hexagon"
+			size: 1.5d
+			tasks: [
+				{
+					advancement: "tensura_hearthwright:story/twilight_mirror_breach"
+					criterion: ""
+					icon: {
+						id: "minecraft:amethyst_shard"
+					}
+					id: "485710A10BB3955A"
+					type: "advancement"
+				}
+			]
+			x: 0.0d
+			y: 3.75d
+		}
+		{
+			icon: {
+				id: "minecraft:crossbow"
+			}
+			id: "4857BD0B84E3ED3E"
+			shape: "hexagon"
+			size: 1.5d
+			tasks: [
+				{
+					advancement: "tensura_hearthwright:story/conclave_broken_seal"
+					criterion: ""
+					icon: {
+						id: "minecraft:crossbow"
+					}
+					id: "4857E072C65BA2E3"
+					type: "advancement"
+				}
+			]
+			x: 3.0d
+			y: 0.0d
+		}
+		{
+			icon: {
+				id: "minecraft:nether_star"
+			}
+			id: "485704BB8AAC1E9F"
+			shape: "hexagon"
+			size: 2.5d
+			tasks: [
+				{
+					advancement: "tensura_hearthwright:story/star_king_returns"
+					criterion: ""
+					icon: {
+						id: "minecraft:golden_sword"
+					}
+					id: "4857B8B2431CDF7F"
+					type: "advancement"
+				}
+			]
+			x: 6.0d
+			y: 0.0d
+		}
+	]
+}

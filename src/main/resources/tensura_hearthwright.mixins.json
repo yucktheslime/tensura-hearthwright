@@ -29,7 +29,8 @@
     "client.McaVillagerEditorScreenMixin",
     "client.IafPersonRendererMixin",
     "client.GiantShotMixin",
-    "client.TalkCameraMixin"
+    "client.TalkCameraMixin",
+    "client.StoryBoardMixin"
   ],
   "injectors": {
     "defaultRequire": 0

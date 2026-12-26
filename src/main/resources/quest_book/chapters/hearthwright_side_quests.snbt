@@ -1,0 +1,590 @@
+{
+	default_hide_dependency_lines: false
+	default_quest_shape: ""
+	filename: "hearthwright_side_quests"
+	group: ""
+	icon: {
+		id: "minecraft:writable_book"
+	}
+	id: "485757E8706B517F"
+	order_index: 1
+	progression_mode: "flexible"
+	quest_links: [ ]
+	quests: [
+		{
+			icon: {
+				id: "minecraft:iron_axe"
+			}
+			id: "4857C4102BE46504"
+			tasks: [
+				{
+					advancement: "tensura_hearthwright:story/goblin_names"
+					criterion: ""
+					icon: {
+						id: "minecraft:iron_axe"
+					}
+					id: "4857F03AFB1C01E6"
+					type: "advancement"
+				}
+			]
+			x: 0.0d
+			y: -9.75d
+		}
+		{
+			icon: {
+				id: "minecraft:stone_sword"
+			}
+			id: "4857F9745F165901"
+			tasks: [
+				{
+					advancement: "tensura_hearthwright:story/border_ransom"
+					criterion: ""
+					icon: {
+						id: "minecraft:stone_sword"
+					}
+					id: "48577B70C515C642"
+					type: "advancement"
+				}
+			]
+			x: 0.0d
+			y: -8.25d
+		}
+		{
+			icon: {
+				id: "minecraft:bell"
+			}
+			id: "4857A3863E125AC7"
+			tasks: [
+				{
+					advancement: "tensura_hearthwright:story/midnight_wake"
+					criterion: ""
+					icon: {
+						id: "minecraft:bell"
+					}
+					id: "485737D8849EF09E"
+					type: "advancement"
+				}
+			]
+			x: 0.0d
+			y: -6.75d
+		}
+		{
+			icon: {
+				id: "minecraft:bow"
+			}
+			id: "485781AC62549A9A"
+			tasks: [
+				{
+					advancement: "tensura_hearthwright:story/gilded_scale"
+					criterion: ""
+					icon: {
+						id: "minecraft:bow"
+					}
+					id: "4857969917B66204"
+					type: "advancement"
+				}
+			]
+			x: 0.0d
+			y: -5.25d
+		}
+		{
+			icon: {
+				id: "minecraft:crossbow"
+			}
+			id: "48571F966C33C150"
+			tasks: [
+				{
+					advancement: "tensura_hearthwright:story/two_houses_one_letter"
+					criterion: ""
+					icon: {
+						id: "minecraft:crossbow"
+					}
+					id: "485747B7A566389E"
+					type: "advancement"
+				}
+			]
+			x: 0.0d
+			y: -3.75d
+		}
+		{
+			icon: {
+				id: "minecraft:iron_hoe"
+			}
+			id: "4857EAED79B45CD0"
+			tasks: [
+				{
+					advancement: "tensura_hearthwright:story/marshland_migration"
+					criterion: ""
+					icon: {
+						id: "minecraft:iron_hoe"
+					}
+					id: "4857506AB8FD9B01"
+					type: "advancement"
+				}
+			]
+			x: 0.0d
+			y: -2.25d
+		}
+		{
+			icon: {
+				id: "minecraft:book"
+			}
+			id: "485701B8717F26C6"
+			tasks: [
+				{
+					advancement: "tensura_hearthwright:story/apprentice_forbidden_grimoire"
+					criterion: ""
+					icon: {
+						id: "minecraft:book"
+					}
+					id: "48577B62EE8E9CAE"
+					type: "advancement"
+				}
+			]
+			x: 0.0d
+			y: -0.75d
+		}
+		{
+			icon: {
+				id: "minecraft:iron_sword"
+			}
+			id: "48577754E0BE69F1"
+			tasks: [
+				{
+					advancement: "tensura_hearthwright:story/direwolf_pack_war"
+					criterion: ""
+					icon: {
+						id: "minecraft:iron_sword"
+					}
+					id: "4857E4618CCFDC46"
+					type: "advancement"
+				}
+			]
+			x: 0.0d
+			y: 0.75d
+		}
+		{
+			icon: {
+				id: "minecraft:crossbow"
+			}
+			id: "48572F015F9D9E23"
+			tasks: [
+				{
+					advancement: "tensura_hearthwright:story/heir_at_the_crossroads"
+					criterion: ""
+					icon: {
+						id: "minecraft:crossbow"
+					}
+					id: "48577F878739E139"
+					type: "advancement"
+				}
+			]
+			x: 0.0d
+			y: 2.25d
+		}
+		{
+			icon: {
+				id: "minecraft:shears"
+			}
+			id: "48572AB633C7905F"
+			tasks: [
+				{
+					advancement: "tensura_hearthwright:story/silk_canopy_swarm"
+					criterion: ""
+					icon: {
+						id: "minecraft:shears"
+					}
+					id: "485770C9BCD5A46D"
+					type: "advancement"
+				}
+			]
+			x: 0.0d
+			y: 3.75d
+		}
+		{
+			icon: {
+				id: "minecraft:lantern"
+			}
+			id: "485720616074D9D7"
+			tasks: [
+				{
+					advancement: "tensura_hearthwright:story/soul_spore_quarantine"
+					criterion: ""
+					icon: {
+						id: "minecraft:lantern"
+					}
+					id: "4857773A44A64F75"
+					type: "advancement"
+				}
+			]
+			x: 0.0d
+			y: 5.25d
+		}
+		{
+			icon: {
+				id: "minecraft:golden_sword"
+			}
+			id: "4857866525253AC0"
+			tasks: [
+				{
+					advancement: "tensura_hearthwright:story/relic_commission"
+					criterion: ""
+					icon: {
+						id: "minecraft:golden_sword"
+					}
+					id: "485779DD07828E5C"
+					type: "advancement"
+				}
+			]
+			x: 0.0d
+			y: 6.75d
+		}
+		{
+			icon: {
+				id: "minecraft:crossbow"
+			}
+			id: "48579DEFA8BBD34D"
+			tasks: [
+				{
+					advancement: "tensura_hearthwright:story/wanderer_without_a_price"
+					criterion: ""
+					icon: {
+						id: "minecraft:crossbow"
+					}
+					id: "4857F56B1814C72C"
+					type: "advancement"
+				}
+			]
+			x: 0.0d
+			y: 8.25d
+		}
+		{
+			icon: {
+				id: "minecraft:compass"
+			}
+			id: "48576398DE932844"
+			tasks: [
+				{
+					advancement: "tensura_hearthwright:story/ancient_foundry_abyssal"
+					criterion: ""
+					icon: {
+						id: "minecraft:compass"
+					}
+					id: "4857A0B3CC5C0B8E"
+					type: "advancement"
+				}
+			]
+			x: 0.0d
+			y: 9.75d
+		}
+		{
+			dependencies: [
+				"4857C4102BE46504"
+			]
+			icon: {
+				id: "minecraft:iron_axe"
+			}
+			id: "4857FA37F7237582"
+			tasks: [
+				{
+					advancement: "tensura_hearthwright:story/ironclad_toll_bridge"
+					criterion: ""
+					icon: {
+						id: "minecraft:iron_axe"
+					}
+					id: "4857519F24FE9316"
+					type: "advancement"
+				}
+			]
+			x: 3.0d
+			y: -5.25d
+		}
+		{
+			icon: {
+				id: "minecraft:netherite_sword"
+			}
+			id: "48576A15684BC381"
+			tasks: [
+				{
+					advancement: "tensura_hearthwright:story/rival_warlord_challenge"
+					criterion: ""
+					icon: {
+						id: "minecraft:netherite_sword"
+					}
+					id: "485750B5FDBBA7A9"
+					type: "advancement"
+				}
+			]
+			x: 3.0d
+			y: -3.75d
+		}
+		{
+			dependencies: [
+				"4857F9745F165901"
+			]
+			icon: {
+				id: "minecraft:iron_sword"
+			}
+			id: "48578FA0CB2251F0"
+			tasks: [
+				{
+					advancement: "tensura_hearthwright:story/captains_return"
+					criterion: ""
+					icon: {
+						id: "minecraft:iron_sword"
+					}
+					id: "4857708D460F773E"
+					type: "advancement"
+				}
+			]
+			x: 3.0d
+			y: -2.25d
+		}
+		{
+			dependencies: [
+				"485781AC62549A9A"
+			]
+			icon: {
+				id: "tensura:magic_stone"
+			}
+			id: "4857348A64ED1963"
+			tasks: [
+				{
+					advancement: "tensura_hearthwright:story/metal_slime_smugglers"
+					criterion: ""
+					icon: {
+						id: "tensura:magic_stone"
+					}
+					id: "4857E53FF75760A6"
+					type: "advancement"
+				}
+			]
+			x: 3.0d
+			y: -0.75d
+		}
+		{
+			dependencies: [
+				"485701B8717F26C6"
+			]
+			icon: {
+				id: "minecraft:book"
+			}
+			id: "4857552E6176FE33"
+			tasks: [
+				{
+					advancement: "tensura_hearthwright:story/forbidden_press"
+					criterion: ""
+					icon: {
+						id: "minecraft:book"
+					}
+					id: "4857FACEC79F0AD7"
+					type: "advancement"
+				}
+			]
+			x: 3.0d
+			y: 0.75d
+		}
+		{
+			icon: {
+				id: "minecraft:diamond_sword"
+			}
+			id: "485778556C7B0146"
+			tasks: [
+				{
+					advancement: "tensura_hearthwright:story/returned_widow_legend"
+					criterion: ""
+					icon: {
+						id: "minecraft:diamond_sword"
+					}
+					id: "485739D8ADD8A13E"
+					type: "advancement"
+				}
+			]
+			x: 3.0d
+			y: 2.25d
+		}
+		{
+			icon: {
+				id: "minecraft:iron_sword"
+			}
+			id: "4857E2A4E7CE840D"
+			tasks: [
+				{
+					advancement: "tensura_hearthwright:story/calamity_relic_caravan"
+					criterion: ""
+					icon: {
+						id: "minecraft:iron_sword"
+					}
+					id: "48579F3293C9E6F7"
+					type: "advancement"
+				}
+			]
+			x: 3.0d
+			y: 3.75d
+		}
+		{
+			icon: {
+				id: "minecraft:bow"
+			}
+			id: "48571BFC182EEBFB"
+			tasks: [
+				{
+					advancement: "tensura_hearthwright:story/wyvern_awakening_rumor"
+					criterion: ""
+					icon: {
+						id: "minecraft:bow"
+					}
+					id: "485703F0FBFF7316"
+					type: "advancement"
+				}
+			]
+			x: 3.0d
+			y: 5.25d
+		}
+		{
+			dependencies: [
+				"4857FA37F7237582"
+			]
+			icon: {
+				id: "minecraft:crossbow"
+			}
+			id: "485742DA9D8B92F1"
+			tasks: [
+				{
+					advancement: "tensura_hearthwright:story/charter_of_the_road"
+					criterion: ""
+					icon: {
+						id: "minecraft:crossbow"
+					}
+					id: "4857184942B9382D"
+					type: "advancement"
+				}
+			]
+			x: 6.0d
+			y: -2.25d
+		}
+		{
+			icon: {
+				id: "minecraft:crossbow"
+			}
+			id: "48571F1A8CBEEAE5"
+			tasks: [
+				{
+					advancement: "tensura_hearthwright:story/miner_beneath_the_ridge"
+					criterion: ""
+					icon: {
+						id: "minecraft:crossbow"
+					}
+					id: "4857F32FA1925F99"
+					type: "advancement"
+				}
+			]
+			x: 6.0d
+			y: -0.75d
+		}
+		{
+			dependencies: [
+				"4857552E6176FE33"
+			]
+			icon: {
+				id: "minecraft:bow"
+			}
+			id: "4857E4A05D255A38"
+			tasks: [
+				{
+					advancement: "tensura_hearthwright:story/stars_on_stolen_paper"
+					criterion: ""
+					icon: {
+						id: "minecraft:bow"
+					}
+					id: "4857868851AF185F"
+					type: "advancement"
+				}
+			]
+			x: 6.0d
+			y: 0.75d
+		}
+		{
+			icon: {
+				id: "minecraft:iron_sword"
+			}
+			id: "4857558F803B57DE"
+			tasks: [
+				{
+					advancement: "tensura_hearthwright:story/church_inquisition"
+					criterion: ""
+					icon: {
+						id: "minecraft:iron_sword"
+					}
+					id: "48577A9310A8D7C0"
+					type: "advancement"
+				}
+			]
+			x: 6.0d
+			y: 2.25d
+		}
+		{
+			dependencies: [
+				"48571F1A8CBEEAE5"
+			]
+			icon: {
+				id: "minecraft:iron_pickaxe"
+			}
+			id: "4857D7E259C67E10"
+			tasks: [
+				{
+					advancement: "tensura_hearthwright:story/deep_forge_patent"
+					criterion: ""
+					icon: {
+						id: "minecraft:iron_pickaxe"
+					}
+					id: "4857A37332DDB414"
+					type: "advancement"
+				}
+			]
+			x: 9.0d
+			y: -1.5d
+		}
+		{
+			dependencies: [
+				"4857558F803B57DE"
+			]
+			icon: {
+				id: "minecraft:bow"
+			}
+			id: "4857D4C6D4640CC3"
+			tasks: [
+				{
+					advancement: "tensura_hearthwright:story/covenant_of_the_four_lamps"
+					criterion: ""
+					icon: {
+						id: "minecraft:bow"
+					}
+					id: "48574FA51D2BD5F3"
+					type: "advancement"
+				}
+			]
+			x: 9.0d
+			y: 0.0d
+		}
+		{
+			icon: {
+				id: "minecraft:shield"
+			}
+			id: "485796DB3BD8F925"
+			tasks: [
+				{
+					advancement: "tensura_hearthwright:story/sun_cult_frost_giant"
+					criterion: ""
+					icon: {
+						id: "minecraft:shield"
+					}
+					id: "4857495AF7746885"
+					type: "advancement"
+				}
+			]
+			x: 9.0d
+			y: 1.5d
+		}
+	]
+}

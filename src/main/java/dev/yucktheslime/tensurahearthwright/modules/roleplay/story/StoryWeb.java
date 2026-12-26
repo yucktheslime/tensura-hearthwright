@@ -156,6 +156,12 @@ public final class StoryWeb {
 
     public static boolean worldDid(MinecraftServer server, String what) { return Book.get(server).world.deeds.containsKey(what); }
 
+    /** The stories this player, or the world, has brought to an end and not lost. */
+    public static java.util.List<String> over(ServerPlayer p) {
+        StoryWebRules.Facts facts = facts(p);
+        return rules.links().keySet().stream().filter(s -> facts.ended(s) != null && !facts.ended(s).equals(StoryWebRules.FAILED)).toList();
+    }
+
     public static boolean did(ServerPlayer p, String what) { return book(p).of(p.getUUID()).deeds.getOrDefault(what, 0) > 0; }
 
     /** The story whose relic this player could find in the next chest, or null. */

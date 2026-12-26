@@ -1,0 +1,7 @@
+{
+ "criteria": {
+  "over": {
+   "trigger": "minecraft:impossible"
+  }
+ }
+}

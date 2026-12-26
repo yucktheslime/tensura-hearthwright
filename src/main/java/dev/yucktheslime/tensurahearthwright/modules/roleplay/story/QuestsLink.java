@@ -121,6 +121,20 @@ public final class QuestsLink {
         return c != null && Boolean.TRUE.equals(run(c.menu, null, player, villager, Set.of(ResourceLocation.parse(quest))));
     }
 
+    /** Takes the quest for this player, the way the notice board does. */
+    static boolean accept(ServerPlayer player, UUID circumstance, String quest) {
+        Calls c = calls();
+        if (c == null) return false;
+        for (Object o : (List<?>) run(c.offers, null, player.serverLevel().getServer())) {
+            if (!circumstance.equals(run(c.offerOf, o)) || !quest.equals(run(c.offerQuest, o).toString())) continue;
+            try {
+                Method take = call("quest.QuestManager", "acceptOpportunity", ServerPlayer.class, UUID.class);
+                return Boolean.TRUE.equals(run(take, null, player, run(call("api.narrative.OpportunityView", "opportunityId"), o)));
+            } catch (ReflectiveOperationException ex) { return false; }
+        }
+        return false;
+    }
+
     /** A quest somebody has taken: the step it is at and who gave it. */
     record Held(String step, UUID giver, Object data, Object quest) {}
 

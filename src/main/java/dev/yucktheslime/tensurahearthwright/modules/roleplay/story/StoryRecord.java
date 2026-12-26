@@ -56,6 +56,10 @@ final class StoryRecord {
     // Only for the moment, not saved.
     boolean offered, talking, resting, hinted;
     int calling, away, fighting, unseen;
+    /** Who asked the villager for it and is thinking about it, whether they said yes, and until when that counts. See StoryBoard. */
+    UUID asking;
+    boolean wanted;
+    long patience;
     /** Game time when the hero is taken there, and until when a second click on the herald opens the way again. */
     long leavesAt, againUntil;
 
