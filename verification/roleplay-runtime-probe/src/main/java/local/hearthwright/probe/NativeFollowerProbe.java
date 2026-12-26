@@ -125,6 +125,11 @@ public final class NativeFollowerProbe {
             h.assertTrue(playerList.getPlayer(leader.getUUID())==leader&&!playerList.getPlayers().contains(leader),"Packetless scoped UUID lookup did not register owner");
             leader.setGameMode(GameType.SURVIVAL);
             leader.getAbilities().invulnerable=false;
+            // FakePlayer never ticks, so its vanilla join-protection timer never expires.
+            var joinGrace=ServerPlayer.class.getDeclaredField("spawnInvulnerableTime");
+            joinGrace.setAccessible(true);
+            org.slf4j.LoggerFactory.getLogger("NativeFollowerProbe").info("Fixture join grace ticks={}",joinGrace.getInt(leader));
+            joinGrace.setInt(leader,0);
             leader.setPos(pos.getX()+0.5,pos.getY(),pos.getZ()+2.5);
             stranger.setPos(pos.getX()+0.5,pos.getY(),pos.getZ()+2.5);
             npc.setAge(0);npc.setPos(pos.getX()+0.5,pos.getY(),pos.getZ()+0.5);
@@ -147,7 +152,9 @@ public final class NativeFollowerProbe {
             NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST,LivingDamageEvent.Post.class,damage);
             NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST,LivingDeathEvent.class,dead);
             // Trigger the normal damage pipeline from the genuine hostile; do not set the follower target or damage the victim manually.
-            husk.doHurtTarget(leader);
+            float before=leader.getHealth();
+            boolean landed=husk.doHurtTarget(leader);
+            org.slf4j.LoggerFactory.getLogger("NativeFollowerProbe").info("Actual hostile melee result={} leaderHP={}->{} positiveEvent={} gameMode={} difficulty={}",landed,before,leader.getHealth(),leaderHit[0],leader.gameMode.getGameModeForPlayer(),level.getDifficulty());
             h.assertTrue(leaderHit[0],"Native hostile attack did not cause positive owner damage");
             h.assertTrue(npc.getTarget()==husk,"Damage-driven protect did not assign genuine attacker");
             h.runAfterDelay(100,()->{
