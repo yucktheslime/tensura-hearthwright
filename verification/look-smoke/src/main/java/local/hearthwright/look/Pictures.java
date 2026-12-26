@@ -68,6 +68,25 @@ public final class Pictures {
         System.out.println("[LOOK] WRONG no button " + label);
     }
 
+    private static Object star(String method, Class<?> type, Object with) {
+        try {
+            var m = Class.forName("dev.yucktheslime.tensurahearthwright.modules.roleplay.story.StarKing").getDeclaredMethod(method, type);
+            m.setAccessible(true);
+            return m.invoke(null, with);
+        } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
+    }
+
+    private static Object fallen(ServerPlayer p) { return star("fallen", net.minecraft.server.MinecraftServer.class, p.server); }
+
+    private static void slay(ServerPlayer p) {
+        try {
+            Object data = Class.forName("com.github.wal_bos.veldanava.boss.FightData").getMethod("get", net.minecraft.server.MinecraftServer.class).invoke(null, p.server);
+            var m = data.getClass().getDeclaredMethod("markSlain");
+            m.setAccessible(true);
+            m.invoke(data);
+        } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
+    }
+
     private boolean waited(int n) { return ticks - at >= n; }
 
     private void tick(ClientTickEvent.Post event) {
@@ -154,7 +173,23 @@ public final class Pictures {
                 System.out.println("[LOOK] FINISHED"); }); next(); } }
             case 18 -> { if (waited(40)) { mc.setScreen(null); next(); } }
             case 19 -> { if (waited(30)) { mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)); next(); } }
-            case 20 -> { if (waited(30)) { picture(mc, "10-protection"); Runtime.getRuntime().halt(0); } }
+            case 20 -> { if (waited(30)) { picture(mc, "10-protection"); mc.setScreen(null); next(); server(mc, p -> {
+                System.out.println("[LOOK] star king: mod seen " + star("loaded", String.class, "tensura_veldanava") + ", fallen in a new world " + fallen(p));
+                slay(p);
+                System.out.println("[LOOK] star king: fallen after his defeat " + fallen(p));
+                x = p.getX(); y = p.getY(); z = p.getZ();
+                System.out.println("[LOOK] star king: the way opens " + star("go", ServerPlayer.class, p) + ", fallen now " + fallen(p) + ", player in " + p.level().dimension().location() + " at " + p.blockPosition());
+            }); } }
+            case 21 -> { if (waited(200)) { picture(mc, "11-star-king"); next(); } }
+            case 22 -> { if (waited(300)) { picture(mc, "12-star-king-fight"); next(); server(mc, p -> {
+                int there = 0;
+                for (var e : p.serverLevel().getAllEntities()) if (BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getNamespace().equals("tensura_veldanava")) { there++; System.out.println("[LOOK] star king: there " + BuiltInRegistries.ENTITY_TYPE.getKey(e.getType())); }
+                System.out.println("[LOOK] star king: " + there + " of his, player in " + p.level().dimension().location() + " alive " + p.isAlive() + ", fallen " + fallen(p));
+                p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(4), "veldanava boss status");
+                p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(4), "hearthwright_story web");
+            }); } }
+            case 23 -> { if (waited(60)) { mc.setScreen(new net.minecraft.client.gui.screens.ChatScreen("")); next(); } }
+            case 24 -> { if (waited(20)) { picture(mc, "13-progress"); Runtime.getRuntime().halt(0); } }
             default -> { }
         }
     }

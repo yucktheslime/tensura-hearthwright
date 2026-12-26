@@ -4,6 +4,21 @@
    "fileId": 8022509,
    "fileName": "tensura_neb-neoforge-2.0.0.3.jar",
    "sha256": "99ce6e9fd6737278182e055a3fb98b5013a5c53cc7a62700078daa21e158778c"
+  },
+  {
+   "fileId": 10474410,
+   "fileName": "tensura-veldanava-0.0.2.jar",
+   "sha256": "521a2b86c345139990fb163dc8455557cee65822d5f6aee911b95a691824bbe2"
+  },
+  {
+   "fileId": 9528866,
+   "fileName": "cosmicentropy-neoforge-1.21.1-0.0.4.jar",
+   "sha256": "6218fe2e481b7d84ec05d3f8380a545b6d0dfbe777090b11da6b7e5523b5b3d9"
+  },
+  {
+   "fileId": 10383856,
+   "fileName": "dlgstdneo-1.0.0a.jar",
+   "sha256": "c696febb12c441a2a7890533e5ec4243c7af0cf18ddeacaa5cd386a07e00c97b"
   }
  ]
 }

@@ -238,11 +238,13 @@ public final class DragonFightProbe {
             h.assertTrue(h.getLevel().addFreshEntity(d), "no " + kind);
             all.add(d);
         }
+        int bosses = bosses(h.getLevel(), -1);
         log("counted before: " + dev.yucktheslime.tensurahearthwright.modules.roleplay.web.StoryWitness.count(server));
         all.get(0).setLastHurtByPlayer(hero);
         all.get(0).die(h.getLevel().damageSources().playerAttack(hero));
         all.get(1).bindPact(hero.getUUID(), dev.yucktheslime.tensurahearthwright.modules.boss.PactPath.RAISED_FROM_HATCHLING);
         all.get(2).die(h.getLevel().damageSources().fellOutOfWorld());
+        bosses(h.getLevel(), bosses); // the ritual test wants a world where no boss has fallen
         h.runAfterDelay(130, () -> {
             boolean killed = dev.yucktheslime.tensurahearthwright.modules.roleplay.story.StoryWeb.worldDid(server, "dragon:elemental_earth"),
                 tamed = dev.yucktheslime.tensurahearthwright.modules.roleplay.story.StoryWeb.worldDid(server, "dragon:elemental_sky"),
@@ -252,5 +254,17 @@ public final class DragonFightProbe {
             h.assertTrue(killed && tamed && !fell, "killed " + killed + ", tamed " + tamed + ", fell by itself " + fell);
             h.succeed();
         });
+    }
+
+    /** The bosses that have fallen in this world. set below 0: only looks. */
+    private static int bosses(net.minecraft.server.level.ServerLevel level, int set) {
+        try {
+            var c = Class.forName("dev.yucktheslime.tensurahearthwright.modules.chaos.ChaosWorld");
+            var get = c.getDeclaredMethod("get", net.minecraft.server.MinecraftServer.class); get.setAccessible(true);
+            var f = c.getDeclaredField("bosses"); f.setAccessible(true);
+            Object world = get.invoke(null, level.getServer());
+            if (set >= 0) f.setInt(world, set);
+            return f.getInt(world);
+        } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
     }
 }
