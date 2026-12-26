@@ -7,8 +7,8 @@
  "title": "story.tensura_hearthwright.star_king_returns.title",
  "when": {
   "time": "any",
-  "weight": 20,
-  "rest_days": 0
+  "weight": 10,
+  "rest_days": 3
  },
  "site": {
   "near": 40,

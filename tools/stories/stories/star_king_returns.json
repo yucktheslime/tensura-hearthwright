@@ -6,7 +6,7 @@
   "notice": "A herald in gold has lit a white fire outside the village. He says the one who made the world is coming back for it.",
   "category": "politics",
   "difficulty": "hard",
-  "when": {"time": "any", "weight": 20, "rest_days": 0},
+  "when": {"time": "any", "weight": 10, "rest_days": 3},
   "site": {"near": 40, "far": 80, "fire": "minecraft:soul_campfire"},
   "party": {
     "leader": {"kind": "herald", "holds": "minecraft:golden_sword", "health": 160,
