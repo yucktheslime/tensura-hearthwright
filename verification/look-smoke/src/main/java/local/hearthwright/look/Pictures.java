@@ -332,7 +332,7 @@ public final class Pictures {
             case 32 -> { if (waited(60)) { mc.setScreen(new net.minecraft.client.gui.screens.ChatScreen("")); next(); } }
             case 33 -> { if (waited(20)) { picture(mc, "23-progress"); Runtime.getRuntime().halt(0); } }
             case 50 -> { if (waited(300)) { server(mc, p -> resident(p)); next(); } }
-            case 51 -> { if (waited(200)) { click(mc); next(); } }
+            case 51 -> { if (waited(200)) { var v = mc.level.getEntity(villager); mc.gameMode.interactAt(mc.player, v, new EntityHitResult(v, v.position().add(0, 1, 0)), InteractionHand.MAIN_HAND); next(); } }
             case 52 -> { if (waited(100)) { picture(mc, "31-talk"); tab(mc, null); next(); } }
             case 53 -> { if (waited(100)) { picture(mc, "32-quests-tab"); tab(mc, "SIDE"); next(); } }
             case 54 -> { if (waited(30)) { picture(mc, "33-side-quests"); tab(mc, "WORLD"); next(); } }
