@@ -132,7 +132,29 @@ public final class Pictures {
                 mc.gameMode.interactAt(mc.player, v, new EntityHitResult(v, v.position().add(0, 1, 0)), InteractionHand.MAIN_HAND);
                 next();
             }
-            case 14 -> { if (waited(100)) { picture(mc, "7-mca-to-compare"); next(); System.out.println("[LOOK] FINISHED"); Runtime.getRuntime().halt(0); } }
+            case 14 -> {
+                if (!waited(100)) return;
+                picture(mc, "7-mca-to-compare"); mc.setScreen(null); next();
+                server(mc, p -> {
+                    if (p.level().getEntity(villager) != null) p.level().getEntity(villager).discard();
+                    Mob her = (Mob) BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse("tensura_neb:luminous_valentine")).create(p.serverLevel());
+                    her.moveTo(x, y, z - 4, 0, 0); her.setNoAi(true);
+                    p.serverLevel().addFreshEntity(her); villager = her.getId();
+                });
+            }
+            case 15 -> {
+                if (!waited(60)) return;
+                var her = mc.level.getEntity(villager);
+                System.out.println("[LOOK] clicked " + her);
+                mc.gameMode.interact(mc.player, her, InteractionHand.MAIN_HAND); next();
+            }
+            case 16 -> { if (waited(50)) { picture(mc, "8-luminous"); mc.screen.keyPressed('1', 0, 0); next(); } }
+            case 17 -> { if (waited(40)) { picture(mc, "9-luminous-worship"); server(mc, p -> {
+                System.out.println("[LOOK] faith " + dev.yucktheslime.tensurahearthwright.modules.luminous.Faith.of(p) + " effects " + p.getActiveEffects());
+                System.out.println("[LOOK] FINISHED"); }); next(); } }
+            case 18 -> { if (waited(40)) { mc.setScreen(null); next(); } }
+            case 19 -> { if (waited(30)) { mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)); next(); } }
+            case 20 -> { if (waited(30)) { picture(mc, "10-protection"); Runtime.getRuntime().halt(0); } }
             default -> { }
         }
     }

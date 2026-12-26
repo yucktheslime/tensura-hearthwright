@@ -199,4 +199,25 @@ public final class DragonFightProbe {
             h.succeed();
         });
     }
+
+    @GameTest(template = "flight_floor", timeoutTicks = 100, batch = "luminous")
+    public static void protectionOfLuminous(GameTestHelper h) {
+        var blessing = dev.yucktheslime.tensurahearthwright.modules.goblin.GoblinKingEffects.LUMINOUS_BLESSING;
+        float[] lost = new float[4];
+        for (int i = 0; i < 4; i++) { // zombie without and with it, spider without and with it
+            Mob cow = arrive(h, EntityType.COW, MobSpawnType.COMMAND), by = arrive(h, i < 2 ? EntityType.HUSK : EntityType.SPIDER, MobSpawnType.COMMAND);
+            cow.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200); cow.setHealth(200);
+            if (i % 2 == 1) cow.addEffect(new net.minecraft.world.effect.MobEffectInstance(blessing, 1000, 1));
+            cow.hurt(h.getLevel().damageSources().mobAttack(by), 100);
+            lost[i] = 200 - cow.getHealth();
+            cow.discard(); by.discard();
+        }
+        log("protection of Luminous: undead " + lost[0] + " -> " + lost[1] + ", others " + lost[2] + " -> " + lost[3]);
+        h.assertTrue(Math.abs(lost[1] / lost[0] - 0.70f) < 0.01f && Math.abs(lost[3] / lost[2] - 0.925f) < 0.01f, "Her protection is wrong");
+        var p = new net.neoforged.neoforge.common.util.FakePlayer(h.getLevel(), new com.mojang.authlib.GameProfile(UUID.randomUUID(), "Believer"));
+        dev.yucktheslime.tensurahearthwright.modules.luminous.Faith.set(p, 130);
+        int faith = dev.yucktheslime.tensurahearthwright.modules.luminous.Faith.of(p);
+        h.assertTrue(faith == 100, "Faith is not kept right: " + faith);
+        h.succeed();
+    }
 }
