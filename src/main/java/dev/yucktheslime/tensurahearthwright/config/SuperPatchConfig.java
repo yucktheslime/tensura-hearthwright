@@ -138,6 +138,9 @@ public final class SuperPatchConfig {
 
     // Module J: Nemesis, Betrayal & Hidden Allegiance
     public static final ModConfigSpec.BooleanValue NEMESIS_ENABLED;
+    public static final ModConfigSpec.BooleanValue FACTION_ENABLED;
+    public static final ModConfigSpec.IntValue FACTION_EMERGENT_CAP;
+    public static final ModConfigSpec.DoubleValue FACTION_EMERGENT_CHANCE;
     public static final ModConfigSpec.DoubleValue NEMESIS_HIDDEN_ALLEGIANCE_CHANCE;
     public static final ModConfigSpec.IntValue NEMESIS_WARNING_RESENTMENT;
     public static final ModConfigSpec.IntValue NEMESIS_BETRAYAL_RESENTMENT;
@@ -452,8 +455,11 @@ public final class SuperPatchConfig {
         NEMESIS_ENABLED = b
             .comment("Enable Module J: Nemesis, Betrayal & Hidden Allegiance for MCA villagers.")
             .define("enabled", true);
+        FACTION_ENABLED = b.comment("Enable bounded persistent hidden faction alliance, owner and real opposition mechanics.").define("factionsEnabled", true);
+        FACTION_EMERGENT_CAP = b.comment("Maximum emergent factions founded by actual betrayed elite villagers, including historical owners.").defineInRange("emergentFactionCap", 4, 0, 8);
+        FACTION_EMERGENT_CHANCE = b.comment("Chance for a qualified proven veteran betrayal to found an emergent faction.").defineInRange("emergentFactionChance", 0.2, 0.0, 1.0);
         NEMESIS_HIDDEN_ALLEGIANCE_CHANCE = b
-            .comment("Chance (0.0..1.0) for a newly evaluated adult MCA villager to roll a subtle hidden allegiance rank.")
+            .comment("Chance (0.0..1.0) for a newly evaluated teen or adult MCA villager to roll a subtle hidden allegiance rank.")
             .defineInRange("hiddenAllegianceChance", 0.08, 0.0, 1.0);
         NEMESIS_WARNING_RESENTMENT = b
             .comment("Resentment score (0..100) at which the visible lead-up warning fires once.")

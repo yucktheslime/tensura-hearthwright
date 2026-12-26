@@ -51,14 +51,6 @@ import java.util.UUID;
  * and grants dynamic escalation titles based on escapeCount and stolen relics/gear.
  */
 public final class NemesisHandler {
-    private static final String ALLEGIANCE_ROLLED_TAG = "hw_allegiance_rolled";
-    private static final List<String> FACTION_NAMES = List.of(
-        "Crimson Syndicate",
-        "Shadow Sovereign",
-        "Fallen Court",
-        "Iron Hand"
-    );
-
     private static int tickCounter = 0;
 
     private NemesisHandler() {}
@@ -124,21 +116,11 @@ public final class NemesisHandler {
         if (!(event.getEntity() instanceof Mob mob) || !McaBridge.isMcaVillager(mob)) return;
 
         NemesisData data = mob.getData(ModAttachments.NEMESIS_DATA.get());
-        if (data.isBetrayed()) {
+        if (data.isBetrayed() && McaBridge.isMcaCombatAge(mob)) {
             attachNemesisGoal(mob);
         }
 
-        if (data.rank() == NemesisRank.NONE
-            && McaBridge.isMcaVillagerAdult(mob)
-            && !mob.getPersistentData().getBoolean(ALLEGIANCE_ROLLED_TAG)) {
-            mob.getPersistentData().putBoolean(ALLEGIANCE_ROLLED_TAG, true);
-            double chance = SuperPatchConfig.NEMESIS_HIDDEN_ALLEGIANCE_CHANCE.get();
-            if (chance > 0.0 && mob.getRandom().nextDouble() < chance) {
-                NemesisRank rolledRank = rollRank(mob.getRandom().nextDouble());
-                String bossName = FACTION_NAMES.get(mob.getRandom().nextInt(FACTION_NAMES.size()));
-                mob.setData(ModAttachments.NEMESIS_DATA.get(), data.withAllegiance(Optional.empty(), bossName, rolledRank));
-            }
-        }
+
     }
 
     public static NemesisRank rollRank(double roll01) {
@@ -206,10 +188,11 @@ public final class NemesisHandler {
             }
         }
 
-        if (updated.resentment() >= betrayThreshold && !updated.isBetrayed() && player != null) {
+        if (updated.resentment() >= betrayThreshold && !updated.isBetrayed() && player != null && McaBridge.isMcaCombatAge(villager)) {
             updated = updated.withBetrayal(player.getUUID(), reason == null ? "betrayal" : reason);
             villager.setData(ModAttachments.NEMESIS_DATA.get(), updated);
             applyBetrayalCombatBoost(level, villager, updated, player);
+            HiddenFactionService.maybeFound(villager,player);
             return updated;
         }
 
@@ -235,12 +218,13 @@ public final class NemesisHandler {
         level.playSound(null, villager.blockPosition(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 0.7f, 1.3f);
 
         String vName = cleanBaseName(villager.getDisplayName().getString());
-        String factionSuffix = data.allegianceBossName().isBlank() ? "" : " (" + data.allegianceBossName() + ")";
+        String factionSuffix = ""; // betrayal is visible; hidden affiliation is not disclosed automatically.
         target.sendSystemMessage(Component.literal(vName + factionSuffix + " has betrayed you and turned hostile!")
             .withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
     }
 
     public static void attachNemesisGoal(Mob mob) {
+        if(!McaBridge.isMcaCombatAge(mob))return;
         boolean exists = mob.targetSelector.getAvailableGoals().stream()
             .anyMatch(g -> g.getGoal() instanceof NemesisTargetGoal);
         if (!exists) {
@@ -263,7 +247,8 @@ public final class NemesisHandler {
         // A world title holder must keep its original MCA identity. Unlike an ordinary nemesis,
         // it cannot be discarded and later recreated by the escape mechanism. Let damage resolve.
         if (dev.yucktheslime.tensurahearthwright.modules.roleplay.title.WorldTitleEvents.hasActiveTitle(entity)
-            || dev.yucktheslime.tensurahearthwright.modules.race.WildernessGoblinEncounters.isEncounter(entity)) return;
+            || dev.yucktheslime.tensurahearthwright.modules.race.WildernessGoblinEncounters.isEncounter(entity)
+            || HiddenFactionService.hasFactionIdentity(entity)) return;
 
         float maxHp = entity.getMaxHealth();
         if (maxHp <= 0.0f) return;
@@ -280,7 +265,8 @@ public final class NemesisHandler {
      */
     public static NemesisRecord triggerEscape(ServerLevel level, LivingEntity entity, List<CompoundTag> extraStolenItems) {
         if (dev.yucktheslime.tensurahearthwright.modules.roleplay.title.WorldTitleEvents.hasActiveTitle(entity)
-            || dev.yucktheslime.tensurahearthwright.modules.race.WildernessGoblinEncounters.isEncounter(entity)) return null;
+            || dev.yucktheslime.tensurahearthwright.modules.race.WildernessGoblinEncounters.isEncounter(entity)
+            || HiddenFactionService.hasFactionIdentity(entity)) return null;
         NemesisData data = entity.getData(ModAttachments.NEMESIS_DATA.get()).withEscaped();
         UUID persistentId = data.nemesisId().orElseGet(UUID::randomUUID);
         if (data.nemesisId().isEmpty()) {

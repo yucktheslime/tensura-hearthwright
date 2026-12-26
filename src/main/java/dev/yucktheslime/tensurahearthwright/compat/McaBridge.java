@@ -315,6 +315,7 @@ public final class McaBridge {
     public static void setAttackTarget(Entity villager, LivingEntity target) {
         ensureInit();
         if (!isMcaVillager(villager) || !(villager instanceof Mob mob)) return;
+        if (target != null && dev.yucktheslime.tensurahearthwright.modules.nemesis.HiddenFactionService.sameFaction(villager,target)) return;
         try {
             mob.setTarget(target);
             Brain<?> brain = (Brain<?>) getMcaBrainMethod.invoke(villager);
@@ -454,6 +455,15 @@ public final class McaBridge {
         } catch (Throwable ignored) {
         }
         return false;
+    }
+
+    /** Native combat age only: do not reuse this for romance, marriage, body or other adult-only features. */
+    public static boolean isMcaCombatAge(Entity entity) {
+        if (!isMcaVillager(entity)) return false;
+        try {
+            Object age = AGE_STATE.get(entity.getClass()).invoke(entity);
+            return age instanceof Enum<?> stage && ("TEEN".equals(stage.name()) || "ADULT".equals(stage.name()));
+        } catch(Throwable ignored) { return false; }
     }
 
     /**

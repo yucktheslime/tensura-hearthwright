@@ -53,8 +53,8 @@ public final class WorldTitleEvents {
     private WorldTitleEvents() {}
 
     private static boolean eligible(Mob npc) {
-        return npc.level() instanceof ServerLevel && npc.isAlive() && !npc.isBaby()
-            && McaBridge.isMcaVillagerAdult(npc) && !npc.getPersistentData().hasUUID("hw_story");
+        return npc.level() instanceof ServerLevel && npc.isAlive()
+            && McaBridge.isMcaCombatAge(npc) && !npc.getPersistentData().hasUUID("hw_story");
     }
 
     /** Used by the existing nemesis escape path to avoid discarding this exact living title identity. */
