@@ -193,7 +193,7 @@ public final class NemesisHandler {
             villager.setData(ModAttachments.NEMESIS_DATA.get(), updated);
             applyBetrayalCombatBoost(level, villager, updated, player);
             HiddenFactionService.maybeFound(villager,player);
-            return updated;
+            return villager.getData(ModAttachments.NEMESIS_DATA.get());
         }
 
         villager.setData(ModAttachments.NEMESIS_DATA.get(), updated);

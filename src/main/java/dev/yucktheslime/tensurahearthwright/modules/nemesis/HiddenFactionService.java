@@ -33,8 +33,6 @@ public final class HiddenFactionService {
     public static final String OUTLAW="legacy:outlaw_coalition";
     private static final String ROLLED="hw_allegiance_rolled", TARGET="hw_faction_target";
     private static final List<String> LEGACY=List.of("Crimson Syndicate","Shadow Sovereign","Fallen Court","Iron Hand");
-    private static final Map<String,String> MAJOR=Map.of("tensura_neb:luminous_valentine","main:luminous_valentine",
-        "tensura_neb:veldora","main:veldora","minecraft:ender_dragon","main:ender_dragon","minecraft:wither","main:wither");
     private static final int RANGE=24;
     private HiddenFactionService(){}
     public static boolean enabled(){return SuperPatchConfig.NEMESIS_ENABLED.get()&&SuperPatchConfig.FACTION_ENABLED.get();}
@@ -55,8 +53,8 @@ public final class HiddenFactionService {
         return false;
     }
     private static boolean nativeLane(Entity e){String id=type(e);return OutlawBanditGrimPolicy.isVerifiedBanditEntityId(id)||OutlawBanditGrimPolicy.isVerifiedOutlawIllagerId(id);}
-    private static boolean possibleActor(Entity e){if(e==null)return false;String id=type(e);return id.equals("mca:male_villager")||id.equals("mca:female_villager")||MAJOR.containsKey(id)||e.getPersistentData().hasUUID("hw_story")||nativeLane(e);}
-    public static boolean hasFactionIdentity(Entity e){return enabled()&&possibleActor(e)&&e.level() instanceof ServerLevel l&&FactionLedger.get(l).affiliation(e.getUUID()).isPresent();}
+    private static boolean possibleActor(Entity e){if(e==null)return false;String id=type(e);return id.equals("mca:male_villager")||id.equals("mca:female_villager")||!MajorFactionRoster.factionFor(id).isBlank()||e.getPersistentData().hasUUID("hw_story")||nativeLane(e);}
+    public static boolean hasFactionIdentity(Entity e){return possibleActor(e)&&e.level() instanceof ServerLevel l&&FactionLedger.get(l).affiliation(e.getUUID()).isPresent();}
     private static Optional<String> affiliation(FactionLedger ledger,Entity e){
         if(e==null)return Optional.empty();
         if(nativeLane(e))return nativeOutlaw(e)?Optional.of(OUTLAW):Optional.empty();
@@ -74,10 +72,15 @@ public final class HiddenFactionService {
         FactionLedger ledger=FactionLedger.get(level);
         return affiliation(ledger,npc).map(id->ledger.hostile(id,player.getUUID(),now(level))).orElse(false);
     }
-    public static boolean coldTo(Entity npc,ServerPlayer p){return McaBridge.isMcaVillager(npc)&&combatAge(npc)&&isHostileTo(npc,p);}
+    public static boolean coldTo(Entity npc,ServerPlayer p){
+        if(!enabled()||npc==null||p==null||!npc.isAlive()||!p.isAlive()||p.isCreative()||p.isSpectator()
+            ||!combatAge(npc)||!(npc.level() instanceof ServerLevel level)||p.level()!=level)return false;
+        FactionLedger ledger=FactionLedger.get(level);
+        return affiliation(ledger,npc).map(id->ledger.cold(id,p.getUUID(),now(level))).orElse(false);
+    }
     private static boolean claimBoss(FactionLedger ledger,LivingEntity e){
         if(McaBridge.isMcaVillager(e)&&!combatAge(e))return false;
-        String id=StoryFactionAuthority.factionId(e);if(id.isBlank())id=MAJOR.getOrDefault(type(e),"");
+        String id=MajorFactionRoster.factionFor(type(e));if(id.isBlank())id=StoryFactionAuthority.factionId(e);
         if(id.isBlank())return false;
         if(ledger.affiliation(e.getUUID()).isPresent())return false;
         if(!ledger.ensure(id,e.getName().getString()))return false;
@@ -95,7 +98,7 @@ public final class HiddenFactionService {
         String id=legacyId(data.allegianceBossName());
         if(data.allegianceBossId().isPresent()&&e.level() instanceof ServerLevel level){
             Entity leader=level.getEntity(data.allegianceBossId().get());
-            if(leader instanceof LivingEntity live&&live.isAlive()&&live!=e&&(combatAge(live)||MAJOR.containsKey(type(live))||StoryFactionAuthority.isLeader(live))){
+            if(leader instanceof LivingEntity live&&live.isAlive()&&live!=e&&(combatAge(live)||!MajorFactionRoster.factionFor(type(live)).isBlank()||StoryFactionAuthority.isLeader(live))){
                 var known=ledger.owner(live.getUUID());if(known.isPresent()){ledger.join(known.get().id(),e.getUUID(),data.rank());return;}
                 if(ledger.ensure(id,data.allegianceBossName()))ledger.claim(id,live.getUUID());
             }
@@ -119,17 +122,25 @@ public final class HiddenFactionService {
     public static boolean maybeFound(LivingEntity npc,ServerPlayer player){
         if(!enabled()||!combatAge(npc)||!(npc.level() instanceof ServerLevel level)||player==null||player.level()!=level)return false;
         var data=npc.getData(ModAttachments.NEMESIS_DATA.get());
-        if(!data.isBetrayedAgainst(player.getUUID())||McaBridge.getHearts(npc,player)>=-20
-            ||!(data.rank()==NemesisRank.LIEUTENANT||data.rank()==NemesisRank.GENERAL||npc.getData(ModAttachments.REAWAKENING_DATA.get()).isMaxTier()))return false;
-        FactionLedger ledger=FactionLedger.get(level);if(ledger.affiliation(npc.getUUID()).isPresent())return false;
+        if(!data.isBetrayedAgainst(player.getUUID())||McaBridge.getHearts(npc,player)>=-20)return false;
+        FactionLedger ledger=FactionLedger.get(level);
+        // A previous faction owner is never displaced; existing member rank is authoritative.
+        if(ledger.owner(npc.getUUID()).isPresent())return false;
+        var prior=ledger.member(npc.getUUID()).orElse(null);
+        NemesisRank rank=prior==null?data.rank():prior.rank();
+        if(!(rank==NemesisRank.LIEUTENANT||rank==NemesisRank.GENERAL||npc.getData(ModAttachments.REAWAKENING_DATA.get()).isMaxTier()))return false;
+        String former=prior==null?"":prior.faction();long now=now(level);
+        // A native personal betrayal of a player already opposed by the faction is loyal defense, not defection.
+        if(prior!=null&&ledger.hostile(former,player.getUUID(),now))return false;
         if(ledger.factions().stream().filter(x->x.id().startsWith("wild:")).count()>=SuperPatchConfig.FACTION_EMERGENT_CAP.get()
             ||npc.getRandom().nextDouble()>=SuperPatchConfig.FACTION_EMERGENT_CHANCE.get())return false;
         String id="wild:"+npc.getUUID();String name=npc.getName().getString()+"'s Company";
-        if(!ledger.ensure(id,name)||!ledger.claim(id,npc.getUUID()))return false;
-        syncLegacy(npc,ledger,id,NemesisRank.GENERAL);ledger.oppose(id,player.getUUID(),now(level)+1200,now(level));return true;
+        if(!ledger.foundEmergent(id,name,npc.getUUID(),former,rank,player.getUUID(),now))return false;
+        // withAllegiance retains the actual nemesis/grudge/warning/resentment/escape data. The original MCA actor remains.
+        syncLegacy(npc,ledger,id,NemesisRank.GENERAL);return true;
     }
-    @SubscribeEvent public static void join(EntityJoinLevelEvent event){
-        if(!enabled()||!(event.getLevel() instanceof ServerLevel level)||!(event.getEntity() instanceof LivingEntity e)||!possibleActor(e))return;
+    @SubscribeEvent(priority=EventPriority.LOWEST) public static void join(EntityJoinLevelEvent event){
+        if(event.isCanceled()||!enabled()||!(event.getLevel() instanceof ServerLevel level)||!(event.getEntity() instanceof LivingEntity e)||!possibleActor(e))return;
         FactionLedger ledger=FactionLedger.get(level);
         if(claimBoss(ledger,e))return;
         if(nativeOutlaw(e)&&BanditsNotorietyNativeBridge.read(e).leader()){
