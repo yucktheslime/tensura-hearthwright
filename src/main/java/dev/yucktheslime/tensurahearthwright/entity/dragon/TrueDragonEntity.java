@@ -94,6 +94,7 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
         SynchedEntityData.defineId(TrueDragonEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Float> DATA_VISUAL_SCALE =
         SynchedEntityData.defineId(TrueDragonEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Byte> DATA_DUEL = SynchedEntityData.defineId(TrueDragonEntity.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<String> DATA_TITLE =
         SynchedEntityData.defineId(TrueDragonEntity.class, EntityDataSerializers.STRING);
 
@@ -203,6 +204,7 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
         builder.define(DATA_ACTIVE_CLIP, "idle");
         builder.define(DATA_AIRBORNE, false);
         builder.define(DATA_VISUAL_SCALE, 1.35f);
+        builder.define(DATA_DUEL, (byte) 0);
         builder.define(DATA_TITLE, "");
         builder.define(DATA_HUMANOID_FORM, false);
     }
@@ -340,6 +342,30 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
     public String getActiveClip() { return this.entityData.get(DATA_ACTIVE_CLIP); }
     public boolean isAirborne() { return this.entityData.get(DATA_AIRBORNE); }
     public void setAirborne(boolean airborne) { if (airborne != isAirborne()) { this.entityData.set(DATA_AIRBORNE, airborne); this.flightWatchdog.reset(); } }
+    /** What its body does in a fight with another dragon in the air. Set by the pilot on the server, seen by everybody. */
+    public void duelPose(dev.yucktheslime.tensurahearthwright.modules.dragon.flight.DuelPath.Pose pose) {
+        this.entityData.set(DATA_DUEL, (byte) pose.ordinal());
+        String clip = switch (pose) { case FLY -> "flight"; case STOOP -> "duel_stoop"; default -> "duel_lock"; }, now = getActiveClip();
+        if (pose != dev.yucktheslime.tensurahearthwright.modules.dragon.flight.DuelPath.Pose.FLY) { // these moves go before anything else
+            if (now.equals(clip)) return;
+            this.actionTicksRemaining = 0;
+            this.pendingCast = null;
+            this.entityData.set(DATA_ACTIVE_CLIP, clip);
+        } else if (now.startsWith("duel_")) this.entityData.set(DATA_ACTIVE_CLIP, isAirborne() ? "flight" : "idle");
+        else if (isAirborne() && dev.yucktheslime.tensurahearthwright.modules.dragon.flight.DragonDuel.fighting(this)) loopClip("flight");
+    }
+
+    private final dev.yucktheslime.tensurahearthwright.modules.dragon.flight.FlightTilt tilt = new dev.yucktheslime.tensurahearthwright.modules.dragon.flight.FlightTilt();
+    /** How it leans, dives and rolls. The hittable parts and the picture both follow this. */
+    public dev.yucktheslime.tensurahearthwright.modules.dragon.flight.FlightTilt tilt() { return tilt; }
+
+    private void tickTilt() {
+        String clip = getActiveClip();
+        boolean steady = clip.startsWith("breath") || clip.equals("landing") || clip.equals("takeoff");
+        var pose = dev.yucktheslime.tensurahearthwright.modules.dragon.flight.DuelPath.Pose.values()[Math.floorMod(this.entityData.get(DATA_DUEL), dev.yucktheslime.tensurahearthwright.modules.dragon.flight.DuelPath.Pose.values().length)];
+        tilt.tick(isAirborne() && !isHumanoidForm() && isAlive(), steady, pose, getX() - xo, getY() - yo, getZ() - zo, net.minecraft.util.Mth.wrapDegrees(yBodyRot - yBodyRotO));
+    }
+
     public float getVisualScale() { return this.entityData.get(DATA_VISUAL_SCALE); }
     /** Used while a dragon grows up; the parts, breath and hitbox follow it. */
     public void setVisualScale(float scale) { this.entityData.set(DATA_VISUAL_SCALE, scale); }
@@ -520,6 +546,7 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
         super.tick();
         if (isHumanoidForm()) updateSwingTime();
         if (!this.level().isClientSide && isAggressive() != (isHumanoidForm() && getTarget() != null)) setAggressive(isHumanoidForm() && getTarget() != null); // draws its weapon
+        tickTilt();
         TrueDragonPart.positionAll(this, this.parts);
         if (this.level().isClientSide) return;
         this.breathResource.tickRegen();
@@ -696,7 +723,7 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
         this.setTarget(target);
         this.getLookControl().setLookAt(target, 30.0f, 30.0f);
 
-        if (pilot.grappling() || actionTicksRemaining > 0 || actionLockTicks > 0 || pendingCast != null) {if(isHumanoidForm())getNavigation().stop();return;}
+        if (dev.yucktheslime.tensurahearthwright.modules.dragon.flight.DragonDuel.busy(this) || actionTicksRemaining > 0 || actionLockTicks > 0 || pendingCast != null) {if(isHumanoidForm())getNavigation().stop();return;}
         if(SpellLearningConfig.enabled(SpellLearningConfig.DRAGON_COMBAT)){
             boolean busy=isVehicle()||isPassenger()||dev.yucktheslime.tensurahearthwright.modules.dragon.attack.SignatureAttacks.isCasting(this);
             var decision=DragonCombatSpellPolicy.desiredForm(isHumanoidForm(),mana>=FORM_MANA&&DragonHumanizationService.mayEnterHumanoid(this),busy,
@@ -731,11 +758,12 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
             if(pass&&!isAirborne())return Double.POSITIVE_INFINITY;
             // from the ground it walks up between ranged attacks instead of standing still and casting
             if(!pass&&a!=BossAction.TAKEOFF_REPOSITION&&!isHumanoidForm()&&!DragonMeleeReach.isPhysical(a)&&pilot.closingIn(target))return Double.POSITIVE_INFINITY;
+            if(dev.yucktheslime.tensurahearthwright.modules.dragon.flight.DragonDuel.fighting(this)&&a!=BossAction.MAGIC_CIRCLE_BARRAGE)return Double.POSITIVE_INFINITY; // flying against another dragon: claws and spells, no standing still to breathe
             if(DragonCombatSpellPolicy.isBreath(a)){
                 var mode=BreathAttackMode.fromBossAction(a);
                 if(!SuperPatchConfig.DRAGON_BREATH_V042_ENABLED.get()||DragonBreathController.isOnCooldown(getId(),sl.getGameTime())
                     ||!breathResource.canCast(mode,SuperPatchConfig.DRAGON_BREATH_STARDUST_NOVA_ENABLED.get())
-                    ||pilot.breathDistance(target)>breathResource.effectiveBeamRange(mode)*(isHumanoidForm()?1:dev.yucktheslime.tensurahearthwright.modules.dragon.flight.FlightPlan.breathLength(getVisualScale()))||!hasLineOfSight(target))return Double.POSITIVE_INFINITY;
+                    ||pilot.breathDistance(target)>breathResource.effectiveBeamRange(mode)||!hasLineOfSight(target))return Double.POSITIVE_INFINITY;
                 if(!isHumanoidForm())return pilot.breathDistance(target);
             }
             if(DragonMeleeReach.isPhysical(a)&&!DragonMeleeReach.canHit(this,target,a,6.5))return Double.POSITIVE_INFINITY;
@@ -940,7 +968,7 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
             String clip = getActiveClip();
             if (clip != null && !clip.isEmpty() && !clip.equals("idle")) {
                 boolean loop = clip.equals("flight") || clip.equals("flight_hover") || clip.equals("glide")
-                    || clip.equals("breath_loop") || clip.equals("sleep_curled") || clip.equals("swim") || clip.equals("stoop") || clip.equals("carry");
+                    || clip.equals("breath_loop") || clip.equals("sleep_curled") || clip.equals("swim") || clip.equals("stoop") || clip.equals("carry") || clip.startsWith("duel_");
                 return state.setAndContinue(loop
                     ? playback.clip(prefix, clip, true)
                     : playback.clip(prefix, clip, false));
@@ -967,7 +995,7 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
 
     /** Clips that move the wings on purpose: flying, taking off, landing, folding and the wing attack. */
     private static final java.util.Set<String> WING_CLIPS = java.util.Set.of(
-        "swim", "stoop", "carry", "walk", "sleep_curled", "fly", "flight", "flight_fast", "flight_hover", "glide", "dive_swoop", "bank_left", "bank_right",
+        "swim", "stoop", "carry", "duel_stoop", "duel_lock", "walk", "sleep_curled", "fly", "flight", "flight_fast", "flight_hover", "glide", "dive_swoop", "bank_left", "bank_right",
         "takeoff", "landing", "fold_wings", "wing_fold", "unfold_wings", "wing_unfold", "wing_buffet");
 
     @Override

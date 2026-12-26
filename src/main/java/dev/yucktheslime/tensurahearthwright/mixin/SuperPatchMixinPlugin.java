@@ -60,6 +60,7 @@ public final class SuperPatchMixinPlugin implements IMixinConfigPlugin {
             return FMLLoader.getLoadingModList() != null
                 && FMLLoader.getLoadingModList().getModFileById("iceandfire") != null;
         }
+        if (targetClassName.startsWith("dev.otectus.mcakingdoms.")) return FMLLoader.getLoadingModList() != null && FMLLoader.getLoadingModList().getModFileById("mcakingdoms") != null;
         if (mixinClassName.endsWith("." + McaEditorMixinGate.MIXIN_NAME)) {
             return mcaPresent && McaEditorMixinGate.shouldApply();
         }

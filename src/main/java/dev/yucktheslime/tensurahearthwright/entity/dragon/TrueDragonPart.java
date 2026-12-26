@@ -61,6 +61,9 @@ public final class TrueDragonPart extends PartEntity<TrueDragonEntity> {
         this.refreshDimensions();
     }
 
+    /** The middle of the body above its feet, in blocks at scale 1. It turns round this point. */
+    public static final double MIDDLE = 4.3;
+
     static TrueDragonPart[] createAll(TrueDragonEntity parent) {
         Section[] all = Section.values();
         TrueDragonPart[] out = new TrueDragonPart[all.length];
@@ -85,6 +88,8 @@ public final class TrueDragonPart extends PartEntity<TrueDragonEntity> {
         float scale = dragon.getVisualScale();
         double yaw = Math.toRadians(dragon.yBodyRot);
         double dirX = -Math.sin(yaw), dirZ = Math.cos(yaw);
+        double pitch = Math.toRadians(dragon.tilt().pitch), roll = Math.toRadians(dragon.tilt().roll);
+        double cp = Math.cos(pitch), sp = Math.sin(pitch), cr = Math.cos(roll), sr = Math.sin(roll);
         for (TrueDragonPart part : parts) {
             if (part.sizedFor != scale) {
                 part.sizedFor = scale;
@@ -99,10 +104,14 @@ public final class TrueDragonPart extends PartEntity<TrueDragonEntity> {
             part.xOld = part.xo;
             part.yOld = part.yo;
             part.zOld = part.zo;
+            // roll, then pitch, round the middle of the body, the same as the picture
+            double high = part.center - MIDDLE, side = part.side * cr + high * sr, up = high * cr - part.side * sr;
+            double forward = part.forward * cp + up * sp;
+            up = up * cp - part.forward * sp + MIDDLE;
             part.setPos(
-                dragon.getX() + (dirX * part.forward - dirZ * part.side) * scale,
-                dragon.getY() + (part.center - part.section.height * 0.5) * scale,
-                dragon.getZ() + (dirZ * part.forward + dirX * part.side) * scale
+                dragon.getX() + (dirX * forward - dirZ * side) * scale,
+                dragon.getY() + (up - part.section.height * 0.5) * scale,
+                dragon.getZ() + (dirZ * forward + dirX * side) * scale
             );
         }
     }

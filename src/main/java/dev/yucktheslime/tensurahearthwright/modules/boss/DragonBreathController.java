@@ -1,6 +1,5 @@
 package dev.yucktheslime.tensurahearthwright.modules.boss;
 
-import dev.yucktheslime.tensurahearthwright.modules.dragon.flight.FlightPlan;
 import dev.yucktheslime.tensurahearthwright.compat.ModCompat;
 import dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig;
 import dev.yucktheslime.tensurahearthwright.modules.dragon.attack.ScarredLand;
@@ -216,10 +215,8 @@ public final class DragonBreathController {
             mode.vfxScaleX(), mode.vfxScaleY(), mode.vfxScaleZ(),
             mode.sustainTicks());
 
-        // A dragon's breath is as big as the dragon.
-        boolean big = caster instanceof dev.yucktheslime.tensurahearthwright.entity.dragon.TrueDragonEntity && !humanoidForm;
-        double range = res.effectiveBeamRange(mode) * (big ? FlightPlan.breathLength(visualScale) : 1);
-        double halfWidth = res.effectiveBeamHalfWidth(mode) * (big ? FlightPlan.breathWidth(visualScale) : 1);
+        double range = res.effectiveBeamRange(mode);
+        double halfWidth = res.effectiveBeamHalfWidth(mode);
         double coherence = res.effectiveCoherence(mode);
         double phaseMult = phase != null ? phase.damageMultiplier() : 1.0;
         double authDamage = mode.baseDamage() * phaseMult * res.effectiveDamageMultiplier() * (0.85 + 0.15 * coherence);
@@ -231,8 +228,8 @@ public final class DragonBreathController {
 
         // Single authoritative server-side hit scan matching exact anchor + aim vector
         AABB scanBox = new AABB(
-            anchor.origin().x - range, anchor.origin().y - range * 0.9, anchor.origin().z - range,
-            anchor.origin().x + range, anchor.origin().y + range * 0.9, anchor.origin().z + range
+            anchor.origin().x - range, anchor.origin().y - range * 0.5, anchor.origin().z - range,
+            anchor.origin().x + range, anchor.origin().y + range * 0.5, anchor.origin().z + range
         );
         List<LivingEntity> candidates = level.getEntitiesOfClass(LivingEntity.class, scanBox,
             e -> e.isAlive() && e != caster && !caster.isAlliedTo(e)

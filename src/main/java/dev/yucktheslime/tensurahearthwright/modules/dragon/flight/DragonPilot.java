@@ -2,7 +2,6 @@ package dev.yucktheslime.tensurahearthwright.modules.dragon.flight;
 
 import dev.yucktheslime.tensurahearthwright.compat.learned.DragonCombatSpellPolicy;
 import dev.yucktheslime.tensurahearthwright.entity.dragon.TrueDragonEntity;
-import dev.yucktheslime.tensurahearthwright.modules.dragon.attack.ScarredLand;
 import dev.yucktheslime.tensurahearthwright.modules.dragon.water.WaterDragon;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -31,8 +30,6 @@ public final class DragonPilot {
     private UUID aim;
     private int aimTime;
     private float aimYaw, aimPitch;
-    private Vec3 lure;
-    private boolean locked;
 
     public DragonPilot(TrueDragonEntity dragon) { this.dragon = dragon; }
 
@@ -45,9 +42,6 @@ public final class DragonPilot {
     }
 
     public void stopAiming() { aimTime = 0; aim = null; }
-
-    /** Claws locked with another dragon: no spells and no breath until they let go. */
-    public boolean grappling() { return locked; }
 
     /** Walks closer for a while before it uses another ranged attack from the ground. */
     public void closeIn(int ticks) { closing = ticks; }
@@ -80,15 +74,11 @@ public final class DragonPilot {
         if (!dragon.isAlive() || dragon.isHumanoidForm() || dragon.isChangingForm() || dragon.isVehicle() || dragon.isPassenger() || dragon.isLeashed()) {
             stopAiming();
             letGo();
+            dragon.duelPose(DuelPath.Pose.FLY);
             if (dragon.isAirborne() && dragon.onGround()) dragon.setAirborne(false);
             return;
         }
         if (closing > 0 && !acting) closing--;
-        locked = false;
-        TrueDragonEntity rival = rival(target);
-        if (rival == null) lure = null;
-        else if (dragon.tickCount % 40 == 0) // Chaos doesn't care where it fights. The others take it away from villages.
-            lure = ScarredLand.isChaos(dragon) ? null : ScarredLand.awayFromVillage(level, dragon.position().add(rival.position()).scale(0.5));
         if (dragon.isAirborne()) air(level, target, acting); else ground(level, target, acting);
         aim(level, target);
         last = dragon.position();
@@ -97,6 +87,7 @@ public final class DragonPilot {
     // ---- on foot
 
     private void ground(ServerLevel level, LivingEntity target, boolean acting) {
+        dragon.duelPose(DuelPath.Pose.FLY);
         if (mode != Mode.GROUND) letGo();
         rest++;
         if (target == null) {
@@ -110,7 +101,7 @@ public final class DragonPilot {
         }
         double far = flat(target);
         boolean above = target.getY() - dragon.getY() > 6 * dragon.getVisualScale();
-        if (rest > 40 && rival(target) != null && canFly()) { takeOff(); return; } // dragons settle it in the air
+        if (rest > 40 && DragonDuel.partner(dragon) != null && canFly()) { takeOff(); return; } // dragons settle it in the air
         if (rest > 60 && (far > reach() * 2.2 || above || rest > GROUND_TIME + dragon.getId() % 80) && canFly()) { takeOff(); return; }
         if (far <= reach() * 0.7) {
             dragon.getNavigation().stop();
@@ -168,6 +159,12 @@ public final class DragonPilot {
         if (dragon.horizontalCollision) { climb = 25; side = -side; }
         if (climb > 0) climb--;
 
+        if (mode == Mode.CIRCLE && aimTime <= 0 && DragonDuel.fly(level, dragon)) { // against another dragon in the air
+            if (time > AIR_TIME * 5 && !acting && !DragonDuel.busy(dragon)) { mode = Mode.LAND; time = 0; spot = null; }
+            return;
+        }
+        dragon.duelPose(DuelPath.Pose.FLY);
+
         Vec3 goal;
         double top = 0.75, grip = 0.10;
         boolean dive = target != null && (clip.equals("dive_swoop") || clip.startsWith("bank_"));
@@ -179,17 +176,6 @@ public final class DragonPilot {
             top = 1.35; grip = 0.22;
             swoop(level, target);
             if (diveHit) goal = dragon.position().add(dragon.getLookAngle().multiply(1, 0, 1).normalize().scale(16)).add(0, 12, 0);
-        } else if (mode == Mode.CIRCLE && lure != null) {
-            goal = new Vec3(lure.x, floor(level, lure.x, lure.z) + 26, lure.z);
-            top = 1.05;
-        } else if (mode == Mode.CIRCLE && rival(target) instanceof TrueDragonEntity rival && rival.isAirborne()) {
-            double size = Math.max(dragon.getVisualScale(), rival.getVisualScale());
-            FlightPlan.Duel part = FlightPlan.duel(level.getGameTime() + Math.min(dragon.getId(), rival.getId()) * 37L);
-            if (part == FlightPlan.Duel.LOCK && dragon.distanceTo(rival) < 16 * size) { grapple(level, rival, size); return; }
-            goal = duel(level, rival, part, size);
-            top = part == FlightPlan.Duel.CLASH ? 1.35 : 0.95;
-            grip = part == FlightPlan.Duel.CLASH ? 0.2 : 0.12;
-            if (time > AIR_TIME * 4 && !acting) { mode = Mode.LAND; time = 0; spot = null; }
         } else if (mode == Mode.CIRCLE) {
             float s = dragon.getVisualScale();
             double r = FlightPlan.circleRadius(s);
@@ -215,45 +201,6 @@ public final class DragonPilot {
             else if (moving) face((float) Math.toDegrees(Math.atan2(-n[0], n[2])), 7f);
             if (!acting) dragon.loopClip(moving ? "flight" : "flight_hover");
         }
-    }
-
-    /** The other True Dragon, when both are out for each other. */
-    private TrueDragonEntity rival(LivingEntity target) {
-        return target instanceof TrueDragonEntity o && o.isAlive() && !o.isHumanoidForm() && o.getTarget() == dragon ? o : null;
-    }
-
-    /** Where to fly in a dogfight: both turn round the point between them, one high while the other is low, then dive at each other. */
-    private Vec3 duel(ServerLevel level, TrueDragonEntity rival, FlightPlan.Duel part, double size) {
-        Vec3 mid = dragon.position().add(rival.position()).scale(0.5);
-        boolean lead = dragon.getId() < rival.getId();
-        double base = floor(level, mid.x, mid.z) + 16 + 6 * size;
-        if (part == FlightPlan.Duel.CLASH) return rival.position().add(0, lead ? 1 : -1, 0);
-        double dx = dragon.getX() - mid.x, dz = dragon.getZ() - mid.z;
-        double r = FlightPlan.circleRadius(size) * (part == FlightPlan.Duel.BREAK ? 1.4 : 0.85);
-        double[] next = FlightPlan.around(dx, dz, 1, r); // the same way round for both, so they chase each other's tail
-        double wave = Math.sin(level.getGameTime() / 22.0) * 7 * (lead ? 1 : -1);
-        double x = mid.x + next[0], z = mid.z + next[1];
-        return new Vec3(x, Math.max(base + wave, floor(level, x, z) + 8), z);
-    }
-
-    /** Claws locked, spinning round each other and falling, until the ground comes close. */
-    private void grapple(ServerLevel level, TrueDragonEntity rival, double size) {
-        locked = true;
-        stopAiming();
-        Vec3 mid = dragon.position().add(rival.position()).scale(0.5);
-        double angle = Math.atan2(dragon.getZ() - mid.z, dragon.getX() - mid.x) + 0.12, r = 5.5 * size;
-        double high = dragon.getY() - floor(level, dragon.getX(), dragon.getZ());
-        Vec3 pull = new Vec3(mid.x + Math.cos(angle) * r - dragon.getX(), 0, mid.z + Math.sin(angle) * r - dragon.getZ());
-        if (pull.length() > 1.5) pull = pull.normalize().scale(1.5);
-        double level2 = (rival.getY() - dragon.getY()) * 0.15; // ends up face to face
-        dragon.setDeltaMovement(pull.x, Math.max(-1.2, Math.min(1.2, (high > 9 ? -0.55 : 0.1) + level2)), pull.z);
-        dragon.hasImpulse = true;
-        face(yawTo(rival.position()), 14f);
-        if (!dragon.getActiveClip().startsWith("claw_swipe")) dragon.setActiveClip(dragon.getRandom().nextBoolean() ? "claw_swipe_left" : "claw_swipe_right", 30);
-        if ((level.getGameTime() + dragon.getId()) % 15 == 0 && DragonCombatSpellPolicy.mayTarget(dragon, rival, true))
-            rival.hurt(dragon.damageSources().mobAttack(dragon), (float) (6 * dragon.getTacticalBrain().currentPhase().damageMultiplier()));
-        if (high < 12 && dragon.getId() < rival.getId() && level.getGameTime() % 20 == 0) // they plough through whatever is below
-            ScarredLand.wreck(level, dragon, new Vec3(mid.x, floor(level, mid.x, mid.z), mid.z), 5);
     }
 
     private Vec3 landing(ServerLevel level, LivingEntity target) {

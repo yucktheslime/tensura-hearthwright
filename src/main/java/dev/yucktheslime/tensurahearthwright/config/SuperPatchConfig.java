@@ -194,6 +194,10 @@ public final class SuperPatchConfig {
     public static final ModConfigSpec.DoubleValue TRUE_DAMAGE_HEALTH_SHARE;
     public static final ModConfigSpec.BooleanValue DRAGON_FIGHTS_SCAR_LAND;
     public static final ModConfigSpec.BooleanValue DRAGON_FIGHTS_BREAK_BLOCKS;
+    public static final ModConfigSpec.BooleanValue DRAGON_FORM_SPELLS;
+    public static final ModConfigSpec.DoubleValue DRAGON_BLOW_TIMES;
+    public static final ModConfigSpec.DoubleValue DRAGON_BLOW_SHARE;
+    public static final ModConfigSpec.IntValue KINGDOMS_WAR_SAVE_SECONDS;
     public static final ModConfigSpec.BooleanValue NATURAL_VILLAGER_RACES;
     public static final ModConfigSpec.DoubleValue HUMAN_VILLAGE_SHARE;
     public static final ModConfigSpec.BooleanValue NAMED_EVOLUTION;
@@ -565,6 +569,18 @@ public final class SuperPatchConfig {
         DRAGON_FIGHTS_BREAK_BLOCKS = b
             .comment("When a wild True Dragon fights another dragon, their attacks tear craters. Most only break natural ground away from villages; a Chaos dragon breaks anything, villages too. Chests are never broken. Also needs mobGriefing.")
             .define("dragonFightsBreakBlocks", true);
+        DRAGON_FORM_SPELLS = b
+            .comment("True Dragons also cast Iron's Spells of their element in dragon form. What they throw is several times bigger than usual.")
+            .define("spellsInDragonForm", true);
+        DRAGON_BLOW_TIMES = b
+            .comment("Everything a wild True Dragon hits with does this many times its damage. Bonded dragons keep their old strength.")
+            .defineInRange("bossDamageMultiplier", 3.0, 1.0, 100.0);
+        DRAGON_BLOW_SHARE = b
+            .comment("And at least this share of the victim's full health, before armor. Claws and teeth take half again as much, other dragons lose much less.")
+            .defineInRange("bossDamageHealthShare", 0.08, 0.0, 1.0);
+        KINGDOMS_WAR_SAVE_SECONDS = b
+            .comment("MCA Kingdoms freezes the game for a moment every 2 seconds to save its village wars. This makes it wait so many seconds between them. 2 = leave it alone.")
+            .defineInRange("mcaKingdomsWarSaveSeconds", 60, 2, 3600);
         b.pop();
 
         b.push("naturalRaces");

@@ -27,6 +27,6 @@ for i in failed[:40]:
     text += '\n'.join(short(line) for line in lines[i:last]) + '\n...\n'
 if text:
     note('error', ' problems', text[:32000])
-ours = [short(line) for line in lines if re.search(r'\[Stories\]|tensura_hearthwright', line) and re.search(r'WARN|ERROR|\[Stories\]', line)]
+ours = [short(line) for line in lines if re.search(r'\[Stories\]|\[DRAGONFIGHT\]|tensura_hearthwright', line) and re.search(r'WARN|ERROR|\[Stories\]|\[DRAGONFIGHT\]', line)]
 if ours:
     note('warning', ' our own words', '\n'.join(dict.fromkeys(ours))[:18000])

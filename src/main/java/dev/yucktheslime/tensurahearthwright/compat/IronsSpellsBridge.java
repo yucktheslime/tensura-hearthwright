@@ -429,6 +429,7 @@ public final class IronsSpellsBridge {
     /** ManasMods Tensura Compat 2.0.0.0 applies only to PlayerEvent;
      * native MOB casts don't post it. Mirror the installed conversion setting once. */
     private static boolean payNativeMagicules(LivingEntity caster, Class<?> spellClass, Object spell, int level) {
+        if (caster instanceof dev.yucktheslime.tensurahearthwright.entity.dragon.TrueDragonEntity) return true; // bosses pay with their own mana
         // Without Tensura this optional bridge has no native magicule storage. When Tensura IS
         // installed, lack of its Iron conversion bridge must not silently grant free casts or invent mana.
         if (!ModList.get().isLoaded("tensura_iron_spells")) return !ModCompat.isTensuraLoaded();
