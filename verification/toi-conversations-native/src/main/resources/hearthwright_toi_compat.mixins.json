@@ -9,7 +9,9 @@
   ],
   "client": [
     "NativeScreenMixin",
-    "ClientLedgerMixin"
+    "ClientLedgerMixin",
+    "NativeSpeechMixin",
+    "BubbleMixin"
   ],
   "injectors": {
     "defaultRequire": 1

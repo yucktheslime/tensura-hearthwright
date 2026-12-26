@@ -28,7 +28,7 @@ public final class ServerBridge {
     private static VillagerEntityMCA villager(ServerPlayer p,UUID id){
         return p.serverLevel().getEntity(id) instanceof VillagerEntityMCA v&&v.isAlive()&&p.isAlive()&&p.distanceToSqr(v)<=64? v:null;
     }
-    private static boolean valid(ServerPlayer p){return p!=null&&p.getServer()!=null&&p.getServer().isSameThread()&&!p.hasDisconnected()&&Toi.active();}
+    private static boolean valid(ServerPlayer p){return p!=null&&!(p instanceof net.neoforged.neoforge.common.util.FakePlayer)&&p.getServer()!=null&&p.getServer().isSameThread()&&!p.hasDisconnected()&&Toi.active();}
     public static void receive(ServerPlayer p,Wire.Packet packet){
         if(!valid(p))return;
         if(packet.kind()==0||packet.kind()==1){
@@ -42,10 +42,16 @@ public final class ServerBridge {
     }
     private static void stage(ServerPlayer p,UUID id,long seq,UUID speaker,String action,String text){
         UUID session=session(p,speaker);
-        if(!valid(p)||session==null||villager(p,speaker)==null||text==null||text.isBlank()||text.length()>400)return;
+        if(!valid(p)||p.connection==null||session==null||villager(p,speaker)==null||text==null||text.isBlank()||text.length()>400)return;
         var key=new DeliveryBook.Key(p.getUUID(),id,seq,speaker);
-        if(RECEIPTS.stage(new DeliveryBook.Line(key,UUID.randomUUID(),session,action,text,now(p)+TTL),now(p)))
+        if(RECEIPTS.stage(new DeliveryBook.Line(key,UUID.nameUUIDFromBytes((p.getUUID()+":"+session+":"+id+":"+seq+":"+speaker).getBytes(java.nio.charset.StandardCharsets.UTF_8)),session,action,text,now(p)+TTL),now(p)))
             PacketDistributor.sendToPlayer(p,new Wire.Packet(3,id,seq,speaker));
+    }
+    public static void nativeBefore(ServerPlayer p,Component line){
+        if(!valid(p)||line==null||p.connection==null)return;
+        var tag=UtteranceTag.locate(line).orElse(null);
+        if(tag==null||tag.id().kind()!=UtteranceTag.Kind.NPC_LINE||tag.id().speaker()==null||session(p,tag.id().speaker())==null||villager(p,tag.id().speaker())==null)return;
+        PacketDistributor.sendToPlayer(p,new Wire.Packet(4,tag.id().identity(),tag.id().seq(),tag.id().speaker()));
     }
     // Called after the exact native send succeeded; never changes the native text, outcome or voice.
     public static void nativeSent(ServerPlayer p,Component line){

@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   build-native:
     runs-on: ubuntu-latest
@@ -44,4 +45,66 @@ jobs:
         with:
           name: native-bridge-review
           path: verification/toi-conversations-native/build/libs/*.jar
+          retention-days: 3
+
+  runtime-review:
+    needs: build-native
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: toi-native-runtime-${{ github.run_id }}
+          restore-keys: |
+            toi-native-runtime-
+            toi-conversations-native-
+      - uses: actions/download-artifact@v7
+        with: {name: native-bridge-review, path: addon}
+      - uses: actions/download-artifact@v7
+        with:
+          name: hearthwright
+          path: candidate
+          run-id: 51895373294
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v7
+        with:
+          name: toi-compat-candidate
+          path: toi-candidate
+          run-id: 51868702654
+          github-token: ${{ github.token }}
+      - name: Prepare exact native runtime (offline mock backend, no external calls)
+        run: |
+          mkdir -p "$PWD/native-deps"
+          python3 .github/scripts/fetch_mods.py ~/mods/pinned mca-neoforge geckolib
+          cp ~/mods/pinned/*.jar "$PWD/native-deps/"
+          HEARTHWRIGHT_STAGED_MODS=verification/roleplay-runtime-probe/staged_mods.json python3 .github/scripts/fetch_mods.py ~/mods/pinned-roleplay all
+          cp ~/mods/pinned-roleplay/*.jar "$PWD/native-deps/"
+          TOI=$(find toi-candidate -type f -name 'a-trade-of-immersion*hwcompat*.jar' | head -1)
+          test -n "$TOI"
+          echo "1287219c2e57d6ee6a976ccef0e2bbd9979965df652971260101eb59dd45e3fd  $TOI" | sha256sum -c -
+          cp "$TOI" "$PWD/native-deps/"
+          HW=$(find candidate -type f -name '*.jar' | head -1)
+          echo "672091b986bb2d7d61b33512f9e98ef533d1e0d057906d8eb9cfa4df7a95be44  $HW" | sha256sum -c -
+          cp addon/*.jar "$PWD/native-deps/"
+          mkdir -p verification/roleplay-runtime-probe/native-review-world/config
+          printf '{"enabled":true,"aiBackend":"mock","kagrenacLogEvents":false,"kagrenacSyncBios":false}' > verification/roleplay-runtime-probe/native-review-world/config/tradeofimmersion.json
+      - name: Native dedicated server regression
+        run: |
+          export JAVA_HOME=$JAVA_HOME_21_X64 PATH=$JAVA_HOME_21_X64/bin:$PATH
+          chmod +x gradlew
+          HW=$(find "$PWD/candidate" -type f -name '*.jar' | head -1)
+          ./gradlew -p verification/roleplay-runtime-probe runGameTestServer "-PhearthwrightProbeJar=$HW" "-PprobeDependencies=$PWD/native-deps" "-PprobeRunDir=native-review-world" --no-daemon --console=plain > native-runtime.log 2>&1 && RC=0 || RC=$?
+          python3 .github/scripts/server_report.py native-runtime.log "Native TOI add-on runtime"
+          test "$RC" = 0
+          grep -E 'All [0-9]+ required tests passed' native-runtime.log
+          grep -q 'hearthwright_toi_compat' native-runtime.log
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: native-bridge-server-log
+          path: native-runtime.log
           retention-days: 3
