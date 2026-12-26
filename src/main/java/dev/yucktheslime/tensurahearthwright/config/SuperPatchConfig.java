@@ -201,6 +201,10 @@ public final class SuperPatchConfig {
     public static final ModConfigSpec.ConfigValue<List<? extends String>> ONE_PER_WORLD_BOSSES;
     public static final ModConfigSpec.BooleanValue NATURAL_VILLAGER_RACES;
     public static final ModConfigSpec.DoubleValue HUMAN_VILLAGE_SHARE;
+    public static final ModConfigSpec.BooleanValue WILDERNESS_GOBLINS_ENABLED;
+    public static final ModConfigSpec.DoubleValue WILDERNESS_GOBLIN_CHANCE;
+    public static final ModConfigSpec.IntValue WILDERNESS_GOBLIN_INTERVAL;
+    public static final ModConfigSpec.IntValue WILDERNESS_GOBLIN_CAP;
     public static final ModConfigSpec.BooleanValue NAMED_EVOLUTION;
     public static final ModConfigSpec.DoubleValue NAMED_EVOLUTION_TIMES;
 
@@ -600,6 +604,17 @@ public final class SuperPatchConfig {
         NAMED_EVOLUTION_TIMES = b
             .comment("How many times the full magicules of the one being named the player needs for that. A weaker player still gives the name and the bond.")
             .defineInRange("timesStrongerToEvolve", 2.0, 1.0, 1000.0);
+        b.pop();
+
+        b.push("wildernessMcaGoblins");
+        WILDERNESS_GOBLINS_ENABLED = b.comment("Occasional new native MCA adult goblin/hobgoblin people outside known settlements; never converts native Tensura goblins.")
+            .define("enabled", true);
+        WILDERNESS_GOBLIN_CHANCE = b.comment("Per world attempt, not per player or chunk. Default eight percent.")
+            .defineInRange("chance", 0.08, 0.0, 1.0);
+        WILDERNESS_GOBLIN_INTERVAL = b.comment("Minimum world attempt spacing in ticks; loaded daylight only.")
+            .defineInRange("intervalTicks", 1200, 200, 24000);
+        WILDERNESS_GOBLIN_CAP = b.comment("World-wide living encounter cap, including unloaded identities. Disabled spawning does not remove anyone.")
+            .defineInRange("livingCap", 16, 0, 64);
         b.pop();
 
         b.push("elementalAffinity");
