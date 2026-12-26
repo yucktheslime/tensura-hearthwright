@@ -160,14 +160,19 @@ public final class NativeFollowerOrders {
         for (Order order : Order.values()) {
             root.then(Commands.literal(order.name().toLowerCase(java.util.Locale.ROOT))
                     .then(Commands.argument("npc", EntityArgument.entity()).executes(ctx -> {
-                if (!(ctx.getSource().getEntity() instanceof ServerPlayer player)
-                        || !order(player, EntityArgument.getEntity(ctx, "npc"), order)) {
-                    ctx.getSource().sendFailure(Component.literal("Requires your nearby native MCA follower; guards/adventurers retain native defense."));
-                    return 0;
-                }
-                ctx.getSource().sendSuccess(() -> Component.literal(order == Order.WAIT
+                if (!(ctx.getSource().getEntity() instanceof ServerPlayer player)) return 0;
+                Entity npc=EntityArgument.getEntity(ctx,"npc");
+                if (order(player,npc,order)) {
+                    ctx.getSource().sendSuccess(() -> Component.literal(order == Order.WAIT
                         ? "Waiting. Use MCA Follow to recruit again." : "Follower order: " + order.name()), false);
-                return 1;
+                    return 1;
+                }
+                if (NativeTensuraFollowerOrders.order(player,npc,order)) {
+                    ctx.getSource().sendSuccess(() -> Component.literal("Native Tensura subordinate order: "+order.name()),false);
+                    return 1;
+                }
+                ctx.getSource().sendFailure(Component.literal("Requires your nearby native MCA follower or permanently named Tensura goblin; guards/adventurers retain native defense."));
+                return 0;
             })));
         }
         event.getDispatcher().register(root);
