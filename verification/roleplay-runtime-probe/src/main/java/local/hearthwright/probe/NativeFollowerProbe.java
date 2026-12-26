@@ -192,6 +192,14 @@ public final class NativeFollowerProbe {
                         normalized.remove(legendType);
                         org.slf4j.LoggerFactory.getLogger("NativeFollowerProbe").info("Named sword damageBefore={} damageAfter={} realLegend={} exactlyOneKill={} otherComponentsMatch={}",
                             expectedSword.getDamageValue(),stack.getDamageValue(),legend,exactlyOneKill,ItemStack.isSameItemSameComponents(normalized,expectedSword));
+                        if(!ItemStack.isSameItemSameComponents(normalized,expectedSword)) {
+                            var keys=new java.util.HashSet<net.minecraft.core.component.DataComponentType<?>>();
+                            keys.addAll(normalized.getComponents().keySet());keys.addAll(expectedSword.getComponents().keySet());
+                            for(var key:keys) if(!java.util.Objects.equals(normalized.get(key),expectedSword.get(key))) {
+                                org.slf4j.LoggerFactory.getLogger("NativeFollowerProbe").info("Sword component difference {} before={} after={}",
+                                    BuiltInRegistries.DATA_COMPONENT_TYPE.getKey(key),expectedSword.get(key),normalized.get(key));
+                            }
+                        }
                         retainedComponents &= exactlyOneKill && ItemStack.isSameItemSameComponents(normalized,expectedSword)
                             &&stack.getDamageValue()>=expectedSword.getDamageValue()
                             &&stack.getDamageValue()<=expectedSword.getDamageValue()+1;
