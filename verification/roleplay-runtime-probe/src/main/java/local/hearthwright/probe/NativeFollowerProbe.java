@@ -22,6 +22,12 @@ import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import java.util.UUID;
+import java.util.function.Consumer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.GameType;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 
 @GameTestHolder("hearthwright_runtime_probe")
 @PrefixGameTestTemplate(false)
@@ -74,5 +80,78 @@ public final class NativeFollowerProbe {
             h.assertTrue(npc.getMainHandItem().is(Items.IRON_SWORD)&&clothes.equals(npc.getClass().getMethod("getClothes").invoke(npc)),"Equipment or outfit changed");
             h.succeed();
         } finally {npc.discard();zombie.discard();}
+    }
+
+    @GameTest(template="floor",timeoutTicks=160,batch="native_follower_physical")
+    public static void actualNativeFollowerMelee(GameTestHelper h) throws ReflectiveOperationException {
+        var level=h.getLevel();
+        BlockPos pos=h.absolutePos(new BlockPos(4,1,4));
+        var npc=(AgeableMob)BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse("mca:male_villager")).create(level);
+        var husk=EntityType.HUSK.create(level);
+        h.assertTrue(npc!=null&&husk!=null,"Missing native melee fixture");
+        ServerPlayer leader=h.makeMockServerPlayerInLevel();
+        FakePlayer stranger=new FakePlayer(level,new GameProfile(UUID.randomUUID(),"MeleeStranger"));
+        boolean[] hit={false},death={false},leaderHit={false};
+        Consumer<LivingDamageEvent.Post> damage=e->{
+            if(e.getEntity()==leader&&e.getSource().getEntity()==husk&&e.getNewDamage()>0) leaderHit[0]=true;
+            if(e.getEntity()==husk&&e.getSource().getEntity()==npc&&e.getSource().getDirectEntity()==npc&&e.getNewDamage()>0) {
+                hit[0]=true;
+                org.slf4j.LoggerFactory.getLogger("NativeFollowerProbe").info("Real native NPC melee amount={} source={} actor={}",e.getNewDamage(),e.getSource().typeHolder().unwrapKey(),npc.getUUID());
+            }
+        };
+        Consumer<LivingDeathEvent> dead=e->{if(e.getEntity()==husk) {
+            death[0]=e.getSource().getEntity()==npc&&e.getSource().getDirectEntity()==npc;
+            org.slf4j.LoggerFactory.getLogger("NativeFollowerProbe").info("Native NPC fatal source={} actualActor={}",e.getSource().typeHolder().unwrapKey(),death[0]);
+        }};
+        Runnable cleanup=()->{
+            NeoForge.EVENT_BUS.unregister(damage);NeoForge.EVENT_BUS.unregister(dead);
+            npc.discard();husk.discard();
+            level.getServer().getPlayerList().remove(leader);
+        };
+        boolean scheduled=false;
+        try {
+            h.assertTrue(level.getServer().getPlayerList().getPlayer(leader.getUUID())==leader,"Official mock did not register as actual server owner");
+            leader.setGameMode(GameType.SURVIVAL);
+            leader.getAbilities().invulnerable=false;
+            leader.setPos(pos.getX()+0.5,pos.getY(),pos.getZ()+2.5);
+            stranger.setPos(pos.getX()+0.5,pos.getY(),pos.getZ()+2.5);
+            npc.setAge(0);npc.setPos(pos.getX()+0.5,pos.getY(),pos.getZ()+0.5);
+            husk.setPos(pos.getX()+1.8,pos.getY(),pos.getZ()+0.5);
+            husk.setNoAi(true);husk.setHealth(1);
+            h.assertTrue(level.addFreshEntity(npc)&&level.addFreshEntity(husk),"Actual native melee entities could not join");
+            npc.getClass().getMethod("setProfession",VillagerProfession.class).invoke(npc,VillagerProfession.NONE);
+            npc.setItemSlot(EquipmentSlot.MAINHAND,new ItemStack(Items.IRON_SWORD));
+            npc.setCustomName(Component.literal("Melee Follower"));
+            UUID id=npc.getUUID();
+            String name=npc.getName().getString();
+            Object clothes=npc.getClass().getMethod("getClothes").invoke(npc);
+            h.assertTrue(!NativeFollowerOrders.order(leader,npc,Order.PROTECT),"Unrecruited villager was claimed");
+            var brain=npc.getClass().getMethod("getVillagerBrain").invoke(npc);
+            var states=Class.forName("net.conczin.mca.entity.ai.MoveState");
+            var follow=java.util.Arrays.stream(states.getEnumConstants()).filter(x->"FOLLOW".equals(x.toString())).findFirst().orElseThrow();
+            brain.getClass().getMethod("setMoveState",states,Player.class).invoke(brain,follow,leader);
+            h.assertTrue(NativeFollowerOrders.nativeFollower(npc,leader)&&NativeFollowerOrders.order(leader,npc,Order.PROTECT),"Native owner cannot order protect");
+            h.assertTrue(!NativeFollowerOrders.order(stranger,npc,Order.PROTECT),"Stranger changed native order");
+            NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST,LivingDamageEvent.Post.class,damage);
+            NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST,LivingDeathEvent.class,dead);
+            // Trigger the normal damage pipeline from the genuine hostile; do not set the follower target or damage the victim manually.
+            husk.doHurtTarget(leader);
+            h.assertTrue(leaderHit[0],"Native hostile attack did not cause positive owner damage");
+            h.assertTrue(npc.getTarget()==husk,"Damage-driven protect did not assign genuine attacker");
+            h.runAfterDelay(100,()->{
+                try{
+                    org.slf4j.LoggerFactory.getLogger("NativeFollowerProbe").info("Physical follow attack result hit={} death={} targetAlive={} followerAlive={} target={} ownerPresent={}",
+                        hit[0],death[0],husk.isAlive(),npc.isAlive(),npc.getTarget(),level.getServer().getPlayerList().getPlayer(leader.getUUID())==leader);
+                    h.assertTrue(hit[0]&&death[0]&&!husk.isAlive(),"No genuine native follower melee fatal damage was observed");
+                    h.assertTrue(npc.isAlive()&&npc.getUUID().equals(id)&&level.getEntity(id)==npc&&npc.getName().getString().equals(name),"Native follower actor changed");
+                    h.assertTrue(npc.getMainHandItem().is(Items.IRON_SWORD)&&clothes.equals(npc.getClass().getMethod("getClothes").invoke(npc)),"Native gear or outfit changed");
+                    h.assertTrue(NativeFollowerOrders.order(leader,npc,Order.FOLLOW)&&!NativeFollowerOrders.isProtecting(npc,leader),"Follow order did not cancel supplemental protect");
+                    h.assertTrue(NativeFollowerOrders.order(leader,npc,Order.WAIT)&&McaBridge.getFollowingPlayerUuid(npc).isEmpty(),"Native WAIT failed after real combat");
+                    h.assertTrue(!NativeFollowerOrders.order(stranger,npc,Order.PROTECT)&&!NativeFollowerOrders.order(leader,npc,Order.PROTECT),"Unauthorized stale or stranger command after WAIT");
+                    h.succeed();
+                }catch(ReflectiveOperationException e){throw new IllegalStateException(e);}finally{cleanup.run();}
+            });
+            scheduled=true;
+        } finally{if(!scheduled)cleanup.run();}
     }
 }
