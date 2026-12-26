@@ -1,0 +1,7 @@
+plugins { id 'java-library'; id 'net.neoforged.moddev' version '2.0.78' }
+version='0.2.0-review'
+group='local.hearthwright'
+java.toolchain.languageVersion=JavaLanguageVersion.of(21)
+neoForge { version='21.1.268'; mods { hearthwright_toi_compat { sourceSet sourceSets.main } } }
+repositories { mavenCentral(); maven { url='https://maven.neoforged.net/releases' } }
+dependencies { compileOnly files(providers.gradleProperty('mcaJar').get(), providers.gradleProperty('conversationsJar').get()) }

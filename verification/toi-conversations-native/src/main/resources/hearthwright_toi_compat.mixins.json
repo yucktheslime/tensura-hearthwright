@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "minVersion": "0.8.5",
+  "package": "local.hearthwright.compat.nativebridge.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "NativeReplyMixin",
+    "TaggedDeliveryMixin"
+  ],
+  "client": [
+    "NativeScreenMixin",
+    "ClientLedgerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
