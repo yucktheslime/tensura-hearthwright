@@ -99,7 +99,7 @@ public final class StoryEvents {
     /** An answer from the story window. */
     public static void onAnswer(ServerPlayer p, String story, String step, String choice) {
         try {
-            StoryTalk.answer(p, story, step, choice);
+            if (!dev.yucktheslime.tensurahearthwright.modules.dragon.DragonTalk.answer(p, story, choice)) StoryTalk.answer(p, story, step, choice);
         } catch (IllegalStateException ex) {
             TensuraHearthwrightMod.LOGGER.error("[Stories] {}: the answer '{}' at '{}' failed", story, choice, step, ex);
         }

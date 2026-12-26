@@ -494,12 +494,32 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
             player.sendSystemMessage(Component.literal("[Hearthwright] " + rejected.message()).withStyle(ChatFormatting.RED));
             return InteractionResult.CONSUME;
         }
+        if (isHumanoidForm() && hand == InteractionHand.MAIN_HAND && !player.isShiftKeyDown() && (held.isEmpty() || held.isDamageableItem()) && player instanceof ServerPlayer talker) {
+            dev.yucktheslime.tensurahearthwright.modules.dragon.DragonTalk.open(talker, this);
+            return InteractionResult.SUCCESS;
+        }
         return super.mobInteract(player, hand);
+    }
+
+    private int lastSlash;
+
+    /** In human form it fights with its weapon when somebody comes close; between spells it closes in by itself. */
+    private void fightByHand(LivingEntity foe) {
+        double far = this.distanceTo(foe);
+        if (far > 9) return;
+        getLookControl().setLookAt(foe, 30f, 30f);
+        if (far > 2.6) { if (tickCount % 5 == 0) getNavigation().moveTo(foe, 1.25); } else getNavigation().stop();
+        if (far > 3.4 || tickCount - lastSlash < 20 || !hasLineOfSight(foe) || !DragonCombatSpellPolicy.mayTarget(this, foe, true)) return;
+        lastSlash = tickCount;
+        swing(InteractionHand.MAIN_HAND);
+        foe.hurt(damageSources().mobAttack(this), (float) (10 * brain.currentPhase().damageMultiplier()));
     }
 
     @Override
     public void tick() {
         super.tick();
+        if (isHumanoidForm()) updateSwingTime();
+        if (!this.level().isClientSide && isAggressive() != (isHumanoidForm() && getTarget() != null)) setAggressive(isHumanoidForm() && getTarget() != null); // draws its weapon
         TrueDragonPart.positionAll(this, this.parts);
         if (this.level().isClientSide) return;
         this.breathResource.tickRegen();
@@ -598,6 +618,7 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
         // Walking, flying, landing, turning and aiming
         if (this.level() instanceof ServerLevel sl) {
             LivingEntity foe = this.getTarget();
+            if (isHumanoidForm() && foe != null && foe.isAlive() && pendingCast == null && actionTicksRemaining <= 0) fightByHand(foe);
             pilot.tick(sl, foe != null && foe.isAlive() ? foe : null, actionTicksRemaining > 0 || pendingCast != null);
             // Hardening 4: hung up on something in the air for two seconds
             if (isAirborne() && actionTicksRemaining <= 0 && pendingCast == null && flightWatchdog.tickAndCheckStuck(true, this.getX(), this.getY(), this.getZ())) {
@@ -645,7 +666,8 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
             e -> {
                 if(e instanceof TrueDragonEntity&&rivalRest>0)return false;
                 boolean threat=e==existing||e==ownAttacker||e==masterAttacker||isRival(e);
-                return (threat||e instanceof Player&&!isPactBound())
+                // As a person it walks among people and only fights whoever it was already fighting, or who starts it.
+                return (threat||e instanceof Player&&!isPactBound()&&!isHumanoidForm())
                     && DragonCombatSpellPolicy.mayTarget(this,e,threat);
             });
 

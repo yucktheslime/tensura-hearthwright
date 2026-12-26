@@ -25,7 +25,7 @@ public final class DragonCombatSpellPolicy {
            boolean hasSpells,boolean airborne,double distance,double healthRatio,int ticksInForm,int ticksSinceAttempt){
         if(busy||!targetAlive||!Double.isFinite(distance)||distance<0||!Double.isFinite(healthRatio)
             ||ticksInForm<FORM_MIN_DWELL_TICKS||ticksSinceAttempt<FORM_FAILED_RETRY_TICKS)return FormDecision.KEEP;
-        if(humanoid)return !hasSpells||distance<4||distance>HUMAN_CAST_RANGE+4||healthRatio<.3||ticksInForm>=360
+        if(humanoid)return !hasSpells||distance>HUMAN_CAST_RANGE+4||healthRatio<.3||ticksInForm>=360
             ?FormDecision.TO_DRAGON:FormDecision.KEEP;
         return ready&&hasSpells&&!airborne&&healthRatio>=.3&&distance>=7&&distance<=HUMAN_CAST_RANGE
             ?FormDecision.TO_HUMAN:FormDecision.KEEP;

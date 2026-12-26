@@ -5,6 +5,7 @@ import com.mojang.math.Axis;
 import dev.yucktheslime.tensurahearthwright.TensuraHearthwrightMod;
 import dev.yucktheslime.tensurahearthwright.client.models.RaceTraitRenderer;
 import dev.yucktheslime.tensurahearthwright.entity.dragon.TrueDragonEntity;
+import dev.yucktheslime.tensurahearthwright.modules.dragon.DragonArms;
 import dev.yucktheslime.tensurahearthwright.modules.dragon.look.DragonLookChoice;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
@@ -18,7 +19,10 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -115,9 +119,27 @@ final class DragonHumanForm {
         layer(clothes, e, mca("clothing/normal/" + k.clothes()), 0xFFFFFF, walk, speed, ticks, headYaw, headPitch, casting, pose, buffers, light, overlay);
         layer(hair, e, mca("hair/" + k.hairStyle()), k.hairRgb(), walk, speed, ticks, headYaw, headPitch, casting, pose, buffers, light, overlay);
 
+        if (e instanceof TrueDragonEntity dragon && dragon.isAggressive()) {
+            ItemStack arms = DragonArms.of(dragon.getSpecies());
+            weapon(dragon, arms, HumanoidArm.RIGHT, pose, buffers, light);
+            if (DragonArms.both(dragon.getSpecies())) weapon(dragon, arms, HumanoidArm.LEFT, pose, buffers, light);
+        }
         if (traits == null) traits = new RaceTraitRenderer();
         traits.renderPart("horns_dragon_swept", skin.head, pose, buffers, light, overlay, k.hornRgb(), ticks);
         traits.renderPart("tail_dragon_scaled", skin.body, pose, buffers, light, overlay, k.scaleRgb(), ticks);
+        pose.popPose();
+    }
+
+    /** In the hand, the way a player holds it. */
+    private void weapon(LivingEntity e, ItemStack stack, HumanoidArm arm, PoseStack pose, MultiBufferSource buffers, int light) {
+        boolean left = arm == HumanoidArm.LEFT;
+        pose.pushPose();
+        skin.translateToHand(arm, pose);
+        pose.mulPose(Axis.XP.rotationDegrees(-90f));
+        pose.mulPose(Axis.YP.rotationDegrees(180f));
+        pose.translate((left ? -1 : 1) / 16f, 0.125f, -0.625f);
+        Minecraft.getInstance().getItemRenderer().renderStatic(e, stack, left ? ItemDisplayContext.THIRD_PERSON_LEFT_HAND : ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, left,
+            pose, buffers, e.level(), light, OverlayTexture.NO_OVERLAY, e.getId());
         pose.popPose();
     }
 
