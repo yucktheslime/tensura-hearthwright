@@ -103,6 +103,7 @@ public final class FullPack {
         all.add(new Scene("40 MCA villagers", 200, 600, () -> { many("mca:male_villager", 20); many("mca:female_villager", 20); }, true));
         all.add(new Scene("60 zombies", 200, 600, () -> many("minecraft:zombie", 60), true));
         all.add(new Scene("one of each of our own creatures", 200, 600, () -> kinds(t -> id(t).getNamespace().equals("tensura_hearthwright"), 200), true));
+        all.add(new Scene("the real one-per-world bosses", 40, 1, FullPack::bosses, false));
         all.add(new Scene("400 sword hits", 20, 1, FullPack::hits, false));
         if (System.getenv("PACK_SHORT") == null) for (EntityType<?> t : BuiltInRegistries.ENTITY_TYPE) if (t.getCategory() != MobCategory.MISC || id(t).getNamespace().equals("mca")) all.add(new Scene("type " + id(t), 30, 60, () -> many(id(t).toString(), 3), false));
         all.add(new Scene("80 different monsters of the pack", 200, 600, () -> kinds(t -> t.getCategory() == MobCategory.MONSTER && !id(t).getNamespace().equals("minecraft"), 80), true));
@@ -141,6 +142,38 @@ public final class FullPack {
             return level.addFreshEntity(e) ? e : null;
         } catch (Throwable x) { say("   could not place " + id(t) + ": " + x); return null; }
     }
+
+    /** One of these comes into the world this way. Null = it was not let in. */
+    private static Entity arrives(String type, MobSpawnType how, int i) {
+        ResourceLocation key = ResourceLocation.parse(type);
+        if (!BuiltInRegistries.ENTITY_TYPE.containsKey(key)) { say("   not in this pack: " + type); return null; }
+        try {
+            BlockPos at = base.offset(6 * i, 0, 6);
+            Mob m = (Mob) BuiltInRegistries.ENTITY_TYPE.get(key).create(level);
+            m.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
+            m.setNoAi(true);
+            m.finalizeSpawn(level, level.getCurrentDifficultyAt(at), how, null);
+            return level.addFreshEntity(m) ? m : null;
+        } catch (Throwable x) { say("   could not place " + type + ": " + x); return null; }
+    }
+
+    private static void bosses() {
+        String leon = "foxboss_leon_cromwell:leon_cromwell", milim = "foxboss:milim";
+        check("Leon does not come in the wild", arrives(leon, MobSpawnType.NATURAL, 0) == null);
+        Entity one = arrives(leon, MobSpawnType.SPAWNER, 1);
+        check("Leon comes from his spawner", one != null);
+        check("no second Leon from a spawner", arrives(leon, MobSpawnType.SPAWNER, 2) == null);
+        if (one != null) one.discard();
+        check("no new Leon after he is gone", arrives(leon, MobSpawnType.SPAWNER, 0) == null);
+        Entity two = arrives(milim, MobSpawnType.NATURAL, 1);
+        check("Milim comes once in the wild", two != null);
+        check("no second Milim", arrives(milim, MobSpawnType.NATURAL, 2) == null);
+        if (two != null) two.discard();
+        check("no new Milim after she is gone", arrives(milim, MobSpawnType.NATURAL, 0) == null);
+        check("an egg still brings Leon", arrives(leon, MobSpawnType.SPAWN_EGG, 1) != null);
+    }
+
+    private static void check(String what, boolean ok) { say("BOSS " + (ok ? "ok: " : "WRONG: ") + what); }
 
     private static void hits() {
         ServerPlayer p = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "Fighter"));

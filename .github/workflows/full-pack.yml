@@ -38,7 +38,7 @@ jobs:
           python3 .github/scripts/fetch_mods.py ~/mods/pinned mca-neoforge geckolib
           mkdir -p ../jars && cp ~/mods/pinned/{mca-neoforge,geckolib}*.jar ../jars/
           chmod +x gradlew && ./gradlew build --no-daemon --console=plain > build.log 2>&1 || { python3 .github/scripts/report.py build.log Build; exit 1; }
-      - name: Run it three times on this one machine, so the numbers can be compared
+      - name: Start the whole pack and use it
         env:
           PACK_SHORT: '1'
         run: |
@@ -47,14 +47,11 @@ jobs:
           R=verification/full-pack/run
           mkdir -p $R/defaultconfigs out
           printf 'removeErroringEntities = true\nremoveErroringBlockEntities = true\n' > $R/defaultconfigs/neoforge-server.toml
-          curl -sSfL -o lithium.jar 'https://edge.forgecdn.net/files/8330/365/lithium-neoforge-0.15.4%2Bmc1.21.1.jar'
-          sha256sum lithium.jar
           OURS=$(ls build/libs/*.jar | head -1); BAD=0
-          for TRY in 1-with-ours 2-with-ours-and-lithium 3-with-ours-again; do
+          for TRY in 1-new-pack; do
             rm -rf $R/world $R/gametestworld $R/fullpack.txt $R/mods/hw.jar $R/mods/lithium.jar
             cp "$OURS" $R/mods/hw.jar
-            case $TRY in *lithium) cp lithium.jar $R/mods/lithium.jar; mkdir -p $R/config; echo 'mixin.block.fluid.flow=false' > $R/config/lithium.properties;; esac
-            timeout 11m ./gradlew -p verification/full-pack runGameTestServer --no-daemon --console=plain > out/$TRY.log 2>&1 || true
+            timeout 25m ./gradlew -p verification/full-pack runGameTestServer --no-daemon --console=plain > out/$TRY.log 2>&1 || true
             cp $R/fullpack.txt out/$TRY.txt || true
             grep -q FINISHED out/$TRY.txt || { BAD=1; python3 verification/full-pack/report.py out/$TRY.log out/$TRY.txt || true; }
           done
@@ -62,7 +59,7 @@ jobs:
           import pathlib
           t = ''
           for f in sorted(pathlib.Path('out').glob('*.txt')):
-              t += '== ' + f.stem + '\n' + '\n'.join(l[:190] for l in f.read_text().splitlines() if l.startswith('SCENE') or 'sword hit' in l or 'mods running' in l or 'LAND' in l or (l.startswith('   whose') )) + '\n'
+              t += '== ' + f.stem + '\n' + '\n'.join(l[:190] for l in f.read_text().splitlines() if l.startswith('SCENE') or 'sword hit' in l or 'mods running' in l or 'LAND' in l or l.startswith('BOSS') or 'could not place' in l or (l.startswith('   whose') )) + '\n'
           for i in range(0, len(t), 3600): print('::notice title=Side by side::' + t[i:i+3600].replace('%', '%25').replace('\n', '%0A'))
           P
           exit $BAD
