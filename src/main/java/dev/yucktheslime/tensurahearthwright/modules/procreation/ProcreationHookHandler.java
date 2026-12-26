@@ -324,6 +324,20 @@ public final class ProcreationHookHandler {
         return tagged;
     }
 
+    /** Only the explicit Luminous adult family route; native boss identities are never converted to villagers. */
+    public static ItemStack createLuminousFamilyBaby(ServerPlayer player, Entity mother) {
+        if (!dev.yucktheslime.tensurahearthwright.modules.family.BossFamily.naturalBirthAllowed(mother)
+            || !dev.yucktheslime.tensurahearthwright.modules.family.BossFamily.allowed(player,mother)
+            || !hasInventorySpace(player)) return ItemStack.EMPTY;
+        FamilyTree t=FamilyTree.get(player.serverLevel());
+        FamilyTreeNode a=t.getOrCreate(player),b=t.getOrEmpty(mother.getUUID()).orElse(null);
+        if(b==null||!a.getRelationshipState().isMarried()||!b.getRelationshipState().isMarried()
+            ||!a.partner().equals(b.id())||!b.partner().equals(a.id())) return ItemStack.EMPTY;
+        RaceCompatibilityService.ProcreationOutcome outcome=evaluatePair(mother,player);
+        if(outcome==RaceCompatibilityService.ProcreationOutcome.ADOPTION_ONLY)return ItemStack.EMPTY;
+        return createTaggedBaby(mother,player,outcome.name());
+    }
+
     private static ItemStack createTaggedBaby(Entity mother, Entity father, String outcome) {
         ItemStack stack = BabyItem.createItem(mother, father, mother.level().getRandom().nextLong());
         ResourceLocation motherRace = mother instanceof LivingEntity le ? TensuraBridge.getRaceId(le).orElse(null) : null;

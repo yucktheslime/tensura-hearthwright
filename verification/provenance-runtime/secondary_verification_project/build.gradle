@@ -18,6 +18,7 @@ neoForge {
             systemProperty 'hearthwright.probe.legendTiered', providers.gradleProperty('probeLegendTiered').getOrElse('false')
             systemProperty 'hearthwright.probe.legendExpansion', providers.gradleProperty('probeLegendExpansion').getOrElse('false')
             systemProperty 'hearthwright.probe.dragonFixes', providers.gradleProperty('probeDragonFixes').getOrElse('false')
+            systemProperty 'hearthwright.bossFamilyRequired', providers.gradleProperty('probeBossFamilyRequired').getOrElse('false')
             systemProperty 'hearthwright.probe.extraStack', providers.gradleProperty('probeExtraStack').getOrElse('true')
             jvmArguments.addAll '-Xmx3G'
         }

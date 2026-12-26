@@ -3,6 +3,7 @@ package dev.yucktheslime.tensurahearthwright.modules.luminous;
 import dev.yucktheslime.tensurahearthwright.TensuraHearthwrightMod;
 import dev.yucktheslime.tensurahearthwright.compat.McaBridge;
 import dev.yucktheslime.tensurahearthwright.modules.boss.mercy.BossYield;
+import dev.yucktheslime.tensurahearthwright.modules.family.BossFamily;
 import dev.yucktheslime.tensurahearthwright.modules.goblin.GoblinKingEffects;
 import dev.yucktheslime.tensurahearthwright.modules.dragon.DragonHumanizationService;
 import dev.yucktheslime.tensurahearthwright.modules.social.SmallTalk;
@@ -107,6 +108,7 @@ public final class LuminousTalk {
         boolean mine = p.getUUID().equals(with(e));
         answers.add(mine ? answer("stay") : Faith.rank(Faith.of(p)) >= 3 ? answer("follow")
             : new Answer("follow", text("answer.follow.locked").withStyle(ChatFormatting.GRAY), text("answer.follow.locked.hint", Faith.of(p), Faith.CHOSEN)));
+        BossFamily.add(answers,p,e);
         SmallTalk.add(answers, "luminous", (Mob) e);
         if (!node.equals("who")) answers.add(answer("who"));
         if (!node.equals("land")) answers.add(answer("land"));
@@ -126,6 +128,8 @@ public final class LuminousTalk {
         catch (NumberFormatException x) { return true; }
         if (choice.isEmpty()) return true; // the window was closed
         if (choice.equals("bye") || !ready(p, e) || fighting(e)) { PacketDistributor.sendToPlayer(p, StoryTalkPayload.CLOSE); return true; }
+        Component family=BossFamily.answer(p,e,choice);
+        if(family!=null){say(p,e,"family",family);return true;}
         switch (choice) {
             case "worship" -> say(p, e, worship(p, e));
             case "give" -> {

@@ -2,7 +2,7 @@ name: Build the mod
 # Runs on GitHub's own machines whenever this branch changes. It uses the free minutes of the account and nothing else.
 on:
   push:
-    branches: [claude/startup-fix, claude/cone-fix, claude/tonight, claude/quest-web, rodwave/roleplay-ci, rodwave/roleplay-next-rc, rodwave/roleplay-12-rc, rodwave/hearthwright-playable-rc, rodwave/hearthwright-native-rc, rodwave/native-follower-ai, rodwave/quest-web-validation, rodwave/hearthwright-follower-validation-rc, rodwave/native-follower-melee, rodwave/native-tensura-follower, rodwave/hearthwright-startup-goblin-rc, rodwave/native-follower-reload, rodwave/story-web-audit-fixes, rodwave/wilderness-mca-goblins, rodwave/hearthwright-living-combined]
+    branches: [claude/startup-fix, claude/cone-fix, claude/tonight, claude/quest-web, rodwave/roleplay-ci, rodwave/roleplay-next-rc, rodwave/roleplay-12-rc, rodwave/hearthwright-playable-rc, rodwave/hearthwright-native-rc, rodwave/native-follower-ai, rodwave/quest-web-validation, rodwave/hearthwright-follower-validation-rc, rodwave/native-follower-melee, rodwave/native-tensura-follower, rodwave/hearthwright-startup-goblin-rc, rodwave/native-follower-reload, rodwave/story-web-audit-fixes, rodwave/wilderness-mca-goblins, rodwave/hearthwright-living-combined, rodwave/boss-family-native]
   workflow_dispatch:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -100,12 +100,18 @@ jobs:
         run: |
           python3 .github/scripts/fetch_mods.py ~/mods/pinned all
           mkdir -p verification/provenance-runtime/optional_jars && cp ~/mods/pinned/*.jar verification/provenance-runtime/optional_jars/
+          if [ "${{ github.ref }}" = "refs/heads/rodwave/boss-family-native" ] && [ "${{ matrix.part }}" = "chaos" ]; then
+            HEARTHWRIGHT_STAGED_MODS=verification/look-smoke/more_mods.json python3 .github/scripts/fetch_mods.py ~/mods/family tensura_neb foxboss-1.1.2
+            cp ~/mods/family/*.jar verification/provenance-runtime/optional_jars/
+          fi
       - name: Test on a real server
         run: |
           export JAVA_HOME=$JAVA_HOME_21_X64
           chmod +x gradlew
           CANDIDATE=$(ls $PWD/candidate/*.jar | head -1)
-          ./gradlew -p verification/provenance-runtime/${{ matrix.project }} runGameTestServer -PprobeNeoVersion=21.1.268 -PprobeExtraStack=${{ matrix.extra }} ${{ matrix.flags }} \
+          FAMILY_FLAG=""
+          if [ "${{ github.ref }}" = "refs/heads/rodwave/boss-family-native" ] && [ "${{ matrix.part }}" = "chaos" ]; then FAMILY_FLAG="-PprobeBossFamilyRequired=true"; fi
+          ./gradlew -p verification/provenance-runtime/${{ matrix.project }} runGameTestServer -PprobeNeoVersion=21.1.268 -PprobeExtraStack=${{ matrix.extra }} ${{ matrix.flags }} $FAMILY_FLAG \
             -PprobeRunDir=game-test-run "-PhearthwrightProbeJar=$CANDIDATE" --no-daemon --console=plain > server.log 2>&1 && RESULT=0 || RESULT=$?
           python3 .github/scripts/server_report.py server.log "Server tests (${{ matrix.part }})"
           exit $RESULT
