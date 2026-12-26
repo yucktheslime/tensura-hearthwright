@@ -401,9 +401,9 @@ public final class Pictures {
             case 80 -> { if (waited(200)) { next(); server(mc, p -> p.setItemInHand(InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("mcasocial:smartphone"))))); } }
             case 81 -> { if (waited(40)) { var v = mc.level.getEntity(villager); mc.gameMode.interactAt(mc.player, v, new EntityHitResult(v, v.position().add(0, 1, 0)), InteractionHand.MAIN_HAND); next(); } }
             case 82 -> { if (waited(60)) { picture(mc, "61-in-person"); mc.setScreen(null); social("RequestOpenContactPacket", mc.level.getEntity(villager).getUUID(), 0); next(); } }
-            case 83 -> { if (waited(60)) { picture(mc, "62-messages-empty"); press(mc, "Say hello"); next(); } }
-            case 84 -> { if (waited(200)) { picture(mc, "63-first-answer"); press(mc, "Ask about their day"); next(); } }
-            case 85 -> { if (waited(200)) { press(mc, "Tell a joke"); next(); } }
+            case 83 -> { if (waited(60)) { picture(mc, "62-messages-empty"); press(mc, "Hello"); next(); } }
+            case 84 -> { if (waited(200)) { picture(mc, "63-first-answer"); press(mc, "Their day"); next(); } }
+            case 85 -> { if (waited(200)) { press(mc, "Joke"); next(); } }
             case 86 -> { if (waited(200)) { picture(mc, "64-three-answers"); press(mc, "More..."); next(); } }
             case 87 -> { if (waited(30)) { picture(mc, "65-more"); mc.setScreen(null); social("ContactInteractPacket", mc.level.getEntity(villager).getUUID(), "chismear", 0); next(); } }
             case 88 -> { if (waited(60)) { picture(mc, "66-toast"); next(); server(mc, p -> dev.yucktheslime.tensurahearthwright.modules.text.Texts.setBrain(new dev.yucktheslime.tensurahearthwright.api.TextBrain() {
@@ -413,7 +413,11 @@ public final class Pictures {
             case 89 -> { if (waited(60)) {
                 for (var c : mc.screen.children()) if (c instanceof net.minecraft.client.gui.components.EditBox b) b.setValue("Are you coming to the market tomorrow?");
                 press(mc, "Send"); next(); } }
-            case 90 -> { if (waited(40)) { picture(mc, "67-letter-typed"); mc.setScreen(null); next(); server(mc, p -> { p.level().getEntity(villager).discard(); p.setItemInHand(InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND)); x = p.getX(); y = p.getY(); z = p.getZ() + 7; arrive(p, "tensura_neb:luminous_valentine"); ((Mob) p.level().getEntity(villager)).setNoAi(true); }); } }
+            case 90 -> { if (waited(40)) { picture(mc, "67-letter-typed"); social("RequestOpenContactPacket", mc.level.getEntity(villager).getUUID(), 2); phase = 97; at = ticks; } }
+            case 97, 98 -> { if (waited(40)) { picture(mc, phase == 97 ? "67-crystal" : "67-mirror"); if (phase == 97) mc.setScreen(null);
+                if (phase == 98) server(mc, p -> { dev.yucktheslime.tensurahearthwright.modules.text.Texts.setBrain(null); say("about " + dev.yucktheslime.tensurahearthwright.modules.text.Texts.about(p, p.level().getEntity(villager).getUUID())); });
+                social("RequestOpenContactPacket", mc.level.getEntity(villager).getUUID(), phase == 97 ? 3 : 4); next(); } }
+            case 99 -> { if (waited(60)) { picture(mc, "67-book"); mc.setScreen(null); phase = 90; next(); server(mc, p -> { p.level().getEntity(villager).discard(); p.setItemInHand(InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND)); x = p.getX(); y = p.getY(); z = p.getZ() + 7; arrive(p, "tensura_neb:luminous_valentine"); ((Mob) p.level().getEntity(villager)).setNoAi(true); }); } }
             case 91 -> { if (waited(40)) { server(mc, p -> dev.yucktheslime.tensurahearthwright.modules.luminous.LuminousTalk.open(p, p.level().getEntity(villager), net.minecraft.world.item.ItemStack.EMPTY)); next(); } }
             case 92 -> { if (waited(60)) { picture(mc, "68-luminous-menu"); press(mc, "Give her: Diamond"); next(); } }
             case 93 -> { if (waited(40)) { picture(mc, "69-luminous-gift"); press(mc, "Travel with me. (locked)"); next(); } }

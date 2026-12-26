@@ -2,6 +2,7 @@ package dev.yucktheslime.tensurahearthwright.modules.text;
 
 import dev.yucktheslime.tensurahearthwright.TensuraHearthwrightMod;
 import dev.yucktheslime.tensurahearthwright.api.TextBrain;
+import dev.yucktheslime.tensurahearthwright.api.TextContact;
 import dev.yucktheslime.tensurahearthwright.network.TextThreadPayload;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
@@ -105,6 +106,27 @@ public final class Texts {
         TextThreads.get(player.server).add(player.getUUID(), contact, name, new TextThreads.Line(mine, text, world.getDayTime() / 24000 + 1), world.getGameTime());
     }
 
+    // ---- for the add-on ----
+
+    /** Who this is, or null when the player has no such contact. */
+    public static TextContact about(ServerPlayer player, UUID contact) {
+        try {
+            Object contacts = ((java.util.Optional<?>) Class.forName("com.joelj.mcasocial.social.SocialAccess").getMethod("contacts", net.minecraft.world.entity.player.Player.class).invoke(null, player)).orElse(null);
+            Object c = contacts == null ? null : Class.forName("com.joelj.mcasocial.social.ISocialContacts").getMethod("getContact", UUID.class).invoke(contacts, contact);
+            if (c == null) return null;
+            Class<?> type = c.getClass();
+            return new TextContact((String) type.getMethod("getName").invoke(c), (String) type.getMethod("getPersonality").invoke(c), (Integer) type.getMethod("getAffinity").invoke(c),
+                (Integer) type.getMethod("getRomance").invoke(c), (Integer) type.getMethod("getTrust").invoke(c), (Boolean) type.getMethod("isMinor").invoke(c),
+                (Boolean) type.getMethod("isFamily").invoke(c), (Boolean) type.getMethod("isSpouse").invoke(c));
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
+            TensuraHearthwrightMod.LOGGER.debug("[Texts] nothing is known about {}: {}", contact, e.toString());
+            return null;
+        }
+    }
+
+    /** What the two wrote lately, oldest first. */
+    public static List<TextThreads.Line> recent(ServerPlayer player, UUID contact) { return List.copyOf(TextThreads.get(player.server).of(player.getUUID(), contact).lines); }
+
     // ---- the window ----
 
     private static void send(ServerPlayer player, UUID contact, int device, boolean asked) {
@@ -117,7 +139,7 @@ public final class Texts {
     public static void asked(ServerPlayer player, UUID contact, String typed) {
         String text = typed.strip();
         TextBrain b = brain;
-        if (!text.isEmpty() && b != null && b.ready(player, contact)) {
+        if (!text.isEmpty() && b != null && b.ready(player, contact) && about(player, contact) != null) {
             add(player, contact, "", true, Component.literal(text));
             if (!b.typed(player, contact, text)) add(player, contact, "", false, Component.translatable("text." + TensuraHearthwrightMod.MOD_ID + ".silence"));
         }

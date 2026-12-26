@@ -3,6 +3,7 @@ package dev.yucktheslime.tensurahearthwright.client.text;
 import dev.yucktheslime.tensurahearthwright.TensuraHearthwrightMod;
 import dev.yucktheslime.tensurahearthwright.modules.text.TextThreads;
 import dev.yucktheslime.tensurahearthwright.network.TextThreadPayload;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -12,6 +13,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -26,26 +28,31 @@ import java.util.UUID;
 /**
  * Messages with one person, for the phone, letter, crystal, mirror and book of MCA Social Expansion: what was written so far, and buttons for what to
  * say. The buttons send that mod's own message, so its rules, waiting times and answers stay as they are. A line to type in appears only when an
- * add-on can answer it. Everything is drawn here; no picture of that mod is used.
+ * add-on can answer it; then the ready-made sentences make room for the conversation. It is shown in the same phone, letter, crystal, mirror or book
+ * as that mod's own pages: their pictures are read from that mod while it is installed and never copied.
  */
 public final class TextScreen extends Screen {
     private static final String KEY = "text." + TensuraHearthwrightMod.MOD_ID + ".", THEIRS = "com.joelj.mcasocial.";
     /** What can be said at once; everything else is in that mod's own menu. */
     private static final List<String> SAY = List.of("amistad_saludar", "preguntar_dia", "chismear", "contar_anecdota", "dar_apoyo", "elogiar", "humor_contar_chiste");
-    private static final int ROW = 18, GAP = 3, PAD = 8, HEAD = 26, WAIT = 2400;
+    private static final int ROW = 15, GAP = 2, PAD = 2, HEAD = 25, WAIT = 2400;
 
-    /** Colors: frame, back, head, my words, their words, ink, ink on mine, quiet. */
+    /** A picture of that mod with its size, how much of it is shown, where the messages and where the buttons go on it, and colors that fit. */
     private enum Look {
-        PHONE(0xFF0E1116, 0xFF1B2028, 0xFF262D38, 0xFF2F7DE1, 0xFF38414F, 0xFFF1F4F8, 0xFFFFFFFF, 0xFF93A0B2),
-        LETTER(0xFF5B4128, 0xFFEADFC4, 0xFFD6C59F, 0xFFCDB98C, 0xFFF7F0DD, 0xFF3A2A1A, 0xFF33241A, 0xFF86704E),
-        CRYSTAL(0xFF3B1D63, 0xFF1E1233, 0xFF33205A, 0xFF7A48D6, 0xFF3D2A66, 0xFFF0E6FF, 0xFFFFFFFF, 0xFFB69BE6),
-        MIRROR(0xFF9A8248, 0xFF13262B, 0xFF1E3B43, 0xFF2C8A8F, 0xFF25464F, 0xFFE4F6F6, 0xFFFFFFFF, 0xFF8FC0C4),
-        BOOK(0xFF3C2417, 0xFFE4D3AE, 0xFFC9AF7C, 0xFFB98F4E, 0xFFF3E8CC, 0xFF35200F, 0xFF2B190B, 0xFF7C6137);
+        PHONE("smartphone_ui", 256, 256, 156, 251, 11, 22, 134, 207, 0, 0xFF262D38, 0xFF2F7DE1, 0xFF323C4B, 0xFFF1F4F8, 0xFFFFFFFF, 0xFFB4C0CF),
+        LETTER("carta_fondo", 512, 512, 166, 279, 14, 18, 132, 222, 0, 0xFFB08C5A, 0xFF8A5F36, 0xFFEBDCB8, 0xFF3A2A1A, 0xFFFFF6E0, 0xFF5E4426),
+        CRYSTAL("crystal_ui", 512, 512, 161, 278, 12, 14, 134, 226, 0, 0xFF241A45, 0xFF6B3FC9, 0xFF2C2358, 0xFFF0E6FF, 0xFFFFFFFF, 0xFFB69BE6),
+        MIRROR("magic_mirror_ui", 512, 512, 168, 290, 16, 20, 134, 224, 0, 0xFF3A3A34, 0xFF8C6A22, 0xFF3B444C, 0xFFF4EFE0, 0xFFFFFFFF, 0xFFD8C690),
+        BOOK("grimoire", 384, 304, 384, 304, 208, 30, 142, 212, 36, 0xFFD9BE8C, 0xFF8E2F36, 0xFFFBF1D8, 0xFF35200F, 0xFFFFF3DC, 0xFF7C5A33);
 
-        final int frame, back, head, mine, theirs, ink, inkMine, quiet;
+        final ResourceLocation picture;
+        final int tw, th, w, h, x, y, iw, ih, side, head, mine, theirs, ink, inkMine, quiet;
 
-        Look(int frame, int back, int head, int mine, int theirs, int ink, int inkMine, int quiet) {
-            this.frame = frame; this.back = back; this.head = head; this.mine = mine; this.theirs = theirs; this.ink = ink; this.inkMine = inkMine; this.quiet = quiet;
+        /** side: where the left page begins, for the book; 0 when all is on one page. */
+        Look(String picture, int tw, int th, int w, int h, int x, int y, int iw, int ih, int side, int head, int mine, int theirs, int ink, int inkMine, int quiet) {
+            this.picture = ResourceLocation.fromNamespaceAndPath("mcasocial", "textures/gui/" + picture + ".png");
+            this.tw = tw; this.th = th; this.w = w; this.h = h; this.x = x; this.y = y; this.iw = iw; this.ih = ih; this.side = side;
+            this.head = head; this.mine = mine; this.theirs = theirs; this.ink = ink; this.inkMine = inkMine; this.quiet = quiet;
         }
     }
 
@@ -64,9 +71,10 @@ public final class TextScreen extends Screen {
     private boolean typing;
     private List<TextThreads.Line> lines = List.of();
     private final List<Bubble> bubbles = new ArrayList<>();
-    private int left, top, wide, high, listTop, listBottom, full, scroll, waiting;
+    private int panelX, panelY, headX, left, top, wide, high, listTop, listBottom, full, scroll, waiting;
     private EditBox box;
     private String draft = "";
+    private Look drawn;
 
     private TextScreen(Screen before, UUID contact, String name, int device, Object packet, int entity) {
         super(Component.literal(name));
@@ -117,7 +125,7 @@ public final class TextScreen extends Screen {
         if (!got.name().isBlank()) name = got.name();
         if (got.device() >= 0) device = got.device();
         lines = got.lines();
-        boolean other = typing != got.typing();
+        boolean other = typing != got.typing() || got.device() >= 0 && look() != drawn;
         typing = got.typing();
         if (minecraft != null) { if (other) rebuildWidgets(); else wrap(); }
     }
@@ -128,38 +136,46 @@ public final class TextScreen extends Screen {
 
     @Override
     protected void init() {
-        wide = Math.min(300, width - 12);
-        high = Math.min(262, height - 12);
-        left = (width - wide) / 2;
-        top = (height - high) / 2;
-        int count = SAY.size() + 1, across = wide >= 240 ? 2 : 1, rows = (count + across - 1) / across;
-        if (rows * (ROW + GAP) > high / 2) { across = 2; rows = (count + 1) / 2; }
-        int each = (wide - 2 * PAD - (across - 1) * GAP) / across, y = top + high - PAD - rows * (ROW + GAP) + GAP;
+        Look c = drawn = look();
+        panelX = (width - c.w) / 2;
+        panelY = Math.max(0, (height - c.h) / 2);
+        left = panelX + c.x;
+        top = panelY + c.y;
+        wide = c.iw;
+        high = Math.min(c.ih, height - top - 2);
+        headX = c.side > 0 ? panelX + c.side : left;
+        // Free typing needs no ready-made sentences; the other mod's menu stays one button away.
+        List<String> say = typing ? List.of() : SAY;
+        int count = say.size() + 1, across = typing ? 1 : 2, rows = (count + across - 1) / across;
+        int each = (wide - 2 * PAD - (across - 1) * GAP) / across, bottom = top + high - 2, y = bottom - rows * (ROW + GAP) + GAP;
         for (int i = 0; i < count; i++) {
-            boolean more = i == SAY.size();
-            String action = more ? "" : SAY.get(i);
-            Row row = new Row(left + PAD + i % across * (each + GAP), y + i / across * (ROW + GAP), each, Component.translatable(KEY + (more ? "more" : "button." + action)), b -> { if (more) menu(); else say(action); });
+            boolean more = i == say.size();
+            String action = more ? "" : say.get(i);
+            Row row = new Row(headX + PAD + i % across * (each + GAP), y + i / across * (ROW + GAP), each, Component.translatable(KEY + (more ? "more" : "button." + action)), b -> { if (more) menu(); else say(action); });
             addRenderableWidget(row);
         }
-        listBottom = y - GAP - 2;
+        listBottom = c.side > 0 ? bottom : y - GAP - 1;
         box = null;
         if (typing) {
             listBottom -= ROW + GAP;
-            box = new EditBox(font, left + PAD, listBottom + 4, wide - 2 * PAD - 44, ROW - 2, Component.translatable(KEY + "type"));
+            box = new EditBox(font, left + PAD + 3, listBottom + 5, wide - 2 * PAD - 38, ROW - 5, Component.translatable(KEY + "type"));
+            box.setBordered(false);
+            box.setTextColor(c.ink & 0xFFFFFF);
             box.setMaxLength(TextThreadPayload.Ask.LONGEST);
-            box.setHint(Component.translatable(KEY + "type"));
+            box.setHint(Component.translatable(KEY + "type").withStyle(s -> s.withColor(c.quiet & 0xFFFFFF)));
             box.setValue(draft);
             box.setResponder(s -> draft = s);
             addRenderableWidget(box);
-            addRenderableWidget(new Row(left + wide - PAD - 40, listBottom + 3, 40, Component.translatable(KEY + "send"), b -> typed()));
+            setInitialFocus(box);
+            addRenderableWidget(new Row(left + wide - PAD - 32, listBottom + 1, 32, Component.translatable(KEY + "send"), b -> typed()));
         }
-        listTop = top + HEAD + 3;
+        listTop = c.side > 0 ? top : top + HEAD + 2;
         wrap();
     }
 
     private void wrap() {
         bubbles.clear();
-        int most = Math.max(60, (wide - 2 * PAD) * 3 / 4);
+        int most = Math.max(60, (wide - 2 * PAD) * 5 / 6);
         full = 4;
         for (TextThreads.Line line : lines) {
             List<FormattedCharSequence> words = font.split(line.text(), most - 10);
@@ -229,18 +245,19 @@ public final class TextScreen extends Screen {
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partial) {
         Look c = look();
         g.fill(0, 0, width, height, 0x70000000);
-        g.fill(left - 2, top - 2, left + wide + 2, top + high + 2, c.frame);
-        g.fill(left, top, left + wide, top + high, c.back);
-        g.fill(left, top, left + wide, top + HEAD, c.head);
-        int text = left + PAD;
+        RenderSystem.enableBlend();
+        g.blit(c.picture, panelX, panelY, 0, 0, c.w, c.h, c.tw, c.th);
+        RenderSystem.disableBlend();
+        g.fill(headX, top, headX + wide, top + HEAD - 2, c.head);
+        int text = headX + 5;
         if (minecraft.level != null && find() instanceof LivingEntity who) {
-            g.fill(left + 5, top + 3, left + 25, top + 23, c.frame);
-            InventoryScreen.renderEntityInInventoryFollowsMouse(g, left + 6, top + 4, left + 24, top + 22, 22, who.getEyeHeight() - who.getBbHeight() / 2f, mouseX, mouseY, who);
-            text = left + 31;
+            float tall = who.getBbHeight();
+            g.fill(headX + 2, top + 1, headX + 22, top + 21, c.quiet);
+            InventoryScreen.renderEntityInInventoryFollowsMouse(g, headX + 3, top + 2, headX + 21, top + 20, (int) (12 / Math.max(0.5f, tall * 0.3f)), who.getEyeHeight() - tall / 2f, headX + 12, top + 11, who);
+            text = headX + 27;
         }
-        g.drawString(font, font.plainSubstrByWidth(name, wide / 2), text, top + 9, c.ink, false);
-        Component what = Component.translatable(KEY + "device." + look().name().toLowerCase(java.util.Locale.ROOT));
-        g.drawString(font, what, left + wide - PAD - font.width(what), top + 9, c.quiet, false);
+        g.drawString(font, font.plainSubstrByWidth(name, headX + wide - text - 2), text, top + 7, c.ink, false);
+        if (box != null) g.fill(left + PAD, listBottom + 1, left + wide - PAD - 34, listBottom + 1 + ROW, c.theirs);
         g.enableScissor(left, listTop, left + wide, listBottom);
         int y = listTop + 2 - scroll + Math.max(0, listBottom - listTop - full);
         long day = -1;
@@ -258,10 +275,9 @@ public final class TextScreen extends Screen {
             for (int i = 0; i < b.words.size(); i++) g.drawString(font, b.words.get(i), x + 5, y + 4 + i * 10, b.mine ? c.inkMine : c.ink, false);
             y += h + 4;
         }
-        if (waiting > 0) g.drawString(font, Component.translatable(KEY + "waiting", name), left + PAD, y + 1, c.quiet, false);
+        if (waiting > 0) g.drawString(font, Component.translatable(KEY + "waiting"), left + PAD, y + 1, c.quiet, false);
         else if (bubbles.isEmpty()) {
-            Component none = Component.translatable(KEY + "none", name);
-            g.drawString(font, none, left + (wide - font.width(none)) / 2, (listTop + listBottom) / 2 - 4, c.quiet, false);
+            g.drawWordWrap(font, Component.translatable(KEY + "none", name), left + 8, (listTop + listBottom) / 2 - 10, wide - 16, c.quiet);
         }
         g.disableScissor();
     }
@@ -283,7 +299,7 @@ public final class TextScreen extends Screen {
             g.fill(getX(), getY(), getX() + getWidth(), getY() + getHeight(), on ? c.mine : c.quiet);
             g.fill(getX() + 1, getY() + 1, getX() + getWidth() - 1, getY() + getHeight() - 1, on ? c.mine : c.theirs);
             String text = font.plainSubstrByWidth(getMessage().getString(), getWidth() - 6);
-            g.drawString(font, text, getX() + (getWidth() - font.width(text)) / 2, getY() + 5, on ? c.inkMine : c.ink, false);
+            g.drawString(font, text, getX() + (getWidth() - font.width(text)) / 2, getY() + 4, on ? c.inkMine : c.ink, false);
         }
     }
 }
