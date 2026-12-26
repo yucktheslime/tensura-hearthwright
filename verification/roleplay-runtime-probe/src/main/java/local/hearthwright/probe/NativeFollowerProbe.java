@@ -190,6 +190,17 @@ public final class NativeFollowerProbe {
                         // The exact named weapon legitimately gains one recorded kill from this proved melee.
                         // Compare all other components without allowing extra metadata drift.
                         normalized.remove(legendType);
+                        // The exact optional Tensura stack initialized its absent maximum EP to 0.0
+                        // on first native melee. Only allow this single default initialization;
+                        // a nonzero change, an altered existing value, and every other component still fail.
+                        var epKey=ResourceLocation.parse("tensura:max_existence_point");
+                        if(BuiltInRegistries.DATA_COMPONENT_TYPE.containsKey(epKey)) {
+                            var epType=BuiltInRegistries.DATA_COMPONENT_TYPE.get(epKey);
+                            Object beforeEp=expectedSword.get(epType),afterEp=normalized.get(epType);
+                            boolean zeroInit=beforeEp==null&&afterEp instanceof Number n&&n.doubleValue()==0.0;
+                            if(zeroInit) normalized.remove(epType);
+                            org.slf4j.LoggerFactory.getLogger("NativeFollowerProbe").info("Optional native Tensura EP before={} after={} exactZeroInitialization={}",beforeEp,afterEp,zeroInit);
+                        }
                         org.slf4j.LoggerFactory.getLogger("NativeFollowerProbe").info("Named sword damageBefore={} damageAfter={} realLegend={} exactlyOneKill={} otherComponentsMatch={}",
                             expectedSword.getDamageValue(),stack.getDamageValue(),legend,exactlyOneKill,ItemStack.isSameItemSameComponents(normalized,expectedSword));
                         if(!ItemStack.isSameItemSameComponents(normalized,expectedSword)) {
