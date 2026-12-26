@@ -90,7 +90,10 @@ public final class DragonCombatSpellPolicy {
             String id=spells.get((start+i)%spells.size());
             int learned=SpellLearningLedger.learnedLevel(d,id);
             boolean innate=innateSpells.contains(id);
-            if(IronsSpellsBridge.tryCastExactSpell(d,target,id,Math.max(innate?3:1,learned)))return true;
+            if(IronsSpellsBridge.tryCastExactSpell(d,target,id,Math.max(innate?3:1,learned))){
+                dev.yucktheslime.tensurahearthwright.modules.dragon.attack.GiantShots.circle(d,22);
+                return true;
+            }
         }
         return false;
     }

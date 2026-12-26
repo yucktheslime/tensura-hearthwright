@@ -1,5 +1,8 @@
 package dev.yucktheslime.tensurahearthwright.client.dragon;
 
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.util.Mth;
+import dev.yucktheslime.tensurahearthwright.entity.dragon.TrueDragonEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -130,44 +133,72 @@ public final class SpellCircleClientRenderer {
                 }
             }
 
-            ResourceLocation baseTex = ResourceLocation.fromNamespaceAndPath(
-                TensuraHearthwrightMod.MOD_ID, "textures/vfx/circle_" + d.element() + ".png"
-            );
-            ResourceLocation glowTex = ResourceLocation.fromNamespaceAndPath(
-                TensuraHearthwrightMod.MOD_ID, "textures/vfx/circle_" + d.element() + "_glow.png"
-            );
+            Entity caster = d.entityId() >= 0 ? mc.level.getEntity(d.entityId()) : null;
+            String element = element(caster, d.element());
+            ResourceLocation baseTex = ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID, "textures/vfx/circle_" + element + ".png");
+            ResourceLocation glowTex = ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID, "textures/vfx/circle_" + element + "_glow.png");
 
             float radius = Math.max(0.5f, d.radius() * scaleAnim);
-            float spinOuter = (elapsed * 0.06f) % 360.0f;
-            float spinInner = (-elapsed * 0.11f) % 360.0f;
             int alpha = Math.max(10, Math.min(255, (int) (fade * 235)));
 
             poseStack.pushPose();
-            poseStack.translate(ax - cam.x, ay - cam.y, az - cam.z);
-
-            // Outer rune ring
-            poseStack.pushPose();
-            poseStack.mulPose(Axis.YP.rotationDegrees(spinOuter));
-            drawQuad(poseStack, buffers.getBuffer(RenderType.entityTranslucentEmissive(baseTex)), radius, alpha);
-            poseStack.popPose();
-
-            // Counter-rotating emissive inner sigil
-            poseStack.pushPose();
-            poseStack.translate(0.0, 0.03, 0.0);
-            poseStack.mulPose(Axis.YP.rotationDegrees(spinInner));
-            drawQuad(poseStack, buffers.getBuffer(RenderType.eyes(glowTex)), radius * 0.88f, alpha);
-            poseStack.popPose();
-
+            if (SpellCircleRenderData.ANCHOR_SPELL_FRONT.equals(d.anchorMode()) && caster instanceof LivingEntity who) {
+                Vec3 at = front(who, partialTick);
+                poseStack.translate(at.x - cam.x, at.y - cam.y, at.z - cam.z);
+                poseStack.mulPose(Axis.YP.rotationDegrees(-Mth.rotLerp(partialTick, who.yBodyRotO, who.yBodyRot)));
+                float pitch = who instanceof TrueDragonEntity dragon && !dragon.isHumanoidForm() ? dragon.tilt().pitch(partialTick) : 0f;
+                poseStack.mulPose(Axis.XP.rotationDegrees(90f + pitch));
+                seal(poseStack, buffers, baseTex, glowTex, radius, alpha, elapsed);
+                poseStack.translate(0, radius * 0.45, 0); // a smaller one further out, turning the other way
+                seal(poseStack, buffers, baseTex, glowTex, radius * 0.6f, alpha, -elapsed);
+            } else {
+                poseStack.translate(ax - cam.x, ay - cam.y, az - cam.z);
+                seal(poseStack, buffers, baseTex, glowTex, radius, alpha, elapsed);
+            }
             poseStack.popPose();
         }
         buffers.endBatch();
     }
 
-    private static void drawQuad(PoseStack poseStack, VertexConsumer vc, float r, int alpha) {
+    /** Which of the circles belongs to it. Our elemental dragons have their own. */
+    private static String element(Entity caster, String sent) {
+        if (!(caster instanceof TrueDragonEntity dragon)) return sent;
+        String kind = dragon.getSpecies();
+        return kind.startsWith("elemental_") ? kind.substring("elemental_".length()) : sent;
+    }
+
+    private static Vec3 front(LivingEntity who, float partial) {
+        double yaw = Math.toRadians(who.yBodyRot);
+        Vec3 ahead = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw)), moved = who.getPosition(partial).subtract(who.position());
+        if (who instanceof TrueDragonEntity dragon && !dragon.isHumanoidForm()) return dragon.mouth().add(moved).add(ahead.scale(0.9 * dragon.getVisualScale()));
+        return who.position().add(moved).add(ahead.scale(0.95)).add(0, who.getBbHeight() * 0.68, 0);
+    }
+
+    /**
+     * The four pieces of a circle picture lie next to each other: the ring with the runes, the inner star, the sign of the element and the broken
+     * outer ring. They belong inside each other, each turning its own way; the sign stands still.
+     */
+    private static void seal(PoseStack pose, MultiBufferSource.BufferSource buffers, ResourceLocation base, ResourceLocation glow, float radius, int alpha, long time) {
+        float[] spin = {time * 0.05f, -time * 0.09f, 0f, -time * 0.03f};
+        for (int layer = 0; layer < 2; layer++) {
+            VertexConsumer vc = buffers.getBuffer(layer == 0 ? RenderType.entityTranslucentEmissive(base) : RenderType.eyes(glow));
+            for (int piece = 0; piece < 4; piece++) {
+                pose.pushPose();
+                pose.translate(0, layer * 0.03 + piece * 0.012, 0);
+                pose.mulPose(Axis.YP.rotationDegrees(spin[piece] % 360f));
+                drawPiece(pose, vc, radius, alpha, (piece % 2) * 0.5f, (piece / 2) * 0.5f);
+                pose.popPose();
+            }
+        }
+    }
+
+    /** One quarter of the picture, seen from both sides. */
+    private static void drawPiece(PoseStack poseStack, VertexConsumer vc, float r, int alpha, float u, float v) {
         Matrix4f m = poseStack.last().pose();
-        vc.addVertex(m, -r, 0f, -r).setColor(255, 255, 255, alpha).setUv(0f, 0f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0f, 1f, 0f);
-        vc.addVertex(m, -r, 0f,  r).setColor(255, 255, 255, alpha).setUv(0f, 1f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0f, 1f, 0f);
-        vc.addVertex(m,  r, 0f,  r).setColor(255, 255, 255, alpha).setUv(1f, 1f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0f, 1f, 0f);
-        vc.addVertex(m,  r, 0f, -r).setColor(255, 255, 255, alpha).setUv(1f, 0f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0f, 1f, 0f);
+        float[][] c = {{-r, -r, u, v}, {-r, r, u, v + 0.5f}, {r, r, u + 0.5f, v + 0.5f}, {r, -r, u + 0.5f, v}};
+        for (int side = 0; side < 2; side++) for (int i = 0; i < 4; i++) {
+            float[] p = c[side == 0 ? i : 3 - i];
+            vc.addVertex(m, p[0], 0f, p[1]).setColor(255, 255, 255, alpha).setUv(p[2], p[3]).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0f, side == 0 ? 1f : -1f, 0f);
+        }
     }
 }

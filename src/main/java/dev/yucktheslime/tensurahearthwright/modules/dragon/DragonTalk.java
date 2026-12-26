@@ -2,6 +2,7 @@ package dev.yucktheslime.tensurahearthwright.modules.dragon;
 
 import dev.yucktheslime.tensurahearthwright.TensuraHearthwrightMod;
 import dev.yucktheslime.tensurahearthwright.entity.dragon.TrueDragonEntity;
+import dev.yucktheslime.tensurahearthwright.modules.dragon.look.DragonLookHandler;
 import dev.yucktheslime.tensurahearthwright.network.StoryTalkPayload;
 import dev.yucktheslime.tensurahearthwright.network.StoryTalkPayload.Answer;
 import net.minecraft.ChatFormatting;
@@ -67,6 +68,7 @@ public final class DragonTalk {
         if (ours && wild && !node.equals("bond")) answers.add(answer("bond"));
         if (ours && wild) answers.add(answer("fight"));
         if (mine) answers.add(answer("change"));
+        if (DragonLookHandler.trusted(p, e)) answers.add(answer("look"));
         answers.add(answer("bye"));
         MutableComponent line = node.startsWith("hello_owner") || node.equals("bond") || node.equals("no_room")
             ? text(node, p.getGameProfile().getName()) : text(voice(e) + "." + node, e.getDisplayName());
@@ -86,6 +88,7 @@ public final class DragonTalk {
         switch (choice) {
             case "who", "why" -> say(p, e, choice);
             case "bond" -> { if (e instanceof TrueDragonEntity && owner(e) == null) say(p, e, "bond"); else close(p); }
+            case "look" -> { close(p); if (DragonLookHandler.trusted(p, e)) DragonLookHandler.open(p, e); }
             case "fight" -> {
                 close(p);
                 if (e instanceof TrueDragonEntity dragon && !dragon.isPactBound() && !p.isCreative()) {

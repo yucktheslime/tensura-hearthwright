@@ -655,7 +655,7 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
         if (this.level() instanceof ServerLevel sl) {
             LivingEntity foe = this.getTarget();
             if (isHumanoidForm() && foe != null && foe.isAlive() && pendingCast == null && actionTicksRemaining <= 0) fightByHand(foe);
-            pilot.tick(sl, foe != null && foe.isAlive() ? foe : null, actionTicksRemaining > 0 || pendingCast != null);
+            pilot.tick(sl, foe != null && foe.isAlive() ? foe : null, (actionTicksRemaining > 0 && !getActiveClip().startsWith("spit_")) || pendingCast != null);
             // Hardening 4: hung up on something in the air for two seconds
             if (isAirborne() && actionTicksRemaining <= 0 && pendingCast == null && flightWatchdog.tickAndCheckStuck(true, this.getX(), this.getY(), this.getZ())) {
                 this.setDeltaMovement((this.random.nextDouble() - 0.5) * 1.3, 0.85, (this.random.nextDouble() - 0.5) * 1.3);
@@ -1004,7 +1004,7 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
 
     /** Clips that move the wings on purpose: flying, taking off, landing, folding and the wing attack. */
     private static final java.util.Set<String> WING_CLIPS = java.util.Set.of(
-        "swim", "stoop", "carry", "duel_stoop", "duel_lock", "spit_air", "walk", "sleep_curled", "fly", "flight", "flight_fast", "flight_hover", "glide", "dive_swoop", "bank_left", "bank_right",
+        "swim", "stoop", "carry", "duel_stoop", "duel_lock", "spit_air", "spit_walk", "walk", "sleep_curled", "fly", "flight", "flight_fast", "flight_hover", "glide", "dive_swoop", "bank_left", "bank_right",
         "takeoff", "landing", "fold_wings", "wing_fold", "unfold_wings", "wing_unfold", "wing_buffet");
 
     @Override

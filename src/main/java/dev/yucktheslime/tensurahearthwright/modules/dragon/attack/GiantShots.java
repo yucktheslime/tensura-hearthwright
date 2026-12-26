@@ -38,7 +38,7 @@ public final class GiantShots {
     /** Head already drawn back: the tick in which the shot leaves, and for whom. */
     private record Drawn(int tick, java.util.UUID aim) {}
     private static final Map<TrueDragonEntity, Drawn> DRAWN = new WeakHashMap<>();
-    private static final int DRAW = 8;
+    private static final int DRAW = 12;
 
     private GiantShots() {}
 
@@ -129,6 +129,15 @@ public final class GiantShots {
         return cast(dragon, target, spells(dragon));
     }
 
+    /** The magic circle in front of it, for as long as the spell takes. */
+    public static void circle(TrueDragonEntity dragon, int ticks) {
+        if (!(dragon.level() instanceof ServerLevel level)) return;
+        boolean person = dragon.isHumanoidForm();
+        dev.yucktheslime.tensurahearthwright.modules.boss.BossSpellController.broadcastCircle(level, dragon, dragon.getElementalAffinity(),
+            dev.yucktheslime.tensurahearthwright.modules.boss.SpellCircleRenderData.ANCHOR_SPELL_FRONT, dragon.getX(), dragon.getEyeY(), dragon.getZ(),
+            person ? 1.1f : 2.6f * dragon.getVisualScale(), DRAW, Math.max(0, ticks - DRAW));
+    }
+
     /** One of these, starting anywhere in the list. */
     public static boolean cast(TrueDragonEntity dragon, LivingEntity target, List<String> all) {
         int start = dragon.getRandom().nextInt(all.size()), level = 5;
@@ -170,6 +179,8 @@ public final class GiantShots {
         if (!SignatureAttacks.quiet(clip) && !clip.equals("walk")) return; // finishes what it is doing first
         NEXT.put(dragon, dragon.tickCount + PAUSE + dragon.getRandom().nextInt(40));
         DRAWN.put(dragon, new Drawn(dragon.tickCount + DRAW, target.getUUID()));
-        dragon.setActiveClip(dragon.isAirborne() ? "spit_air" : "spit_ground", dragon.isAirborne() ? 16 : 20);
+        boolean walks = !dragon.isAirborne() && dragon.getDeltaMovement().horizontalDistanceSqr() > 0.003;
+        dragon.setActiveClip(dragon.isAirborne() ? "spit_air" : walks ? "spit_walk" : "spit_ground", 25);
+        circle(dragon, DRAW + 14);
     }
 }

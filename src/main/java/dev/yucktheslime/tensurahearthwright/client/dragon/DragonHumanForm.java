@@ -70,8 +70,14 @@ final class DragonHumanForm {
 
     /** The look a player picked, or the dragon's own when nothing was picked or a file of it is missing. */
     private DragonHumanLook look(LivingEntity entity, DragonHumanLook own) {
-        DragonHumanLook picked = own.with(DragonLookChoice.read(entity));
+        DragonLookChoice choice = DragonLookChoice.read(entity);
+        DragonHumanLook picked = own.with(choice != null ? choice : born(entity));
         return picked == own || has(picked) ? picked : own;
+    }
+
+    /** What it looks like when nobody has changed it. Ice and Fire's dragons keep their own sex. */
+    static DragonLookChoice born(LivingEntity e) {
+        return DragonLookChoice.born(e.getUUID(), e instanceof TrueDragonEntity ? null : dev.yucktheslime.tensurahearthwright.modules.dragon.IafPerson.isWoman(e));
     }
 
     private boolean has(DragonHumanLook k) {
@@ -87,7 +93,7 @@ final class DragonHumanForm {
     }
 
     private static ResourceLocation eyes(DragonHumanLook k) {
-        return ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID, "textures/entity/dragon_human/eyes_" + k.key() + ".png");
+        return ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID, "textures/entity/dragon_human/eyes_" + k.eyes() + ".png");
     }
 
     void render(TrueDragonEntity e, float partial, float size, PoseStack pose, MultiBufferSource buffers, int light) {
@@ -110,7 +116,7 @@ final class DragonHumanForm {
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(180f - bodyYaw));
         if (e.deathTime > 0) pose.mulPose(Axis.ZP.rotationDegrees(90f * Math.min(1f, Mth.sqrt((e.deathTime + partial - 1f) / 20f * 1.6f))));
-        pose.scale(-size, -size, size);
+        pose.scale(-size * k.height(), -size * k.height(), size * k.height());
         pose.scale(0.9375f, 0.9375f, 0.9375f);
         pose.translate(0f, -1.501f, 0f);
 
@@ -125,7 +131,7 @@ final class DragonHumanForm {
             if (DragonArms.both(dragon.getSpecies())) weapon(dragon, arms, HumanoidArm.LEFT, pose, buffers, light);
         }
         if (traits == null) traits = new RaceTraitRenderer();
-        traits.renderPart("horns_dragon_swept", skin.head, pose, buffers, light, overlay, k.hornRgb(), ticks);
+        if (!k.horns().isEmpty()) traits.renderPart(k.horns(), skin.head, pose, buffers, light, overlay, k.hornRgb(), ticks);
         traits.renderPart("tail_dragon_scaled", skin.body, pose, buffers, light, overlay, k.scaleRgb(), ticks);
         pose.popPose();
     }
