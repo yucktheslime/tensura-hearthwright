@@ -430,6 +430,14 @@ public final class McaBridge {
         }
     }
 
+    /** Looking a method up by name is slow, and this one is asked for every villager, every step. */
+    private static final ClassValue<Method> AGE_STATE = new ClassValue<>() {
+        @Override protected Method computeValue(Class<?> type) {
+            try { return type.getMethod("getAgeState"); }
+            catch (NoSuchMethodException e) { throw new IllegalStateException(e); }
+        }
+    };
+
     /**
      * Reflection-safe adult check for MCA villagers: returns true ONLY when MCA AgeState is ADULT.
      * Babies, toddlers, children, and teens return false.
@@ -439,8 +447,7 @@ public final class McaBridge {
         if (!isMcaVillager(entity)) return false;
         if (entity instanceof LivingEntity living && living.isBaby()) return false;
         try {
-            Method getAgeState = entity.getClass().getMethod("getAgeState");
-            Object ageState = getAgeState.invoke(entity);
+            Object ageState = AGE_STATE.get(entity.getClass()).invoke(entity);
             if (ageState != null) {
                 return "ADULT".equalsIgnoreCase(ageState.toString());
             }

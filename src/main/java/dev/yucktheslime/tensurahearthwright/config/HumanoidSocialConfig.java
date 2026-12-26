@@ -68,14 +68,29 @@ public final class HumanoidSocialConfig {
         b.pop();
         values = new Values(enabled, nativeHumanoids, trustUnknown, natural, monsters, naturalEntity, monsterEntity);
     }
+    /** What the config said last time; its lists are new objects whenever it is read again. */
+    private record Read(boolean enabled, boolean nativeHumanoids, boolean trustUnknown, List<? extends String> a,
+        List<? extends String> b, List<? extends String> c, List<? extends String> d, Policy policy) {
+        boolean same(Read o) {
+            return enabled == o.enabled && nativeHumanoids == o.nativeHumanoids && trustUnknown == o.trustUnknown
+                && a == o.a && b == o.b && c == o.c && d == o.d;
+        }
+    }
+    private static volatile Read last;
     public static Policy policy() {
         var v = values;
         if (v == null) return DEFAULT;
         // During early startup before the SERVER config loads, use strict defaults.
         try {
-            return new Policy(v.enabled().get(), v.nativeHumanoids().get(), v.trustUnknown().get(),
-                Set.copyOf(v.naturalRaces().get()), Set.copyOf(v.monsterRaces().get()),
-                Set.copyOf(v.naturalEntities().get()), Set.copyOf(v.monsterEntities().get()));
+            // Asked for every villager, every step: the sets are only copied again after the config has changed.
+            Read now = new Read(v.enabled().get(), v.nativeHumanoids().get(), v.trustUnknown().get(),
+                v.naturalRaces().get(), v.monsterRaces().get(), v.naturalEntities().get(), v.monsterEntities().get(), null);
+            Read known = last;
+            if (known != null && known.same(now)) return known.policy();
+            Policy fresh = new Policy(now.enabled(), now.nativeHumanoids(), now.trustUnknown(),
+                Set.copyOf(now.a()), Set.copyOf(now.b()), Set.copyOf(now.c()), Set.copyOf(now.d()));
+            last = new Read(now.enabled(), now.nativeHumanoids(), now.trustUnknown(), now.a(), now.b(), now.c(), now.d(), fresh);
+            return fresh;
         } catch (IllegalStateException e) {
             return DEFAULT;
         }
