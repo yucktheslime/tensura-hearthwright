@@ -31,7 +31,7 @@ public record StoryAnswerPayload(String story, String step, String choice) imple
     @SubscribeEvent
     public static void onRegister(RegisterPayloadHandlersEvent event) {
         event.registrar("1").playToServer(TYPE, CODEC, (payload, context) -> context.enqueueWork(() -> {
-            if (context.player() instanceof ServerPlayer player) StoryEvents.onAnswer(player, payload.story, payload.step, payload.choice);
+            if (context.player() instanceof ServerPlayer player && !dev.yucktheslime.tensurahearthwright.modules.dragon.DragonTalk.answer(player, payload.story, payload.choice)) StoryEvents.onAnswer(player, payload.story, payload.step, payload.choice);
         }));
     }
 }
