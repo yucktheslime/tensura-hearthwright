@@ -114,6 +114,20 @@ public final class NativeTensuraFollowerProbe {
             UUID id=actor.getUUID();
             h.assertTrue(!actor.isTame()&&!NativeTensuraFollowerOrders.order(leader,actor,Order.PROTECT),"Unowned wild goblin was claimed");
             h.assertTrue(!NativeTensuraFollowerOrders.order(leader,wolf,Order.PROTECT),"Non-Tensura animal was affected");
+            // Exact Tensura MixinTamableAnimal posts POST_TAME_EVENT from the genuine vanilla tame path.
+            // Join first while wild, so the entity-join fallback cannot manufacture the callback evidence.
+            wolf.setPos(pos.getX()+.5,pos.getY(),pos.getZ()+3.5);
+            h.assertTrue(level.addFreshEntity(wolf),"Native tame event fixture could not join");
+            String socialKey="tensura_hearthwright:humanoid_social_v1";
+            h.assertTrue(!wolf.getPersistentData().getCompound(socialKey).getBoolean("bound"),"Wild tame fixture already marked bound");
+            wolf.tame(leader);
+            boolean bridgeTame=wolf.getPersistentData().getCompound(socialKey).getBoolean("bound");
+            LOG.info("Actual native Tensura POST_TAME_EVENT callback: nativeTame={} ownerMatches={} hearthwrightBound={}",
+                wolf.isTame(),leader.getUUID().equals(wolf.getOwnerUUID()),bridgeTame);
+            h.assertTrue(wolf.isTame()&&leader.getUUID().equals(wolf.getOwnerUUID())&&bridgeTame,
+                "Tensura native post-tame callback failed to write Hearthwright subordination");
+            h.assertTrue(!NativeTensuraFollowerOrders.order(leader,wolf,Order.PROTECT),"Tamed vanilla animal escaped exact goblin allowlist");
+            wolf.discard();
             fund(leader,1000000); actor.setHealth(.5f);
             var can=cls("network.c2s.RequestNamingKeyPacket").getMethod("canName",Player.class,LivingEntity.class);
             var nameApi=cls("network.c2s.RequestNamingMenuPacket");var flavor=cls("network.c2s.RequestNamingMenuPacket$NamingType");

@@ -90,7 +90,6 @@ public final class TensuraHearthwrightMod {
         NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.dragon.IafWyvernAscension.class);
         NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.dragon.DragonHumanizationService.class);
         NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.social.TensuraSocialCallbackBridge.class);
-        dev.yucktheslime.tensurahearthwright.modules.social.TensuraSocialCallbackBridge.registerOptionalHooks();
         dev.yucktheslime.tensurahearthwright.compat.learned.SpellLearningEvents.registerOptionalHooks();
         // v0.6.1 Chaos Dragon: non-natural spawn guard + player-only Ender Dragon Egg charging ritual
         NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.chaos.ChaosNaturalSpawnGuard.class);
@@ -192,6 +191,8 @@ public final class TensuraHearthwrightMod {
     private void onCommonSetup(FMLCommonSetupEvent event) {
         event.enqueueWork(() -> {
             ModItems.registerDispenserBehaviors();
+            // Only now: in the constructor this would load Tensura classes before its races and skills are registered.
+            dev.yucktheslime.tensurahearthwright.modules.social.TensuraSocialCallbackBridge.registerOptionalHooks();
             // Before any quest file is read, on servers and clients: MCA: Quests learns the words our stories use.
             dev.yucktheslime.tensurahearthwright.modules.roleplay.story.StoryQuestTypes.register();
             HearthwrightEditorCategories.validate();
