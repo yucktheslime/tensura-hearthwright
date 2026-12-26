@@ -674,7 +674,7 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
         this.setTarget(target);
         this.getLookControl().setLookAt(target, 30.0f, 30.0f);
 
-        if (actionTicksRemaining > 0 || actionLockTicks > 0 || pendingCast != null) {if(isHumanoidForm())getNavigation().stop();return;}
+        if (pilot.grappling() || actionTicksRemaining > 0 || actionLockTicks > 0 || pendingCast != null) {if(isHumanoidForm())getNavigation().stop();return;}
         if(SpellLearningConfig.enabled(SpellLearningConfig.DRAGON_COMBAT)){
             boolean busy=isVehicle()||isPassenger()||dev.yucktheslime.tensurahearthwright.modules.dragon.attack.SignatureAttacks.isCasting(this);
             var decision=DragonCombatSpellPolicy.desiredForm(isHumanoidForm(),mana>=FORM_MANA&&DragonHumanizationService.mayEnterHumanoid(this),busy,
@@ -713,7 +713,7 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
                 var mode=BreathAttackMode.fromBossAction(a);
                 if(!SuperPatchConfig.DRAGON_BREATH_V042_ENABLED.get()||DragonBreathController.isOnCooldown(getId(),sl.getGameTime())
                     ||!breathResource.canCast(mode,SuperPatchConfig.DRAGON_BREATH_STARDUST_NOVA_ENABLED.get())
-                    ||pilot.breathDistance(target)>breathResource.effectiveBeamRange(mode)||!hasLineOfSight(target))return Double.POSITIVE_INFINITY;
+                    ||pilot.breathDistance(target)>breathResource.effectiveBeamRange(mode)*(isHumanoidForm()?1:dev.yucktheslime.tensurahearthwright.modules.dragon.flight.FlightPlan.breathLength(getVisualScale()))||!hasLineOfSight(target))return Double.POSITIVE_INFINITY;
                 if(!isHumanoidForm())return pilot.breathDistance(target);
             }
             if(DragonMeleeReach.isPhysical(a)&&!DragonMeleeReach.canHit(this,target,a,6.5))return Double.POSITIVE_INFINITY;

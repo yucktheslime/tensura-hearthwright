@@ -368,6 +368,7 @@
   "tooltip.tensura_hearthwright.legend.next_tier": "Next tier: %s kills / %s boss kills",
   "tooltip.tensura_hearthwright.legend.full_slots": "No free trait slot; all existing traits preserved.",
   "message.tensura_hearthwright.story.listen": "[Hear them out]",
+  "message.tensura_hearthwright.story.omen.how": "(A new story is open. Spend time in a village and somebody will come to you.)",
   "message.tensura_hearthwright.story.listen.hint": "Shows what %s has to say. You have to stand next to them.",
   "message.tensura_hearthwright.story.too_far": "%s is too far away to talk.",
   "message.tensura_hearthwright.story.too_late": "That matter has been settled.",

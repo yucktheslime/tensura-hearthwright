@@ -334,6 +334,10 @@ public final class BossVfxClientRenderer {
                 float fullLen = Math.max(7.5f, lenBase * (0.72f + 0.28f * d.scaleZ()));
                 float coreRadiusBase = isFocused ? 0.44f : (isStardust ? 0.80f : 0.66f);
                 float fullCoreR = Math.max(0.30f, coreRadiusBase * Math.min(1.5f, 0.55f + 0.45f * d.scaleX()));
+                if (hasCasterGround && !humanoid && sigilCaster instanceof TrueDragonEntity) { // as big as the dragon, the same as where it hits
+                    fullLen *= (float) dev.yucktheslime.tensurahearthwright.modules.dragon.flight.FlightPlan.breathLength(visualScale);
+                    fullCoreR *= (float) dev.yucktheslime.tensurahearthwright.modules.dragon.flight.FlightPlan.breathWidth(visualScale);
+                }
 
                 Vector3f camLocal = worldToBeamLocal(cam.x - wx, cam.y - wy, cam.z - wz, yaw, pitch);
 

@@ -156,6 +156,10 @@ public final class StoryWeb {
     /** A world story ended badly not long ago: goblins raid twice as often. */
     public static double raids(ServerLevel level) { return Book.get(level.getServer()).trouble > level.getServer().overworld().getGameTime() ? 2 : 1; }
 
+    /** One hint per Minecraft day, so chat stays quiet. */
+    private static final long OMEN_REST = 24000;
+    private static final Map<UUID, Long> LAST_OMEN = new java.util.concurrent.ConcurrentHashMap<>();
+
     /** Every few seconds: has this player become something else, and has that or anything else opened a story? One word at a time. */
     public static void watch(ServerPlayer p) {
         Book book = book(p);
@@ -167,11 +171,15 @@ public final class StoryWeb {
             mine.race = race;
             book.setDirty();
         }
+        long now = p.serverLevel().getServer().overworld().getGameTime();
+        Long before = LAST_OMEN.get(p.getUUID());
+        if (before != null && now >= before && now - before < OMEN_REST) return; // several can open at once; they are told one by one
         for (var e : rules.links().entrySet()) {
             if (e.getValue().omen() == null || mine.told.contains(e.getKey()) || StoryCatalog.get(e.getKey()) == null || rules.state(e.getKey(), facts) != State.OPEN) continue;
             mine.told.add(e.getKey());
             book.setDirty();
-            p.sendSystemMessage(Component.translatable(e.getValue().omen()).withStyle(ChatFormatting.DARK_AQUA));
+            LAST_OMEN.put(p.getUUID(), now);
+            p.sendSystemMessage(Component.translatable(e.getValue().omen()).withStyle(ChatFormatting.DARK_AQUA).append(" ").append(StoryText.ours("omen.how").withStyle(ChatFormatting.GRAY)));
             return;
         }
     }

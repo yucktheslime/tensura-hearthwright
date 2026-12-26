@@ -68,5 +68,21 @@ public final class FlightPlan {
     /** How far out a dragon circles: far enough that its breath can still point at the target. */
     public static double circleRadius(double scale) { return Math.max(12.0, 18.0 * scale); }
 
+    /** Breath grows with the dragon: this much thicker, and this much longer, than on a dragon of size 1. */
+    public static double breathWidth(double scale) { return Math.max(0.6, Math.min(3.0, 1.5 * scale)); }
+
+    public static double breathLength(double scale) { return Math.max(0.6, Math.min(2.0, 1.05 * scale)); }
+
+    /** A dogfight goes round and round: chase, dive at each other, claws locked and spinning down, break apart. */
+    public enum Duel { CHASE, CLASH, LOCK, BREAK }
+
+    public static final int DUEL_ROUND = 260;
+
+    /** Both dragons read the same clock, so they do the same thing at the same moment. */
+    public static Duel duel(long clock) {
+        long t = Math.floorMod(clock, (long) DUEL_ROUND);
+        return t < 150 ? Duel.CHASE : t < 180 ? Duel.CLASH : t < 230 ? Duel.LOCK : Duel.BREAK;
+    }
+
     public static double circleHeight(double scale) { return Math.max(6.0, 6.5 * scale); }
 }

@@ -82,7 +82,6 @@ public final class TensuraHearthwrightMod {
         NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.family.FamilyDramaHandler.class);
         // Phase 6 (v0.4.0) Advanced Boss & True Dragon AI Modules (zero entity replacement)
         NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.boss.ElementalAffinityHandler.class);
-        NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.boss.WorldBossAlertManager.class);
         NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.boss.GluttonyEscalationHandler.class);
         // Phase 7 (v0.5.0) Reputation Reactions & Add-on Coexistence (zero entity replacement)
         NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.reputation.ReputationReactionHandler.class);

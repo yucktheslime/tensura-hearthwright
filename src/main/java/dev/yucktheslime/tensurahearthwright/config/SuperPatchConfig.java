@@ -193,6 +193,7 @@ public final class SuperPatchConfig {
     public static final ModConfigSpec.BooleanValue TRUE_DRAGON_TRUE_DAMAGE;
     public static final ModConfigSpec.DoubleValue TRUE_DAMAGE_HEALTH_SHARE;
     public static final ModConfigSpec.BooleanValue DRAGON_FIGHTS_SCAR_LAND;
+    public static final ModConfigSpec.BooleanValue DRAGON_FIGHTS_BREAK_BLOCKS;
     public static final ModConfigSpec.BooleanValue NATURAL_VILLAGER_RACES;
     public static final ModConfigSpec.DoubleValue HUMAN_VILLAGE_SHARE;
     public static final ModConfigSpec.BooleanValue NAMED_EVOLUTION;
@@ -561,6 +562,9 @@ public final class SuperPatchConfig {
         DRAGON_FIGHTS_SCAR_LAND = b
             .comment("Fights with wild True Dragons burn, freeze or tear up natural ground. Never near villages or on built blocks. Also needs mobGriefing.")
             .define("fightsScarTheLand", true);
+        DRAGON_FIGHTS_BREAK_BLOCKS = b
+            .comment("When a wild True Dragon fights another dragon, their attacks tear craters. Most only break natural ground away from villages; a Chaos dragon breaks anything, villages too. Chests are never broken. Also needs mobGriefing.")
+            .define("dragonFightsBreakBlocks", true);
         b.pop();
 
         b.push("naturalRaces");
