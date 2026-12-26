@@ -54,7 +54,7 @@ public final class ClientSmoke {
     private static void require(boolean b,String msg){if(!b)throw new IllegalStateException(msg);}
     private static String type(Object x){return x==null?"none":x.getClass().getName();}
     private VillagerEntityMCA clientNpc(Minecraft mc){if(mc.level==null||npc==null)return null;for(Entity e:mc.level.entitiesForRendering())if(e instanceof VillagerEntityMCA v&&npc.equals(v.getUUID()))return v;return null;}
-    private void openNpc(Minecraft mc){var v=clientNpc(mc);if(v!=null&&mc.gameMode!=null)mc.gameMode.interact(mc.player,v,InteractionHand.MAIN_HAND);}
+    private void openNpc(Minecraft mc){var v=clientNpc(mc);if(v!=null&&mc.gameMode!=null){var result=mc.gameMode.interactAt(mc.player,v,new net.minecraft.world.phys.EntityHitResult(v,v.position().add(0,1,0)),InteractionHand.MAIN_HAND);System.out.println("[HWTOI_WORLD] NATIVE_INTERACT_AT result="+result+" distance="+mc.player.distanceTo(v));}}
     private static ServerPlayer player(Minecraft mc){return mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());}
     private static VillagerEntityMCA actor(ServerPlayer p,UUID uuid){return (VillagerEntityMCA)p.serverLevel().getEntity(uuid);}
     @SuppressWarnings("unchecked")
@@ -78,8 +78,7 @@ public final class ClientSmoke {
             for(var c:mc.screen.children())if(c instanceof Button b&&b.active&&b.getMessage().getContents() instanceof TranslatableContents t&&t.getKey().equals("selectWorld.create")){
                 b.onPress();next(2);break;
             }
-        } else if(phase==2&&mc.player!=null&&mc.level!=null&&mc.getSingleplayerServer()!=null&&mc.getOverlay()==null){
-            if(mc.screen!=null&&!(mc.screen instanceof InteractScreen)){System.out.println("[HWTOI_WORLD] CLOSING_TEST_ONBOARDING "+type(mc.screen));mc.setScreen(null);}
+        } else if(phase==2&&mc.player!=null&&mc.level!=null&&mc.getSingleplayerServer()!=null&&mc.getOverlay()==null&&mc.screen==null){
             next(3);
             mc.getSingleplayerServer().execute(()->{
                 ServerPlayer p=player(mc);if(p==null)throw new IllegalStateException("No actual integrated server player");
@@ -110,8 +109,8 @@ public final class ClientSmoke {
                 var lines=memories(p,npc);memorySeen=lines.stream().anyMatch(l->l.contains("native_side_reply"));
                 giftChecked=giftCount==0&&afterHearts>hearts;
             });
-            if(giftChecked&&memorySeen){
-                System.out.println("[HWTOI_WORLD] GIFT_REAL_PASS inventory="+giftCount+" hearts="+hearts+"->"+afterHearts+" delivered_native_memory="+memorySeen);
+            if(giftChecked&&(memorySeen||ticks-phaseAt>=300)){
+                System.out.println("[HWTOI_WORLD] GIFT_NATIVE_OUTCOME inventory="+giftCount+" hearts="+hearts+"->"+afterHearts+" delivered_native_memory="+memorySeen);
                 require(mc.screen instanceof InteractScreen,"Native Gift did not retain MCA GUI");
                 var repo=mc.getResourcePackRepository();repo.reload();
                 String pack=repo.getAvailableIds().stream().filter(i->i.contains("hwtoi-voice-fixture")).findFirst().orElseThrow();
@@ -140,7 +139,7 @@ public final class ClientSmoke {
             var line=SpokenLines.line(npc).orElse(null);
             if(line!=null&&voiceId!=null&&voiceId.equals(line.id())){
                 require(audioSent,"No actual native tagged send");System.out.println("[HWTOI_WORLD] NATIVE_AUDIO_ONSET_BUBBLE_PASS "+voiceId);
-                System.out.println("[HWTOI_WORLD] NATIVE_WORLD_PASS");next(10);
+                require(memorySeen,"Native Gift outcome verified, but delivered TOI memory was not observed");System.out.println("[HWTOI_WORLD] NATIVE_WORLD_PASS");next(10);
             }
         }
         if(phase>=1&&phase<10&&ticks-phaseAt>1600)throw new IllegalStateException("Fixture timed out phase "+phase+" giftCount="+giftCount+" hearts="+afterHearts+" memory="+memorySeen+" audioSent="+audioSent+" actualOnset="+actualOnset);
