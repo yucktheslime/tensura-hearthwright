@@ -97,7 +97,7 @@ public final class DragonFightProbe {
         var level = h.getLevel();
         var watcher = new net.neoforged.neoforge.common.util.FakePlayer(level, new com.mojang.authlib.GameProfile(UUID.randomUUID(), "DuelWatcher"));
         Vec3 w = h.absoluteVec(new Vec3(20, 30, 15)); watcher.moveTo(w.x, w.y, w.z);
-        level.addNewPlayer(watcher); // the dragons only think while somebody is near
+        level.players().add(watcher); // the dragons only think while somebody is near
         var here = new net.minecraft.world.level.ChunkPos(BlockPos.containing(w));
         for (int x = -8; x <= 8; x++) for (int z = -8; z <= 8; z++) level.setChunkForced(here.x + x, here.z + z, true);
         float ha = a.getHealth(), hb = b.getHealth();
@@ -115,7 +115,7 @@ public final class DragonFightProbe {
         h.runAfterDelay(645, () -> {
             log(name + " ticksFighting=" + n[0] + "/640 fastest=" + top[0] + "," + top[1] + " closest=" + top[2] + " highest above=" + top[3]
                 + " health " + ha + "->" + a.getHealth() + ", " + hb + "->" + b.getHealth() + " moves=" + clips);
-            a.discard(); b.discard(); watcher.remove(Entity.RemovalReason.DISCARDED);
+            a.discard(); b.discard(); level.players().remove(watcher);
             for (int x = -8; x <= 8; x++) for (int z = -8; z <= 8; z++) level.setChunkForced(here.x + x, here.z + z, false);
             h.assertTrue(n[0] > 300, name + ": they hardly fought in the air: " + n[0]);
             h.assertTrue(top[2] < 18 && top[3] > 18, name + ": no dive and no lock");
