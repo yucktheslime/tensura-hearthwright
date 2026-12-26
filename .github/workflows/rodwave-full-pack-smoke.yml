@@ -1,0 +1,78 @@
+name: Exact 185-test candidate full-pack smoke
+on:
+  push:
+    branches: [rodwave/full-pack-smoke-185]
+concurrency:
+  group: rodwave-full-pack-smoke-185
+  cancel-in-progress: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/mods
+            ~/pack
+          key: pack-${{ hashFiles('verification/full-pack/pack.json', 'verification/full-pack/screen_mods_needed.txt') }}
+          restore-keys: |
+            pack-
+      - name: Download exact verified private candidate
+        uses: actions/download-artifact@v7
+        with:
+          name: hearthwright
+          path: candidate
+          run-id: 51885746329
+          github-token: ${{ github.token }}
+      - name: Verify candidate checksum and fixture hashes
+        run: |
+          set -eux
+          test "$(find candidate -maxdepth 1 -name '*.jar' | wc -l)" = 1
+          echo "19c8679a6bceed4df843ecdbd7a855067fc746a9d9b6a17939601796409ab3aa  $(find candidate -maxdepth 1 -name '*.jar')" | sha256sum -c -
+          python3 - <<'P'
+          import pathlib,hashlib
+          files=pathlib.Path('verification/full-pack')
+          for file in sorted(files.rglob('*')):
+              if file.is_file(): print(file,hashlib.sha256(file.read_bytes()).hexdigest())
+          P
+      - name: Fetch exact Claude server-compatible pack
+        run: python3 verification/full-pack/fetch.py ~/pack verification/full-pack/run/mods
+      - name: One existing Claude smoke run, no Lithium, exact JAR
+        env:
+          PACK_SHORT: '1'
+        run: |
+          set -eu
+          export JAVA_HOME=$JAVA_HOME_21_X64
+          chmod +x gradlew
+          R=verification/full-pack/run
+          mkdir -p "$R/defaultconfigs" out
+          printf 'removeErroringEntities = true\nremoveErroringBlockEntities = true\n' > "$R/defaultconfigs/neoforge-server.toml"
+          cp "$(find candidate -maxdepth 1 -name '*.jar')" "$R/mods/hw.jar"
+          test "$(find "$R/mods" -maxdepth 1 -name '*.jar'|wc -l)" = 217
+          test -z "$(find "$R/mods" -maxdepth 1 -iname '*lithium*')"
+          sha256sum "$R/mods/hw.jar" | tee out/candidate-sha256.txt
+          find "$R/mods" -maxdepth 1 -name '*.jar' -printf '%f\n' | sort > out/mods.txt
+          result=0
+          timeout 11m ./gradlew -p verification/full-pack runGameTestServer --no-daemon --console=plain > out/smoke.log 2>&1 || result=$?
+          [ ! -f "$R/fullpack.txt" ] || cp "$R/fullpack.txt" out/smoke.txt
+          python3 verification/full-pack/report.py out/smoke.log out/smoke.txt || true
+          test "$result" = 0
+          grep -q '251 mods running; ours: true' out/smoke.txt
+          grep -q 'SCENE empty land' out/smoke.txt
+          grep -q FINISHED out/smoke.txt
+          grep -q 'All 1 required tests passed' out/smoke.log
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: exact-185-full-pack-smoke
+          path: |
+            out
+            verification/full-pack/run/crash-reports
+          retention-days: 3
