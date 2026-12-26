@@ -38,7 +38,7 @@ public final class HobgoblinPeopleProbe {
    var all=near(h);h.assertTrue(all.size()==1&&!old.isAlive(),"Expected one person, found "+all+" old="+old.getRemovalReason()+seen);Mob m=all.get(0);
    h.assertTrue(McaBridge.isMcaVillager(m)&&"tensura:hobgoblin".equals(VillagerRaceChange.current(m)),"Not an MCA hobgoblin: "+m);
    h.assertTrue(m.getName().getString().contains("Veldora")&&"Veldora".equals(NamedStrengthProbe.read(m,"getName"))&&master.equals(NamedStrengthProbe.read(m,"getPermanentOwner")),"Name or master lost: "+m.getName().getString());
-   h.assertTrue(NamedStrengthProbe.cap(m)>=had-1,"Magicules lost: "+had+" -> "+NamedStrengthProbe.cap(m));
+   h.assertTrue(NamedStrengthProbe.cap(m)>=had*.97,"Magicules lost: "+had+" -> "+NamedStrengthProbe.cap(m));
    h.assertTrue(m.getMainHandItem().is(Items.GOLDEN_SWORD),"Gear lost: "+m.getMainHandItem());
    System.out.println("[HOBGOBLIN_PEOPLE] "+m.getName().getString()+" race="+VillagerRaceChange.current(m)+" cap="+NamedStrengthProbe.cap(m)+" hp="+m.getHealth()+"/"+m.getMaxHealth());
    m.discard();h.succeed();

@@ -532,6 +532,7 @@
   "talk.tensura_hearthwright.luminous.follow.taken": "I already walk with somebody. A god does not queue.",
   "talk.tensura_hearthwright.luminous.stay": "Finally, some quiet. I will be here, %s. You know how to pray.",
   "talk.tensura_hearthwright.luminous.busy": "Luminous has no time for you while she is fighting.",
+  "talk.tensura_hearthwright.luminous.slip": "Luminous: Once, I will call that an accident. Do it again and your faith means nothing.",
   "talk.tensura_hearthwright.luminous.betrayed": "Luminous has turned her face away from you. All your faith is gone.",
   "talk.tensura_hearthwright.luminous.saved": "Luminous: Not today. I did not allow it.",
   "talk.tensura_hearthwright.luminous.answer.worship": "I pray to you, Luminous.",

@@ -15,6 +15,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -88,8 +89,8 @@ public final class BossYield {
         giveIn(level, e, p, event.getSource());
     }
 
-    /** The void and /kill are not somebody's blow. A severing cut also ignores invulnerability, but somebody strikes it, and then she may yield. */
-    static boolean absolute(DamageSource source) { return source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && source.getEntity() == null; }
+    /** Only the void and /kill are final. Tensura's severing cuts and drained energy ignore invulnerability too, but nobody has to die of those. */
+    public static boolean absolute(DamageSource source) { return source.is(DamageTypes.GENERIC_KILL) || source.is(DamageTypes.FELL_OUT_OF_WORLD); }
 
     static void giveIn(ServerLevel level, Mob e, ServerPlayer p, DamageSource source) {
         reward(level, e, source);
@@ -136,8 +137,17 @@ public final class BossYield {
             var most = BuiltInRegistries.ATTRIBUTE.getHolder(ResourceLocation.fromNamespaceAndPath("tensura", "max_spiritual_health"));
             double full = most.isPresent() && e.getAttribute(most.get()) != null ? e.getAttributeValue(most.get()) : e.getMaxHealth() * 2;
             if ((Double) c.getMethod("getSpiritualHealth").invoke(ex) < full) c.getMethod("setSpiritualHealth", double.class).invoke(ex, full);
+            fill(e, ex, c, "max_magicule", "Magicule"); // whoever was drained would fall again at once
+            fill(e, ex, c, "max_aura", "Aura");
             c.getMethod("markDirty").invoke(ex);
         } catch (ReflectiveOperationException | RuntimeException x) { TensuraHearthwrightMod.LOGGER.debug("[Yield] spirit of {}: {}", e.getType(), x.toString()); }
+    }
+
+    private static void fill(LivingEntity e, Object existence, Class<?> type, String attribute, String what) throws ReflectiveOperationException {
+        var most = BuiltInRegistries.ATTRIBUTE.getHolder(ResourceLocation.fromNamespaceAndPath("tensura", attribute));
+        if (most.isEmpty() || e.getAttribute(most.get()) == null) return;
+        double half = e.getAttributeValue(most.get()) / 2;
+        if ((Double) type.getMethod("get" + what).invoke(existence) < half) type.getMethod("set" + what, double.class).invoke(existence, half);
     }
 
     private static void call(Object on, String name, Object... args) {
@@ -193,12 +203,18 @@ public final class BossYield {
     static boolean join(ServerPlayer p, Mob e) {
         CompoundTag kept = Worthy.kept(p);
         String place = "hearthwright_companion_" + who(e);
-        if (kept.hasUUID(place) && !kept.getUUID(place).equals(e.getUUID())) return false; // one of each is enough
+        if (kept.hasUUID(place) && !kept.getUUID(place).equals(e.getUUID()) && lives(p, kept.getUUID(place))) return false; // one of each is enough
         kept.putUUID(place, e.getUUID());
         data(e).putUUID("owner", p.getUUID());
         if (e instanceof TamableAnimal pet) pet.tame(p); // Leon and Milim know this from their own mod
         light(p.serverLevel(), e);
         return true;
+    }
+
+    /** Somebody who is gone, or was left behind far away, keeps nobody else from joining. */
+    private static boolean lives(ServerPlayer p, UUID id) {
+        for (ServerLevel level : p.server.getAllLevels()) if (level.getEntity(id) instanceof Mob m && m.isAlive()) return true;
+        return false;
     }
 
     static void hold(Mob e, boolean waits) {
@@ -235,6 +251,11 @@ public final class BossYield {
         if (e.getTarget() != null && !mayFight(e, e.getTarget())) e.setTarget(null);
         UUID id = owner(e);
         ServerPlayer owner = id == null ? null : level.getServer().getPlayerList().getPlayer(id);
+        String place = "hearthwright_companion_" + who(e);
+        if (owner != null && Worthy.kept(owner).hasUUID(place) && !Worthy.kept(owner).getUUID(place).equals(e.getUUID())) { // somebody else took this place meanwhile
+            data(e).remove("owner");
+            return;
+        }
         if (owner == null || owner.level() != level || !owner.isAlive() || owner.isSpectator()) return;
         LivingEntity foe = owner.getLastHurtByMob() != null && owner.tickCount - owner.getLastHurtByMobTimestamp() < 200 ? owner.getLastHurtByMob()
             : owner.getLastHurtMob() != null && owner.tickCount - owner.getLastHurtMobTimestamp() < 200 ? owner.getLastHurtMob() : null;

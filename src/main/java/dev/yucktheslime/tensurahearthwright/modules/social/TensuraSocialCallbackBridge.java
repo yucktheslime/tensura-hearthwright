@@ -178,6 +178,12 @@ public final class TensuraSocialCallbackBridge {
     }
 
     /** Tensura's own record. Null when it can't be read. */
+    /** Whom somebody belongs to by Tensura's own record, or null. */
+    public static UUID permanentOwner(LivingEntity who) {
+        Bond bond = bond(who);
+        return bond == null ? null : bond.owner();
+    }
+
     static Bond bond(LivingEntity who) {
         try {
             Object state = Class.forName("io.github.manasmods.tensura.storage.TensuraStorages").getMethod("getExistenceFrom", LivingEntity.class).invoke(null, who);

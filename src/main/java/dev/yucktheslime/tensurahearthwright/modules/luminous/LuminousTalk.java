@@ -1,9 +1,12 @@
 package dev.yucktheslime.tensurahearthwright.modules.luminous;
 
 import dev.yucktheslime.tensurahearthwright.TensuraHearthwrightMod;
+import dev.yucktheslime.tensurahearthwright.compat.McaBridge;
 import dev.yucktheslime.tensurahearthwright.modules.boss.mercy.BossYield;
 import dev.yucktheslime.tensurahearthwright.modules.goblin.GoblinKingEffects;
+import dev.yucktheslime.tensurahearthwright.modules.dragon.DragonHumanizationService;
 import dev.yucktheslime.tensurahearthwright.modules.social.SmallTalk;
+import dev.yucktheslime.tensurahearthwright.modules.social.TensuraSocialCallbackBridge;
 import dev.yucktheslime.tensurahearthwright.network.StoryTalkPayload;
 import dev.yucktheslime.tensurahearthwright.network.StoryTalkPayload.Answer;
 import net.minecraft.ChatFormatting;
@@ -227,19 +230,61 @@ public final class LuminousTalk {
         level.playSound(null, e.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.NEUTRAL, 1.2f, 0.7f);
     }
 
+    // ---- peace with those who belong to a believer ----
+
+    /** The player somebody follows: companions, tamed and named ones, dragons with a pact, and villagers walking along. */
+    public static UUID master(LivingEntity e) {
+        if (e instanceof net.minecraft.world.entity.player.Player) return null;
+        UUID id = BossYield.owner(e);
+        if (id == null && e instanceof net.minecraft.world.entity.OwnableEntity pet) id = pet.getOwnerUUID();
+        if (id == null) id = DragonHumanizationService.owner(e);
+        if (id == null) id = TensuraSocialCallbackBridge.permanentOwner(e);
+        return id != null ? id : McaBridge.getFollowingPlayerUuid(e).orElse(null);
+    }
+
+    private static boolean ofBeliever(LivingEntity e) {
+        if (!(e.level() instanceof ServerLevel level) || isHer(e)) return false;
+        UUID id = master(e);
+        ServerPlayer p = id == null ? null : level.getServer().getPlayerList().getPlayer(id);
+        return p != null && Faith.of(p) >= Faith.FOLLOWER;
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onHerBlow(LivingIncomingDamageEvent event) {
+        Entity by = event.getSource().getEntity();
+        if (by == null || by == event.getEntity() || event.getEntity().level().isClientSide) return;
+        if (isHer(by) && (ofBeliever(event.getEntity()) || event.getEntity() instanceof ServerPlayer p && Faith.of(p) >= Faith.FOLLOWER)
+            || isHer(event.getEntity()) && by instanceof LivingEntity l && ofBeliever(l)) event.setCanceled(true);
+    }
+
     /** She does not hunt those who believe in her. */
     @SubscribeEvent
     public static void onTarget(LivingChangeTargetEvent event) {
         LivingEntity foe = event.getNewAboutToBeSetTarget();
-        if (foe == null || !isHer(event.getEntity())) return;
+        if (foe == null) return;
+        if (isHer(foe) && ofBeliever(event.getEntity())) { event.setCanceled(true); return; } // and they leave her alone too
+        if (!isHer(event.getEntity())) return;
+        if (ofBeliever(foe)) { event.setCanceled(true); return; }
         UUID friend = with(event.getEntity());
         if (foe instanceof ServerPlayer p && Faith.of(p) >= Faith.FOLLOWER || friend != null && !mayFight(event.getEntity(), friend, foe)) event.setCanceled(true);
     }
 
-    /** Whoever raises a hand against her loses all of it, the protection too. */
+    private static final String SLIP = "hearthwright_luminous_slip";
+    private static final int ONE_SLIP = 1200, SAME_BLOW = 20;
+
+    /** One blow can be a mistake and costs a little; another one within a minute costs all of it, the protection too. */
     @SubscribeEvent
     public static void onBetrayal(LivingDamageEvent.Post event) {
         if (!isHer(event.getEntity()) || !(event.getSource().getEntity() instanceof ServerPlayer p) || event.getNewDamage() <= 0) return;
+        long now = p.serverLevel().getGameTime(), slip = p.getPersistentData().getLong(SLIP);
+        if (Faith.of(p) > 0 && p.getPersistentData().contains(SLIP) && now >= slip && now - slip < SAME_BLOW) return;
+        p.getPersistentData().putLong(SLIP, now);
+        if (Faith.of(p) >= Faith.FOLLOWER && (slip == 0 || now < slip || now - slip >= ONE_SLIP)) {
+            Faith.set(p, Math.max(Faith.FOLLOWER, Faith.of(p) - 10));
+            if (event.getEntity() instanceof Mob her && her.getTarget() == p) her.setTarget(null);
+            p.displayClientMessage(text("slip").withStyle(ChatFormatting.RED), true);
+            return;
+        }
         boolean had = Faith.of(p) > 0 || p.hasEffect(GoblinKingEffects.LUMINOUS_BLESSING);
         Faith.set(p, 0);
         if (p.getUUID().equals(with(event.getEntity()))) part(event.getEntity());
