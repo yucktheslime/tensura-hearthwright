@@ -411,8 +411,21 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
         super.remove(reason);
     }
 
+    private DamageSource lastBlow;
+    private float lastBlowAmount;
+    private int lastBlowTick = -1;
+
+    /** True when this same blow, or a stronger part of it, has already arrived in this tick through another section of the body. */
+    boolean alreadyHitBy(DamageSource source, float amount) {
+        return lastBlow != null && lastBlowTick == this.tickCount && amount <= lastBlowAmount && lastBlow.type() == source.type()
+            && lastBlow.getEntity() == source.getEntity() && lastBlow.getDirectEntity() == source.getDirectEntity();
+    }
+
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        lastBlow = source;
+        lastBlowAmount = amount;
+        lastBlowTick = this.tickCount;
         boolean bypassInvuln = source.is(DamageTypeTags.BYPASSES_INVULNERABILITY);
         // v0.4.2 Stardust Nova counterplay: staggering the dragon during its 44-tick charge interrupts the cast!
         if (!this.level().isClientSide && DragonBreathController.isStardustTelegraphActive(this.getId())) {
