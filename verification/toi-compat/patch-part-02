@@ -1,0 +1,763 @@
++            return Modifier.isStatic(m.getModifiers()) ? m : null;
++        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
++            return null;
++        }
++    }
++
++    private static Object invoke(Method m, Object... args) {
++        if (m == null) return null;
++        try { return m.invoke(null, args); }
++        catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) { return null; }
++    }
++
++    Status status(Object entity) {
++        if (entity == null || !loaded()) return Status.STANDALONE;
++        Hooks h = hooks();
++        boolean swapped = Boolean.TRUE.equals(invoke(h.swapped(), entity));
++        // Current Hearthwright supports MCA adults but does not classify native TOI companions as MCA.
++        // Its default OG mode must not strand a supported TOI adult with neither geometry nor physics.
++        // A real swap takes precedence; older builds without the eligibility reader use the contract.
++        if (!swapped && Boolean.FALSE.equals(invoke(h.eligible(), entity))) return Status.STANDALONE;
++        // Older releases may publish the common contract but not the optional mode reader.
++        // For TOI's own meshes the documented mode is the safest compatibility default.
++        String mode = normalizeMode(invoke(h.mode(), entity));
++        String provider = invoke(h.provider()) instanceof String p ? p : "none";
++        boolean active = Boolean.TRUE.equals(invoke(h.active()));
++        boolean covered = active && MOD.equals(provider) && Boolean.TRUE.equals(invoke(h.covered(), mode));
++        return new Status(mode, provider, covered, swapped);
++    }
++
++    /**
++     * Read the already-integrated render-scope sample, never sample/step a second time.
++     * Only used for TOI lofts (not ModelPart vertices, which Hearthwright already deforms).
++     * Missing output or scope leaves the existing geometry still.
++     */
++    Motion motion(Status status, boolean chest, float size) {
++        if (status == null || !status.covered() || status.swapped()
++                || !"toi".equals(status.mode()) || !Float.isFinite(size) || !(size > 0f)) return Motion.ZERO;
++        Hooks h = hooks();
++        if (!status.mode().equals(invoke(h.scopeMode()))) return Motion.ZERO;
++        Object value = invoke(h.scopeMotion());
++        Object bound = invoke(h.scopeMax());
++        if (value == null || !(bound instanceof Number n)) return Motion.ZERO;
++        float max = n.floatValue();
++        if (!Float.isFinite(max) || max <= 0f) return Motion.ZERO;
++        max = Math.min(max, 2f);
++        float x = component(value, chest ? "lateral" : "lowerLateral");
++        float y = component(value, chest ? "vertical" : "lowerVertical");
++        if (!Float.isFinite(x) || !Float.isFinite(y)) return Motion.ZERO;
++        // Hearthwright +vertical means upwards; MCA model Y is downwards. Never amplify its
++        // already-armour-damped sample past the shared configured displacement cap.
++        float shapeWeight = Math.min(1f, size);
++        return new Motion(clamp(x * shapeWeight, max), clamp(-y * shapeWeight, max));
++    }
++
++    private static float component(Object value, String method) {
++        try {
++            Object result = value.getClass().getMethod(method).invoke(value);
++            return result instanceof Number n ? n.floatValue() : Float.NaN;
++        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
++            return Float.NaN;
++        }
++    }
++
++    private static float clamp(float value, float max) {
++        return Math.max(-max, Math.min(max, value));
++    }
++
++    private static String normalizeMode(Object value) {
++        if (!(value instanceof String s)) return "toi";
++        return switch (s.trim().toLowerCase(Locale.ROOT).replace('-', '_').replace(' ', '_')) {
++            case "og_mca", "mca", "og", "original_mca" -> "og_mca";
++            case "hw", "hearthwright" -> "hearthwright";
++            case "toi", "tradeofimmersion", "trade_of_immersion", "mcabodyshapes" -> "toi";
++            default -> "toi";
++        };
++    }
++}
+--- /dev/null
++++ b/neoforge/src/main/java/dev/yucktheslime/mcabodyshapes/client/HearthwrightPhysicsBridge.java
+@@ -0,0 +1,53 @@
++package dev.yucktheslime.mcabodyshapes.client;
++
++import net.conczin.mca.entity.VillagerLike;
++import net.conczin.mca.entity.ai.relationship.AgeState;
++import net.minecraft.world.entity.LivingEntity;
++import net.minecraft.world.entity.player.Player;
++import net.neoforged.fml.ModList;
++
++/** Optional client-only Hearthwright adapter; no optional-mod types in its JVM descriptors. */
++final class HearthwrightPhysicsBridge {
++    private static final HearthwrightPhysicsAccess ACCESS = new HearthwrightPhysicsAccess(
++            () -> ModList.get().isLoaded(HearthwrightPhysicsAccess.MOD),
++            HearthwrightPhysicsBridge.class.getClassLoader(), LivingEntity.class);
++
++    private HearthwrightPhysicsBridge() {}
++
++    static HearthwrightPhysicsAccess.Status status(LivingEntity entity) {
++        HearthwrightPhysicsAccess.Status ownership = ACCESS.status(entity);
++        // The v0.6.4 unified driver explicitly excludes all Player instances, even if its
++        // broader body age gate accepts them. Preserve TOI's explicit adult player fallback;
++        // unknown ages still receive zero motion and an actual body replacement always wins.
++        if (ownership.covered() && !ownership.swapped() && entity instanceof Player
++                && entity instanceof VillagerLike<?> villager && villager.getAgeState() == AgeState.ADULT
++                && legacyPlayerExcluded()) {
++            return HearthwrightPhysicsAccess.Status.STANDALONE;
++        }
++        return ownership;
++    }
++
++    private static boolean legacyPlayerExcluded() {
++        try {
++            String version = ModList.get().getModContainerById(HearthwrightPhysicsAccess.MOD)
++                    .map(container -> container.getModInfo().getVersion().toString()).orElse("");
++            // Only the confirmed polished release; original 0.6.3 also used this version
++            // family but allowed players, so other versions obey the declared contract.
++            return "0.6.4".equals(version);
++        } catch (RuntimeException | LinkageError ignored) {
++            return false;
++        }
++    }
++
++    static boolean nativeGeometryOwns(LivingEntity entity) {
++        return status(entity).nativeGeometryOwns();
++    }
++
++    static BodyPhysics.Offset delegatedOffset(HearthwrightPhysicsAccess.Status status, boolean chest, float size) {
++        HearthwrightPhysicsAccess.Motion motion = ACCESS.motion(status, chest, size);
++        if (motion.x() == 0f && motion.y() == 0f) return BodyPhysics.Offset.NONE;
++        // No extra local tilt/spring (including the slope at maximum offsets); use only the
++        // already bounded and armor-dampened displacement provided by the unified solver.
++        return new BodyPhysics.Offset(motion.x(), motion.y(), 0f, 0f);
++    }
++}
+--- a/neoforge/src/main/java/dev/yucktheslime/mcabodyshapes/client/SeatRenderer.java
++++ b/neoforge/src/main/java/dev/yucktheslime/mcabodyshapes/client/SeatRenderer.java
+@@ -84,7 +84,7 @@
+     }
+ 
+     public static void prepare(LivingEntity entity, BodyShape shape, float pregnancy, HumanoidModel<?> model) {
+-        if (!BodyShapeAge.isShapeableAdult(entity) || !model.body.visible) {
++        if (HearthwrightPhysicsBridge.nativeGeometryOwns(entity) || !BodyShapeAge.isShapeableAdult(entity) || !model.body.visible) {
+             CURRENT.set(State.HIDDEN);
+             return;
+         }
+@@ -122,7 +122,8 @@
+         if (state == null || !state.visible) {
+             return;
+         }
+-        if (state.entity != null && !BodyShapeAge.isShapeableAdult(state.entity)) {
++        if (state.entity != null && (!BodyShapeAge.isShapeableAdult(state.entity)
++                || HearthwrightPhysicsBridge.nativeGeometryOwns(state.entity))) {
+             return;
+         }
+ 
+--- a/neoforge/src/main/java/dev/yucktheslime/mcabodyshapes/client/ThighRenderer.java
++++ b/neoforge/src/main/java/dev/yucktheslime/mcabodyshapes/client/ThighRenderer.java
+@@ -46,7 +46,7 @@
+     }
+ 
+     public static void prepare(LivingEntity entity, BodyShape shape, HumanoidModel<?> model) {
+-        if (!BodyShapeAge.isShapeableAdult(entity)
++        if (HearthwrightPhysicsBridge.nativeGeometryOwns(entity) || !BodyShapeAge.isShapeableAdult(entity)
+                 || !(model.leftLeg.visible || model.rightLeg.visible)) {
+             CURRENT.set(State.HIDDEN);
+             return;
+@@ -71,7 +71,7 @@
+         if (state == null || !state.visible || state.entity == null) {
+             return;
+         }
+-        if (!BodyShapeAge.isShapeableAdult(state.entity)) {
++        if (!BodyShapeAge.isShapeableAdult(state.entity) || HearthwrightPhysicsBridge.nativeGeometryOwns(state.entity)) {
+             return;
+         }
+ 
+--- /dev/null
++++ b/neoforge/src/main/java/dev/yucktheslime/mcabodyshapes/client/ToiModelRestore.java
+@@ -0,0 +1,60 @@
++package dev.yucktheslime.mcabodyshapes.client;
++
++import net.minecraft.client.model.geom.ModelPart;
++
++import java.util.ArrayList;
++import java.util.IdentityHashMap;
++import java.util.List;
++import java.util.Map;
++import java.util.function.Predicate;
++
++/**
++ * Track only the model properties TOI actually changed. Restore them at the next setupAnim HEAD,
++ * before MCA computes that entity's own pose. An intervening edit by another renderer is kept.
++ * No animation pose or scale is reset while a native body mode owns the current render.
++ */
++final class ToiModelRestore {
++    private final Map<ModelPart, Pose> before = new IdentityHashMap<>();
++
++    void capture(ModelPart part) {
++        if (part != null) before.putIfAbsent(part, new Pose(part));
++    }
++
++    List<Change> finish() {
++        List<Change> result = new ArrayList<>();
++        before.forEach((part, old) -> {
++            Pose after = new Pose(part);
++            if (!old.equals(after)) result.add(new Change(part, old, after));
++        });
++        return List.copyOf(result);
++    }
++
++    record Change(ModelPart part, Pose before, Pose after) {
++        void restore(Predicate<ModelPart> mayRestoreVisible) {
++            // Compare with TOI's own previous output; never undo a later renderer's distinct value.
++            part.x = reset(part.x, before.x, after.x);
++            part.y = reset(part.y, before.y, after.y);
++            part.z = reset(part.z, before.z, after.z);
++            part.xRot = reset(part.xRot, before.xRot, after.xRot);
++            part.yRot = reset(part.yRot, before.yRot, after.yRot);
++            part.zRot = reset(part.zRot, before.zRot, after.zRot);
++            part.xScale = reset(part.xScale, before.xScale, after.xScale);
++            part.yScale = reset(part.yScale, before.yScale, after.yScale);
++            part.zScale = reset(part.zScale, before.zScale, after.zScale);
++            if (before.visible != after.visible && part.visible == after.visible && mayRestoreVisible.test(part)) {
++                part.visible = before.visible;
++            }
++        }
++
++        private static float reset(float current, float before, float after) {
++            return Float.compare(before, after) != 0 && Float.compare(current, after) == 0 ? before : current;
++        }
++    }
++
++    private record Pose(float x, float y, float z, float xRot, float yRot, float zRot,
++                        float xScale, float yScale, float zScale, boolean visible) {
++        Pose(ModelPart p) {
++            this(p.x,p.y,p.z,p.xRot,p.yRot,p.zRot,p.xScale,p.yScale,p.zScale,p.visible);
++        }
++    }
++}
+--- a/neoforge/src/main/java/dev/yucktheslime/mcabodyshapes/mixin/PlayerEntityExtendedModelMixin.java
++++ b/neoforge/src/main/java/dev/yucktheslime/mcabodyshapes/mixin/PlayerEntityExtendedModelMixin.java
+@@ -18,6 +18,23 @@
+ 
+ @Mixin(PlayerEntityExtendedModel.class)
+ public abstract class PlayerEntityExtendedModelMixin<T extends LivingEntity> {
++    @Inject(method = "setupAnim", at = @At("HEAD"))
++    private void mcabodyshapes$restorePreviousShape(
++            T entity,
++            float limbAngle,
++            float limbDistance,
++            float animationProgress,
++            float headYaw,
++            float headPitch,
++            CallbackInfo ci
++    ) {
++        @SuppressWarnings("unchecked")
++        HumanoidModel<T> model = (HumanoidModel<T>) (Object) this;
++        @SuppressWarnings("unchecked")
++        CommonVillagerModel<T> villagerModel = (CommonVillagerModel<T>) (Object) this;
++        BodyShapeApplier.beforeSetupAnim(entity, model, villagerModel);
++    }
++
+     @Inject(method = "setupAnim", at = @At("TAIL"))
+     private void mcabodyshapes$applyBodyShape(
+             T entity,
+--- a/neoforge/src/main/java/dev/yucktheslime/mcabodyshapes/mixin/VillagerEntityBaseModelMCAMixin.java
++++ b/neoforge/src/main/java/dev/yucktheslime/mcabodyshapes/mixin/VillagerEntityBaseModelMCAMixin.java
+@@ -19,6 +19,23 @@
+ 
+ @Mixin(VillagerEntityBaseModelMCA.class)
+ public abstract class VillagerEntityBaseModelMCAMixin<T extends LivingEntity & VillagerLike<T>> {
++    @Inject(method = "setupAnim", at = @At("HEAD"))
++    private void mcabodyshapes$restorePreviousShape(
++            T villager,
++            float limbAngle,
++            float limbDistance,
++            float animationProgress,
++            float headYaw,
++            float headPitch,
++            CallbackInfo ci
++    ) {
++        @SuppressWarnings("unchecked")
++        HumanoidModel<T> model = (HumanoidModel<T>) (Object) this;
++        @SuppressWarnings("unchecked")
++        CommonVillagerModel<T> villagerModel = (CommonVillagerModel<T>) (Object) this;
++        BodyShapeApplier.beforeSetupAnim(villager, model, villagerModel);
++    }
++
+     @Inject(method = "setupAnim", at = @At("TAIL"))
+     private void mcabodyshapes$applyBodyShape(
+             T villager,
+--- /dev/null
++++ b/tools/hearthwright-bridge-physics-test/AbsentTest.java
+@@ -0,0 +1,22 @@
++package dev.yucktheslime.mcabodyshapes.client;
++import dev.yucktheslime.mcabodyshapes.body.BodyShape;
++import net.minecraft.client.Minecraft;
++import net.minecraft.world.entity.LivingEntity;
++import net.neoforged.fml.ModList;
++public final class AbsentTest {
++    static int checks;
++    static void check(boolean b,String s){checks++;if(!b)throw new AssertionError(s);}
++    public static void main(String[] args){
++        LivingEntity e=new LivingEntity();e.level=Minecraft.getInstance().level;
++        BodyShape onlySeat=new BodyShape(0f,3f);
++        check(!HearthwrightPhysicsBridge.status(e).covered(),"absent mod");
++        ModList.hearthwright=true; // loaded metadata but class omitted / older release
++        check(!HearthwrightPhysicsBridge.status(e).covered(),"missing contract no hard link");
++        check(!HearthwrightPhysicsBridge.nativeGeometryOwns(e),"missing contract native geometry not stolen");
++        for(int i=0;i<10;i++){e.tickCount++;e.y+=.2;check(BodyPhysics.bust(e,onlySeat).isNone(),"zero chest");BodyPhysics.seat(e,onlySeat);}
++        check(!BodyPhysics.seat(e,onlySeat).isNone(),"independent local hip spring survives zero chest");
++        e.adult=false;
++        check(BodyPhysics.seat(e,onlySeat).isNone(),"absent mod age gate");
++        System.out.println("Absent/older contract: "+checks+" assertions passed");
++    }
++}
+--- /dev/null
++++ b/tools/hearthwright-bridge-physics-test/PresentTest.java
+@@ -0,0 +1,146 @@
++package dev.yucktheslime.mcabodyshapes.client;
++
++import dev.yucktheslime.mcabodyshapes.body.BodyShape;
++import dev.yucktheslime.mcabodyshapes.compat.McaPhysicsCompat;
++import dev.yucktheslime.mcabodyshapes.config.BodyShapeClientConfig;
++import dev.yucktheslime.tensurahearthwright.compat.UnifiedPhysicsCompat;
++import dev.yucktheslime.tensurahearthwright.client.body.physics.NativeModelScope;
++import dev.yucktheslime.tensurahearthwright.client.body.physics.UnifiedBodyPhysicsClient;
++import net.conczin.mca.entity.VillagerLike;
++import net.conczin.mca.entity.ai.relationship.AgeState;
++import net.minecraft.client.Minecraft;
++import net.minecraft.client.model.geom.ModelPart;
++import net.minecraft.world.entity.LivingEntity;
++import net.minecraft.world.entity.player.Player;
++import net.neoforged.fml.ModList;
++
++public final class PresentTest {
++    private static int checks;
++    static final BodyShape SHAPE=new BodyShape(2f,3f);
++    static void check(boolean b,String what){checks++; if(!b)throw new AssertionError(what);}
++    static void near(float got,float wanted,String what){check(Math.abs(got-wanted)<0.0001f,what+" got="+got+" expected="+wanted);}
++    static void tick(LivingEntity e){e.tickCount++;e.yo=e.y;e.y+=0.25;}
++    static class AgedPlayer extends Player implements VillagerLike<AgedPlayer> {
++        AgeState age=AgeState.UNASSIGNED;
++        public AgeState getAgeState(){return age;}
++    }
++    public static void main(String[] args) {
++        LivingEntity e=new LivingEntity();
++        e.level=Minecraft.getInstance().level;
++        check(!HearthwrightPhysicsBridge.status(e).covered(),"ModList gate");
++        ModList.hearthwright=true;
++        check(HearthwrightPhysicsBridge.status(e).covered(),"TOI ownership");
++        check(!HearthwrightPhysicsBridge.nativeGeometryOwns(e),"TOI retains static mesh");
++        BodyPhysics.Offset b=BodyPhysics.bust(e,SHAPE), s=BodyPhysics.seat(e,SHAPE);
++        near(b.x(),.3f,"shared chest lateral");near(b.y(),-.5f,"shared chest vertical");
++        near(s.x(),.2f,"shared hip lateral");near(s.y(),.4f,"shared hip vertical");
++        check(b.pitch()==0f && b.roll()==0f && s.pitch()==0f && s.roll()==0f,"no extra tilt");
++        for(int i=0;i<100;i++){tick(e);check(b.equals(BodyPhysics.bust(e,SHAPE)),"idempotent cached chest");check(s.equals(BodyPhysics.seat(e,SHAPE)),"idempotent cached hip");}
++        check(UnifiedBodyPhysicsClient.sampleCalls==0,"no second unified solver step");
++        // Toggling TOI's own controls changes only its own local solver, not delegated motion.
++        BodyShapeClientConfig.enabled=false;
++        check(b.equals(BodyPhysics.bust(e,SHAPE)),"local flag does not kill Hearthwright");
++        BodyShapeClientConfig.enabled=true;
++        e.mode="og_mca";NativeModelScope.scope="og_mca";
++        check(HearthwrightPhysicsBridge.nativeGeometryOwns(e),"covered OG retains native geometry");
++        check(BodyPhysics.bust(e,SHAPE).isNone() && BodyPhysics.seat(e,SHAPE).isNone(),"covered OG no custom offsets");
++        UnifiedPhysicsCompat.og=false;
++        check(!HearthwrightPhysicsBridge.nativeGeometryOwns(e),"uncovered OG retains legacy TOI");
++        UnifiedPhysicsCompat.og=true;
++        // A native TOI companion is shapeable in TOI yet not recognized by HW's MCA age gate.
++        e.hwEligible=false;
++        check(!HearthwrightPhysicsBridge.status(e).covered(),"unsupported adult remains standalone");
++        check(!HearthwrightPhysicsBridge.nativeGeometryOwns(e),"default HW OG mode cannot strip companion shape");
++        tick(e);BodyPhysics.seat(e,SHAPE);tick(e);
++        check(!BodyPhysics.seat(e,SHAPE).isNone(),"unsupported adult retains local seat physics");
++        e.swapped=true;
++        check(HearthwrightPhysicsBridge.nativeGeometryOwns(e),"actual swap beats eligibility fallback");
++        e.hwEligible=true;
++        e.mode="hearthwright"; e.swapped=true;
++        check(HearthwrightPhysicsBridge.nativeGeometryOwns(e),"HW swap owns geometry");
++        check(BodyPhysics.bust(e,SHAPE).isNone() && BodyPhysics.seat(e,SHAPE).isNone(),"HW replacement no custom motion");
++        UnifiedPhysicsCompat.active=false;
++        check(HearthwrightPhysicsBridge.nativeGeometryOwns(e),"HW swap independent of physics enabled");
++        e.swapped=false; e.mode="toi"; NativeModelScope.scope="toi";
++        tick(e);BodyPhysics.bust(e,SHAPE);tick(e);
++        check(!BodyPhysics.bust(e,SHAPE).isNone(),"disabled HW resumes standalone solver");
++        UnifiedPhysicsCompat.active=true;
++        UnifiedPhysicsCompat.toi=false;
++        check(!HearthwrightPhysicsBridge.status(e).covered(),"uncovered TOI not disabled");
++        UnifiedPhysicsCompat.toi=true;
++        UnifiedPhysicsCompat.provider="mcabp";
++        check(!HearthwrightPhysicsBridge.status(e).covered(),"mcabp deferral isn't HW ownership");
++        UnifiedPhysicsCompat.provider="none";
++        check(!HearthwrightPhysicsBridge.status(e).covered(),"none provider not HW ownership");
++        UnifiedPhysicsCompat.provider="tensura_hearthwright";
++        UnifiedPhysicsCompat.broken=true;
++        check(!HearthwrightPhysicsBridge.status(e).covered(),"broken contract safely falls back");
++        UnifiedPhysicsCompat.broken=false;
++        e.adult=false;
++        check(BodyPhysics.bust(e,SHAPE).isNone() && BodyPhysics.seat(e,SHAPE).isNone(),"nonadult zero");
++        e.adult=true;e.female=false;
++        check(BodyPhysics.bust(e,SHAPE).isNone() && BodyPhysics.seat(e,SHAPE).isNone(),"noneligible zero");
++        e.female=true;
++        AgedPlayer p=new AgedPlayer();p.level=e.level;
++        check(BodyPhysics.bust(p,SHAPE).isNone(),"unassigned player zero");
++        p.age=AgeState.ADULT;
++        check(!HearthwrightPhysicsBridge.status(p).covered(),"v0.6.4 explicit adult player uses TOI fallback");
++        tick(p);BodyPhysics.bust(p,SHAPE);tick(p);
++        check(!BodyPhysics.bust(p,SHAPE).isNone(),"explicit adult player retains local motion");
++        p.swapped=true;
++        check(HearthwrightPhysicsBridge.nativeGeometryOwns(p),"actual swap still wins for player");
++        check(BodyPhysics.bust(p,SHAPE).isNone(),"swapped player no TOI duplicate");
++        p.swapped=false;
++        ModList.version="0.6.3";
++        check(HearthwrightPhysicsBridge.status(p).covered(),"ambiguous older release follows its declared contract");
++        ModList.version="0.7.0";
++        check(HearthwrightPhysicsBridge.status(p).covered(),"future release follows its declared contract");
++        ModList.version="0.6.4";
++        check(BodyPhysics.bust(e,new BodyShape(0f,3f)).isNone(),"zero chest shape");
++        check(!BodyPhysics.seat(e,new BodyShape(0f,3f)).isNone(),"nonzero seat independent");
++        NativeModelScope.scope="og_mca";
++        check(BodyPhysics.bust(e,SHAPE).isNone(),"mismatched render scope zero");
++        NativeModelScope.scope=null;
++        check(BodyPhysics.seat(e,SHAPE).isNone(),"missing scope zero");
++        NativeModelScope.scope="toi";
++        NativeModelScope.output=null;
++        check(BodyPhysics.bust(e,SHAPE).isNone(),"missing output zero");
++        NativeModelScope.output=new NativeModelScope.Output(Float.NaN,.3f,-.4f,Float.POSITIVE_INFINITY);
++        check(BodyPhysics.bust(e,SHAPE).isNone() && BodyPhysics.seat(e,SHAPE).isNone(),"nonfinite channels zero");
++        NativeModelScope.output=new NativeModelScope.Output(9f,-9f,9f,9f);
++        NativeModelScope.max=1.8f;
++        b=BodyPhysics.bust(e,SHAPE);s=BodyPhysics.seat(e,SHAPE);
++        near(b.x(),-1.8f,"shared chest clamp x");near(b.y(),-1.8f,"shared chest clamp y");
++        near(s.x(),1.8f,"shared seat clamp x");near(s.y(),-1.8f,"shared seat clamp y");
++        NativeModelScope.output=new NativeModelScope.Output(.5f,.3f,-.4f,.2f);
++        b=BodyPhysics.bust(e,SHAPE);
++        NativeModelScope.output=new NativeModelScope.Output(.1f,.06f,-.08f,.04f);
++        near(BodyPhysics.bust(e,SHAPE).y(),b.y()*.2f,"preserve shared armor dampening");
++        NativeModelScope.max=Float.NaN;
++        check(BodyPhysics.bust(e,SHAPE).isNone(),"bad cap neutral");
++        NativeModelScope.max=1.8f;
++        e.storedModel="mcabp";McaPhysicsCompat.loaded=true;
++        check(BodyPhysics.bust(e,SHAPE).isNone(),"mcabp bust no duplicate TOI motion");
++        check(!BodyPhysics.seat(e,SHAPE).isNone(),"mcabp bust still allows HW hip");
++        McaPhysicsCompat.rendering=false;
++        check(!BodyPhysics.bust(e,SHAPE).isNone(),"mcabp render disabled falls back to TOI mesh");
++        McaPhysicsCompat.rendering=true;McaPhysicsCompat.loaded=false;
++        check(!BodyPhysics.bust(e,SHAPE).isNone(),"missing mcabp falls back TOI");
++        e.level=new Object();
++        check(BodyPhysics.bust(e,SHAPE).isNone(),"wrong client level zero");
++        ModelPart part=new ModelPart();part.xScale=1.25f;part.x=2f;
++        ToiModelRestore snapshot=new ToiModelRestore();
++        snapshot.capture(part);part.xScale=1.6f;part.x=3f;part.visible=false;
++        var changes=snapshot.finish();
++        check(changes.size()==1,"snapshot tracks modified part");
++        part.x=4f; // Another renderer made a distinct edit after TOI.
++        changes.forEach(c->c.restore(p2->false)); // HW swap currently hides parts.
++        near(part.xScale,1.25f,"restore prior native scale, not unconditional 1");
++        near(part.x,4f,"do not overwrite later renderer pose");
++        check(!part.visible,"do not unhide active HW replacement");
++        changes.forEach(c->c.restore(p2->true));
++        check(part.visible,"TOI visibility restored when native wears are allowed");
++        near(part.xScale,1.25f,"restoration idempotent");
++        System.out.println("Present contract: "+checks+" assertions passed");
++    }
++}
+--- /dev/null
++++ b/tools/hearthwright-bridge-physics-test/run.py
+@@ -0,0 +1,219 @@
++#!/usr/bin/env python3
++"""Compile production bridge/BodyPhysics with tiny test doubles; no game, Gradle or network needed."""
++import argparse
++from pathlib import Path
++import shutil
++import subprocess
++import tempfile
++
++ROOT = Path(__file__).resolve().parents[2]
++HERE = Path(__file__).resolve().parent
++CLIENT = ROOT / 'neoforge/src/main/java/dev/yucktheslime/mcabodyshapes/client'
++COMMON = ROOT / 'common/src/main/java/dev/yucktheslime/tradeofimmersion/body'
++PACKAGE = 'dev.yucktheslime.mcabodyshapes.client'
++CMD = [shutil.which('javac')] if shutil.which('javac') else ['java','-m','jdk.compiler/com.sun.tools.javac.Main']
++TEST_FILES = [
++    CLIENT / name for name in ('HearthwrightPhysicsAccess.java','HearthwrightPhysicsBridge.java','BodyPhysics.java','ToiModelRestore.java')
++] + [COMMON / 'BustModelRules.java'] + [
++    COMMON / 'physics' / name for name in ('PhysicsRules.java','MotionSample.java','JiggleSpring.java')
++]
++# Fake responses are only in the ephemeral test directory; none ship in production.
++STUBS = {
++    'net/neoforged/fml/ModList.java': '''
++package net.neoforged.fml;
++public final class ModList {
++ public static boolean hearthwright;
++ public static String version="0.6.4";
++ public java.util.Optional<Container> getModContainerById(String id) {
++   return isLoaded(id) ? java.util.Optional.of(new Container()) : java.util.Optional.empty();
++ }
++ public static class Container {public Info getModInfo(){return new Info();}}
++ public static class Info {public String getVersion(){return version;}}
++ static final ModList INSTANCE = new ModList();
++ public static ModList get(){return INSTANCE;}
++ public boolean isLoaded(String id){return hearthwright && "tensura_hearthwright".equals(id);}
++}''',
++    'net/minecraft/world/entity/Pose.java': '''
++package net.minecraft.world.entity;
++public enum Pose { STANDING, SITTING }
++''',
++    'net/minecraft/world/entity/LivingEntity.java': '''
++package net.minecraft.world.entity;
++public class LivingEntity {
++ public boolean adult=true, female=true, hwEligible=true;
++ public String mode="toi", storedModel="toi";
++ public boolean swapped;
++ public Object level;
++ public int tickCount;
++ public double y, yo;
++ public float yBodyRot, yBodyRotO;
++ public WalkAnimation walkAnimation=new WalkAnimation();
++ public Object level(){return level;}
++ public double getY(){return y;}
++ public Vec getDeltaMovement(){return new Vec(y-yo);}
++ public boolean isPassenger(){return false;}
++ public Pose getPose(){return Pose.STANDING;}
++ public boolean isSleeping(){return false;}
++ public static class Vec {public double y; Vec(double y){this.y=y;}}
++ public static class WalkAnimation {public float speed(){return 0.26f;} public float position(){return 2.1f;}}
++}''',
++    'net/minecraft/world/entity/player/Player.java': '''
++package net.minecraft.world.entity.player;
++public class Player extends net.minecraft.world.entity.LivingEntity {}
++''',
++    'net/conczin/mca/entity/VillagerLike.java': '''
++package net.conczin.mca.entity;
++public interface VillagerLike<T> {net.conczin.mca.entity.ai.relationship.AgeState getAgeState();}
++''',
++    'net/conczin/mca/entity/ai/relationship/AgeState.java': '''
++package net.conczin.mca.entity.ai.relationship;
++public enum AgeState { ADULT, UNASSIGNED, BABY, TEEN }
++''',
++    'net/minecraft/client/model/geom/ModelPart.java': '''
++package net.minecraft.client.model.geom;
++public final class ModelPart {
++ public float x,y,z,xRot,yRot,zRot,xScale=1f,yScale=1f,zScale=1f;
++ public boolean visible=true;
++}
++''',
++    'net/minecraft/client/Minecraft.java': '''
++package net.minecraft.client;
++public final class Minecraft {
++ public Object level=new Object();
++ public static final Minecraft MC = new Minecraft();
++ public static Minecraft getInstance(){return MC;}
++ public boolean isPaused(){return false;}
++ public Timer getTimer(){return new Timer();}
++ public static final class Timer {public float getGameTimeDeltaPartialTick(boolean b){return 1f;}}
++}''',
++    'dev/yucktheslime/mcabodyshapes/McaBodyShapes.java': '''
++package dev.yucktheslime.mcabodyshapes;
++public final class McaBodyShapes {
++ public static final Log LOGGER=new Log();
++ public static class Log {public void info(String fmt,Object... v){}}
++}''',
++    'dev/yucktheslime/mcabodyshapes/body/BodyShape.java': '''
++package dev.yucktheslime.mcabodyshapes.body;
++public record BodyShape(float bust,float seat){}
++''',
++    'dev/yucktheslime/mcabodyshapes/body/BodyShapeAge.java': '''
++package dev.yucktheslime.mcabodyshapes.body;
++import net.minecraft.world.entity.LivingEntity;
++public final class BodyShapeAge {public static boolean isShapeableAdult(LivingEntity e){return e!=null && e.adult;}}
++''',
++    'dev/yucktheslime/mcabodyshapes/body/BustModels.java': '''
++package dev.yucktheslime.mcabodyshapes.body;
++import net.minecraft.world.entity.LivingEntity;
++public final class BustModels {public static String stored(LivingEntity e){return e.storedModel;}}
++''',
++    'dev/yucktheslime/mcabodyshapes/client/SeatRenderer.java': '''
++package dev.yucktheslime.mcabodyshapes.client;
++import net.minecraft.world.entity.LivingEntity;
++public final class SeatRenderer {public static boolean isFemale(LivingEntity e){return e.female;}}
++''',
++    'dev/yucktheslime/mcabodyshapes/client/BustRenderer.java': '''
++package dev.yucktheslime.mcabodyshapes.client;
++public final class BustRenderer {}
++''',
++    'dev/yucktheslime/mcabodyshapes/config/BodyShapeClientConfig.java': '''
++package dev.yucktheslime.mcabodyshapes.config;
++public final class BodyShapeClientConfig {
++ public static boolean enabled=true;
++ public static float bust=1f,seat=1f;
++ public static boolean physicsEnabled(){return enabled;}
++ public static float bustIntensity(){return bust;}
++ public static float seatIntensity(){return seat;}
++}''',
++    'dev/yucktheslime/mcabodyshapes/compat/McaPhysicsCompat.java': '''
++package dev.yucktheslime.mcabodyshapes.compat;
++public final class McaPhysicsCompat {
++ public static boolean loaded;
++ public static Boolean rendering=true;
++ public static boolean isLoaded(){return loaded;}
++ public static Boolean physicsEnabledOrNull(){return true;}
++ public static Boolean renderingEnabledOrNull(){return rendering;}
++}'''
++}
++HW = {
++    'dev/yucktheslime/tensurahearthwright/compat/UnifiedPhysicsCompat.java': '''
++package dev.yucktheslime.tensurahearthwright.compat;
++public final class UnifiedPhysicsCompat {
++ public static boolean active=true, og=true, toi=true, hw=true, broken=false;
++ public static String provider="tensura_hearthwright";
++ public static boolean isUnifiedPhysicsActive(){if(broken)throw new IllegalStateException("test");return active;}
++ public static boolean isModeCovered(String m){return switch(m){case "toi"->toi;case "og_mca"->og;case "hearthwright"->hw;default->false;};}
++ public static String getPhysicsProviderId(){return provider;}
++}''',
++    'dev/yucktheslime/tensurahearthwright/client/body/physics/UnifiedBodyPhysicsClient.java': '''
++package dev.yucktheslime.tensurahearthwright.client.body.physics;
++import net.minecraft.world.entity.LivingEntity;
++public final class UnifiedBodyPhysicsClient {
++ public static int sampleCalls;
++ public static String modeOf(LivingEntity entity){return entity.mode;}
++ public static Object sample(LivingEntity e,float f){sampleCalls++;throw new AssertionError("must not step a second unified sample");}
++}''',
++    'dev/yucktheslime/tensurahearthwright/client/body/physics/NativeModelScope.java': '''
++package dev.yucktheslime.tensurahearthwright.client.body.physics;
++public final class NativeModelScope {
++ public record Output(float vertical,float lateral,float lowerVertical,float lowerLateral){}
++ public static String scope="toi";
++ public static float max=1.8f;
++ public static Output output=new Output(.5f,.3f,-.4f,.2f);
++ public static String mode(){return scope;}
++ public static Output motion(){return output;}
++ public static float maxDisplacement(){return max;}
++}''',
++    'dev/yucktheslime/tensurahearthwright/body/HearthwrightAgeGate.java': '''
++package dev.yucktheslime.tensurahearthwright.body;
++import net.minecraft.world.entity.LivingEntity;
++public final class HearthwrightAgeGate {
++ public static boolean isShapeableAdult(LivingEntity e){return e.hwEligible;}
++}''',
++    'dev/yucktheslime/tensurahearthwright/client/body/HearthwrightBodyLayer.java': '''
++package dev.yucktheslime.tensurahearthwright.client.body;
++import net.minecraft.world.entity.LivingEntity;
++public final class HearthwrightBodyLayer {
++ public static boolean isBodySwapped(LivingEntity e){return e.swapped;}
++}'''
++}
++
++def build(base, sources, main, hw):
++    src = base / 'src'
++    classes = base / 'classes'
++    src.mkdir(parents=True)
++    classes.mkdir()
++    paths=[]
++    for rel, text in sources.items():
++        target=src / rel
++        target.parent.mkdir(parents=True,exist_ok=True)
++        target.write_text(text,encoding='utf8')
++        paths.append(target)
++    subprocess.run(CMD+['-source','21','-target','21','-d',str(classes)]+list(map(str,TEST_FILES+paths+[HERE / (main+'.java')])),check=True)
++    subprocess.run(['java','-cp',str(classes),PACKAGE+'.'+main],check=True)
++    # Verify no hard Hearthwright type reference in the emitted production bridge/driver classes.
++    javap=[shutil.which('javap')] if shutil.which('javap') else ['java','-m','jdk.jdeps/com.sun.tools.javap.Main']
++    count=0
++    import re
++    for name in ('HearthwrightPhysicsAccess','HearthwrightPhysicsBridge','BodyPhysics','ToiModelRestore'):
++        detail=subprocess.check_output(javap+['-v','-classpath',str(classes),PACKAGE+'.'+name],text=True)
++        leaks=[line for line in detail.splitlines() if re.search(r'= (Class|Fieldref|Methodref|InterfaceMethodref|NameAndType).*tensurahearthwright[/\.]',line)]
++        if leaks:
++            raise AssertionError('Optional mod hard-link in '+name+': '+str(leaks))
++        count+=1
++    print(f'{count} production class constant pools verified (javap -v, Hearthwright present={hw})',flush=True)
++
++def run(base):
++    build(base/'present',STUBS | HW,'PresentTest',True)
++    build(base/'absent',STUBS,'AbsentTest',False)
++
++parser=argparse.ArgumentParser()
++parser.add_argument('--output-dir',type=Path,help='Keep compiled test classes in a new, empty directory for an independent javap audit')
++args=parser.parse_args()
++if args.output_dir:
++    target=args.output_dir.resolve()
++    target.mkdir(parents=True,exist_ok=True)
++    if any(target.iterdir()): parser.error('output directory must be empty')
++    run(target)
++else:
++    with tempfile.TemporaryDirectory(prefix='toi-hw-physics-') as d:
++        run(Path(d))
+--- /dev/null
++++ b/tools/test_hearthwright_reputation_offline.sh
+@@ -0,0 +1,389 @@
++#!/usr/bin/env bash
++# Dependency-free contract test. Actual bridge/profile Java is compiled against minimal
++# loader/game API stubs; this is not a NeoForge launch or whole-mod build.
++set -euo pipefail
++cd "$(dirname "$0")/.."
++work="$(mktemp -d)"
++trap 'rm -rf "$work"' EXIT
++src="$work/src"
++mkdir -p "$src/net/minecraft/world/level" "$src/net/minecraft/nbt" "$src/net/minecraft/server/level" "$src/net/minecraft/world/entity" "$src/dev/architectury/platform" "$src/dev/yucktheslime/tradeofimmersion/util"
++cat > "$src/dev/architectury/platform/Platform.java" <<'JAVA'
++package dev.architectury.platform;
++public final class Platform {
++    public static boolean loaded;
++    public static boolean isModLoaded(String id) {
++        if (!id.equals("tensura_hearthwright")) throw new AssertionError(id);
++        return loaded;
++    }
++}
++JAVA
++cat > "$src/net/minecraft/nbt/Tag.java" <<'JAVA'
++package net.minecraft.nbt;
++public interface Tag { int TAG_COMPOUND=10, TAG_LONG=4, TAG_STRING=8; }
++JAVA
++cat > "$src/net/minecraft/nbt/CompoundTag.java" <<'JAVA'
++package net.minecraft.nbt;
++import java.util.*;
++public final class CompoundTag implements Tag {
++    private final Map<String,Object> map = new HashMap<>();
++    public boolean contains(String k, int type) {
++        return switch(type) {
++            case TAG_COMPOUND -> map.get(k) instanceof CompoundTag;
++            case TAG_LONG -> map.get(k) instanceof Long;
++            case TAG_STRING -> map.get(k) instanceof String;
++            default -> false;
++        };
++    }
++    public CompoundTag getCompound(String k) { return contains(k,TAG_COMPOUND) ? (CompoundTag)map.get(k):new CompoundTag(); }
++    public long getLong(String k) { return contains(k,TAG_LONG) ? (long)map.get(k):0; }
++    public String getString(String k) { return contains(k,TAG_STRING) ? (String)map.get(k):""; }
++    public boolean hasUUID(String k) { return map.get(k) instanceof UUID; }
++    public UUID getUUID(String k) { return (UUID)map.get(k); }
++    public void put(String k, CompoundTag v) { map.put(k,v); }
++    public void putLong(String k,long v) { map.put(k,v); }
++    public void putString(String k,String v) { map.put(k,v); }
++    public void putUUID(String k,UUID v) { map.put(k,v); }
++    public void remove(String k) { map.remove(k); }
++}
++JAVA
++cat > "$src/net/minecraft/world/level/Level.java" <<'JAVA'
++package net.minecraft.world.level;
++public class Level {
++    public record Dimension(net.minecraft.resources.ResourceLocation location) {}
++    public Dimension dimension() {return new Dimension(new net.minecraft.resources.ResourceLocation("overworld"));}
++}
++JAVA
++cat > "$src/net/minecraft/server/level/ServerLevel.java" <<'JAVA'
++package net.minecraft.server.level;
++public final class ServerLevel extends net.minecraft.world.level.Level {
++    public java.util.List<net.minecraft.server.level.ServerPlayer> players(){return java.util.List.of();}
++    public java.util.List<net.minecraft.world.entity.Entity> getAllEntities(){return java.util.List.of();}
++    public net.minecraft.world.entity.Entity getEntity(java.util.UUID uuid){return null;}
++    public <T extends net.minecraft.world.entity.Entity> java.util.List<T> getEntitiesOfClass(Class<T> cls, net.minecraft.world.phys.AABB box, java.util.function.Predicate<? super T> predicate){return java.util.List.of();}
++    private final long tick;
++    public ServerLevel(long tick) {this.tick=tick;}
++    public long getGameTime() {return tick;}
++}
++JAVA
++cat > "$src/net/minecraft/world/entity/Entity.java" <<'JAVA'
++package net.minecraft.world.entity;
++import net.minecraft.nbt.CompoundTag;
++public class Entity {
++    public int reads;
++    private final net.minecraft.world.level.Level level;
++    private final CompoundTag data;
++    public Entity(net.minecraft.world.level.Level level, CompoundTag data) {this.level=level; this.data=data;}

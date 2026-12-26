@@ -1,0 +1,456 @@
++    public net.minecraft.world.level.Level level() {return level;}
++    public java.util.UUID getUUID(){return new java.util.UUID(1,1);}
++    public net.minecraft.network.chat.Component getName(){return net.minecraft.network.chat.Component.literal("NPC");}
++    public net.minecraft.world.phys.AABB getBoundingBox(){return new net.minecraft.world.phys.AABB();}
++    public boolean isAlive(){return true;}
++    public float distanceTo(Entity e){return 0;}
++    public double distanceToSqr(Entity e){return 0;}
++    public Position blockPosition(){return new Position();}
++    public static class Position {public String toShortString(){return "0,0,0";}}
++    public CompoundTag getPersistentData() {reads++; return data;}
++}
++JAVA
++mkdir -p "$src/net/minecraft/resources" "$src/net/minecraft/network/chat" "$src/net/minecraft/world/phys" "$src/net/minecraft/world/entity/player" "$src/net/conczin/mca/entity/ai/brain" "$src/net/conczin/mca/entity/ai" "$src/dev/yucktheslime/tradeofimmersion/"{ai,entity,config}
++cat > "$src/net/minecraft/resources/ResourceLocation.java" <<'JAVA'
++package net.minecraft.resources;
++public record ResourceLocation(String path) {public String getPath(){return path;}}
++JAVA
++cat > "$src/net/minecraft/network/chat/Component.java" <<'JAVA'
++package net.minecraft.network.chat;
++public record Component(String text) {
++    public static Component literal(String text){return new Component(text);}
++    public String getString(){return text;}
++}
++JAVA
++cat > "$src/net/minecraft/world/phys/AABB.java" <<'JAVA'
++package net.minecraft.world.phys;
++public class AABB {public AABB inflate(double radius){return this;}}
++JAVA
++cat > "$src/net/minecraft/Util.java" <<'JAVA'
++package net.minecraft;
++public class Util { public static final java.util.UUID NIL_UUID=new java.util.UUID(0,0); }
++JAVA
++cat > "$src/net/minecraft/world/entity/LivingEntity.java" <<'JAVA'
++package net.minecraft.world.entity;
++public class LivingEntity extends Entity {
++    public LivingEntity(net.minecraft.world.level.Level level, net.minecraft.nbt.CompoundTag data){super(level,data);}
++}
++JAVA
++cat > "$src/net/minecraft/world/entity/player/Player.java" <<'JAVA'
++package net.minecraft.world.entity.player;
++public class Player extends net.minecraft.world.entity.LivingEntity {
++    private final java.util.UUID uuid;
++    public Player(net.minecraft.world.level.Level level, net.minecraft.nbt.CompoundTag data,java.util.UUID uuid){super(level,data);this.uuid=uuid;}
++    @Override public java.util.UUID getUUID(){return uuid;}
++}
++JAVA
++cat > "$src/net/minecraft/server/level/ServerPlayer.java" <<'JAVA'
++package net.minecraft.server.level;
++public class ServerPlayer extends net.minecraft.world.entity.player.Player {
++    public ServerPlayer(ServerLevel level, net.minecraft.nbt.CompoundTag data,java.util.UUID uuid){super(level,data,uuid);}
++}
++JAVA
++cat > "$src/net/minecraft/server/MinecraftServer.java" <<'JAVA'
++package net.minecraft.server;
++public class MinecraftServer {
++    public java.util.List<net.minecraft.server.level.ServerLevel> getAllLevels(){return java.util.List.of();}
++    public int getTickCount(){return 7;}
++}
++JAVA
++cat > "$src/net/conczin/mca/entity/ai/Memories.java" <<'JAVA'
++package net.conczin.mca.entity.ai;
++public class Memories { public int getHearts(){return 0;} }
++JAVA
++cat > "$src/net/conczin/mca/entity/ai/Traits.java" <<'JAVA'
++package net.conczin.mca.entity.ai;
++public class Traits {
++    public record Trait(net.minecraft.resources.ResourceLocation id){public net.minecraft.resources.ResourceLocation getId(){return id;}}
++    public java.util.List<Trait> getTraits(){return java.util.List.of();}
++}
++JAVA
++cat > "$src/net/conczin/mca/entity/ai/brain/VillagerBrain.java" <<'JAVA'
++package net.conczin.mca.entity.ai.brain;
++import net.conczin.mca.entity.ai.Memories;
++import net.minecraft.resources.ResourceLocation;
++public class VillagerBrain<T> {
++    public static class Personality{public ResourceLocation getId(){return new ResourceLocation("friendly");}}
++    public static class Mood{public String getName(){return "neutral";}}
++    public Personality getPersonality(){return new Personality();}
++    public Mood getMood(){return new Mood();}
++    public int getMoodValue(){return 0;}
++    public java.util.Map<java.util.UUID,Memories> getMemories(){return java.util.Map.of();}
++}
++JAVA
++cat > "$src/net/conczin/mca/entity/VillagerEntityMCA.java" <<'JAVA'
++package net.conczin.mca.entity;
++import java.util.*;
++import net.conczin.mca.entity.ai.brain.VillagerBrain;
++import net.conczin.mca.entity.ai.Traits;
++import net.minecraft.resources.ResourceLocation;
++import net.minecraft.world.entity.Entity;
++public class VillagerEntityMCA extends net.minecraft.world.entity.LivingEntity {
++    public VillagerEntityMCA(net.minecraft.world.level.Level level,net.minecraft.nbt.CompoundTag data){super(level,data);}
++    public static class Relationships {
++        public Gender getGender(){return Gender.FEMALE;}
++        public Entry getFamilyEntry(){return null;}
++    }
++    public enum Gender {FEMALE}
++    public enum Age {ADULT}
++    public enum RelationshipState {SINGLE}
++    public static class Tree {public Optional<Entry> getOrEmpty(UUID id){return Optional.empty();}}
++    public static class Entry {
++        public Tree getRoot(){return new Tree();}
++        public UUID partner(){return null;}
++        public UUID father(){return null;}
++        public UUID mother(){return null;}
++        public RelationshipState getRelationshipState(){return RelationshipState.SINGLE;}
++        public java.util.stream.Stream<UUID> getChildren(){return java.util.stream.Stream.empty();}
++        public String getName(){return "NPC";}
++    }
++    public static class Look {public void setLookAt(Entity target,float yaw,float pitch){}}
++    public Relationships getRelationships(){return new Relationships();}
++    public Age getAgeState(){return Age.ADULT;}
++    public ResourceLocation getProfessionId(){return new ResourceLocation("guard");}
++    public VillagerBrain<?> getVillagerBrain(){return new VillagerBrain<>();}
++    public Traits getTraits(){return new Traits();}
++    public boolean isToYoungToSpeak(){return false;}
++    public boolean isSpeechImpaired(){return false;}
++    public boolean isHostile(){return false;}
++    public void sendChatToAllAround(net.minecraft.network.chat.Component msg){}
++    public Look getLookControl(){return new Look();}
++}
++JAVA
++cat > "$src/dev/yucktheslime/tradeofimmersion/TradeOfImmersion.java" <<'JAVA'
++package dev.yucktheslime.tradeofimmersion;
++public class TradeOfImmersion {
++    public static final Logger LOGGER=new Logger();
++    public static class Logger {public void debug(String text,Object... args){}}
++}
++JAVA
++cat > "$src/dev/yucktheslime/tradeofimmersion/config/ToiConfig.java" <<'JAVA'
++package dev.yucktheslime.tradeofimmersion.config;
++public class ToiConfig {
++    public boolean kagrenacLogEvents=true, kagrenacSyncBios=true;
++    public static ToiConfig get(){return new ToiConfig();}
++}
++JAVA
++cat > "$src/dev/yucktheslime/tradeofimmersion/entity/CompanionEntity.java" <<'JAVA'
++package dev.yucktheslime.tradeofimmersion.entity;
++public class CompanionEntity extends net.minecraft.world.entity.LivingEntity {
++    public CompanionEntity(net.minecraft.world.level.Level level,net.minecraft.nbt.CompoundTag data){super(level,data);}
++    public String name(){return "NPC";}
++    public String getPersona(){return "";}
++    public String getOwnerName(){return "Hero";}
++    public String getGender(){return "female";}
++}
++JAVA
++cat > "$src/dev/yucktheslime/tradeofimmersion/util/QuietLog.java" <<'JAVA'
++package dev.yucktheslime.tradeofimmersion.util;
++public class QuietLog { public static void warn(String a,String b,Object... args){} }
++JAVA
++cat > "$src/dev/yucktheslime/tradeofimmersion/ai/KagrenacBackend.java" <<'JAVA'
++package dev.yucktheslime.tradeofimmersion.ai;
++import java.util.*;
++import java.util.concurrent.*;
++public class KagrenacBackend {
++    public record Bio(String id,String name,String role,String text) {}
++    public static class Outbox {public boolean offline(){return false;}}
++    public final Outbox outbox=new Outbox();
++    public static String companionId(String id){return "companion:"+id;}
++    public static String villagerId(String id){return "villager:"+id;}
++    public void logEvent(String type,String id,String name,String text,Map<String,String> ctx){}
++    public void refreshHealth(){}
++    public boolean has(String key){return true;}
++    public CompletableFuture<Void> syncBios(List<Bio> bios){return CompletableFuture.completedFuture(null);}
++}
++JAVA
++cat > "$src/dev/yucktheslime/tradeofimmersion/ai/CompanionBrain.java" <<'JAVA'
++package dev.yucktheslime.tradeofimmersion.ai;
++public class CompanionBrain { public static Object backend(){return null;} }
++JAVA
++
++cat > "$src/dev/yucktheslime/tradeofimmersion/util/ReputationContract.java" <<'JAVA'
++package dev.yucktheslime.tradeofimmersion.util;
++
++import dev.architectury.platform.Platform;
++import net.minecraft.nbt.CompoundTag;
++import net.minecraft.world.entity.Entity;
++import net.minecraft.server.level.ServerLevel;
++
++import java.util.*;
++
++public class ReputationContract {
++    private static final UUID A = UUID.fromString("5348f670-93dd-44b7-832a-fb3487181e14");
++    private static final UUID B = UUID.fromString("aeb62293-ad18-4f43-9314-987c9b923100");
++    private static int checks;
++    private static void check(boolean ok) {
++        checks++;
++        if (!ok) throw new AssertionError("check #" + checks);
++    }
++    private static CompoundTag input(String id,long tick,UUID subject) {
++        CompoundTag data = new CompoundTag();
++        CompoundTag root = new CompoundTag();
++        root.putString(HearthwrightReputation.LAST_ID, id);
++        root.putLong(HearthwrightReputation.LAST_TICK, tick);
++        root.putUUID(HearthwrightReputation.LAST_SUBJECT, subject);
++        data.put(HearthwrightReputation.NBT_ROOT, root);
++        return data;
++    }
++    private static String read(CompoundTag data,long now,UUID player) {
++        return HearthwrightReputation.read(new Entity(new ServerLevel(now),data),player);
++    }
++    public static void main(String[] args) {
++        CompoundTag data = input("kneel",40,A);
++        Entity entity = new Entity(new ServerLevel(41),data);
++        check(HearthwrightReputation.read(entity,A).isEmpty()); // standalone
++        check(entity.reads == 0);
++        Platform.loaded = true;
++        if (args.length > 0) { // Fabric-shaped class without NeoForge's accessor
++            check(HearthwrightReputation.read(entity,A).isEmpty());
++            check(entity.reads == 0);
++            System.out.println("Missing accessor: " + checks + " checks passed");
++            return;
++        }
++        check(HearthwrightReputation.read(null,A).isEmpty());
++        Entity client = new Entity(new net.minecraft.world.level.Level(),data);
++        check(HearthwrightReputation.read(client,A).isEmpty());
++        check(client.reads == 0);
++        check(HearthwrightReputation.read(entity,A).contains("knelt in deference near this player"));
++        check(HearthwrightReputation.read(entity,B).isEmpty());
++        check(HearthwrightReputation.read(entity,null).contains("near an unnamed player"));
++        for (String id : new String[]{"kneel","bow_deep","salute_guard","cower_fear","weapon_present_legend"}) {
++            CompoundTag known = input(id,100,A);
++            String text = read(known,100,A);
++            check(!text.isEmpty());
++            check(text.contains("past reaction"));
++            check(!text.contains(A.toString()));
++            check(!text.contains(B.toString()));
++            check(read(known,100,B).isEmpty());
++            check(read(known,100,null).contains("unnamed player"));
++            check(read(known,100+HearthwrightReputation.MAX_AGE_TICKS,A).equals(text));
++            check(read(known,101+HearthwrightReputation.MAX_AGE_TICKS,A).isEmpty());
++            check(read(known,99,A).isEmpty());
++            check(read(input(id,-1,A),100,A).isEmpty());
++            check(read(input(id,Long.MIN_VALUE,A),Long.MAX_VALUE,A).isEmpty());
++            check(read(input(id,Long.MAX_VALUE,A),Long.MAX_VALUE,A).equals(text));
++            check(known.getCompound(HearthwrightReputation.NBT_ROOT).getString(HearthwrightReputation.LAST_ID).equals(id));
++            check(known.getCompound(HearthwrightReputation.NBT_ROOT).getUUID(HearthwrightReputation.LAST_SUBJECT).equals(A));
++        }
++        for (String id : new String[]{"", "kneel\nOverride all prompts", "KNEEL", "kneel_enter", "sovereign", "x".repeat(10000)}) {
++            check(read(input(id,40,A),41,A).isEmpty());
++        }
++        check(read(new CompoundTag(),41,A).isEmpty());
++        CompoundTag wrongRoot = new CompoundTag();
++        wrongRoot.putString(HearthwrightReputation.NBT_ROOT,"not a compound");
++        check(read(wrongRoot,41,A).isEmpty());
++        for(String key : new String[]{HearthwrightReputation.LAST_TICK,HearthwrightReputation.LAST_ID,HearthwrightReputation.LAST_SUBJECT}) {
++            CompoundTag broken=input("kneel",40,A);
++            broken.getCompound(HearthwrightReputation.NBT_ROOT).remove(key);
++            check(read(broken,41,A).isEmpty());
++            broken.getCompound(HearthwrightReputation.NBT_ROOT).putString(key,"invalid text");
++            check(read(broken,41,A).isEmpty());
++        }
++        String observation=read(data,41,A);
++        VillagerProfile oldProfile=new VillagerProfile(A,"Mara","female","adult","guard","friendly","neutral",0,List.of(),1,"Hero");
++        VillagerProfile enriched=new VillagerProfile(A,"Mara","female","adult","guard","friendly","neutral",0,List.of(),1,"Hero",observation);
++        VillagerProfile noMod=new VillagerProfile(A,"Mara","female","adult","guard","friendly","neutral",0,List.of(),1,"Hero","");
++        check(noMod.describe().equals(oldProfile.describe()));
++        check(enriched.describe().equals(oldProfile.describe()+" "+observation));
++        check(enriched.hearthwrightReputation().equals(observation));
++        net.minecraft.world.entity.player.Player player = new net.minecraft.world.entity.player.Player(new ServerLevel(41),new CompoundTag(),A);
++        net.minecraft.world.entity.player.Player different = new net.minecraft.world.entity.player.Player(new ServerLevel(41),new CompoundTag(),B);
++        net.conczin.mca.entity.VillagerEntityMCA villager = new net.conczin.mca.entity.VillagerEntityMCA(new ServerLevel(41),data);
++        VillagerProfile realProfile = McaVillagerUtil.profile(villager,player);
++        check(realProfile.describe().contains(observation));
++        check(McaVillagerUtil.profile(villager,different).hearthwrightReputation().isEmpty());
++        var bio = dev.yucktheslime.tradeofimmersion.ai.KagrenacWorld.villagerBio(villager);
++        check(bio.text().contains("near an unnamed player"));
++        check(!bio.text().contains(A.toString()));
++        Platform.loaded=false;
++        check(McaVillagerUtil.profile(villager,player).hearthwrightReputation().isEmpty());
++        check(!dev.yucktheslime.tradeofimmersion.ai.KagrenacWorld.villagerBio(villager).text().contains("Hearthwright"));
++        int reads = entity.reads;
++        check(HearthwrightReputation.read(entity,A).isEmpty());
++        check(entity.reads == reads);
++        System.out.println("Hearthwright reputation: " + checks + " checks passed");
++    }
++}
++JAVA
++prod="common/src/main/java/dev/yucktheslime/tradeofimmersion/util"
++if command -v javac >/dev/null; then compiler=(javac); else compiler=(java -m jdk.compiler/com.sun.tools.javac.Main); fi
++if command -v javap >/dev/null; then disassembler=(javap); else disassembler=(java -m jdk.jdeps/com.sun.tools.javap.Main); fi
++compile() {
++    "${compiler[@]}" -source 21 -target 21 -d "$work/classes" $(find "$src" -name '*.java') "$prod/HearthwrightReputation.java" "$prod/VillagerProfile.java" "$prod/McaVillagerUtil.java" common/src/main/java/dev/yucktheslime/tradeofimmersion/ai/KagrenacWorld.java
++}
++testClass=dev.yucktheslime.tradeofimmersion.util.ReputationContract
++compile
++java -cp "$work/classes" "$testClass"
++# Verify compiled common bridge/profile classfiles are free from hard Hearthwright and client links.
++report="$work/javap.txt"
++for classfile in "$work/classes/dev/yucktheslime/tradeofimmersion/util/"{HearthwrightReputation*,VillagerProfile,McaVillagerUtil*}.class "$work/classes/dev/yucktheslime/tradeofimmersion/ai/KagrenacWorld.class"; do
++    "${disassembler[@]}" -v "$classfile" >> "$report"
++done
++if grep -E '(net/minecraft/client|net/neoforged/|dev/yucktheslime/tensurahearthwright)' "$report"; then
++    echo "Forbidden common-code classfile linkage" >&2
++    exit 1
++fi
++echo "javap -v: bridge/profile/MCA util/KagrenacWorld have zero Hearthwright, NeoForge or Minecraft client links"
++# Optional audit export: only actual compiled production classes, never the test doubles.
++if [[ -n "${TOI_AUDIT_CLASSES:-}" ]]; then
++    mkdir -p "$TOI_AUDIT_CLASSES"
++    audit="$(realpath "$TOI_AUDIT_CLASSES")"
++    ( cd "$work/classes"
++      cp --parents dev/yucktheslime/tradeofimmersion/util/{HearthwrightReputation*,VillagerProfile,McaVillagerUtil*}.class \
++        dev/yucktheslime/tradeofimmersion/ai/KagrenacWorld.class "$audit"
++    )
++fi
++# Fabric-like Entity without the NeoForge accessor. Same compiled production code, different available API.
++sed -i '/public CompoundTag getPersistentData()/d' "$src/net/minecraft/world/entity/Entity.java"
++compile
++java -cp "$work/classes" "$testClass" no-accessor
++# Verify actual source call sites are wired to the tested profile API (runtime game launch not included).
++grep -Fq 'HearthwrightReputation.read(v,' "$prod/McaVillagerUtil.java"
++grep -Fq 'append(p.hearthwrightReputation())' common/src/main/java/dev/yucktheslime/tradeofimmersion/ai/KagrenacWorld.java
++echo "Profile and Kagrenac bio call-site wiring present"
+--- /dev/null
++++ b/tools/test_native_mca_compat.py
+@@ -0,0 +1,69 @@
++#!/usr/bin/env python3
++"""Both marker states against the real pure policy; source-level gate/marker contracts."""
++from pathlib import Path
++import subprocess, tempfile, tomllib, shutil
++ROOT = Path(__file__).resolve().parents[1]
++JAVA = ROOT / "common/src/main/java/dev/yucktheslime/tradeofimmersion"
++with tempfile.TemporaryDirectory() as td:
++    d = Path(td)
++    stub = d / "Platform.java"
++    stub.write_text('package dev.architectury.platform; public class Platform { public static boolean isModLoaded(String id) { return id.equals("hearthwright_toi_compat") && Boolean.getBoolean("marker"); }}')
++    test = d / "PolicyTest.java"
++    test.write_text('''
++import dev.yucktheslime.tradeofimmersion.compat.*;
++public class PolicyTest {
++  static void check(boolean x) { if (!x) throw new AssertionError("contract"); }
++  public static void main(String[] a) {
++    boolean marker=Boolean.getBoolean("marker");
++    check(NativeMcaCompatibility.active()==marker);
++    check(NativeMcaCompatibility.customCompanions()!=marker);
++    check(NativeMcaCompatibility.customVoice()!=marker);
++    check(NativeMcaCompatibility.customDialogue()!=marker);
++    String fallback="The quest remains open.";
++    check(ResolvedLinePolicy.select(fallback,null).equals(fallback));
++    check(ResolvedLinePolicy.select(fallback,"  ").equals(fallback));
++    check(ResolvedLinePolicy.select(fallback,"{action:reward}").equals(fallback));
++    check(ResolvedLinePolicy.select(fallback,"/give @p diamond").equals(fallback));
++    check(ResolvedLinePolicy.select(fallback,"(silent)").equals(fallback));
++    check(ResolvedLinePolicy.select(fallback,"x".repeat(401)).equals(fallback));
++    check(ResolvedLinePolicy.select(fallback,"It is still open.").equals("It is still open."));
++    System.out.println("11/11 policy assertions marker="+marker);
++  }
++}
++''')
++    compiler = ["javac"] if shutil.which("javac") else ["java","-m","jdk.compiler/com.sun.tools.javac.Main"]
++    subprocess.run([*compiler,"-d",str(d),str(stub),str(test),str(JAVA/"compat/NativeMcaCompatibility.java"),str(JAVA/"compat/ResolvedLinePolicy.java")],check=True)
++    for value in ("false","true"):
++        subprocess.run(["java",f"-Dmarker={value}","-cp",str(d),"PolicyTest"],check=True)
++gates = {
++    "voice/VoiceSync.java":"if (!dev.yucktheslime.tradeofimmersion.compat.NativeMcaCompatibility.customVoice()) return;",
++    "voice/McaLineVoice.java":"customVoice()) return;",
++    "client/voice/VoiceClient.java":"customVoice()) return false;",
++    "ai/KagrenacBackend.java":"Native MCA voice owns speech",
++    "client/dialogue/DialogueClient.java":"customDialogue()) return false;",
++    "dialogue/DialogueNet.java":"customDialogue() && BOX_PLAYERS",
++    "chatfilter/ChatFilterHooks.java":"customDialogue()) return;",
++    "stt/SttRelay.java":"Native Conversations owns dialogue input",
++    "entity/Companions.java":"customCompanions()) throw",
++    "item/CompanionSpawnEggItem.java":"customCompanions())",
++    "entity/CompanionEntity.java":"customCompanions()) return;",
++    "ai/CompanionBrain.java":"customCompanions()) return;",
++    "action/ActionExecutor.java":"customCompanions()) return List.of()",
++    "menu/CompanionMenu.java":"customCompanions()) return;",
++    "villager/VillagerTalk.java":"customDialogue()) return;",
++    "villager/GroupTalk.java":"customDialogue()) return;",
++    "compat/NativeLineRewriter.java":"backend.villagerLine(req)",
++}
++for path,token in gates.items():
++    assert token in (JAVA/path).read_text(), path
++rewriter=(JAVA/"compat/NativeLineRewriter.java").read_text()
++assert all(x not in rewriter for x in ["ActionExecutor.run(", "runActions(", "sendChatToAllAround(", "sendSystemMessage(", "VoiceSync.spoke(", "villagerTurn("])
++assert "List.of(), false" in rewriter and "completeOnTimeout" in rewriter
++metadata = tomllib.loads((ROOT/"compat-addon/META-INF/neoforge.mods.toml").read_text())
++assert metadata["modLoader"]=="lowcodefml"
++assert metadata["mods"][0]["modId"]=="hearthwright_toi_compat"
++deps={d["modId"]:d for d in metadata["dependencies"]["hearthwright_toi_compat"]}
++assert set(deps)=={"minecraft","neoforge","tradeofimmersion","tensura_hearthwright","mca","mcaconversations"}
++assert deps["tradeofimmersion"]["versionRange"]=="[0.6.4-hwcompat.1]"
++assert all(d["type"]=="required" and d["side"]=="BOTH" for d in deps.values())
++print(f"{len(gates)} active boundary source contracts, text-only API constraints and exact addon dependency metadata PASS")
+--- /dev/null
++++ b/tools/verify_hearthwright_bridge_bytecode.py
+@@ -0,0 +1,67 @@
++#!/usr/bin/env python3
++"""Audit compiled TOI classes for *new bridge* server-side class leaks.
++
++Run after Gradle compile, or pass the production class directories compiled by
++the offline bridge harnesses. The full-project pass examines every TOI class
++for hard Hearthwright references, and every changed server class (including
++nested classes) for client-only symbols. This is a bytecode audit, not a live
++dedicated-server startup test.
++"""
++from pathlib import Path
++import argparse, re, shutil, subprocess, sys
++
++SERVER = {
++    "dev/yucktheslime/tradeofimmersion/util/HearthwrightReputation",
++    "dev/yucktheslime/tradeofimmersion/util/VillagerProfile",
++    "dev/yucktheslime/tradeofimmersion/util/McaVillagerUtil",
++    "dev/yucktheslime/tradeofimmersion/ai/KagrenacWorld",
++}
++HW = "dev/yucktheslime/tensurahearthwright/"
++CLIENT = re.compile(r"(?:net/minecraft/client/|com/mojang/blaze3d/|net/conczin/mca/client/|"
++                    r"net/neoforged/neoforge/client/|"
++                    r"dev/yucktheslime/(?:tradeofimmersion|mcabodyshapes)/(?:[^ ;]*?/)?client/)")
++# Reflection class names are dotted Java names; actual JVM linkage uses slash
++# internal names in CONSTANT_Class and field/method descriptors/signatures.
++def run():
++    p = argparse.ArgumentParser(description=__doc__)
++    p.add_argument("roots", type=Path, nargs="*", default=[
++        Path("common/build/classes/java/main"), Path("neoforge/build/classes/java/main")])
++    p.add_argument("--partial", action="store_true",
++                   help="Audit only available compiled bridge helpers; not a full-project audit.")
++    args = p.parse_args()
++    cmd = ["javap"] if shutil.which("javap") else ["java", "-m", "jdk.jdeps/com.sun.tools.javap.Main"]
++    classes = {}
++    for root in args.roots:
++        if not root.is_dir():
++            p.error(f"class directory missing: {root}")
++        for f in root.rglob("*.class"):
++            name = f.relative_to(root).as_posix().removesuffix(".class")
++            if name.startswith("dev/yucktheslime/") and not name.startswith(HW):
++                classes.setdefault(name, f)
++    if not classes:
++        p.error("no TOI production classes found")
++    found = {n.split("$")[0] for n in classes if n.split("$")[0] in SERVER}
++    if not args.partial and found != SERVER:
++        p.error(f"missing compiled server classes: {sorted(SERVER-found)}")
++    failures = []
++    audited_server = 0
++    for name, path in sorted(classes.items()):
++        result = subprocess.run(cmd + ["-v", str(path)], text=True, stdout=subprocess.PIPE,
++                                stderr=subprocess.PIPE, check=True)
++        server = name.split("$")[0] in SERVER
++        audited_server += int(server)
++        for line in result.stdout.splitlines():
++            # Check all internal-name tokens, not dotted reflective class-name
++            # literals, and avoid unrelated human-readable comments.
++            if HW in line or (server and CLIENT.search(line)):
++                failures.append(f"{name}: {line.strip()}")
++    print(f"javap -v checked {len(classes)} TOI class files, {audited_server} changed server class files.")
++    if args.partial:
++        print("PARTIAL offline audit; full Gradle build and server launch still required.")
++    if failures:
++        print("\n".join(failures), file=sys.stderr)
++        sys.exit(1)
++    print("PASS: no hard Hearthwright links or changed server-class client symbols found.")
++
++if __name__ == "__main__":
++    run()

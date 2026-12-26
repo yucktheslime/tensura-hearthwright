@@ -1,0 +1,77 @@
+name: Private TOI native MCA compatibility build
+on:
+  push:
+    branches: [rodwave/toi-compat-private-ci]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: toi-compat-private-ci
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Checkout exact public TOI baseline
+        uses: actions/checkout@v5
+        with:
+          repository: yucktheslime/a-trade-of-immersion
+          ref: f0bd6ae07ce374e63d374068604a84428cca529a
+          path: toi-upstream
+          persist-credentials: false
+      - name: Assemble and verify user-approved private patch
+        run: |
+          test "$(git -C toi-upstream rev-parse HEAD)" = f0bd6ae07ce374e63d374068604a84428cca529a
+          cat verification/toi-compat/patch-part-* > /tmp/toi-private.patch
+          echo '723f05836f86effb2259c3fbc779afa16d09f6adfa5e1665a7200ede2fa40b17  /tmp/toi-private.patch' | sha256sum -c -
+          cd toi-upstream
+          patch --batch --forward --fuzz=0 -p1 < /tmp/toi-private.patch
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Test native MCA policy and exact dependency marker
+        working-directory: toi-upstream
+        run: python3 tools/test_native_mca_compat.py
+      - name: Compile and test patched TOI
+        working-directory: toi-upstream
+        run: |
+          chmod +x gradlew
+          ./gradlew :common:test :neoforge:build -PnoMcabp --no-daemon --console=plain --stacktrace > ../toi-build.log 2>&1 || { tail -120 ../toi-build.log; exit 1; }
+          tail -40 ../toi-build.log
+      - name: Assemble candidate and marker, verify archive integrity
+        run: |
+          mkdir -p candidate
+          python3 - <<'PY'
+          import pathlib, shutil, zipfile, hashlib
+          jars=[p for p in pathlib.Path('toi-upstream/neoforge/build/libs').glob('*.jar') if not any(s in p.name for s in ['-dev-shadow','-sources','-dev.jar'])]
+          assert len(jars)==1, str(jars)
+          dst=pathlib.Path('candidate')/jars[0].name
+          shutil.copyfile(jars[0],dst)
+          with zipfile.ZipFile(dst) as z: assert z.testzip() is None
+          marker=pathlib.Path('candidate/hearthwright-toi-compat-marker-0.1.0.jar')
+          root=pathlib.Path('toi-upstream/compat-addon')
+          with zipfile.ZipFile(marker,'w',zipfile.ZIP_DEFLATED) as z:
+            for p in sorted(root.rglob('*')):
+              if p.is_file(): z.write(p,p.relative_to(root).as_posix())
+          with zipfile.ZipFile(marker) as z: assert z.testzip() is None
+          for p in (dst,marker): print(f'::notice title=Built::{p} {p.stat().st_size} bytes sha256 {hashlib.sha256(p.read_bytes()).hexdigest()}')
+          PY
+      - uses: actions/upload-artifact@v6
+        with:
+          name: toi-compat-candidate
+          path: candidate/
+          retention-days: 3
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: toi-compat-build-log
+          path: toi-build.log
+          retention-days: 3
+          if-no-files-found: warn

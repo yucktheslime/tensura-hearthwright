@@ -1,0 +1,738 @@
++        if (!dev.yucktheslime.tradeofimmersion.compat.NativeMcaCompatibility.customDialogue()) return;
+         ToiConfig cfg = ToiConfig.get();
+         GroupJoinPolicy.Settings s = settings(cfg);
+         if (!s.enabled() || s.maxPerLine() <= 0 || player == null || target == null || player.getServer() == null) return;
+--- a/common/src/main/java/dev/yucktheslime/tradeofimmersion/villager/VillagerTalk.java
++++ b/common/src/main/java/dev/yucktheslime/tradeofimmersion/villager/VillagerTalk.java
+@@ -32,6 +32,7 @@
+     }
+ 
+     public static void companionSpeaks(CompanionEntity c, VillagerEntityMCA v, String message, boolean initial) {
++        if (!dev.yucktheslime.tradeofimmersion.compat.NativeMcaCompatibility.customCompanions()) return;
+         if (c.getServer() == null || message == null || message.isBlank()) return;
+         if (initial && !v.getUUID().equals(c.talkingVillager)) c.villagerExchanges = 0;
+         c.talkingVillager = v.getUUID();
+@@ -146,6 +147,7 @@
+      * this player is retried once (unless the Kagrenac server already did) and otherwise dropped (0.6.4).
+      */
+     public static void playerSpeaks(net.minecraft.server.level.ServerPlayer p, VillagerEntityMCA v, String message) {
++        if (!dev.yucktheslime.tradeofimmersion.compat.NativeMcaCompatibility.customDialogue()) return;
+         if (message == null || message.isBlank()) return;
+         String vName = McaVillagerUtil.name(v);
+         String who = p.getGameProfile().getName();
+--- a/common/src/main/java/dev/yucktheslime/tradeofimmersion/voice/McaLineVoice.java
++++ b/common/src/main/java/dev/yucktheslime/tradeofimmersion/voice/McaLineVoice.java
+@@ -16,6 +16,7 @@
+     }
+ 
+     public static void maybeVoiceScripted(Object messenger, String text) {
++        if (!dev.yucktheslime.tradeofimmersion.compat.NativeMcaCompatibility.customVoice()) return;
+         try {
+             ToiConfig cfg = ToiConfig.get();
+             if (!ToiVoicePolicy.shouldVoiceScriptedMcaLine(cfg.voiceEnabled, cfg.voiceVillagers, cfg.mcaLinesUseToiVoice)) {
+--- a/common/src/main/java/dev/yucktheslime/tradeofimmersion/voice/VoiceSync.java
++++ b/common/src/main/java/dev/yucktheslime/tradeofimmersion/voice/VoiceSync.java
+@@ -102,6 +102,7 @@
+ 
+     /** {@code speaker} said {@code text}: voice it for nearby players if voice is on. Server thread; never blocks. */
+     public static void spoke(Entity speaker, String npcId, String text, String parentRequestId, String voiceHint) {
++        if (!dev.yucktheslime.tradeofimmersion.compat.NativeMcaCompatibility.customVoice()) return;
+         ToiConfig cfg = ToiConfig.get();
+         if (!cfg.voiceEnabled || text == null || text.isBlank() || !(speaker.level() instanceof ServerLevel level)) return;
+         boolean villager = npcId != null && npcId.startsWith("v-");
+--- /dev/null
++++ b/compat-addon/META-INF/neoforge.mods.toml
+@@ -0,0 +1,45 @@
++modLoader = "lowcodefml"
++loaderVersion = "[1,)"
++license = "MIT"
++[[mods]]
++modId = "hearthwright_toi_compat"
++version = "0.1.0"
++displayName = "Hearthwright - Native MCA Immersion Compatibility"
++authors = "yucktheslime"
++description = "Opt-in activation marker for the exact patched Trade of Immersion native-MCA capability gates. Does not replace entities or generate world content."
++[[dependencies.hearthwright_toi_compat]]
++modId = "minecraft"
++type = "required"
++versionRange = "[1.21.1]"
++ordering = "NONE"
++side = "BOTH"
++[[dependencies.hearthwright_toi_compat]]
++modId = "neoforge"
++type = "required"
++versionRange = "[21.1,)"
++ordering = "NONE"
++side = "BOTH"
++[[dependencies.hearthwright_toi_compat]]
++modId = "tradeofimmersion"
++type = "required"
++versionRange = "[0.6.4-hwcompat.1]"
++ordering = "NONE"
++side = "BOTH"
++[[dependencies.hearthwright_toi_compat]]
++modId = "tensura_hearthwright"
++type = "required"
++versionRange = "[0.6.7,0.7)"
++ordering = "NONE"
++side = "BOTH"
++[[dependencies.hearthwright_toi_compat]]
++modId = "mca"
++type = "required"
++versionRange = "[7.7,8)"
++ordering = "NONE"
++side = "BOTH"
++[[dependencies.hearthwright_toi_compat]]
++modId = "mcaconversations"
++type = "required"
++versionRange = "[2.1.3,3)"
++ordering = "NONE"
++side = "BOTH"
+--- /dev/null
++++ b/compat-addon/pack.mcmeta
+@@ -0,0 +1 @@
++{"pack":{"pack_format":48,"description":"Hearthwright optional Native MCA compatibility marker; no world content."}}
+--- /dev/null
++++ b/docs/HEARTHWRIGHT_BRIDGE_HANDOFF.md
+@@ -0,0 +1,127 @@
++# TOI 0.6.4 — optional Tensura Hearthwright integration
++Source candidate for review, based strictly on public main commit
++`f0bd6ae07ce374e63d374068604a84428cca529a`.
++
++Input: `toi-0.6.4-main-f0bd6ae-source.zip` (SHA-256
++`2b1ee3032c7622e6cb81be793d1a66b75bc247ab98b9852ae15464d0f5926a7b`).
++The embedded Git archive comment and digest were checked. No private branches
++were used. No Hearthwright sources, external asset additions, entity/race IDs,
++network protocols, saved attachment schemas, release numbers, loader pins or
++dependency metadata were modified. The attached public baseline pins Minecraft
++1.21.1, Java 21, NeoForge 21.1.267 and MCA 7.7.36-beta.3; those pins are retained.
++
++## Physics contract and fallback
++
++TOI's bundled MCA Body Shapes client renderer owns its existing original
++covered geometry in TOI mode. It detects optional `tensura_hearthwright` using
++NeoForge ModList and reflection, querying the three public
++`UnifiedPhysicsCompat` methods:
++
++- `isUnifiedPhysicsActive()`
++- `isModeCovered(String)`
++- `getPhysicsProviderId()`
++
++Only an active, covered mode whose provider is `tensura_hearthwright` hands
++spring ownership to Hearthwright. Uncovered/disabled/absent or incompatible
++contract falls back to the existing TOI behavior (including its optional
++per-entity mcabp bust policy). An active Hearthwright visual body swap suppresses
++TOI's appended body meshes even if the physics toggle is off. Covered OG MCA
++uses native geometry rather than overlaying TOI custom geometry. TOI mode
++retains its own shape, clothing and armor geometry.
++
++TOI's loft vertices are emitted directly rather than through ModelPart cuboids,
++so simply zeroing the local spring would not make the custom meshes follow the
++unified solver. The client bridge optionally reflects the existing scoped
++motion output from the polished Hearthwright renderer's `NativeModelScope`.
++It only reads an already-integrated sample; it does not call the solver or
++advance it, nor set any Hearthwright fields. Missing/incompatible motion hook
++while Hearthwright owns the solver leaves own mesh offsets neutral rather than
++running a second spring. Config changes are checked at use time. Native
++ModelParts remain Hearthwright's responsibility. The existing age gate stays
++in place (motion also requires explicit adult age on MCA player models), and the shared motion is bounded, finite-checked and armor-dampened
++by the provider.
++
++This optional client path is not loaded by the server-side reputation bridge.
++No hard Hearthwright compile/runtime dependency is added. Optional mcabp is
++not installed, bundled, or modified; an already selected mcabp mesh remains
++its responsibility. Native TOI companions explicitly rejected by Hearthwright's
++MCA eligibility check keep their local covered TOI models unless an actual
++body swap owns the render. Explicit adult players use the local TOI fallback
++only on the confirmed 0.6.4 release, which excludes all Player instances from
++its solver; unknown/older/future versions follow the declared contract. An
++actual body swap always takes precedence. No server-side genetics are rewritten when switching to OG MCA;
++if a prior TOI bust selection deliberately stored a zero MCA breast gene, OG
++mode retains that actual native genetic appearance. The model restores only
++its previous TOI changes before a new setupAnim, not other mods' independent
++pose changes.
++
++## Reputation context (read-only)
++
++Hearthwright's `tensura_hearthwright_reputation` compound currently contains
++`last_reaction_tick`, `last_reaction_id`, and `last_subject_uuid`, not a numeric
++reputation ledger. TOI reads these three fields via a reflective call to
++NeoForge's persistent-data accessor, guarded by the Architectury mod-presence
++check in common code (which uses NeoForge's mod list on NeoForge). Only server
++levels are read. Missing/invalid/malformed/unknown data gives no context.
++
++Recognized reaction IDs: kneel, bow_deep, salute_guard, cower_fear,
++weapon_present_legend. A subject-specific dialogue gets the observation only
++if the UUID is that player and the record is within the last 6,000 game ticks
++(five minutes at 20 TPS). A generic bio can contain an anonymous historical
++observation. The code does not transmit raw NBT, UUID, tick or arbitrary tag
++text, does not claim that the reaction proves a rank, and does not modify
++hearts, tags, interactions or gameplay state. The extra sentence flows through
++existing `VillagerProfile.describe()` prompt paths and `KagrenacWorld.villagerBio()`.
++Existing backend and bio-sync settings remain the controlling settings; there
++are no extra requests or event triggers. The old VillagerProfile constructor
++is preserved.
++
++## Building and validation
++
++Run from the clean candidate source root with a full JDK 21 and dependency
++access:
++
++```sh
++./gradlew :common:test :neoforge:compileJava :neoforge:remapJar -PnoMcabp
++python3 tools/verify_hearthwright_bridge_bytecode.py
++```
++
++The full-project audit uses javap -v on compiled TOI classes, checking for
++static Hearthwright references and client references in the changed
++server-side classes. It is not itself a dedicated-server boot test.
++Test without mcabp, then repeat with optional mcabp enabled. Do not use live
++worlds for initial testing; create a disposable server and test world.
++
++Run the two new standalone offline checks with JDK 21 (shell/Python 3):
++
++```sh
++python3 tools/hearthwright-bridge-physics-test/run.py
++bash tools/test_hearthwright_reputation_offline.sh
++```
++
++Offline checks use isolated stub API classes only inside temporary test
++directories; no stubs are part of production Java sources, resources, or
++the release jar. See the included test scripts and validation report for
++precise scope, results and limitations.
++
++Recommended real-game smoke matrix:
++1. TOI + MCA only: adult and child models, clothed and armored, no missing
++   body geometry, normal TOI physics; dedicated server boot and client join.
++2. TOI + MCA + Hearthwright 0.6.4: select OG, TOI, HW per entity with master
++   and per-mode toggles on/off. Verify one visible body, matching clothing,
++   no double spring, no residual offsets on provider switch, no motion on
++   non-adults. Use `/mcabody physics` and `/hearthwright physics_status`.
++3. Repeat with optional mcabp installed, external deferral on/off, with
++   TOI-selected and mcabp-selected bust models. Confirm no TOI duplicate
++   and no crash.
++4. Trigger each real Hearthwright reputation reaction for one player;
++   verify dialogue context for that player, no attribution to another
++   player, and an anonymous generic bio. Confirm missing and expired tags
++   are omitted and TOI alone starts normally.
++5. Dedicated-server startup with and without Hearthwright and no client
++   renderer access. Verify latest.log and actual compiled classes before
++   release. Do not claim runtime compatibility solely from stub testing.
++
++No purchase, publishing, or private-branch merge is required. Review/apply
++the accompanying patch to the exact public baseline; source ZIP is also
++provided for rebuilding from scratch.
+--- /dev/null
++++ b/docs/HEARTHWRIGHT_BRIDGE_MANIFEST.json
+@@ -0,0 +1,99 @@
++{
++  "base_archive_sha256": "2b1ee3032c7622e6cb81be793d1a66b75bc247ab98b9852ae15464d0f5926a7b",
++  "base_commit": "f0bd6ae07ce374e63d374068604a84428cca529a",
++  "changed_files": {
++    "common/src/main/java/dev/yucktheslime/tradeofimmersion/ai/KagrenacWorld.java": {
++      "change": "modified",
++      "sha256": "10531fe24c524475a0343091393b76da981a38263ca24494cb27f5a5dba345af"
++    },
++    "common/src/main/java/dev/yucktheslime/tradeofimmersion/util/HearthwrightReputation.java": {
++      "change": "added",
++      "sha256": "a53928903aee4da2fed76d5da202218b6a4f0818b594fb674ad41ebafac299c0"
++    },
++    "common/src/main/java/dev/yucktheslime/tradeofimmersion/util/McaVillagerUtil.java": {
++      "change": "modified",
++      "sha256": "4648f41a3d8a7367f1d0b985909263a7a4f1785797ab9e8ece72c6a0d78e92ea"
++    },
++    "common/src/main/java/dev/yucktheslime/tradeofimmersion/util/VillagerProfile.java": {
++      "change": "modified",
++      "sha256": "33d62921c3de1b78e9592d8d1b2bd54e8f42ca0292ba2d9d8fbae9c99e55f30d"
++    },
++    "docs/HEARTHWRIGHT_BRIDGE_HANDOFF.md": {
++      "change": "added",
++      "sha256": "e3b125ce9c8e0e4061710905815b63467a68d32b7740f2ee9a48188a6dc65ae8"
++    },
++    "docs/HEARTHWRIGHT_BRIDGE_VALIDATION.md": {
++      "change": "added",
++      "sha256": "83cd10e9cb0702fc6e668561c0c34dca0b3a2536f09806a284c4df22da141180"
++    },
++    "neoforge/src/main/java/dev/yucktheslime/mcabodyshapes/client/BellyRenderer.java": {
++      "change": "modified",
++      "sha256": "57167e4103a949fbc4886d3454793309db58819527589ff133e32b72815cfacb"
++    },
++    "neoforge/src/main/java/dev/yucktheslime/mcabodyshapes/client/BodyPhysics.java": {
++      "change": "modified",
++      "sha256": "9d56031c9232f1b6d388340b9ffca2a6317b908059346129403efd3dfc17e556"
++    },
++    "neoforge/src/main/java/dev/yucktheslime/mcabodyshapes/client/BodyPhysicsCommands.java": {
++      "change": "modified",
++      "sha256": "8be70831597b26d413ab87b698d8317507a6f46a6cf8ac7d6d7479d7182eaaad"
++    },
++    "neoforge/src/main/java/dev/yucktheslime/mcabodyshapes/client/BodyShapeApplier.java": {
++      "change": "modified",
++      "sha256": "a372c58f9a7243745018aa7eda6585f6d06f8853ede8659c5c49112046d8e12c"
++    },
++    "neoforge/src/main/java/dev/yucktheslime/mcabodyshapes/client/BustRenderer.java": {
++      "change": "modified",
++      "sha256": "bc57c541d6c0b626f1879c7c366ae36d6731168d4398a4e7ad556afbe81fccae"
++    },
++    "neoforge/src/main/java/dev/yucktheslime/mcabodyshapes/client/HearthwrightPhysicsAccess.java": {
++      "change": "added",
++      "sha256": "5ee84e4d698ea78af0702cd67985823b4f7cd9ec1fd74d819821225f7f5d34aa"
++    },
++    "neoforge/src/main/java/dev/yucktheslime/mcabodyshapes/client/HearthwrightPhysicsBridge.java": {
++      "change": "added",
++      "sha256": "a7fa45713261a9acfd78024bcb6a375148c29a336565434badf9111f220a4b23"
++    },
++    "neoforge/src/main/java/dev/yucktheslime/mcabodyshapes/client/SeatRenderer.java": {
++      "change": "modified",
++      "sha256": "2b0149670b3926a5385af93758968b1c92fa62dd6254cdc12b395a4a5ab09e30"
++    },
++    "neoforge/src/main/java/dev/yucktheslime/mcabodyshapes/client/ThighRenderer.java": {
++      "change": "modified",
++      "sha256": "25e1ab43f833e7675acee46bb138816c2f3054b4129119b87859c093c61ac7b8"
++    },
++    "neoforge/src/main/java/dev/yucktheslime/mcabodyshapes/client/ToiModelRestore.java": {
++      "change": "added",
++      "sha256": "6ab8708eb2d053eed020d07a0e749eaab7069cdc31bd46fb5b9ecc146afad108"
++    },
++    "neoforge/src/main/java/dev/yucktheslime/mcabodyshapes/mixin/PlayerEntityExtendedModelMixin.java": {
++      "change": "modified",
++      "sha256": "a2d57d76b7f659f20ea90016b7b42cfe8e61c589ad6cf89a22249acbe36d19ca"
++    },
++    "neoforge/src/main/java/dev/yucktheslime/mcabodyshapes/mixin/VillagerEntityBaseModelMCAMixin.java": {
++      "change": "modified",
++      "sha256": "d5278543fee485ad12864e6d8d81ac863a22ba1216d8bf3d5f735e4b9a68a7ed"
++    },
++    "tools/hearthwright-bridge-physics-test/AbsentTest.java": {
++      "change": "added",
++      "sha256": "437a439b9dddc0ff00bbf3584d2b0769fe9fc52e55fc6ac80b92fea5f2cbeacb"
++    },
++    "tools/hearthwright-bridge-physics-test/PresentTest.java": {
++      "change": "added",
++      "sha256": "332cf3fed32ebf2d8e0cd5456587b038af4a859ee0ed3bad5e0144d6d4be42ff"
++    },
++    "tools/hearthwright-bridge-physics-test/run.py": {
++      "change": "added",
++      "sha256": "de8c38eeaaf631fb1cc9bcedf610c5d1c87f3e480b6c6196ceab7115b525c871"
++    },
++    "tools/test_hearthwright_reputation_offline.sh": {
++      "change": "added",
++      "sha256": "640f61327089c14b0bab527aaa05e77163f3c6518a2315905dcd3f4f020c5aca"
++    },
++    "tools/verify_hearthwright_bridge_bytecode.py": {
++      "change": "added",
++      "sha256": "22f2f158d666b1ecd66c798ca9c4b82793d712a75d69bd3a7cb18d93f3895134"
++    }
++  },
++  "note": "This manifest is intentionally excluded from its own file digest list."
++}
+--- /dev/null
++++ b/docs/HEARTHWRIGHT_BRIDGE_VALIDATION.md
+@@ -0,0 +1,47 @@
++# Verification — A Trade of Immersion public 0.6.4 bridge
++
++## Passed offline on Java 21
++| Test | Results |
++|---|---:|
++| Hearthwright contract present, including actual TOI BodyPhysics and pose restoration | 257 assertions passed |
++| Hearthwright absent/older contract | 15 assertions passed |
++| Reputation with NeoForge-shaped persistent-data API, including real McaVillagerUtil.profile and KagrenacWorld.villagerBio | 103 assertions passed |
++| Missing persistent-data accessor | 4 assertions passed |
++| Existing unmodified JUnit BustModelRules, JiggleSpring, MotionSample, PhysicsRules tests (JUnit Platform 1.11.4) | 30 tests passed |
++| Independent javap -v on actual compiled bridge and nested classes from isolated harnesses | 17 class files checked, 6 changed common/server class files, zero forbidden links |
++
++New offline assertions: **379/379**, plus **30/30 existing JUnit tests**.
++The offline physics tests compile the actual bridge access, adapter, BodyPhysics,
++ToiModelRestore, and unchanged pure spring/model rules against deliberately
++small test doubles. They check provider and live config changes, single solver
++authority, standalone fallback, mcabp selection, mode switches, age gate,
++scoped sample reuse, finite/bounded motion, unsupported companion fallback,
++version-specific explicit-adult player fallback, missing hooks and restoration of
++TOI-only model changes. They do not render actual Minecraft graphics. The
++reputation harness compiles the four changed real common classes against
++minimal API stubs and exercises the actual profile and bio entry points.
++Test doubles are generated in temporary directories, not included in the mod.
++
++The bytecode audit checks for JVM internal Hearthwright type references and
++client-side class references in the changed server/common classes. This is
++a partial audit of actual compiled changed bridge classes, not whole-mod
++bytecode, not a server launch, and not a claim that unrelated baseline
++classes contain no client imports. Existing NeoForge client entry points
++and client-only mixin JSON lists are unchanged. Updated client mixins use
++the same target classes as baseline and add only a HEAD restoration hook
++to the pre-existing setupAnim method.
++
++## Blocked/unverified
++- Verified SHA-256 of the official Gradle 9.5.0 distribution and launched it.
++  Actual project configuration failed before Java compilation:
++  `dev.architectury.loom:dev.architectury.loom.gradle.plugin:1.17.493`
++  could not be resolved by Gradle from the baseline repositories in this
++  environment. Baseline Gradle files and loader version were left unchanged.
++- Therefore a full NeoForge compile/remap, full-project javap scan, actual
++  dedicated-server boot, multiplayer dialogue, native skin/clothing/armor
++  visual inspection and client live physics test are still required on the
++  receiving team's working build environment.
++- Optional internal scoped Hearthwright motion hooks are version-sensitive.
++  The three documented ownership methods are the only required contract;
++  if scope hooks are missing, custom meshes are neutral rather than double
++  stepping. Use the receiving team's actual compiled 0.6.4 for integration.
+--- /dev/null
++++ b/docs/NATIVE_MCA_COMPATIBILITY.md
+@@ -0,0 +1,6 @@
++# Hearthwright optional Native MCA compatibility, 0.1.0 candidate
++This is an opt-in TOI 0.6.4-hwcompat.1 lane. The NeoForge low-code activation marker under compat-addon requires precisely the patched TOI and all game-side dependencies. Install both patched TOI and marker on client and server, replacing (not co-installing) the regular TOI JAR. Omit the marker for unchanged standalone custom companion/voice/dialogue behavior. Back up worlds first. The marker contains no entity or data replacements, automatic structure generation, or save migration.
++
++When active: registered legacy entities/items remain for saved-world compatibility. The normal TOI egg/command refuses new companions without consuming the egg. Existing custom companions have no TOI AI goals/actions/talk/automatic tasks, may still be interacted with via owner shift-right-click to retrieve equipment/inventory, and are not deleted. They are not promoted/converted into MCA villagers. Explicit raw admin /summon and third-party entity creation are not blocked; those legacy entities remain passive. Removing the marker and restarting restores custom capability. Voice hooks decline packets/HTTP requests, never suppress MCA native speech, and TOI's direct dialogue HUD, hotkeys and public-chat route yield to MCA: Conversations. Shared Kagrenac PHP configuration, voice data and services are untouched for other uses.
++
++NativeLineRewriter.rewriteResolvedLine(ServerPlayer, VillagerEntityMCA, String resolvedAction, String nativeLine) is server-only, requires active compatibility, real nearby living entities and enabled AI, snapshots authoritative MCA personality and relationship, uses bounded UUID-keyed shared conversation history, existing AI budget and queue, offers zero game actions, returns future text with a 2.5s fallback to the canonical line. It does not publish, commit quest steps, set hearts, award items or invoke speech. Only the bridge may deliver after checking the original session/token still matches and call recordDelivered with actual delivered line and unique interaction UUID on the server. The latter records bounded world-local history, once per recent interaction ID. Generated wording can still be inaccurate; gameplay truth always remains the already-resolved native outcome. A separate bridge must connect this API to Conversations' actual public/native UI and speech playback start; it is NOT yet wired or tested in a graphical client. Existing quest and follower implementation belongs to Hearthwright, not TOI.
+--- a/gradle.properties
++++ b/gradle.properties
+@@ -3,7 +3,7 @@
+ org.gradle.parallel=true
+ 
+ # Mod properties
+-mod_version=0.6.4
++mod_version=0.6.4-hwcompat.1
+ maven_group=dev.yucktheslime
+ archives_name=a-trade-of-immersion
+ mod_id=tradeofimmersion
+--- a/neoforge/src/main/java/dev/yucktheslime/mcabodyshapes/client/BellyRenderer.java
++++ b/neoforge/src/main/java/dev/yucktheslime/mcabodyshapes/client/BellyRenderer.java
+@@ -105,7 +105,7 @@
+     }
+ 
+     public static void prepare(LivingEntity entity, float pregnancy, HumanoidModel<?> model) {
+-        if (!BodyShapeAge.isShapeableAdult(entity)
++        if (HearthwrightPhysicsBridge.nativeGeometryOwns(entity) || !BodyShapeAge.isShapeableAdult(entity)
+                 || !model.body.visible
+                 || pregnancy <= 0.02f
+                 || !SeatRenderer.isFemale(entity)) {
+@@ -128,7 +128,8 @@
+         if (state == null || !state.visible || !model.body.visible) {
+             return;
+         }
+-        if (state.entity != null && !BodyShapeAge.isShapeableAdult(state.entity)) {
++        if (state.entity != null && (!BodyShapeAge.isShapeableAdult(state.entity)
++                || HearthwrightPhysicsBridge.nativeGeometryOwns(state.entity))) {
+             return;
+         }
+ 
+--- a/neoforge/src/main/java/dev/yucktheslime/mcabodyshapes/client/BodyPhysics.java
++++ b/neoforge/src/main/java/dev/yucktheslime/mcabodyshapes/client/BodyPhysics.java
+@@ -9,10 +9,12 @@
+ import dev.yucktheslime.tradeofimmersion.body.physics.JiggleSpring;
+ import dev.yucktheslime.tradeofimmersion.body.physics.MotionSample;
+ import dev.yucktheslime.tradeofimmersion.body.physics.PhysicsRules;
++import net.conczin.mca.entity.VillagerLike;
++import net.conczin.mca.entity.ai.relationship.AgeState;
+ import net.minecraft.client.Minecraft;
+-import net.minecraft.util.Mth;
+ import net.minecraft.world.entity.LivingEntity;
+ import net.minecraft.world.entity.Pose;
++import net.minecraft.world.entity.player.Player;
+ 
+ import java.lang.ref.WeakReference;
+ import java.util.Map;
+@@ -34,6 +36,10 @@
+  * <p>Motion is sampled from the last stepped pose ({@link MotionSample}), not only from
+  * {@code entity.yo}, so interpolated MCA villagers, TOI companions and other players still
+  * produce a non-zero velocity. Bust and seat share one sample per tick.
++ *
++ * <p>When Hearthwright owns this entity's body mode, its cached render sample is used for TOI
++ * lofts only; the local springs are discarded. Native ModelParts are already covered by Hearthwright.
++ * Missing or mismatched optional samples stay still, rather than running a second solver.
+  *
+  * <p>State lives in a {@link WeakHashMap} keyed by the entity, so unloaded entities are collected,
+  * and the whole map is dropped when the client level changes (world switch, dimension change,
+@@ -70,37 +76,55 @@
+     }
+ 
+     public static boolean eligible(LivingEntity entity) {
+-        return BodyShapeAge.isShapeableAdult(entity) && SeatRenderer.isFemale(entity);
++        if (entity == null || !BodyShapeAge.isShapeableAdult(entity) || !SeatRenderer.isFemale(entity)) return false;
++        // The shape editor may accept an UNASSIGNED player record; motion requires explicit adulthood.
++        return !(entity instanceof Player)
++                || (entity instanceof VillagerLike<?> villager && villager.getAgeState() == AgeState.ADULT);
+     }
+ 
+     /** Bust jiggle for this frame; {@link Offset#NONE} when off, not eligible, or the entity uses mcabp's bust. */
+     public static Offset bust(LivingEntity entity, BodyShape shape) {
+         logOnce();
++        if (entity == null) return Offset.NONE;
+         if (!PhysicsRules.toiDrivesBust(BustModels.stored(entity), McaPhysicsCompat.isLoaded(),
+-                McaPhysicsCompat.renderingEnabledOrNull(), entity instanceof net.minecraft.world.entity.player.Player)) {
++                McaPhysicsCompat.renderingEnabledOrNull(), entity instanceof Player)) {
++            resetRegion(entity, true);
+             return Offset.NONE;
+         }
+         float size = PhysicsRules.bustSize(shape.bust());
+         return compute(entity, true, size, BodyShapeClientConfig.bustIntensity());
+     }
+ 
+-    /** Seat jiggle for this frame (runs with or without mcabp). */
++    /** Seat jiggle for this frame (uses Hearthwright's cached motion when it owns the mode). */
+     public static Offset seat(LivingEntity entity, BodyShape shape) {
+         logOnce();
++        if (entity == null) return Offset.NONE;
+         float size = PhysicsRules.seatSize(shape.seat());
+         return compute(entity, false, size, BodyShapeClientConfig.seatIntensity());
+     }
+ 
+     private static Offset compute(LivingEntity entity, boolean bust, float size, float intensity) {
+-        if (!BodyShapeClientConfig.physicsEnabled() || !(intensity > 0.0f) || !(size > 0.0f) || !eligible(entity)) {
+-            return Offset.NONE;
+-        }
++        if (entity == null) return Offset.NONE;
+         Minecraft mc = Minecraft.getInstance();
+         if (mc.level != level.get()) {
+             ENTRIES.clear();
+             level = new WeakReference<>(mc.level);
+         }
+-        if (mc.level == null || entity.level() != mc.level) {
++        if (mc.level == null || entity.level() != mc.level || !eligible(entity)) {
++            ENTRIES.remove(entity);
++            return Offset.NONE;
++        }
++        HearthwrightPhysicsAccess.Status ownership = HearthwrightPhysicsBridge.status(entity);
++        if (ownership.swapped() || ownership.covered()) {
++            ENTRIES.remove(entity); // Do not retain old spring velocity after provider switches.
++            return HearthwrightPhysicsBridge.delegatedOffset(ownership, bust, size);
++        }
++        if (!BodyShapeClientConfig.physicsEnabled()) {
++            ENTRIES.remove(entity);
++            return Offset.NONE;
++        }
++        if (!(intensity > 0.0f) || !(size > 0.0f)) {
++            resetRegion(entity, bust);
+             return Offset.NONE;
+         }
+         Entry entry = ENTRIES.computeIfAbsent(entity, e -> new Entry());
+@@ -157,6 +181,15 @@
+                 McaPhysicsCompat.renderingEnabledOrNull());
+     }
+ 
++    private static void resetRegion(LivingEntity entity, boolean bust) {
++        Entry entry = ENTRIES.get(entity);
++        if (entry != null) (bust ? entry.bust : entry.seat).reset();
++    }
++
++    static void resetEntity(LivingEntity entity) {
++        if (entity != null) ENTRIES.remove(entity);
++    }
++
+     /** Drops all state (also happens automatically on a level change). */
+     public static void clear() {
+         ENTRIES.clear();
+--- a/neoforge/src/main/java/dev/yucktheslime/mcabodyshapes/client/BodyPhysicsCommands.java
++++ b/neoforge/src/main/java/dev/yucktheslime/mcabodyshapes/client/BodyPhysicsCommands.java
+@@ -51,8 +51,13 @@
+             boolean eligible = BodyPhysics.eligible(living);
+             boolean mcabpBust = BustModels.clientUsesMcabp(living);
+             String stored = BustModels.stored(living);
+-            boolean toiBust = eligible && !mcabpBust && PhysicsRules.bustJiggles(toiOn, bustI, shape.bust());
+-            boolean toiSeat = eligible && PhysicsRules.seatJiggles(toiOn, seatI, shape.seat());
++            HearthwrightPhysicsAccess.Status ownership = HearthwrightPhysicsBridge.status(living);
++            boolean local = !ownership.covered() && !ownership.swapped();
++            boolean toiBust = eligible && local && !mcabpBust && PhysicsRules.bustJiggles(toiOn, bustI, shape.bust());
++            boolean toiSeat = eligible && local && PhysicsRules.seatJiggles(toiOn, seatI, shape.seat());
++            source.sendSuccess(() -> Component.literal("Hearthwright mode=" + ownership.mode()
++                    + ", provider=" + ownership.provider() + ", covered=" + ownership.covered()
++                    + ", body swapped=" + ownership.swapped() + ", TOI local solver=" + (local && toiOn)), false);
+             source.sendSuccess(() -> Component.translatable("commands.mcabodyshapes.physics_target",
+                     living.getName(), eligible ? "yes" : "no",
+                     stored == null ? "toi (not rolled)" : stored,
+--- a/neoforge/src/main/java/dev/yucktheslime/mcabodyshapes/client/BodyShapeApplier.java
++++ b/neoforge/src/main/java/dev/yucktheslime/mcabodyshapes/client/BodyShapeApplier.java
+@@ -8,10 +8,16 @@
+ import dev.yucktheslime.mcabodyshapes.body.BodyShapeLimits;
+ import dev.yucktheslime.mcabodyshapes.body.PregnancyProgress;
+ import net.conczin.mca.client.model.CommonVillagerModel;
++import net.conczin.mca.client.model.VillagerEntityModelMCA;
+ import net.minecraft.client.model.HumanoidModel;
++import net.minecraft.client.model.PlayerModel;
+ import net.minecraft.client.model.geom.ModelPart;
+ import net.minecraft.util.Mth;
+ import net.minecraft.world.entity.LivingEntity;
++
++import java.util.List;
++import java.util.Map;
++import java.util.WeakHashMap;
+ 
+ /**
+  * Applies saved slider values and pregnancy progress (A Trade of Immersion's phases) to an already-posed MCA model.
+@@ -23,26 +29,64 @@
+  * after the body.
+  */
+ public final class BodyShapeApplier {
++    // Render-thread only; no strong reference to the weak model key in the saved changes.
++    private static final Map<HumanoidModel<?>, List<ToiModelRestore.Change>> RESTORES = new WeakHashMap<>();
++
+     private BodyShapeApplier() {
+     }
+ 
+     public static boolean shouldShape(LivingEntity entity) {
+-        return BodyShapeAge.isShapeableAdult(entity);
++        return BodyShapeAge.isShapeableAdult(entity)
++                && !HearthwrightPhysicsBridge.nativeGeometryOwns(entity);
+     }
+ 
+     public static float heightMultiplier(BodyShape shape) {
+         return lerpChannel(shape.height(), 0.88f, 1.0f, 1.14f);
+     }
+ 
++    /**
++     * Called at setupAnim HEAD, so old TOI scales/shifts do not leak into native MCA when its mode
++     * changes. Only fields still carrying TOI's old value are restored. Respect current wear masks,
++     * including the visibility changes applied before setupAnim by Hearthwright's body replacement.
++     */
++    public static void beforeSetupAnim(LivingEntity entity, HumanoidModel<?> model, CommonVillagerModel<?> villagerModel) {
++        List<ToiModelRestore.Change> changes = RESTORES.remove(model);
++        if (changes == null) return;
++        boolean allow = !HearthwrightPhysicsBridge.status(entity).swapped() && model.body.visible;
++        boolean wear = model instanceof VillagerEntityModelMCA<?> v ? v.bodyWear.visible
++                : !(model instanceof PlayerModel<?> p) || p.jacket.visible;
++        for (ToiModelRestore.Change change : changes) {
++            change.restore(part -> allow && (part == villagerModel.getBreastPart() || wear));
++        }
++    }
++
+     public static void apply(LivingEntity entity, HumanoidModel<?> model, CommonVillagerModel<?> villagerModel) {
++        // Native owners keep the MCA pose/scale computed in THIS setupAnim; no TOI resets,
++        // breast visibility writes, static lofts, or local spring updates apply.
++        if (HearthwrightPhysicsBridge.nativeGeometryOwns(entity)) {
++            clearMeshes(entity);
++            return;
++        }
++        ToiModelRestore snapshot = new ToiModelRestore();
++        for (ModelPart part : new ModelPart[] {model.head, model.hat, model.body, model.leftArm,
++                model.rightArm, model.leftLeg, model.rightLeg, villagerModel.getBodyPart(), villagerModel.getBreastPart()}) {
++            snapshot.capture(part);
++        }
++        for (ModelPart part : villagerModel.getBreastParts()) snapshot.capture(part);
++        for (ModelPart part : villagerModel.getCommonBodyParts()) snapshot.capture(part);
++        try {
++            applyLocal(entity, model, villagerModel);
++        } finally {
++            RESTORES.put(model, snapshot.finish());
++        }
++    }
++
++    private static void applyLocal(LivingEntity entity, HumanoidModel<?> model, CommonVillagerModel<?> villagerModel) {
+         resetScales(model, villagerModel);
+ 
+         // Children and teens keep MCA's unmodified model. Only adults are shaped.
+-        if (!shouldShape(entity)) {
+-            BustRenderer.clear();
+-            SeatRenderer.clear();
+-            BellyRenderer.clear();
+-            ThighRenderer.clear();
++        if (!BodyShapeAge.isShapeableAdult(entity)) {
++            clearMeshes(entity);
+             // A Trade of Immersion companions use MCA's player model but are not MCA villagers, so this mod
+             // leaves them unshaped; re-apply TOI's own simple belly that resetScales just undid. Never for
+             // MCA villagers or players here (adult-only rule).
+@@ -142,6 +186,14 @@
+         villagerModel.syncWearParts();
+     }
+ 
++    private static void clearMeshes(LivingEntity entity) {
++        BustRenderer.clear();
++        SeatRenderer.clear();
++        BellyRenderer.clear();
++        ThighRenderer.clear();
++        BodyPhysics.resetEntity(entity);
++    }
++
+     private static void applyBustPolicy(CommonVillagerModel<?> villagerModel) {
+         // BustRenderer draws the clean flat-faced Bust Size mesh on top of the
+         // torso (with zero physics/jiggle), so hide MCA's built-in tilted cubes.
+--- a/neoforge/src/main/java/dev/yucktheslime/mcabodyshapes/client/BustRenderer.java
++++ b/neoforge/src/main/java/dev/yucktheslime/mcabodyshapes/client/BustRenderer.java
+@@ -56,7 +56,7 @@
+     }
+ 
+     public static void prepare(LivingEntity entity, BodyShape shape, HumanoidModel<?> model) {
+-        if (!BodyShapeAge.isShapeableAdult(entity)
++        if (HearthwrightPhysicsBridge.nativeGeometryOwns(entity) || !BodyShapeAge.isShapeableAdult(entity)
+                 || !model.body.visible
+                 || !SeatRenderer.isFemale(entity)
+                 || BustModels.clientUsesMcabp(entity)) {
+@@ -87,7 +87,8 @@
+         if (state == null || !state.visible) {
+             return;
+         }
+-        if (state.entity != null && !BodyShapeAge.isShapeableAdult(state.entity)) {
++        if (state.entity != null && (!BodyShapeAge.isShapeableAdult(state.entity)
++                || HearthwrightPhysicsBridge.nativeGeometryOwns(state.entity))) {
+             return;
+         }
+ 
+--- /dev/null
++++ b/neoforge/src/main/java/dev/yucktheslime/mcabodyshapes/client/HearthwrightPhysicsAccess.java
+@@ -0,0 +1,145 @@
++package dev.yucktheslime.mcabodyshapes.client;
++
++import java.lang.reflect.Method;
++import java.lang.reflect.Modifier;
++import java.util.Locale;
++import java.util.function.BooleanSupplier;
++
++/**
++ * Reflection-only, loader-independent reader for Hearthwright's optional client physics contract.
++ * Only method handles are cached; configuration/provider/mode values are read live.
++ * Failure of an optional visual hook never invalidates a successful ownership handoff.
++ */
++final class HearthwrightPhysicsAccess {
++    static final String MOD = "tensura_hearthwright";
++    static final String CONTRACT = "dev.yucktheslime.tensurahearthwright.compat.UnifiedPhysicsCompat";
++    private static final String DRIVER = "dev.yucktheslime.tensurahearthwright.client.body.physics.UnifiedBodyPhysicsClient";
++    private static final String SCOPE = "dev.yucktheslime.tensurahearthwright.client.body.physics.NativeModelScope";
++    private static final String BODY_LAYER = "dev.yucktheslime.tensurahearthwright.client.body.HearthwrightBodyLayer";
++    private static final String AGE_GATE = "dev.yucktheslime.tensurahearthwright.body.HearthwrightAgeGate";
++
++    record Status(String mode, String provider, boolean covered, boolean swapped) {
++        static final Status STANDALONE = new Status("toi", "none", false, false);
++        boolean nativeGeometryOwns() {
++            return swapped || (covered && "og_mca".equals(mode));
++        }
++    }
++    record Motion(float x, float y) {
++        static final Motion ZERO = new Motion(0f, 0f);
++    }
++    private record Hooks(Method active, Method covered, Method provider, Method mode,
++                         Method scopeMode, Method scopeMotion, Method scopeMax, Method swapped, Method eligible) {}
++
++    private final BooleanSupplier loaded;
++    private final ClassLoader loader;
++    private final Class<?> entityType;
++    private volatile Hooks hooks;
++
++    HearthwrightPhysicsAccess(BooleanSupplier loaded, ClassLoader loader, Class<?> entityType) {
++        this.loaded = loaded;
++        this.loader = loader;
++        this.entityType = entityType;
++    }
++
++    private boolean loaded() {
++        try { return loaded.getAsBoolean(); }
++        catch (RuntimeException | LinkageError ignored) { return false; }
++    }
++
++    private Hooks hooks() {
++        Hooks current = hooks;
++        if (current != null) return current;
++        synchronized (this) {
++            if (hooks == null) {
++                hooks = new Hooks(method(CONTRACT, "isUnifiedPhysicsActive"),
++                        method(CONTRACT, "isModeCovered", String.class),
++                        method(CONTRACT, "getPhysicsProviderId"),
++                        method(DRIVER, "modeOf", entityType),
++                        method(SCOPE, "mode"), method(SCOPE, "motion"),
++                        method(SCOPE, "maxDisplacement"), method(BODY_LAYER, "isBodySwapped", entityType),
++                        method(AGE_GATE, "isShapeableAdult", entityType));
++            }
++            return hooks;
++        }
++    }
++
++    private Method method(String className, String name, Class<?>... args) {
++        try {
++            Method m = Class.forName(className, false, loader).getMethod(name, args);
