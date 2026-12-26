@@ -2,7 +2,7 @@ name: Build the mod
 # Runs on GitHub's own machines whenever this branch changes. It uses the free minutes of the account and nothing else.
 on:
   push:
-    branches: [claude/tonight, claude/quest-web, rodwave/roleplay-ci, rodwave/roleplay-next-rc, rodwave/roleplay-12-rc, rodwave/hearthwright-playable-rc, rodwave/hearthwright-native-rc, rodwave/native-follower-ai, rodwave/quest-web-validation, rodwave/hearthwright-follower-validation-rc]
+    branches: [claude/startup-fix, claude/tonight, claude/quest-web, rodwave/roleplay-ci, rodwave/roleplay-next-rc, rodwave/roleplay-12-rc, rodwave/hearthwright-playable-rc, rodwave/hearthwright-native-rc, rodwave/native-follower-ai, rodwave/quest-web-validation, rodwave/hearthwright-follower-validation-rc]
   workflow_dispatch:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -50,6 +50,24 @@ jobs:
           name: hearthwright
           path: build/libs/*.jar
           retention-days: 3
+
+  # Puts the finished file on a branch of its own, so it can be handed to Esau.
+  deliver:
+    needs: build
+    if: github.ref == 'refs/heads/claude/startup-fix'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with: {name: hearthwright, path: out}
+      - name: Push the file
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd out && sha256sum *.jar | tee SHA256.txt && echo "built from ${{ github.sha }}" >> SHA256.txt
+          git init -q -b claude/jar-out && git add . && git -c user.name=build -c user.email=build@localhost commit -qm "Test build of ${{ github.sha }}"
+          git push -qf "https://x-access-token:$TOKEN@github.com/${{ github.repository }}" claude/jar-out
 
   # Astra's own tests, on a real Minecraft server with the exact mods of the pack.
   server:
