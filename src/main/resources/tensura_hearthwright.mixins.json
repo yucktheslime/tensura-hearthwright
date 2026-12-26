@@ -5,6 +5,7 @@
   "plugin": "dev.yucktheslime.tensurahearthwright.mixin.SuperPatchMixinPlugin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "TensuraHealingMixin",
     "ServerInteractionManagerMixin",
     "VillagerCommandHandlerMixin",
     "McaRoleplayQuestionMixin",

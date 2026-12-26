@@ -167,4 +167,36 @@ public final class DragonFightProbe {
             h.succeed();
         } finally { setting.set(before); for (Mob m : all) if (m != null) m.discard(); }
     }
+
+    @GameTest(template = "flight_floor", timeoutTicks = 260, batch = "dragon_wounds")
+    public static void woundsDoNotHealAndChaosIsTrue(GameTestHelper h) {
+        TrueDragonEntity storm = dragon(h, "storm", 5, 30, 5), chaos = dragon(h, "chaos", 40, 30, 40);
+        storm.setNoAi(true); chaos.setNoAi(true);
+        Mob golem = arrive(h, EntityType.IRON_GOLEM, MobSpawnType.COMMAND);
+        golem.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000); golem.setHealth(1000);
+        golem.getAttribute(Attributes.ARMOR).setBaseValue(30); golem.getAttribute(Attributes.ARMOR_TOUGHNESS).setBaseValue(20);
+        golem.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 400, 3));
+        golem.hurt(h.getLevel().damageSources().mobAttack(chaos), 40);
+        float lost = 1000 - golem.getHealth();
+        log("chaos took " + lost + " from full armor and resistance IV");
+        h.assertTrue(lost >= 119, "Chaos was softened: " + lost);
+        golem.heal(50);
+        h.assertTrue(golem.getHealth() == 1000 - lost, "It healed although a True Dragon wounded it");
+        Mob other = arrive(h, EntityType.COW, MobSpawnType.COMMAND);
+        other.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000); other.setHealth(1000);
+        other.hurt(h.getLevel().damageSources().mobAttack(storm), 5);
+        float after = other.getHealth(); other.heal(20);
+        h.assertTrue(after < 1000 && other.getHealth() == after, "The storm dragon's wound healed");
+        try {
+            Object no = Class.forName("io.github.manasmods.tensura.ability.SkillUtils").getMethod("shouldCancelHealing", LivingEntity.class).invoke(null, other);
+            log("Tensura's own regeneration is stopped: " + no);
+            h.assertTrue((Boolean) no, "Tensura would still heal it");
+        } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
+        h.runAfterDelay(110, () -> {
+            float now = other.getHealth(); other.heal(20);
+            h.assertTrue(other.getHealth() > now, "It never heals again");
+            for (Mob m : List.of(storm, chaos, golem, other)) m.discard();
+            h.succeed();
+        });
+    }
 }

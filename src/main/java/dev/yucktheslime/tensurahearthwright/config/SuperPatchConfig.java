@@ -198,6 +198,8 @@ public final class SuperPatchConfig {
     public static final ModConfigSpec.DoubleValue DRAGON_BLOW_TIMES;
     public static final ModConfigSpec.DoubleValue DRAGON_BLOW_SHARE;
     public static final ModConfigSpec.IntValue KINGDOMS_WAR_SAVE_SECONDS;
+    public static final ModConfigSpec.IntValue DRAGON_STOPS_HEALING;
+    public static final ModConfigSpec.BooleanValue CHAOS_TRUE_DAMAGE;
     public static final ModConfigSpec.ConfigValue<List<? extends String>> ONE_PER_WORLD_BOSSES;
     public static final ModConfigSpec.BooleanValue NATURAL_VILLAGER_RACES;
     public static final ModConfigSpec.DoubleValue HUMAN_VILLAGE_SHARE;
@@ -583,12 +585,18 @@ public final class SuperPatchConfig {
         DRAGON_BLOW_SHARE = b
             .comment("And at least this share of the victim's full health, before armor. Claws and teeth take half again as much, other dragons lose much less.")
             .defineInRange("bossDamageHealthShare", 0.08, 0.0, 1.0);
+        DRAGON_STOPS_HEALING = b
+            .comment("Whatever a True Dragon wounds cannot heal for so many seconds. Players are left out. 0 = off.")
+            .defineInRange("trueDragonsStopHealingSeconds", 5, 0, 60);
+        CHAOS_TRUE_DAMAGE = b
+            .comment("Everything the Chaos True Dragon hits with goes through armor, enchantments, potions, barriers and resistances.")
+            .define("chaosDragonTrueDamage", true);
         KINGDOMS_WAR_SAVE_SECONDS = b
             .comment("MCA Kingdoms freezes the game for a moment every 2 seconds to save its village wars. This makes it wait so many seconds between them. 2 = leave it alone.")
             .defineInRange("mcaKingdomsWarSaveSeconds", 60, 2, 3600);
         ONE_PER_WORLD_BOSSES = b
             .comment("Bosses that may appear by themselves only once in a world, and never again after they die. With @spawner behind the name it never appears in the wild, only from its own spawner. Eggs, commands and summoning items always work.")
-            .defineListAllowEmpty("onePerWorldBosses", List.of("foxboss_leon_cromwell:leon_cromwell@spawner", "foxboss:milim"), () -> "", o -> o instanceof String);
+            .defineListAllowEmpty("onePerWorldBosses", List.of("foxboss_leon_cromwell:leon_cromwell@spawner", "foxboss:milim", "tensura_neb:luminous_valentine"), () -> "", o -> o instanceof String);
         b.pop();
 
         b.push("naturalRaces");

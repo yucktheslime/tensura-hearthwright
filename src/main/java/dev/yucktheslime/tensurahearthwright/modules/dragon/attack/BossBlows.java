@@ -30,9 +30,14 @@ public final class BossBlows {
 
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onHit(LivingIncomingDamageEvent event) {
-        if (!(event.getSource().getEntity() instanceof TrueDragonEntity dragon) || dragon.isPactBound() || event.getAmount() <= 0) return;
+        if (!(event.getSource().getEntity() instanceof TrueDragonEntity dragon) || event.getAmount() <= 0 || event.getSource().is(TrueDamage.CHAOS)) return;
         if ("true_dragon".equals(event.getSource().typeHolder().unwrapKey().map(k -> k.location().getPath()).orElse(""))) return; // has its own share
         LivingEntity victim = event.getEntity();
+        if (!dragon.isPactBound()) boost(event, dragon, victim);
+        if (TrueDamage.chaos(dragon) && TrueDamage.chaosBlow(dragon, event.getSource().getDirectEntity(), victim, event.getAmount())) event.setCanceled(true);
+    }
+
+    private static void boost(LivingIncomingDamageEvent event, TrueDragonEntity dragon, LivingEntity victim) {
         boolean rival = victim instanceof TrueDragonEntity || DragonDuel.isIafDragon(victim);
         event.setAmount(blow(event.getAmount(), SuperPatchConfig.DRAGON_BLOW_TIMES.get().floatValue(), SuperPatchConfig.DRAGON_BLOW_SHARE.get().floatValue(),
             event.getSource().getDirectEntity() == dragon, victim.getMaxHealth(), rival));
