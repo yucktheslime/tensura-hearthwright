@@ -17,6 +17,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.Container;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -28,7 +29,9 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -81,16 +84,9 @@ public final class HobgoblinPeople {
         if (bond != null && bond.name() != null && !bond.name().isBlank()) mob.setCustomName(Component.literal(bond.name()));
         else if (old.getCustomName() != null) mob.setCustomName(old.getCustomName());
         TensuraBridge.copySkillsToChild(old, mob, new HashSet<>(TensuraBridge.getPermanentLearnedSkillIds(old, false)), false);
-        for (EquipmentSlot slot : EquipmentSlot.values()) {
-            ItemStack worn = old.getItemBySlot(slot);
-            if (worn.isEmpty() || slot == EquipmentSlot.BODY) continue;
-            // A villager keeps its things in its bag and takes them out when needed; what it only holds, MCA throws away.
-            ItemStack rest = mob instanceof InventoryCarrier bag ? bag.getInventory().addItem(worn.copy()) : worn.copy();
-            if (!rest.isEmpty()) mob.spawnAtLocation(rest);
-            old.setItemSlot(slot, ItemStack.EMPTY);
-        }
-        if (old instanceof InventoryCarrier from && mob instanceof InventoryCarrier to) for (ItemStack stack : from.getInventory().removeAllItems()) {
-            ItemStack rest = to.getInventory().addItem(stack);
+        // A villager keeps its things in its bag and takes them out when needed; what it only holds, MCA throws away.
+        for (ItemStack stack : belongings(old)) {
+            ItemStack rest = mob instanceof InventoryCarrier bag ? bag.getInventory().addItem(stack) : stack;
             if (!rest.isEmpty()) mob.spawnAtLocation(rest);
         }
         old.ejectPassengers();
@@ -107,6 +103,25 @@ public final class HobgoblinPeople {
                 Component.translatable("race.tensura_hearthwright.hobgoblin")).withStyle(ChatFormatting.GOLD));
         }
         return Optional.of(mob);
+    }
+
+    /** Takes everything from it. Tensura's goblins have a bag of their own, and what they wear and hold is only shown from there, so it must not count twice. */
+    private static List<ItemStack> belongings(Mob old) {
+        List<ItemStack> all = new ArrayList<>();
+        Container bag = old instanceof InventoryCarrier carrier ? carrier.getInventory() : null;
+        try {
+            if (bag == null && old.getClass().getField("inventory").get(old) instanceof Container c) bag = c;
+        } catch (ReflectiveOperationException e) { TensuraHearthwrightMod.LOGGER.debug("[Hearthwright] this goblin has no bag"); }
+        if (bag != null) for (int i = 0; i < bag.getContainerSize(); i++) {
+            ItemStack stack = bag.removeItemNoUpdate(i);
+            if (!stack.isEmpty()) all.add(stack.copy());
+        }
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            ItemStack worn = old.getItemBySlot(slot).copy();
+            old.setItemSlot(slot, ItemStack.EMPTY);
+            if (!worn.isEmpty() && all.stream().noneMatch(s -> ItemStack.isSameItemSameComponents(s, worn))) all.add(worn);
+        }
+        return all;
     }
 
     /** Strength first, then Tensura's own record of name, master, magicules and aura: more magicules than somebody can hold would poison them. */

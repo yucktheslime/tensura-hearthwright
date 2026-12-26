@@ -28,7 +28,10 @@ public final class HobgoblinPeopleProbe {
   // Magicules only: aura far above what a goblin can hold kills it before it can become anybody.
   api.getMethod("setMagicule",double.class).invoke(s,5000d);api.getMethod("markDirty").invoke(s);
   api.getMethod("setName",String.class).invoke(s,"Veldora");api.getMethod("setPermanentOwner",UUID.class).invoke(s,master);
-  old.setCustomName(Component.literal("Veldora"));old.setItemSlot(EquipmentSlot.MAINHAND,new ItemStack(Items.GOLDEN_SWORD));
+  old.setCustomName(Component.literal("Veldora"));
+  int slot=(Integer)old.getClass().getMethod("getSlotId",EquipmentSlot.class).invoke(old,EquipmentSlot.MAINHAND);
+  ((net.minecraft.world.Container)old.getClass().getField("inventory").get(old)).setItem(slot,new ItemStack(Items.GOLDEN_SWORD));old.getClass().getMethod("updateContainerEquipment").invoke(old);
+  h.assertTrue(old.getMainHandItem().is(Items.GOLDEN_SWORD),"Fixture holds no sword");
   evolve(old);h.assertTrue(TensuraGoblinAccess.isNativeHobgoblin(old),"Fixture did not evolve");double had=NamedStrengthProbe.cap(old);
   StringBuilder seen=new StringBuilder();Map<Integer,String> last=new HashMap<>();
   for(int t=1;t<60;t++){int at=t;h.runAfterDelay(t,()->{for(Entity e:h.getLevel().getAllEntities())if(e instanceof Mob x&&(x==old||McaBridge.isMcaVillager(x))){
