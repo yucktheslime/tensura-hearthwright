@@ -570,6 +570,29 @@ public final class TensuraBridge {
         return copied;
     }
 
+    /** Teaches one skill the way Tensura teaches its own monsters: for free, and switched on when it can be. True when it was new. */
+    public static boolean teach(LivingEntity who, String id) {
+        ensureInit();
+        if (!available || who == null || skillHelperLearnSkillInstance == null || manasSkillCreateDefaultInstance == null || skillInstanceGetOrCreateTag == null) return false;
+        try {
+            Object registry = Class.forName("io.github.manasmods.manascore.skill.api.SkillAPI").getMethod("getSkillRegistry").invoke(null);
+            Object skill = Class.forName("dev.architectury.registry.registries.Registrar").getMethod("get", ResourceLocation.class).invoke(registry, ResourceLocation.fromNamespaceAndPath("tensura", id));
+            if (skill == null) return false;
+            Object fresh = manasSkillCreateDefaultInstance.invoke(skill);
+            ((CompoundTag) skillInstanceGetOrCreateTag.invoke(fresh)).putBoolean("NoMagiculeCost", true);
+            if (!(boolean) skillHelperLearnSkillInstance.invoke(null, who, fresh, -1, null)) return false;
+            Class<?> shape = Class.forName("io.github.manasmods.manascore.skill.api.ManasSkillInstance");
+            if ((boolean) shape.getMethod("canBeToggled", LivingEntity.class).invoke(fresh, who)) {
+                shape.getMethod("setToggled", boolean.class).invoke(fresh, true);
+                shape.getMethod("onToggleOn", LivingEntity.class).invoke(fresh, who);
+            }
+            return true;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            TensuraHearthwrightMod.LOGGER.warn("[TensuraBridge] {} could not learn {}: {}", who.getType(), id, e.toString());
+            return false;
+        }
+    }
+
     private static ResourceLocation resolveSkillId(Object skill) {
         if (skill == null) return null;
         for (String methodName : new String[]{"getRegistryName", "getId"}) {

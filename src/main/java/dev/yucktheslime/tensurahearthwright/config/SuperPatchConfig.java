@@ -199,6 +199,8 @@ public final class SuperPatchConfig {
     public static final ModConfigSpec.DoubleValue DRAGON_BLOW_SHARE;
     public static final ModConfigSpec.IntValue KINGDOMS_WAR_SAVE_SECONDS;
     public static final ModConfigSpec.IntValue DRAGON_STOPS_HEALING;
+    public static final ModConfigSpec.BooleanValue DRAGON_TENSURA_SKILLS;
+    public static final ModConfigSpec.IntValue DRAGON_DODGE;
     public static final ModConfigSpec.BooleanValue CHAOS_TRUE_DAMAGE;
     public static final ModConfigSpec.ConfigValue<List<? extends String>> ONE_PER_WORLD_BOSSES;
     public static final ModConfigSpec.BooleanValue NATURAL_VILLAGER_RACES;
@@ -586,6 +588,12 @@ public final class SuperPatchConfig {
         DRAGON_BLOW_SHARE = b
             .comment("And at least this share of the victim's full health, before armor. Claws and teeth take half again as much, other dragons lose much less.")
             .defineInRange("bossDamageHealthShare", 0.08, 0.0, 1.0);
+        DRAGON_TENSURA_SKILLS = b
+            .comment("True Dragons know skills of Tensura's own bosses: resistances, immunity to their own element, regeneration and Ultra Instinct, which dodges.")
+            .define("trueDragonsKnowTensuraSkills", true);
+        DRAGON_DODGE = b
+            .comment("Chance in percent that a True Dragon dodges a blow or a shot, on top of the 10 from Ultra Instinct. A Chaos Dragon dodges twice this.")
+            .defineInRange("trueDragonDodgePercent", 10, 0, 45);
         DRAGON_STOPS_HEALING = b
             .comment("Whatever a True Dragon wounds cannot heal for so many seconds. Players are left out. 0 = off.")
             .defineInRange("trueDragonsStopHealingSeconds", 5, 0, 60);
