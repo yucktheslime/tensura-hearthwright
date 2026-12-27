@@ -146,8 +146,8 @@ public final class ShadowMoves {
     public static void bullet(ServerPlayer p) {
         Vec3 eye = p.getEyePosition(), look = p.getLookAngle().add((p.getRandom().nextDouble() - 0.5) * 0.03, (p.getRandom().nextDouble() - 0.5) * 0.03, (p.getRandom().nextDouble() - 0.5) * 0.03).normalize();
         HitResult wall = p.level().clip(new ClipContext(eye, eye.add(look.scale(48)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
-        Vec3 end = wall.getType() == HitResult.Type.MISS ? eye.add(look.scale(48)) : wall.getLocation();
-        List<LivingEntity> all = p.level().getEntitiesOfClass(LivingEntity.class, new AABB(eye, end).inflate(1), e -> e.getBoundingBox().inflate(0.25).clip(eye, end).isPresent() && ShadowSlime.enemy(p, e));
+        Vec3 far = wall.getType() == HitResult.Type.MISS ? eye.add(look.scale(48)) : wall.getLocation(), end = far;
+        List<LivingEntity> all = p.level().getEntitiesOfClass(LivingEntity.class, new AABB(eye, far).inflate(1), e -> e.getBoundingBox().inflate(0.25).clip(eye, far).isPresent() && ShadowSlime.enemy(p, e));
         all.sort(Comparator.comparingDouble(e -> e.distanceToSqr(eye)));
         double damage = blade(p) * 0.45;
         for (int i = 0; i < all.size() && i < 3; i++) {

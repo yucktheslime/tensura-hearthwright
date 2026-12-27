@@ -30,7 +30,7 @@ jobs:
           GSON=$HOME/mods/gson.jar tools/stories/test.sh 1 > stories.log 2>&1 || { python3 .github/scripts/report.py stories.log "Stories"; exit 1; }
       - name: Fetch the mods our code is written against
         run: |
-          python3 .github/scripts/fetch_mods.py ~/mods/pinned mca-neoforge geckolib tensura-neoforge architectury manascore
+          python3 .github/scripts/fetch_mods.py ~/mods/pinned mca-neoforge geckolib tensura-neoforge architectury manascore smartbrainlib
           bash .github/scripts/compile_jars.sh ~/mods/pinned ../jars
       - name: Build
         run: |

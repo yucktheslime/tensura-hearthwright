@@ -174,8 +174,7 @@ public final class ShadowGlow {
         SCENES.quality = full * (far > 28 ? .6 : 1);
         ClientLevel level = (ClientLevel) p.level();
         boolean slime = s.slime() && p.getBbHeight() < 1;
-        double strong = ShadowSlime.latent(p) ? 1.3 : s.share();
-        SCENES.aura(at.x, at.y, at.z, slime ? .84 : .6, slime ? .58 : p.getBbHeight(), strong, slime, eyes, now + partial, p.getId(), p.onGround() ? (x, y, z) -> ground(level, x, y, z) : null);
+        SCENES.aura(at.x, at.y, at.z, slime ? .84 : .6, slime ? .58 : p.getBbHeight(), s.share(), slime, eyes, now + partial, p.getId(), p.onGround() ? (x, y, z) -> ground(level, x, y, z) : null);
         if (open == null) {
             if (!s.wings()) return;
             WINGS.put(p, open = new float[] {0, now + partial});
