@@ -469,47 +469,85 @@ public final class Pictures {
 
     private static void view(Minecraft mc, net.minecraft.client.CameraType type) { mc.options.setCameraType(type); mc.options.hideGui = true; }
 
-    /** Looks from an armor stand that stands somewhere else. */
-    private int eye = -1;
+    /** A film: one picture per tick, while the game runs so slowly that the machine can keep up. */
+    private String film;
+    private int filmed, drawn;
+
+    private void film(Minecraft mc, String name, float ticksPerSecond) {
+        film = name; filmed = 0; drawn = 0;
+        server(mc, p -> commands(p, "tick rate " + (ticksPerSecond <= 0 ? 20 : ticksPerSecond)));
+        try { if (name != null) Files.createDirectories(Path.of("pictures", name)); } catch (java.io.IOException e) { throw new IllegalStateException(e); }
+    }
+
+    private void roll(Minecraft mc) {
+        if (film == null) return;
+        try (var image = Screenshot.takeScreenshot(mc.getMainRenderTarget())) { image.writeToFile(Path.of("pictures", film, String.format("%04d.png", filmed++))); }
+        catch (java.io.IOException e) { System.out.println("[LOOK] WRONG film " + e); }
+        if (filmed % 50 == 0) System.out.println("[LOOK] film " + film + " " + filmed + " ticks, " + drawn + " frames drawn, at " + mc.player.position() + " camera " + mc.gameRenderer.getMainCamera().getPosition());
+    }
+
+    private static double top(ServerPlayer p, double x, double z) {
+        p.serverLevel().getChunk((int) Math.floor(x) >> 4, (int) Math.floor(z) >> 4);
+        return p.serverLevel().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(x), (int) Math.floor(z));
+    }
+
+    private static void stands(ServerPlayer p, String type, double x, double z, double yaw) { commands(p, String.format(java.util.Locale.ROOT, "summon %s %.1f %.1f %.1f {NoAI:1b,PersistenceRequired:1b,Rotation:[%.0ff,0f]}", type, x, top(p, x, z), z, yaw)); }
 
     private void shadow(Minecraft mc) {
-        var front = net.minecraft.client.CameraType.THIRD_PERSON_FRONT; var back = net.minecraft.client.CameraType.THIRD_PERSON_BACK; var own = net.minecraft.client.CameraType.FIRST_PERSON;
+        var back = net.minecraft.client.CameraType.THIRD_PERSON_BACK; var own = net.minecraft.client.CameraType.FIRST_PERSON;
+        int t = ticks - at;
+        roll(mc);
         switch (phase) {
-            case 110 -> { if (waited(100)) { mc.setScreen(null); server(mc, p -> {
-                commands(p, "gamemode creative", "time set 6000", "weather clear", "gamerule doDaylightCycle false", "gamerule doMobSpawning false", "kill @e[type=!player]", SHADOW + "slime");
-                x = p.getX(); y = p.getY(); z = p.getZ();
-                p.teleportTo(p.serverLevel(), x, y, z, 0, 4);
-                dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowSlime.set(p, dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowState.NEW);
-                dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowSlime.askColor(p); body(p);
+            case 110 -> { if (waited(100)) { mc.setScreen(null); NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.RenderFrameEvent.Post.class, e -> drawn++); mc.options.renderDistance().set(8); server(mc, p -> {
+                commands(p, "gamemode creative", "time set 13000", "weather clear", "gamerule doDaylightCycle false", "gamerule doMobSpawning false", "gamerule sendCommandFeedback false", "kill @e[type=!player]", SHADOW + "slime");
+                // dry land with some trees, if there is any near
+                var found = p.serverLevel().findClosestBiome3d(k -> k.is(net.minecraft.world.level.biome.Biomes.PLAINS) || k.is(net.minecraft.world.level.biome.Biomes.FOREST) || k.is(net.minecraft.world.level.biome.Biomes.SAVANNA), p.blockPosition(), 3000, 48, 64);
+                x = found == null ? p.getX() : found.getFirst().getX() + 40.5; z = found == null ? p.getZ() : found.getFirst().getZ() + 40.5; y = top(p, x, z);
+                say("place " + x + " " + y + " " + z + " " + (found == null ? "nothing found" : found.getSecond().getRegisteredName()));
+                commands(p, "gamemode creative"); p.getAbilities().flying = false; p.onUpdateAbilities(); p.teleportTo(p.serverLevel(), x, y, z, 0, 14);
+                dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowSlime.set(p, dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowState.NEW.withColor(1).withSlime(true)); body(p);
+                commands(p, SHADOW + "awaken"); say("chosen " + dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowSlime.choose(p, false));
+                for (int i = 0; i < 5; i++) commands(p, SHADOW + "grow");
+                say("whole " + dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowSlime.of(p) + " skills " + skillsOf(p));
             }); next(); } }
-            case 111 -> { if (waited(60)) { picture(mc, "80-colors"); mc.screen.mouseClicked(mc.screen.width / 2.0 - 118 + 10 + 54, Math.max(4, (mc.screen.height - 176) / 2) + 56, 0); next(); } }
-            case 112 -> { if (waited(6)) { picture(mc, "81-black"); press(mc, "This is me"); view(mc, front); next(); } }
-            case 113 -> { if (waited(60)) { picture(mc, "82-slime"); server(mc, p -> say("size " + p.getBbWidth() + " x " + p.getBbHeight() + " " + dev.yucktheslime.tensurahearthwright.modules.shadow.SlimeForm.toggle(p))); next(); } }
-            case 114, 115, 116 -> { if (waited(8)) { picture(mc, "83-change-" + (phase - 113)); next(); } }
-            case 117 -> { if (waited(40)) { picture(mc, "84-human"); server(mc, p -> { say("size " + p.getBbWidth() + " x " + p.getBbHeight()); commands(p, SHADOW + "awaken"); }); mc.options.hideGui = false; next(); } }
-            case 118 -> { if (waited(30)) { picture(mc, "85-choice"); mc.screen.mouseClicked(mc.screen.width / 2.0 - 60, mc.screen.height / 2.0, 0); next(); } }
-            case 119 -> { if (waited(6)) { picture(mc, "86-forever"); mc.setScreen(null); view(mc, front); next(); } }
-            case 120 -> { if (mc.screen != null) mc.setScreen(null); if (waited(20)) { picture(mc, "87-cocoon"); mc.setScreen(null); server(mc, p -> say("chosen " + dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowSlime.choose(p, true))); next(); } }
-            case 121 -> { if (waited(10)) { picture(mc, "88-release"); next(); } }
-            case 122 -> { if (waited(90)) { picture(mc, "89-suit-front"); view(mc, back); next(); } }
-            case 123 -> { if (waited(10)) { picture(mc, "90-suit-back"); view(mc, own); mc.options.hideGui = false; next(); } }
-            case 124 -> { if (waited(10)) { picture(mc, "91-own-eyes"); view(mc, back); server(mc, p -> { commands(p, "time set 13500", "summon minecraft:husk ~ ~ ~14 {NoAI:1b,PersistenceRequired:1b}"); say("skills " + skillsOf(p)); }); next(); } }
-            case 125 -> { int held = ticks - at; server(mc, p -> dev.yucktheslime.tensurahearthwright.modules.shadow.Atomic.charge(p, dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowRules.Strike.ATOMIC, held));
-                if (held == 14 || held == 40 || held == 72) picture(mc, "92-charge-" + held);
-                if (held >= 75) { server(mc, p -> dev.yucktheslime.tensurahearthwright.modules.shadow.Atomic.release(p, dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowRules.Strike.ATOMIC, 1)); next(); } }
-            case 126 -> { int t = ticks - at; if (t == 10 || t == 18 || t == 28 || t == 50) picture(mc, "93-atomic-" + t); if (t > 90) { next(); server(mc, p -> {
-                commands(p, SHADOW + "reset", SHADOW + "awaken"); dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowSlime.choose(p, false);
-                commands(p, SHADOW + "grow", SHADOW + "grow", SHADOW + "grow", SHADOW + "grow", SHADOW + "grow");
-                dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowArms.summon(p);
-                var stand = net.minecraft.world.entity.EntityType.ARMOR_STAND.create(p.serverLevel());
-                stand.moveTo(x + 6, y + 13, z - 52, 7, 14); stand.setInvisible(true); stand.setNoGravity(true); p.serverLevel().addFreshEntity(stand); eye = stand.getId();
-            }); } }
-            case 127 -> { if (waited(80)) { var stand = mc.level.getEntity(eye); if (stand != null) mc.setCameraEntity(stand); view(mc, own);
-                server(mc, p -> { say("whole " + dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowSlime.of(p)); dev.yucktheslime.tensurahearthwright.modules.shadow.Atomic.release(p, dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowRules.Strike.ALL_RANGE, 1); }); next(); } }
-            case 128 -> { int t = ticks - at; if (t == 10 || t == 18 || t == 34 || t == 74) picture(mc, "94-all-range-" + t); if (t > 110) { mc.setCameraEntity(mc.player); mc.options.hideGui = false; key("main_gui"); next(); } }
-            case 129 -> { if (waited(40)) { picture(mc, "95-tensura-menu"); say("FINISHED connected " + (mc.getConnection() != null)); Runtime.getRuntime().halt(0); } }
+            // the slime itself, hopping in a circle
+            case 111 -> { if (mc.screen != null) mc.setScreen(null); if (waited(220)) { view(mc, back); server(mc, p -> { p.removeAllEffects(); say("slime form " + dev.yucktheslime.tensurahearthwright.modules.shadow.SlimeForm.toggle(p)); }); next(); } }
+            case 112 -> { if (waited(60)) { film(mc, "slime", 6); next(); } }
+            case 113 -> { mc.options.keyUp.setDown(t < 90); mc.options.keyJump.setDown(t < 90 && t % 14 < 2); mc.player.setYRot(mc.player.getYRot() + 3.2f); mc.player.setXRot(16);
+                if (t > 110) { film(mc, null, 0); server(mc, p -> say("human form " + dev.yucktheslime.tensurahearthwright.modules.shadow.SlimeForm.toggle(p))); next(); } }
+            // Atomic, through his own eyes
+            case 114 -> { if (waited(60)) { view(mc, own); mc.options.hideGui = false; server(mc, p -> {
+                p.teleportTo(p.serverLevel(), x, top(p, x, z), z, 0, 6); dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowArms.summon(p);
+                stands(p, "minecraft:husk", x, z + 17, 180); stands(p, "minecraft:zombie", x - 3, z + 19, 170); stands(p, "minecraft:skeleton", x + 3, z + 18, 190); stands(p, "minecraft:cow", x + 6, z + 14, 90);
+            }); next(); } }
+            case 115 -> { if (waited(60)) { film(mc, "atomic", 3); next(); } }
+            case 116 -> { server(mc, p -> { if (!dev.yucktheslime.tensurahearthwright.modules.shadow.Atomic.charge(p, dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowRules.Strike.ATOMIC, t)) say("WRONG no charge at " + t); });
+                if (t >= 56) { server(mc, p -> dev.yucktheslime.tensurahearthwright.modules.shadow.Atomic.release(p, dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowRules.Strike.ATOMIC, 1)); next(); } }
+            case 117 -> { if (t > 150) { film(mc, null, 0); server(mc, p -> say("cows alive " + alive(p, "cow") + ", husks alive " + alive(p, "husk"))); next(); } }
+            // the full release, next to a village
+            case 118 -> { if (waited(20)) { mc.options.renderDistance().set(12); server(mc, p -> { x += 260; y = top(p, x, z); p.teleportTo(p.serverLevel(), x, y, z, 30, 6); }); next(); } }
+            case 119 -> { if (waited(700)) { server(mc, p -> {
+                y = top(p, x, z); p.teleportTo(p.serverLevel(), x, y, z, 30, 6);
+                commands(p, String.format(java.util.Locale.ROOT, "execute in minecraft:overworld run place structure minecraft:village_plains %d ~ %d", (int) x - 70, (int) z + 10));
+                for (int i = 0; i < 8; i++) { double a = i * 0.785 + 0.3; stands(p, i % 2 == 0 ? "minecraft:husk" : "minecraft:skeleton", x + Math.cos(a) * (12 + 3 * i), z + Math.sin(a) * (12 + 3 * i), 0); }
+                stands(p, "minecraft:cow", x + 7, z - 6, 40); stands(p, "minecraft:cow", x - 20, z - 16, 40);
+            }); next(); } }
+            case 120 -> { if (waited(200)) { server(mc, p -> say("before: villagers " + alive(p, "villager") + ", enemies " + (alive(p, "husk") + alive(p, "skeleton")) + ", cows " + alive(p, "cow"))); view(mc, back); film(mc, "release", 2); next(); } }
+            case 121 -> { server(mc, p -> { if (!dev.yucktheslime.tensurahearthwright.modules.shadow.Atomic.charge(p, dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowRules.Strike.BIOME, t)) say("WRONG no charge at " + t); });
+                if (t >= 84) { mc.options.hideGui = false; server(mc, p -> dev.yucktheslime.tensurahearthwright.modules.shadow.Atomic.release(p, dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowRules.Strike.BIOME, 1)); next(); } }
+            case 122 -> { if (t > 450) { film(mc, null, 0); server(mc, p -> {
+                say("after: villagers " + alive(p, "villager") + ", enemies " + (alive(p, "husk") + alive(p, "skeleton")) + ", cows " + alive(p, "cow") + ", he is at " + p.position() + " in " + p.getActiveEffects());
+                p.getAbilities().flying = true; p.onUpdateAbilities(); p.teleportTo(p.serverLevel(), x - 95, y + 62, z - 95, -45, 32);
+            }); mc.options.hideGui = true; view(mc, own); next(); } }
+            case 123 -> { if (waited(160)) { picture(mc, "crater-above"); server(mc, p -> { double low = top(p, x + 6, z + 6); p.getAbilities().flying = true; p.onUpdateAbilities(); p.teleportTo(p.serverLevel(), x + 6, low + 3, z + 6, 120, -4); commands(p, "time set 6000"); }); next(); } }
+            case 124 -> { if (waited(120)) { picture(mc, "crater-inside"); server(mc, p -> { p.teleportTo(p.serverLevel(), x - 95, y + 62, z - 95, -45, 32); }); next(); } }
+            case 125 -> { if (waited(120)) { picture(mc, "crater-day"); say("FINISHED connected " + (mc.getConnection() != null)); Runtime.getRuntime().halt(0); } }
             default -> { }
         }
+    }
+
+    private static long alive(ServerPlayer p, String type) {
+        return p.serverLevel().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(160), e -> e.isAlive() && BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath().contains(type)).size();
     }
 
     /** Nobody chose a new life here, so Tensura still holds the player for a spirit, half seen through. */

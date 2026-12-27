@@ -8,7 +8,7 @@ permissions: {contents: write}
 jobs:
   look:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
       - uses: actions/cache@v5
@@ -31,7 +31,7 @@ jobs:
           HEARTHWRIGHT_STAGED_MODS=verification/roleplay-runtime-probe/staged_mods.json python3 .github/scripts/fetch_mods.py ~/mods/pinned-roleplay all
           bash .github/scripts/compile_jars.sh ~/mods/pinned ../jars && mkdir -p deps && cp ~/mods/pinned/*.jar ~/mods/pinned-roleplay/*.jar ~/mods/look/*.jar deps/
           chmod +x gradlew && ./gradlew build --no-daemon --console=plain > build.log 2>&1 || { python3 .github/scripts/report.py build.log Build; exit 1; }
-      - run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends xvfb xauth libgl1-mesa-dri libglx-mesa0
+      - run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends xvfb xauth libgl1-mesa-dri libglx-mesa0 ffmpeg
       - name: Take the pictures
         env: {LIBGL_ALWAYS_SOFTWARE: '1', ALSOFT_DRIVERS: 'null'}
         run: |
@@ -39,9 +39,10 @@ jobs:
           R=$PWD/verification/look-smoke/run; mkdir -p $R out
           printf 'onboardAccessibility:false\nrenderDistance:6\nmaxFps:60\npauseOnLostFocus:false\ntutorialStep:none\n' > $R/options.txt
           JAR=$(ls $PWD/build/libs/*.jar | head -1)
-          xvfb-run --auto-servernum --server-args="-screen 0 1280x720x24 -ac +extension GLX +render -noreset" timeout 14m ./gradlew -p verification/look-smoke runClient \
+          xvfb-run --auto-servernum --server-args="-screen 0 1280x720x24 -ac +extension GLX +render -noreset" timeout 28m ./gradlew -p verification/look-smoke runClient \
             "-PhearthwrightProbeJar=$JAR" "-PprobeDependencies=$PWD/deps" "-PprobeRunDir=$R" --no-daemon --console=plain > out/game.log 2>&1 || true
           cp $R/pictures/*.png out/ || true
+          for d in $R/pictures/*/; do [ -f "$d/0000.png" ] && ffmpeg -y -loglevel error -framerate 20 -i "$d/%04d.png" -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2" -c:v libx264 -preset slow -crf 17 -pix_fmt yuv420p "out/film-$(basename $d).mp4"; done
           cp $R/crash-reports/*.txt out/ || true
           grep -E "\[LOOK\]|Quest book|FTB|\[Stories\]|error:|WRONG|talk.*Mixin|Caused by|\[xaero|xaero.*(Exception|rror|WARN)" out/game.log | head -220 > out/short.txt || true
           tail -60 out/game.log >> out/short.txt
