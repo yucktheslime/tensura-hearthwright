@@ -1,0 +1,2 @@
+ba8788536a9599afc04e34e8f5f7a3b24399b1d65c70539948973cda4952725f  tensura_hearthwright-0.6.7.jar
+built from cac5637eaf0097e9709ffbd4f10212cc7431ddad
