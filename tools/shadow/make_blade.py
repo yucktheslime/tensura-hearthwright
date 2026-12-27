@@ -69,8 +69,8 @@ box('pommel', (X - .9, -7.9, X - .6), (X + .9, -6.1, X + .6), BLACK, (45, 'z', [
 box('pommel_gem', (X - .45, -7.45, X - .75), (X + .45, -6.55, X + .75), CORE, (45, 'z', [X, -7, X]), True)
 model = {'credit': 'Tensura Hearthwright, drawn by tools/shadow/make_blade.py', 'texture_size': [32, 32], 'gui_light': 'front',
          'textures': {'0': 'tensura_hearthwright:item/shadow_slime_blade_model', 'particle': 'tensura_hearthwright:item/shadow_slime_blade_model'}, 'elements': els,
-         'display': {'thirdperson_righthand': {'rotation': [0, 90, 0], 'translation': [0, 9.5, 1.5], 'scale': [1.05, 1.05, 1.05]}, 'thirdperson_lefthand': {'rotation': [0, 90, 0], 'translation': [0, 9.5, 1.5], 'scale': [1.05, 1.05, 1.05]},
-                     'firstperson_righthand': {'rotation': [0, 70, 0], 'translation': [1.5, 6.5, 0], 'scale': [.8, .8, .8]}, 'firstperson_lefthand': {'rotation': [0, 70, 0], 'translation': [1.5, 6.5, 0], 'scale': [.8, .8, .8]},
+         'display': {'thirdperson_righthand': {'rotation': [0, -90, 8], 'translation': [0, 9.2, -.6], 'scale': [.98, .98, .98]}, 'thirdperson_lefthand': {'rotation': [0, 90, -8], 'translation': [0, 9.2, -.6], 'scale': [.98, .98, .98]},
+                     'firstperson_righthand': {'rotation': [0, -90, -28], 'translation': [1.13, 3.4, -1.8], 'scale': [.62, .62, .62]}, 'firstperson_lefthand': {'rotation': [0, 90, 28], 'translation': [1.13, 3.4, -1.8], 'scale': [.62, .62, .62]},
                      'ground': {'translation': [0, 2, 0], 'scale': [.45, .45, .45]}, 'gui': {'rotation': [0, 0, -45], 'translation': [-2.6, -2.6, 0], 'scale': [.56, .56, .56]}, 'fixed': {'rotation': [0, 180, -45], 'translation': [2.6, -2.6, 0], 'scale': [.56, .56, .56]}}}
 (OUT / 'models/item/shadow_slime_blade.json').write_text(json.dumps(model, indent=1))
 t = OUT / 'textures/item/shadow_slime_blade_model.png'; Image.fromarray(sheet).save(t)

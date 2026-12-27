@@ -480,7 +480,7 @@ public final class Pictures {
                 x = p.getX(); y = p.getY(); z = p.getZ();
                 p.teleportTo(p.serverLevel(), x, y, z, 0, 4);
                 dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowSlime.set(p, dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowState.NEW);
-                dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowSlime.askColor(p);
+                dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowSlime.askColor(p); body(p);
             }); next(); } }
             case 111 -> { if (waited(60)) { picture(mc, "80-colors"); mc.screen.mouseClicked(mc.screen.width / 2.0 - 118 + 10 + 54, Math.max(4, (mc.screen.height - 176) / 2) + 56, 0); next(); } }
             case 112 -> { if (waited(6)) { picture(mc, "81-black"); press(mc, "This is me"); view(mc, front); next(); } }
@@ -510,6 +510,17 @@ public final class Pictures {
             case 129 -> { if (waited(40)) { picture(mc, "95-tensura-menu"); say("FINISHED connected " + (mc.getConnection() != null)); Runtime.getRuntime().halt(0); } }
             default -> { }
         }
+    }
+
+    /** Nobody chose a new life here, so Tensura still holds the player for a spirit, half seen through. */
+    private static void body(ServerPlayer p) {
+        try {
+            Object e = Class.forName("io.github.manasmods.tensura.storage.TensuraStorages").getMethod("getExistenceFrom", LivingEntity.class).invoke(null, p);
+            Class<?> c = Class.forName("io.github.manasmods.tensura.storage.ep.IExistence");
+            say("spirit " + c.getMethod("isSpiritualForm").invoke(e) + " invisible " + p.isInvisible() + " effects " + p.getActiveEffects());
+            c.getMethod("setSpiritualForm", boolean.class).invoke(e, false); c.getMethod("markDirty").invoke(e); p.removeAllEffects(); p.setInvisible(false);
+            say("now invisible " + p.isInvisible());
+        } catch (ReflectiveOperationException x) { throw new IllegalStateException(x); }
     }
 
     private static String skillsOf(ServerPlayer p) { return dev.yucktheslime.tensurahearthwright.compat.TensuraBridge.getPermanentLearnedSkillIds(p, true) + " race " + dev.yucktheslime.tensurahearthwright.compat.TensuraBridge.getRaceId(p); }

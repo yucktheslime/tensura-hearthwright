@@ -48,7 +48,8 @@ public final class ShadowSlimeProbe {
  }
  /** A blow that would leave this much health, through the real events. What is left of the damage comes back. */
  static float blow(NamedStrengthProbe.NamingPlayer p,LivingEntity by,double left){
-  float n=(float)(p.getHealth()-left);var e=new LivingDamageEvent.Pre(p,new DamageContainer(p.damageSources().mobAttack(by),n));NeoForge.EVENT_BUS.post(e);return e.getNewDamage();
+  float n=(float)(p.getHealth()-left);if(left>0)return ShadowSlime.nearDeath(p,p.damageSources().mobAttack(by),left)?0:n; // exact, no armor or resistance in between
+  var e=new LivingDamageEvent.Pre(p,new DamageContainer(p.damageSources().mobAttack(by),n));NeoForge.EVENT_BUS.post(e);return e.getNewDamage();
  }
  static void ticks(NamedStrengthProbe.NamingPlayer p,int n){for(int i=0;i<n;i++){p.tickCount++;NeoForge.EVENT_BUS.post(new PlayerTickEvent.Post(p));}}
  static Object skill(LivingEntity e,ResourceLocation id)throws ReflectiveOperationException{
@@ -162,7 +163,7 @@ public final class ShadowSlimeProbe {
 
  @GameTest(template="floor",timeoutTicks=100,batch="shadow_forms")
  public static void slimeFormIsSmallAndFastHumanFormIsHuman(GameTestHelper h)throws ReflectiveOperationException{
-  var p=slime(h,1000);ticks(p,10);float small=p.getBbHeight(),wide=p.getBbWidth();double fast=p.getAttributeValue(Attributes.MOVEMENT_SPEED);
+  var p=slime(h,1000);ticks(p,10);p.refreshDimensions();float small=p.getBbHeight(),wide=p.getBbWidth();double fast=p.getAttributeValue(Attributes.MOVEMENT_SPEED);
   h.assertTrue(small<.8&&wide>.6,"Slime form "+wide+" x "+small);
   h.assertTrue(SlimeForm.toggle(p)&&!SlimeForm.toggle(p),"Two changes at once");ticks(p,40);
   log("forms: slime "+wide+" x "+small+" speed "+fast+", human "+p.getBbWidth()+" x "+p.getBbHeight()+" speed "+p.getAttributeValue(Attributes.MOVEMENT_SPEED));

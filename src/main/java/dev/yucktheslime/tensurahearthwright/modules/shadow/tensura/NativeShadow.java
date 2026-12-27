@@ -61,16 +61,23 @@ public final class NativeShadow extends ShadowLink {
         e.markDirty();
     }
 
+    /** Tensura takes magicules for every new unique skill and refuses the ones a player can't pay. This one is a gift. */
+    private static boolean give(ServerPlayer p, ManasSkill skill) {
+        var gift = skill.createDefaultInstance();
+        gift.getOrCreateTag().putBoolean("NoMagiculeCost", true);
+        return SkillHelper.learnSkill(p, gift);
+    }
+
     @Override
     public boolean awaken(ServerPlayer p, boolean whole) {
         var skills = SkillAPI.getSkillsFrom(p);
-        if (!whole) return SkillHelper.learnSkill(p, BACKGROUND.get());
+        if (!whole) return give(p, BACKGROUND.get());
         var races = RaceAPI.getRaceFrom(p);
         ManasRace now = races.getRace().map(r -> r.getRace()).orElse(null);
         // Demon and God Slimes are already more than this. They keep what they are and only gain the skill.
         boolean changed = (now == TensuraRaces.SLIME.get() || now == TensuraRaces.METAL_SLIME.get()) && races.evolveRace(RACE.get());
         skills.forgetSkill(BACKGROUND.get());
-        return SkillHelper.learnSkill(p, EMINENCE.get()) | changed;
+        return give(p, EMINENCE.get()) | changed;
     }
 
     @Override
