@@ -1,4 +1,4 @@
-"""Draws glow.png, the soft light the Shadow Slime's effects are built from: white pictures that only differ in how see-through they are.
+"""Draws glow.png, the soft light the Shadow Slime's effects are built from: white light on black.
 
     python3 tools/shadow/make_glow.py
 """
@@ -33,5 +33,6 @@ n1 = .55 * noise(4) + .3 * noise(8) + .15 * noise(16)
 n2 = .55 * noise(5) + .3 * noise(10) + .15 * noise(20)
 threads = np.exp(-((n1 - .5) / .022) ** 2) + .7 * np.exp(-((n2 - .5) / .016) ** 2)
 a[256:512, 0:256] = np.clip(.75 * threads + .22 * n1, 0, 1)
-im = np.zeros((N, N, 4), np.uint8); im[..., :3] = 255; im[..., 3] = (a * 255).round()
+# strength in the color, not in the transparency: the game throws away everything that is nearly clear, which would give each glow a hard edge
+im = np.full((N, N, 4), 255, np.uint8); im[..., :3] = (a[..., None] * 255).round()
 OUT.parent.mkdir(parents=True, exist_ok=True); Image.fromarray(im).save(OUT); print(OUT.name)

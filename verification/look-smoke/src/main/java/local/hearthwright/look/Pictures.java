@@ -489,7 +489,7 @@ public final class Pictures {
             case 117 -> { if (waited(40)) { picture(mc, "84-human"); server(mc, p -> { say("size " + p.getBbWidth() + " x " + p.getBbHeight()); commands(p, SHADOW + "awaken"); }); mc.options.hideGui = false; next(); } }
             case 118 -> { if (waited(30)) { picture(mc, "85-choice"); mc.screen.mouseClicked(mc.screen.width / 2.0 - 60, mc.screen.height / 2.0, 0); next(); } }
             case 119 -> { if (waited(6)) { picture(mc, "86-forever"); mc.setScreen(null); view(mc, front); next(); } }
-            case 120 -> { if (waited(20)) { picture(mc, "87-cocoon"); mc.setScreen(null); server(mc, p -> say("chosen " + dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowSlime.choose(p, true))); next(); } }
+            case 120 -> { if (mc.screen != null) mc.setScreen(null); if (waited(20)) { picture(mc, "87-cocoon"); mc.setScreen(null); server(mc, p -> say("chosen " + dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowSlime.choose(p, true))); next(); } }
             case 121 -> { if (waited(10)) { picture(mc, "88-release"); next(); } }
             case 122 -> { if (waited(90)) { picture(mc, "89-suit-front"); view(mc, back); next(); } }
             case 123 -> { if (waited(10)) { picture(mc, "90-suit-back"); view(mc, own); mc.options.hideGui = false; next(); } }

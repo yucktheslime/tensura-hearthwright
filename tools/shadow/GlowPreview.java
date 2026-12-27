@@ -54,5 +54,5 @@ public final class GlowPreview {
             for (int k = 0; k < 3; k++) { double s = (a * v[0][5 + k] + b * v[1][5 + k] + c * v[2][5 + k]) * d; int j = i * 3 + k; col[j] = l == 0 ? (float) (col[j] * (1 - al) + s * al) : (float) Math.min(1, col[j] + s * al); }
         }
     }
-    static double px(int x, int y) { return (tex[Math.max(0, Math.min(tw - 1, y)) * tw + Math.max(0, Math.min(tw - 1, x))] >>> 24) / 255.0; }
+    static double px(int x, int y) { return (tex[Math.max(0, Math.min(tw - 1, y)) * tw + Math.max(0, Math.min(tw - 1, x))] & 255) / 255.0; }
 }

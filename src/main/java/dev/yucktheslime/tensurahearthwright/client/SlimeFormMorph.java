@@ -215,7 +215,8 @@ public final class SlimeFormMorph {
         pose.mulPose(Axis.YP.rotationDegrees(180f - Mth.rotLerp(partial, e.yBodyRotO, e.yBodyRot)));
         pose.scale(-w, -h, w);
         pose.translate(0f, -1.501f, 0f);
-        blobRenderer.renderSlimeBlob(pose, buffers, event.getPackedLight(), LivingEntityRenderer.getOverlayCoords(e, 0f), rgb, ticks);
+        if (s.player) SlimeDrop.draw(pose, buffers, event.getPackedLight(), LivingEntityRenderer.getOverlayCoords(e, 0f), rgb, ticks, s.cocoon);
+        else blobRenderer.renderSlimeBlob(pose, buffers, event.getPackedLight(), LivingEntityRenderer.getOverlayCoords(e, 0f), rgb, ticks);
         pose.popPose();
     }
 

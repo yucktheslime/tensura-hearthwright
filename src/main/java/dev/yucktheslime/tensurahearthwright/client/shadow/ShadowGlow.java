@@ -116,7 +116,10 @@ public final class ShadowGlow {
             VertexConsumer out = buffers.getBuffer(Types.ALL[list]);
             float[] p = MESH.at[list];
             int[] c = MESH.argb[list];
-            for (int v = 0, i = 0; v < count; v++, i += 5) out.addVertex(pose, p[i], p[i + 1], p[i + 2]).setUv(p[i + 3], p[i + 4]).setColor(c[v] >> 16 & 255, c[v] >> 8 & 255, c[v] & 255, c[v] >>> 24);
+            for (int v = 0, i = 0; v < count; v++, i += 5) {
+                int a = c[v] >>> 24, k = list == GlowMesh.LIGHT ? a : 255; // light gets weaker by getting darker, see make_glow.py
+                out.addVertex(pose, p[i], p[i + 1], p[i + 2]).setUv(p[i + 3], p[i + 4]).setColor((c[v] >> 16 & 255) * k / 255, (c[v] >> 8 & 255) * k / 255, (c[v] & 255) * k / 255, list == GlowMesh.LIGHT ? 255 : a);
+            }
             buffers.endBatch(Types.ALL[list]);
         }
     }

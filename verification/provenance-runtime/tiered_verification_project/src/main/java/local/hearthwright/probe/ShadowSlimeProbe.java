@@ -107,8 +107,8 @@ public final class ShadowSlimeProbe {
   for(int i=0;i<kinds.size();i++){
    int was=ShadowSlime.of(p).growth();var foe=foe(h,kinds.get(i),8,6,1.0e7);p.setHealth(p.getMaxHealth());
    if(i==0){blow(p,foe,p.getMaxHealth()*.6);foe.hurt(p.damageSources().playerAttack(p),1.0e6f);h.assertTrue(ShadowSlime.of(p).growth()==0,"An easy fight counted");foe=foe(h,kinds.get(i),8,6,1.0e7);}
-   blow(p,foe,p.getMaxHealth()*.1);foe.invulnerableTime=0;foe.hurt(p.damageSources().playerAttack(p),1.0e6f);
-   h.assertTrue(!foe.isAlive(),"The fixture foe survived");int now=ShadowSlime.of(p).growth();
+   blow(p,foe,p.getMaxHealth()*.1);for(int n=0;n<20&&foe.isAlive();n++){foe.setHealth(.5f);foe.invulnerableTime=0;foe.hurt(p.damageSources().playerAttack(p),1.0e6f);}
+   h.assertTrue(!foe.isAlive(),"The fixture foe survived: "+foe);int now=ShadowSlime.of(p).growth();
    h.assertTrue(now==was+(i==1?0:1),kinds.get(i)+": growth "+was+" -> "+now+" "+ShadowSlime.of(p));
    if(now==1)h.assertTrue(ShadowArms.summon(p)&&p.getAttributeValue(Attributes.ARMOR)<3,"The first step is the blade alone");
    if(now==3)h.assertTrue(Atomic.may(p,ShadowRules.Strike.QUIET)&&!Atomic.may(p,ShadowRules.Strike.ATOMIC),"The third step is Quiet Atomic");
@@ -141,7 +141,7 @@ public final class ShadowSlimeProbe {
   h.assertTrue((Boolean)on(s,"onCoolDown",new Class<?>[]{I},1),"No rest after Atomic");
   h.runAfterDelay(40,()->{
    float took=100000-foe.getHealth();log("atomic: foe took "+took+", cow "+cow.getHealth()+"/"+cowHad+", dog "+dog.getHealth()+"/"+dogHad+", expected "+ShadowRules.damage(ShadowRules.Strike.ATOMIC,most,1,false));
-   h.assertTrue(took>100,"Atomic did almost nothing: "+took);h.assertTrue(cow.getHealth()==cowHad&&dog.getHealth()==dogHad,"Atomic hurt somebody else");
+   h.assertTrue(took>100,"Atomic did almost nothing: "+took);h.assertTrue(cow.getHealth()==cowHad&&dog.getHealth()==dogHad,"Atomic hurt somebody else: cow "+cow.getHealth()+"/"+cowHad+" dog "+dog.getHealth()+"/"+dogHad);
    NamedStrengthProbe.clean(foe,cow,dog,p);h.succeed();
   });
  }
@@ -165,7 +165,7 @@ public final class ShadowSlimeProbe {
  public static void slimeFormIsSmallAndFastHumanFormIsHuman(GameTestHelper h)throws ReflectiveOperationException{
   var p=slime(h,1000);ticks(p,10);p.refreshDimensions();float small=p.getBbHeight(),wide=p.getBbWidth();double fast=p.getAttributeValue(Attributes.MOVEMENT_SPEED);
   h.assertTrue(small<.8&&wide>.6,"Slime form "+wide+" x "+small);
-  h.assertTrue(SlimeForm.toggle(p)&&!SlimeForm.toggle(p),"Two changes at once");ticks(p,40);
+  boolean one=SlimeForm.toggle(p),two=SlimeForm.toggle(p);h.assertTrue(one&&!two,"First change "+one+", second at once "+two+" "+ShadowSlime.of(p)+" "+p.messages);ticks(p,40);
   log("forms: slime "+wide+" x "+small+" speed "+fast+", human "+p.getBbWidth()+" x "+p.getBbHeight()+" speed "+p.getAttributeValue(Attributes.MOVEMENT_SPEED));
   h.assertTrue(Math.abs(p.getBbHeight()-1.8)<.05&&Math.abs(p.getBbWidth()-.6)<.05,"Human form "+p.getBbWidth()+" x "+p.getBbHeight());
   h.assertTrue(Math.abs(p.getAttributeValue(Attributes.MOVEMENT_SPEED)-.1)<.005&&fast>.12,"Speed: slime "+fast+" human "+p.getAttributeValue(Attributes.MOVEMENT_SPEED));
