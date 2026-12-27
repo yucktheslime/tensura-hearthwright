@@ -1,6 +1,7 @@
 package dev.yucktheslime.tensurahearthwright.modules.shadow;
 
 import com.mojang.brigadier.arguments.ArgumentType;
+import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -78,20 +79,26 @@ public final class ShadowCommands {
             .then(setting("power", DoubleArgumentType.doubleArg(0.1, 100), Double.class, SuperPatchConfig.SHADOW_POWER))
             .then(setting("crater", IntegerArgumentType.integer(3, 32), Integer.class, SuperPatchConfig.SHADOW_ATOMIC_SIZE))
             .then(setting("box", IntegerArgumentType.integer(8, 32), Integer.class, SuperPatchConfig.SHADOW_BOX))
-            .then(setting("release", IntegerArgumentType.integer(24, 256), Integer.class, SuperPatchConfig.SHADOW_BIOME_SIZE));
+            .then(setting("release", IntegerArgumentType.integer(24, 256), Integer.class, SuperPatchConfig.SHADOW_BIOME_SIZE))
+            .then(setting("words", BoolArgumentType.bool(), Boolean.class, SuperPatchConfig.SHADOW_WORDS));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> destruction() {
-        LiteralArgumentBuilder<CommandSourceStack> all = Commands.literal("destruction").executes(c -> tell(c.getSource(), "destruction", SuperPatchConfig.SHADOW_DESTRUCTION.get().name().toLowerCase(Locale.ROOT)));
-        for (ShadowDestruction d : ShadowDestruction.values()) {
-            String name = d.name().toLowerCase(Locale.ROOT);
-            all.then(Commands.literal(name).executes(c -> {
-                keep(SuperPatchConfig.SHADOW_DESTRUCTION, d);
-                c.getSource().sendSuccess(() -> ShadowSlime.text("destruction." + name), true);
-                return 1;
-            }));
-        }
+        return Commands.literal("destruction").then(destruction("atomic", SuperPatchConfig.SHADOW_DESTRUCTION)).then(destruction("release", SuperPatchConfig.SHADOW_RELEASE_DESTRUCTION));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> destruction(String strike, ModConfigSpec.EnumValue<ShadowDestruction> value) {
+        LiteralArgumentBuilder<CommandSourceStack> all = Commands.literal(strike).executes(c -> tell(c.getSource(), strike, value.get()));
+        for (ShadowDestruction d : ShadowDestruction.values()) all.then(Commands.literal(d.name().toLowerCase(Locale.ROOT)).executes(c -> {
+            keep(value, d);
+            return tell(c.getSource(), strike, d);
+        }));
         return all;
+    }
+
+    private static int tell(CommandSourceStack source, String strike, ShadowDestruction d) {
+        source.sendSuccess(() -> ShadowSlime.text("destruction." + d.name().toLowerCase(Locale.ROOT), Component.translatable("tensura_hearthwright.skill.mode.shadow_slime." + (strike.equals("release") ? "all_range_release" : "atomic"))), true);
+        return 1;
     }
 
     private static <T> LiteralArgumentBuilder<CommandSourceStack> setting(String name, ArgumentType<T> kind, Class<T> type, ModConfigSpec.ConfigValue<T> value) {

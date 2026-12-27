@@ -218,7 +218,7 @@ public final class SlimeFormMorph {
         if (s.player && !s.cocoon && TENSURA) {
             pose.pushPose();
             pose.scale(width, height, width);
-            boolean drawn = TensuraSlimeLook.draw(e, s.color, partial, pose, buffers, event.getPackedLight());
+            boolean drawn = TensuraSlimeLook.draw(e, s.color, ShadowSlime.of(e).awake(), partial, pose, buffers, event.getPackedLight());
             pose.popPose();
             if (drawn) return;
         }

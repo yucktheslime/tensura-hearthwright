@@ -1,6 +1,7 @@
 package dev.yucktheslime.tensurahearthwright.client.shadow;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.manasmods.tensura.entity.monster.SlimeEntity;
 import io.github.manasmods.tensura.entity.variant.SlimeColor;
 import io.github.manasmods.tensura.registry.entity.MonsterEntityTypes;
@@ -50,8 +51,8 @@ public final class TensuraSlimeLook {
         s.walkAnimation.update((float) Math.min(1, 4 * Math.hypot(e.getX() - e.xo, e.getZ() - e.zo)), 0.4f);
     }
 
-    /** At the origin of the pose, which is where the feet are. False when there is nothing to draw. */
-    public static boolean draw(LivingEntity e, int color, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+    /** At the origin of the pose, which is where the feet are. dark: as black as it can be. False when there is nothing to draw. */
+    public static boolean draw(LivingEntity e, int color, boolean dark, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
         SlimeEntity s = body(e, color);
         if (s == null) return false;
         s.setPosRaw(e.getX(), e.getY(), e.getZ());
@@ -69,8 +70,18 @@ public final class TensuraSlimeLook {
         pose.pushPose();
         pose.scale(size, size, size);
         EntityRenderer<? super SlimeEntity> renderer = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(s);
-        renderer.render(s, e.yBodyRot, partial, pose, buffers, light);
+        renderer.render(s, e.yBodyRot, partial, pose, dark ? type -> new Dark(buffers.getBuffer(type)) : buffers, light);
         pose.popPose();
         return true;
+    }
+
+    /** The same model with the same picture on it, only that hardly any light comes back from it. */
+    private record Dark(VertexConsumer out) implements VertexConsumer {
+        @Override public VertexConsumer addVertex(float x, float y, float z) { out.addVertex(x, y, z); return this; }
+        @Override public VertexConsumer setColor(int r, int g, int b, int a) { out.setColor(r * 30 / 100, g * 27 / 100, b * 36 / 100, Math.min(255, a * 5 / 4)); return this; }
+        @Override public VertexConsumer setUv(float u, float v) { out.setUv(u, v); return this; }
+        @Override public VertexConsumer setUv1(int u, int v) { out.setUv1(u, v); return this; }
+        @Override public VertexConsumer setUv2(int u, int v) { out.setUv2(u, v); return this; }
+        @Override public VertexConsumer setNormal(float x, float y, float z) { out.setNormal(x, y, z); return this; }
     }
 }

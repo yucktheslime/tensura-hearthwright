@@ -2,11 +2,12 @@ package dev.yucktheslime.tensurahearthwright.client.shadow;
 
 import dev.yucktheslime.tensurahearthwright.modules.shadow.Circuit;
 
+
 /** What the scenes of {@link GlowScenes} are made of: points, threads, rings, balls and walls of light, and a little dark slime. No Minecraft in here. */
 abstract class GlowPieces {
     static final int DEEP = 0x3A1CFF, VIOLET = 0x8A2CFF, LILAC = 0xD07CFF, PINK = 0xFF5CE8, WHITE = 0xFBEFFF;
     // where the pictures sit in glow.png: u, v, size, a little inside so that nothing bleeds in
-    static final double[] DOT = {2, 2, 124}, LINE = {130, 2, 124}, STREAK = {258, 2, 124}, NODE = {386, 2, 124}, FULL = {16, 144, 96}, SHADE = {130, 130, 124}, PANEL = {257, 257, 254};
+    static final double[] DOT = {2, 2, 124}, LINE = {130, 2, 124}, STREAK = {258, 2, 124}, NODE = {386, 2, 124}, FULL = {16, 144, 96}, SHADE = {130, 130, 124}, PANEL = {257, 257, 254}, PLASMA = {1, 257, 254};
 
     final GlowMesh m;
     /** Camera, and the directions to the right and up of the picture. */
@@ -226,6 +227,46 @@ abstract class GlowPieces {
     void pillar(double x, double y, double z, double w, double h, double a) {
         double[] A = p(x, y, z), B = p(x, y + h, z);
         beam(LINE, A, B, w * 5, DEEP, a * .55, 0); beam(LINE, A, B, w * 2.2, VIOLET, a * .9, a * .1); beam(LINE, A, B, w * .8, WHITE, a, a * .3);
+    }
+
+    // ---- the pillar ----
+    /** A standing tube of light, bright at its sides like glass, with something that climbs in its wall. White at the foot. */
+    void tube(double x, double y, double z, double r, double h, int rgb, double[] pic, double rim, double veins, double fill, double climb, double turn) {
+        if (r < .05 || rim + veins + fill < .01) return;
+        int n = quality < .6 ? 48 : 72, rows = 14; double tile = Math.max(6, Math.PI * 2 * r / 8), white = Math.min(60, r * .5 + 5), pu = pic[0] / 512, pv = pic[1] / 512, s = pic[2] / 512;
+        double[][] low = null; double[] lowEdge = null; double lowUp = 0, lowFade = 0; int lowColor = 0;
+        for (int j = 0; j <= rows; j++) {
+            double q = j / (double) rows, up = h * q * q * (.35 + .65 * q), fade = Math.pow(1 - q, .7); double[][] ring = new double[n + 1][]; double[] edge = new double[n + 1]; int c = mix(WHITE, rgb, up / white);
+            for (int i = 0; i <= n; i++) { double g = Math.PI * 2 * i / n + turn, nx = Math.cos(g), nz = Math.sin(g); ring[i] = p(x + nx * r, y + up, z + nz * r); double vx = ring[i][0] - camX, vz = ring[i][2] - camZ, l = Math.hypot(vx, vz) + 1e-9, d = 1 - Math.abs((nx * vx + nz * vz) / l); edge[i] = d * d; }
+            if (low != null) for (int i = 0; i < n; i++) {
+                double[][] v = {ring[i], low[i], low[i + 1], ring[i + 1]}; double[] e = {edge[i], lowEdge[i], lowEdge[i + 1], edge[i + 1]}, f = {fade, lowFade, lowFade, fade}; int[] k = {c, lowColor, lowColor, c};
+                if (rim + fill > .01) quad(GlowMesh.LIGHT, FULL, v[0], v[1], v[2], v[3], 0, 1, color(k[0], (fill + rim * e[0]) * f[0]), color(k[1], (fill + rim * e[1]) * f[1]), color(k[2], (fill + rim * e[2]) * f[2]), color(k[3], (fill + rim * e[3]) * f[3]));
+                if (veins > .01 && m.room(GlowMesh.LIGHT)) {
+                    double dv = Math.min(1, (up - lowUp) / tile), v0 = lowUp / tile - climb, u0 = (i % 9) / 9.0, u1 = u0 + 1 / 9.0; v0 = Math.min(v0 - Math.floor(v0), 1 - dv); double[] us = {u0, u0, u1, u1}, vs = {v0 + dv, v0, v0, v0 + dv};
+                    for (int o = 0; o < 4; o++) m.corner(GlowMesh.LIGHT, o, v[o][0] - camX, v[o][1] - camY, v[o][2] - camZ, pu + s * us[o], pv + s * (1 - vs[o]), color(mix(k[o], WHITE, .35), veins * (.4 + .6 * e[o]) * f[o]));
+                    m.done(GlowMesh.LIGHT);
+                }
+            }
+            low = ring; lowEdge = edge; lowUp = up; lowFade = fade; lowColor = c;
+        }
+    }
+
+    // ---- the earth ----
+    static final int[] EARTH = {0x5B4430, 0x4A3A2C, 0x6E6E74, 0x57575E, 0x3F5A2C, 0x3A3A40};
+    /** A block that was torn out and tumbles. */
+    void block(double x, double y, double z, double size, double spin, double tip, int rgb, double a) {
+        if (a < .02 || size < .02) return;
+        double cs = Math.cos(spin), sn = Math.sin(spin), ct = Math.cos(tip), st = Math.sin(tip), s = size / 2; double[][] c = new double[8][];
+        for (int i = 0; i < 8; i++) { double px = (i & 1) == 0 ? -s : s, py = (i & 2) == 0 ? -s : s, pz = (i & 4) == 0 ? -s : s, qy = py * ct - pz * st, qz = py * st + pz * ct; c[i] = p(x + px * cs - qz * sn, y + qy, z + px * sn + qz * cs); }
+        int[][] f = {{2, 6, 7, 3}, {0, 1, 5, 4}, {0, 2, 3, 1}, {5, 7, 6, 4}, {4, 6, 2, 0}, {1, 3, 7, 5}}; double[] shade = {1, .45, .8, .8, .62, .62};
+        for (int i = 0; i < 6; i++) slime(c[f[i][0]], c[f[i][1]], c[f[i][2]], c[f[i][3]], mix(0, rgb, shade[i]), a, a);
+    }
+    /** The ground itself, pushed up and outward in front of the light. */
+    void wave(double x, double y, double z, double r, double high, double wide, double a) {
+        if (r < 1 || high < .05 || a < .02) return;
+        int n = 72; double[][] top = new double[n + 1][], out = new double[n + 1][], in = new double[n + 1][];
+        for (int i = 0; i <= n; i++) { int e = i % n; double g = Math.PI * 2 * e / n, c = Math.cos(g), s = Math.sin(g), h = high * (.55 + .9 * rnd(e, 17)) * (.85 + .15 * Math.sin(clock * .9 + e)), w = wide * (.8 + .4 * rnd(e, 18)); top[i] = p(x + c * (r + wide * .12), y + h, z + s * (r + wide * .12)); out[i] = p(x + c * (r + w), y - .6, z + s * (r + w)); in[i] = p(x + c * r * .99, y - .6, z + s * r * .99); }
+        for (int i = 0; i < n; i++) { int dirt = EARTH[(int) (rnd(i, 19) * 4)]; slime(top[i], out[i], out[i + 1], top[i + 1], mix(0, dirt, .75), a, a); slime(in[i], top[i], top[i + 1], in[i + 1], mix(0, dirt, .45), a, a); beam(LINE, top[i], top[i + 1], .10 + r * .004, LILAC, a, a); }
     }
 
     // ---- walls ----

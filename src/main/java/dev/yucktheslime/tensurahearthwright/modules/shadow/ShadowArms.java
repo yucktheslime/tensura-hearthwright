@@ -90,8 +90,7 @@ public final class ShadowArms {
         }
         suit(p, s);
         ShadowSlime.show(p, "shadow_arms", true, p.position(), 1.6);
-        ShadowSlime.sound(p, SoundEvents.SLIME_BLOCK_PLACE, 1, 0.7f);
-        ShadowSlime.sound(p, SoundEvents.TRIDENT_RETURN, 0.8f, 0.8f);
+        ShadowSlime.sound(p, "blade", 1, 1);
         return true;
     }
 
@@ -156,8 +155,7 @@ public final class ShadowArms {
         }
         p.getCooldowns().addCooldown(blade.getItem(), 40);
         ShadowSlime.show(p, "shadow_cut", false, tip, far);
-        ShadowSlime.sound(p, SoundEvents.PLAYER_ATTACK_SWEEP, 1, 0.6f);
-        ShadowSlime.sound(p, SoundEvents.SLIME_ATTACK, 1, 0.7f);
+        ShadowSlime.sound(p, "cut", 1.2f, 1);
         return true;
     }
 

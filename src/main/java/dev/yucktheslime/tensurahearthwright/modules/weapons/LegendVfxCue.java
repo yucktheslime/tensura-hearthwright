@@ -32,7 +32,7 @@ public record LegendVfxCue(String power, int phase, int holder, int follow, doub
             case "shadow_atomic" -> 78;
             case "shadow_box" -> 40;
             case "shadow_box_blast" -> 100;
-            case "shadow_biome" -> 210;
+            case "shadow_biome" -> 330;
             case "shadow_recovery" -> 60;
             case "shadow_threads" -> 72;
             case "shadow_dragons" -> 42;
@@ -45,8 +45,16 @@ public record LegendVfxCue(String power, int phase, int holder, int follow, doub
             default -> 26;
         };
     }
-    /** Chains and the slowed world say themselves how long they last. */
-    public int life() { return power.equals("shadow_slow") || power.equals("shadow_chains") ? Math.max(20, Math.round(radius)) : life(power, phase); }
+    /** Chains and the slowed world say themselves how long they last, and the Atomics how long it takes until they open. */
+    public int life() {
+        return switch (power) {
+            case "shadow_slow", "shadow_chains" -> Math.max(20, Math.round(radius));
+            case "shadow_atomic", "shadow_quiet" -> life(power, phase) + Math.max(0, Math.round(height) - 13);
+            case "shadow_box_blast" -> life(power, phase) + Math.max(0, Math.round(height) - 16);
+            case "shadow_biome" -> life(power, phase) + Math.max(0, Math.round(height) - 26);
+            default -> life(power, phase);
+        };
+    }
 
     /**
      * Some effects stay up: a cage, a vortex, a mark, a held look. When the same one is set off again on the same target, the one that is already

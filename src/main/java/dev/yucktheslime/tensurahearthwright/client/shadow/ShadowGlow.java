@@ -6,6 +6,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.yucktheslime.tensurahearthwright.TensuraHearthwrightMod;
 import dev.yucktheslime.tensurahearthwright.modules.shadow.Circuit;
+import dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowRules;
 import dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowSlime;
 import dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowState;
 import dev.yucktheslime.tensurahearthwright.modules.weapons.LegendVfxCue;
@@ -91,6 +92,18 @@ public final class ShadowGlow {
         boolean there = GlowScenes.atTarget(cue.power()), wide = r > 40;
         if (r > 0) a.floor = new Circuit(there ? cue.tx() : cue.fx(), there ? cue.ty() : cue.fy(), there ? cue.tz() : cue.fz(), r, GlowScenes.trunks(cue), cue.seed(), (x, y, z) -> wide ? land(level, x, y, z) : ground(level, x, y, z));
         ACTIVE.add(a);
+        if (cue.power().equals("shadow_charge")) ShadowStage.gather(level, cue);
+        else ShadowStage.begin(level, cue);
+    }
+
+    /** The light somebody gathers right now: how much of it is there, and for how many ticks it goes on already. Null when there is none. */
+    static double[] gathers(ClientLevel level, int holder) {
+        for (Active a : ACTIVE) {
+            if (a.level != level || a.cue.holder() != holder || !a.cue.power().equals("shadow_charge")) continue;
+            double running = level.getGameTime() - a.start, age = running - a.held, life = a.cue.life();
+            if (age < life) return new double[] {Mth.clamp(Math.min((age + 1) / 7, (life - age) / 8), 0, 1), running};
+        }
+        return null;
     }
 
     private static double ground(ClientLevel level, double x, double y, double z) {
@@ -125,6 +138,8 @@ public final class ShadowGlow {
         SCENES.calm = mc.options.hideLightningFlash().get();
         double full = particles == 0 ? 1 : particles == 1 ? .65 : .4;
         boolean eyes = !event.getCamera().isDetached();
+        SCENES.hush = 0;
+        for (Active a : ACTIVE) if (a.level == mc.level && a.cue.radius() + 64 > cam.distanceTo(new Vec3(a.cue.fx(), a.cue.fy(), a.cue.fz()))) SCENES.hush = Math.max(SCENES.hush, GlowScenes.quiet(a.cue, now - a.start + partial));
         for (Player p : mc.level.players()) stays(p, event.getCamera().getEntity() == p && eyes, partial, now, cam, full);
         for (int i = ACTIVE.size() - 1; i >= 0; i--) {
             Active a = ACTIVE.get(i);
@@ -230,30 +245,37 @@ public final class ShadowGlow {
         @Override public VertexConsumer setNormal(float x, float y, float z) { return this; }
     }
 
-    /** The ground shakes, as much as the distortion setting of the player allows. */
-    public static void onCamera(ViewportEvent.ComputeCameraAngles event) {
-        if (ACTIVE.isEmpty()) return;
+    /** The ground shakes, as much as the distortion setting of the player allows. Pitch, yaw and roll. */
+    static double[] shake(Vec3 cam, double partial) {
         Minecraft mc = Minecraft.getInstance();
-        double allowed = mc.options.screenEffectScale().get();
-        if (mc.level == null || allowed <= 0 || mc.isPaused()) return;
-        Vec3 cam = event.getCamera().getPosition();
-        double shake = 0, time = mc.level.getGameTime() + event.getPartialTick();
+        double allowed = mc.options.screenEffectScale().get(), shake = 0;
+        if (ACTIVE.isEmpty() || mc.level == null || allowed <= 0 || mc.isPaused()) return new double[3];
+        double time = mc.level.getGameTime() + partial;
         for (Active a : ACTIVE) {
-            double t = time - a.start - a.held, far = cam.distanceTo(new Vec3(a.cue.tx(), a.cue.ty(), a.cue.tz())), r = Math.max(8, a.cue.radius());
+            double t = time - a.start - a.held, far = cam.distanceTo(new Vec3(a.cue.tx(), a.cue.ty(), a.cue.tz())), r = Math.max(8, a.cue.radius()), e = t - a.cue.height(); // e: since it opened
             if (a.level != mc.level || t < 0) continue;
             double s = switch (a.cue.power()) {
-                case "shadow_biome" -> (t < 26 ? .3 * t / 26 : 2.6 * Math.exp(-(t - 26) / 34)) * Mth.clamp(1.15 - far / (r * 4), 0, 1);
-                case "shadow_box_blast" -> (t < 16 ? .1 : 1.3 * Math.exp(-(t - 16) / 18)) * Mth.clamp(1.2 - far / (r * 3), 0, 1);
-                case "shadow_atomic" -> (t < 13 ? 0 : 1.1 * Math.exp(-(t - 13) / 9)) * Mth.clamp(1.2 - far / (r * 4), 0, 1);
-                case "shadow_charge" -> a.cue.radius() >= 3 ? .35 * Mth.clamp((time - a.start) / 130, 0, 1) * Mth.clamp(1.2 - far / 40, 0, 1) : 0;
+                case "shadow_biome" -> {
+                    double k = e < 0 ? .3 * Mth.clamp(1 + e / 26, 0, 1) : 0;
+                    for (double at : ShadowRules.SURGE) { double q = e - at * ShadowRules.spread(ShadowRules.Strike.BIOME); if (q >= 0) k = Math.max(k, (1.7 + 1.2 * at) * Math.exp(-q / 30)); }
+                    yield k * Mth.clamp(1.15 - far / (r * 4), 0, 1);
+                }
+                case "shadow_box_blast" -> (e < 0 ? 0 : 1.3 * Math.exp(-e / 18)) * Mth.clamp(1.2 - far / (r * 3), 0, 1);
+                case "shadow_atomic" -> (e < 0 ? 0 : 1.1 * Math.exp(-e / 9)) * Mth.clamp(1.2 - far / (r * 4), 0, 1);
+                case "shadow_charge" -> a.cue.radius() >= 3 ? .35 * Mth.clamp((time - a.start) / 130, 0, 1) * (1 - SCENES.hush) * Mth.clamp(1.2 - far / 40, 0, 1) : 0;
                 default -> 0;
             };
             shake = Math.max(shake, s);
         }
-        if (shake < .01) return;
         shake *= allowed;
-        event.setPitch((float) (event.getPitch() + shake * (Math.sin(time * 2.9) * .6 + Math.sin(time * 4.7 + 1) * .4)));
-        event.setYaw((float) (event.getYaw() + shake * (Math.sin(time * 3.3 + 2) * .6 + Math.sin(time * 5.3) * .4) * .7));
-        event.setRoll((float) (event.getRoll() + shake * Math.sin(time * 2.3 + .7) * .6));
+        return new double[] {shake * (Math.sin(time * 2.9) * .6 + Math.sin(time * 4.7 + 1) * .4), shake * (Math.sin(time * 3.3 + 2) * .6 + Math.sin(time * 5.3) * .4) * .7, shake * Math.sin(time * 2.3 + .7) * .6};
+    }
+
+    public static void onCamera(ViewportEvent.ComputeCameraAngles event) {
+        if (ACTIVE.isEmpty()) return;
+        double[] s = shake(event.getCamera().getPosition(), event.getPartialTick());
+        event.setPitch((float) (event.getPitch() + s[0]));
+        event.setYaw((float) (event.getYaw() + s[1]));
+        event.setRoll((float) (event.getRoll() + s[2]));
     }
 }

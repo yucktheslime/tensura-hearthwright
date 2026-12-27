@@ -11,19 +11,14 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ambient.AmbientCreature;
-import net.minecraft.world.entity.animal.Animal;
-import net.minecraft.world.entity.animal.WaterAnimal;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Enemy;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
@@ -37,20 +32,25 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 
 /**
- * The strikes of light. While the key is held, everything around is drawn into one point; let go, and it opens.
- * Atomic flies to the place the player looks at, hurts what stands there and leaves a crater. All-Range, controlled, closes a box of light around
- * everybody near, and the whole force stays in it: more than anything else it hurts, but not one block breaks. All-Range, full release, holds nothing
- * back and takes the land with it. How much may break, and how far it goes, are server settings. Only enemies and wild animals are ever hurt.
+ * The strikes of light. While the key is held, everything around is drawn into one point; let go, and he says it: the words, the pause, the whisper.
+ * Nobody near moves while he speaks, and then it opens. Atomic flies to the place the player looks at, hurts what stands there and leaves a crater.
+ * All-Range, controlled, closes a box of light around everybody near, and the whole force stays in it: more than anything else it hurts, but not one
+ * block breaks. All-Range, full release, is a pillar of light that gets bigger, and bigger, and bigger, and pushes the land aside. What each of them
+ * may break, and how far it goes, are server settings. Only enemies are ever hurt: whoever does not mean harm walks out of it.
  */
 public final class Atomic {
     private Atomic() {}
 
     private static final ResourceKey<DamageType> KIND = ResourceKey.create(Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID, "atomic"));
     private static final double SIGHT = 32;
+    /** How far from the middle enemies stand still while he speaks. */
+    private static final double HUSH = 48;
+    private static final ResourceLocation HOVER = ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID, "full_release");
     /** When the box closes while the key is held. */
     private static final int CLOSES = 14;
     /** After the edge has gone all the way, those it could not count yet are still hurt. */
@@ -76,24 +76,29 @@ public final class Atomic {
     public static boolean charge(ServerPlayer p, Strike strike, int held) {
         if (!may(p, strike) || !p.isAlive() || ShadowSlime.of(p).slime()) return false;
         int full = strike.charge;
-        double part = Math.min(1, held / (double) full);
         if (strike == Strike.BOX) {
             if (held == CLOSES) close(p);
             LightBox box = LightBox.of(p);
             if (box != null) box.until = Math.max(box.until, p.level().getGameTime() + 8);
         }
-        if (held % 10 == 0) {
-            ShadowSlime.show(p, "shadow_charge", true, p.position(), strike == Strike.BIOME ? 3 : strike.around() ? 2 : 1);
-            LightBox box = strike == Strike.BOX ? LightBox.of(p) : null;
-            if (box != null) ShadowSlime.show(p, "shadow_box", false, box.mid, box.half);
-        }
-        if (strike != Strike.QUIET && held % 15 == 0 && held < full) ShadowSlime.sound(p, SoundEvents.BEACON_AMBIENT, strike == Strike.BIOME ? 4 : 1.6f, 0.5f + 0.9f * (float) part);
-        if (strike == Strike.BIOME && held == 20) loud(p.serverLevel(), p.position(), SoundEvents.WARDEN_SONIC_CHARGE, 8, 0.5f);
+        if (held % 10 == 0) gather(p, strike);
         if (held == full) {
-            ShadowSlime.sound(p, SoundEvents.BELL_RESONATE, 1, 1.4f);
+            ShadowSlime.sound(p, "ready", 1, 1);
             p.displayClientMessage(ShadowSlime.text("ready").withStyle(ChatFormatting.LIGHT_PURPLE), true);
-        } else if (strike == Strike.BIOME && held == full / 2) p.displayClientMessage(ShadowSlime.text(SuperPatchConfig.SHADOW_DESTRUCTION.get() == ShadowDestruction.OFF ? "release.soon" : "release.soon.land").withStyle(ChatFormatting.LIGHT_PURPLE), true);
+        } else if (strike == Strike.BIOME && held == full / 2) p.displayClientMessage(ShadowSlime.text("release.soon." + breaks(strike).name().toLowerCase(Locale.ROOT)).withStyle(ChatFormatting.LIGHT_PURPLE), true);
         return true;
+    }
+
+    /** The light that is drawn in, for everybody to see and hear. */
+    private static void gather(ServerPlayer p, Strike strike) {
+        ShadowSlime.show(p, "shadow_charge", true, p.position(), strike == Strike.BIOME ? 3 : strike.around() ? 2 : 1);
+        LightBox box = strike == Strike.BOX ? LightBox.of(p) : null;
+        if (box != null) ShadowSlime.show(p, "shadow_box", false, box.mid, box.half);
+    }
+
+    /** What the server lets it destroy. */
+    public static ShadowDestruction breaks(Strike strike) {
+        return switch (strike) { case ATOMIC -> SuperPatchConfig.SHADOW_DESTRUCTION.get(); case BIOME -> SuperPatchConfig.SHADOW_RELEASE_DESTRUCTION.get(); default -> ShadowDestruction.OFF; };
     }
 
     /** Not this time: the box falls. */
@@ -107,8 +112,6 @@ public final class Atomic {
         LightBox.ALL.add(box);
         box.tick(); // whoever is inside now, stays
         ShadowSlime.show(p, "shadow_box", false, box.mid, half);
-        loud(p.serverLevel(), box.mid, SoundEvents.BEACON_ACTIVATE, 3, 0.6f);
-        loud(p.serverLevel(), box.mid, SoundEvents.IRON_DOOR_CLOSE, 2.5f, 0.5f);
         p.displayClientMessage(ShadowSlime.text("box", box.in.size()).withStyle(ChatFormatting.LIGHT_PURPLE), true);
     }
 
@@ -131,7 +134,8 @@ public final class Atomic {
 
     /** charged: 0.5 to 1. The magicules are already paid. */
     public static void release(ServerPlayer p, Strike strike, double charged) {
-        int wait = ShadowRules.wait(strike), spread = ShadowRules.spread(strike);
+        boolean words = SuperPatchConfig.SHADOW_WORDS.get();
+        int wait = ShadowRules.wait(strike, words), spread = ShadowRules.spread(strike);
         double radius = radius(strike), size = 0.5 + 0.5 * charged;
         LightBox box = strike == Strike.BOX ? LightBox.of(p) : null;
         if (strike == Strike.BOX && box == null) {
@@ -142,25 +146,17 @@ public final class Atomic {
         if (box != null) box.until = p.level().getGameTime() + wait + spread + 66;
         else if (strike != Strike.RECOVERY) radius *= size;
         double damage = ShadowRules.damage(strike, ShadowSlime.power(p), charged, ShadowSlime.of(p).whole()) * SuperPatchConfig.SHADOW_POWER.get();
-        Crater crater = SuperPatchConfig.SHADOW_DESTRUCTION.get() == ShadowDestruction.OFF ? null
-            : strike == Strike.ATOMIC ? new Crater(p, at, SuperPatchConfig.SHADOW_ATOMIC_SIZE.get() * size, 0.45, wait, spread + 4)
-            : strike == Strike.BIOME ? new Crater(p, at, radius, 0.27, wait, spread) : null;
-        if (crater != null) CRATERS.add(crater);
-        BLASTS.add(new Blast(p, at, radius, damage, strike, box, crater));
+        ShadowDestruction how = breaks(strike);
+        if (how != ShadowDestruction.OFF) CRATERS.add(strike == Strike.ATOMIC ? new Crater(p, at, SuperPatchConfig.SHADOW_ATOMIC_SIZE.get() * size, 0.45, how, strike, wait) : new Crater(p, at, radius, 0.27, how, strike, wait));
+        BLASTS.add(new Blast(p, at, radius, damage, strike, box, how != ShadowDestruction.OFF, wait));
+        ShadowSlime.shelter(p, wait + (strike == Strike.BIOME ? spread + 80 : 20));
         String effect = switch (strike) { case QUIET -> "shadow_quiet"; case ATOMIC -> "shadow_atomic"; case RECOVERY -> "shadow_recovery"; case BOX -> "shadow_box_blast"; case BIOME -> "shadow_biome"; };
-        ShadowSlime.show(p, effect, false, at, radius);
-        if (strike == Strike.QUIET) { ShadowSlime.sound(p, SoundEvents.AMETHYST_BLOCK_RESONATE, 1, 0.5f); return; }
-        if (strike == Strike.RECOVERY) loud(p.serverLevel(), at, SoundEvents.AMETHYST_BLOCK_CHIME, 3, 0.6f);
-        else loud(p.serverLevel(), at, SoundEvents.WARDEN_SONIC_BOOM, strike == Strike.BIOME ? 20 : 3, 0.6f);
-        p.displayClientMessage(ShadowSlime.text("strike." + switch (strike) { case RECOVERY -> "recovery"; case BOX -> "box"; case BIOME -> "biome"; default -> "atomic"; }).withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.BOLD), true);
+        ShadowSlime.open(p, effect, at, radius, wait);
+        if (strike != Strike.QUIET && (!words || !ShadowRules.speaks(strike)))
+            p.displayClientMessage(ShadowSlime.text("strike." + switch (strike) { case RECOVERY -> "recovery"; case BOX -> "box"; case BIOME -> "biome"; default -> "atomic"; }).withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.BOLD), true);
     }
 
-    static void loud(ServerLevel level, Vec3 at, SoundEvent what, float loud, float pitch) { level.playSound(null, at.x, at.y, at.z, what, SoundSource.PLAYERS, loud, pitch); }
-
     static DamageSource source(ServerPlayer by) { return new DamageSource(by.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(KIND), by, by); }
-
-    /** Animals nobody owns and nobody named. The full release takes them with their land, but not from the pens around a house. */
-    private static boolean wildlife(LivingEntity e) { return (e instanceof Animal || e instanceof WaterAnimal || e instanceof AmbientCreature) && !e.hasCustomName() && !(e instanceof Enemy) && LuminousTalk.master(e) == null; }
 
     private static final class Blast {
         final ServerPlayer by;
@@ -169,12 +165,12 @@ public final class Atomic {
         final double radius, damage;
         final Strike strike;
         final LightBox box;
-        final Crater crater;
+        final boolean digs;
         final int wait, spread;
         final Set<UUID> hit = new HashSet<>();
         int age;
 
-        Blast(ServerPlayer by, Vec3 at, double radius, double damage, Strike strike, LightBox box, Crater crater) {
+        Blast(ServerPlayer by, Vec3 at, double radius, double damage, Strike strike, LightBox box, boolean digs, int wait) {
             this.by = by;
             this.level = by.serverLevel();
             this.at = at;
@@ -182,8 +178,8 @@ public final class Atomic {
             this.damage = damage;
             this.strike = strike;
             this.box = box;
-            this.crater = crater;
-            this.wait = ShadowRules.wait(strike);
+            this.digs = digs;
+            this.wait = wait;
             this.spread = ShadowRules.spread(strike);
         }
 
@@ -191,22 +187,17 @@ public final class Atomic {
         boolean tick() {
             age++;
             if (by.isRemoved() || by.level() != level) return false;
-            if (age < wait) return true;
+            if (age < wait) { before(); return true; }
             boolean biome = strike == Strike.BIOME;
-            if (age == wait && strike != Strike.QUIET && strike != Strike.RECOVERY) {
-                loud(level, at, SoundEvents.GENERIC_EXPLODE.value(), biome ? 40 : 5, biome ? 0.35f : 0.5f);
-                loud(level, at, SoundEvents.LIGHTNING_BOLT_THUNDER, biome ? 40 : 4, biome ? 0.4f : 0.6f);
-                if (biome) loud(level, at, SoundEvents.WITHER_DEATH, 20, 0.4f);
-            }
-            if (crater != null && age == wait) for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(radius + 8), e -> e instanceof Player || LuminousTalk.master(e) != null))
-                e.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, spread + 200, 0, false, false)); // the ground goes, friends float down
-            if (biome && age == wait + spread / 2) loud(level, at, SoundEvents.GENERIC_EXPLODE.value(), 40, 0.25f);
-            double front = radius * ShadowRules.front((age - wait + 1) / (double) spread);
+            if (age == wait && digs) for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(radius + 8), e -> !ShadowSlime.enemy(by, e)))
+                e.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, spread + 240, 0, false, false)); // the ground goes, everybody else floats down
+            if (biome) hover(age - wait);
+            double front = radius * ShadowRules.front(strike, (age - wait + 1) / (double) spread);
             if (strike == Strike.RECOVERY) { heal(front); return age < wait + spread; }
             DamageSource source = source(by);
             AABB room = box != null ? box.room() : new AABB(at, at).inflate(front + 2);
             int left = 24; // a whole herd at once would make everybody wait
-            for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, room, e -> !hit.contains(e.getUUID()) && (ShadowSlime.enemy(by, e) || biome && wildlife(e) && crater != null && !crater.spares(e.getBlockX(), e.getBlockZ())))) {
+            for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, room, e -> !hit.contains(e.getUUID()) && ShadowSlime.enemy(by, e))) {
                 double far = Math.sqrt(e.getBoundingBox().distanceToSqr(at));
                 if (far > (box != null ? front * 1.8 : front) || left-- <= 0) continue;
                 hit.add(e.getUUID());
@@ -218,7 +209,28 @@ public final class Atomic {
                 e.push(away.x * push, biome ? 0.9 : 0.45, away.z * push);
                 e.hurtMarked = true;
             }
-            return age < wait + spread + REST;
+            return age < wait + spread + (biome ? 81 : REST);
+        }
+
+        /** He speaks. The light waits for him, and every enemy near it stands still. */
+        private void before() {
+            int left = wait - age;
+            if (strike == Strike.RECOVERY) return;
+            if (strike != Strike.QUIET && left > ShadowRules.lead(strike) && age % 10 == 1) gather(by, strike);
+            if (age % 5 == 1) for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(Math.min(HUSH, radius * 1.2)), e -> ShadowSlime.enemy(by, e))) SlowWorld.hold(e, Math.min(6, left));
+        }
+
+        /** In the middle of the full release he hangs in the air, and only then goes down to what is left. */
+        private void hover(int t) {
+            if (t == 0) {
+                SlimeForm.put(by.getAttribute(Attributes.GRAVITY), HOVER, -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+                by.setDeltaMovement(0, 0.066, 0); // a good three blocks in the end
+                by.hurtMarked = true;
+            }
+            by.resetFallDistance();
+            if (t < spread + 80) return;
+            SlimeForm.put(by.getAttribute(Attributes.GRAVITY), HOVER, 0, AttributeModifier.Operation.ADD_VALUE);
+            by.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 400, 0, false, false));
         }
 
         private void heal(double front) {
@@ -241,7 +253,7 @@ public final class Atomic {
         ShadowMoves.tick();
         if (!CRATERS.isEmpty()) CRATERS.removeIf(c -> {
             if (c.tick()) return false;
-            TensuraHearthwrightMod.LOGGER.info("[Shadow Slime] crater finished: {} blocks, longest tick {} ms", c.gone, c.longest / 1_000_000.0);
+            TensuraHearthwrightMod.LOGGER.info("[Shadow Slime] crater finished: {} blocks, {} containers moved, {} ms in all, longest tick {} ms", c.gone, c.moved, c.all / 1_000_000, c.longest / 1_000_000.0);
             return true;
         });
     }

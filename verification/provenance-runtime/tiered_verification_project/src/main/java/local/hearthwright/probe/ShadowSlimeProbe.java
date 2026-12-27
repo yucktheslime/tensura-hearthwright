@@ -128,7 +128,7 @@ public final class ShadowSlimeProbe {
  @GameTest(template="floor",timeoutTicks=200,batch="shadow_atomic")
  public static void atomicThroughTheSkillHurtsOnlyEnemies(GameTestHelper h)throws ReflectiveOperationException{
   var p=slime(h,1000);command(h,p,"hearthwright shadow awaken");ShadowSlime.choose(p,true);
-  NamedStrengthProbe.max(p,100000);NamedStrengthProbe.fund(p,TensuraBridge.getMaxMagicules(p).orElse(0));LegendaryExpansionProbe.position(h,p,3,1,6);command(h,p,"hearthwright shadow destruction off");
+  NamedStrengthProbe.max(p,100000);NamedStrengthProbe.fund(p,TensuraBridge.getMaxMagicules(p).orElse(0));LegendaryExpansionProbe.position(h,p,3,1,6);command(h,p,"hearthwright shadow destruction atomic off");
   var foe=foe(h,EntityType.HUSK,9,6,0);foe.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100000);foe.setHealth(100000);
   var cow=foe(h,EntityType.COW,9,8,0);var dog=(Wolf)foe(h,EntityType.WOLF,8,4,0);dog.tame(p);float cowHad=cow.getHealth(),dogHad=dog.getHealth();
   Vec3 to=foe.getBoundingBox().getCenter().subtract(p.getEyePosition());p.setYRot((float)Math.toDegrees(Math.atan2(-to.x,to.z)));p.setXRot((float)-Math.toDegrees(Math.atan2(to.y,to.horizontalDistance())));p.setYHeadRot(p.getYRot());
@@ -140,8 +140,10 @@ public final class ShadowSlimeProbe {
   on(s,"onRelease",new Class<?>[]{LivingEntity.class,I,I,I},p,60,0,0);
   double paid=had-TensuraBridge.getMagicules(p).orElse(0);h.assertTrue(Math.abs(paid-most*.4)<most*.01,"Paid "+paid+" of "+most);
   h.assertTrue((Boolean)on(s,"onCoolDown",new Class<?>[]{I},0),"No rest after Atomic");
-  h.runAfterDelay(45,()->{
-   command(h,p,"hearthwright shadow destruction land");float took=100000-foe.getHealth();log("atomic: foe took "+took+", cow "+cow.getHealth()+"/"+cowHad+", dog "+dog.getHealth()+"/"+dogHad+", expected "+ShadowRules.damage(ShadowRules.Strike.ATOMIC,most,1,false));
+  h.runAfterDelay(60,()->{h.assertTrue(foe.getHealth()==100000&&SlowWorld.held(foe),"It opened before the last word, or the foe walks around meanwhile");
+   var in=new LivingIncomingDamageEvent(p,new DamageContainer(p.damageSources().mobAttack(foe),10));NeoForge.EVENT_BUS.post(in);h.assertTrue(in.isCanceled(),"He can be hurt while he speaks");});
+  h.runAfterDelay(110,()->{
+   command(h,p,"hearthwright shadow destruction atomic land");float took=100000-foe.getHealth();log("atomic: foe took "+took+", cow "+cow.getHealth()+"/"+cowHad+", dog "+dog.getHealth()+"/"+dogHad+", expected "+ShadowRules.damage(ShadowRules.Strike.ATOMIC,most,1,false));
    h.assertTrue(took>1000,"Atomic did almost nothing: "+took);h.assertTrue(cow.getHealth()==cowHad&&dog.isAlive()&&dogHad-dog.getHealth()<20,"Atomic hurt somebody else: cow "+cow.getHealth()+"/"+cowHad+" dog "+dog.getHealth()+"/"+dogHad);
    NamedStrengthProbe.clean(foe,cow,dog,p);h.succeed();
   });
@@ -185,12 +187,12 @@ public final class ShadowSlimeProbe {
   Vec3 to=at.getBoundingBox().getCenter().subtract(p.getEyePosition());p.setYRot((float)Math.toDegrees(Math.atan2(-to.x,to.z)));p.setXRot((float)-Math.toDegrees(Math.atan2(to.y,to.horizontalDistance())));p.setYHeadRot(p.getYRot());
  }
 
- @GameTest(template="floor",timeoutTicks=300,batch="shadow_box")
+ @GameTest(template="floor",timeoutTicks=400,batch="shadow_box")
  public static void nobodyLeavesTheBoxAndNothingInItBreaks(GameTestHelper h)throws ReflectiveOperationException{
   int size=SuperPatchConfig.SHADOW_BOX.get();var p=whole(h);LegendaryExpansionProbe.position(h,p,6,2,6);var level=h.getLevel();
   var foe=foe(h,EntityType.HUSK,9,6,0);foe.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1.0e6);foe.setHealth(1.0e6f);var dog=(Wolf)foe(h,EntityType.WOLF,8,4,0);dog.tame(p);float dogHad=dog.getHealth();
   var before=new java.util.HashMap<BlockPos,net.minecraft.world.level.block.state.BlockState>();for(BlockPos b:BlockPos.betweenClosed(h.absolutePos(new BlockPos(-2,-1,-2)),h.absolutePos(new BlockPos(14,3,14))))before.put(b.immutable(),level.getBlockState(b));
-  command(h,p,"hearthwright shadow box 8");command(h,p,"hearthwright shadow destruction everything");h.assertTrue(SuperPatchConfig.SHADOW_BOX.get()==8&&SuperPatchConfig.SHADOW_DESTRUCTION.get()==SuperPatchConfig.ShadowDestruction.EVERYTHING,"The commands changed no setting");
+  command(h,p,"hearthwright shadow box 8");command(h,p,"hearthwright shadow destruction atomic everything");h.assertTrue(SuperPatchConfig.SHADOW_BOX.get()==8&&SuperPatchConfig.SHADOW_DESTRUCTION.get()==SuperPatchConfig.ShadowDestruction.EVERYTHING&&SuperPatchConfig.SHADOW_RELEASE_DESTRUCTION.get()==SuperPatchConfig.ShadowDestruction.EVERYTHING,"The commands changed no setting, or the wrong one");
   for(int i=0;i<=80;i++)h.assertTrue(Atomic.charge(p,ShadowRules.Strike.BOX,i),"The charge broke off at "+i);
   h.runAfterDelay(2,()->foe.setPos(foe.getX()+14,foe.getY(),foe.getZ()));
   h.runAfterDelay(6,()->{
@@ -199,8 +201,8 @@ public final class ShadowSlimeProbe {
    var friend=new net.neoforged.neoforge.event.entity.EntityTeleportEvent.EnderEntity(dog,dog.getX()+30,dog.getY(),dog.getZ());NeoForge.EVENT_BUS.post(friend);h.assertTrue(!friend.isCanceled(),"A friend is locked in");
    Atomic.release(p,ShadowRules.Strike.BOX,1);
   });
-  h.runAfterDelay(140,()->{
-   command(h,p,"hearthwright shadow box "+size);command(h,p,"hearthwright shadow destruction land");float took=1.0e6f-foe.getHealth();int changed=0;for(var b:before.entrySet())if(level.getBlockState(b.getKey())!=b.getValue())changed++;
+  h.runAfterDelay(230,()->{
+   command(h,p,"hearthwright shadow box "+size);command(h,p,"hearthwright shadow destruction atomic land");float took=1.0e6f-foe.getHealth();int changed=0;for(var b:before.entrySet())if(level.getBlockState(b.getKey())!=b.getValue())changed++;
    log("box: foe took "+took+", expected "+ShadowRules.damage(ShadowRules.Strike.BOX,TensuraBridge.getMaxMagicules(p).orElse(0),1,true)+", dog "+dog.getHealth()+"/"+dogHad+", blocks changed "+changed);
    h.assertTrue(took>4000,"The box hit weakly: "+took);h.assertTrue(changed==0,"The box broke "+changed+" blocks");h.assertTrue(dog.isAlive()&&dog.getHealth()>=dogHad,"The box hurt a friend");
    var jump=new net.neoforged.neoforge.event.entity.EntityTeleportEvent.EnderEntity(foe,foe.getX()+30,foe.getY(),foe.getZ());NeoForge.EVENT_BUS.post(jump);h.assertTrue(!jump.isCanceled(),"The box never opened again");
@@ -224,31 +226,61 @@ public final class ShadowSlimeProbe {
  }
  static boolean is(GameTestHelper h,BlockPos mid,int x,int y,int z,net.minecraft.world.level.block.Block b){return h.getLevel().getBlockState(mid.offset(x,y,z)).is(b);}
 
- @GameTest(template="floor",timeoutTicks=400,batch="shadow_land")
- public static void fullReleaseTakesTheLandButNoHouse(GameTestHelper h)throws ReflectiveOperationException{
-  int far=SuperPatchConfig.SHADOW_BIOME_SIZE.get();var p=whole(h);BlockPos mid=strip(h,40);command(h,p,"hearthwright shadow release 24");command(h,p,"hearthwright shadow destruction land");
-  p.setPos(Vec3.atBottomCenterOf(mid));var cow=EntityType.COW.create(h.getLevel());cow.setPos(mid.getX()+3.5,mid.getY(),mid.getZ()+.5);cow.setNoGravity(true);cow.setNoAi(true);h.getLevel().addFreshEntity(cow);
-  var pen=EntityType.COW.create(h.getLevel());pen.setPos(mid.getX()+17.5,mid.getY(),mid.getZ()+.5);pen.setNoGravity(true);pen.setNoAi(true);h.getLevel().addFreshEntity(pen);
+ @GameTest(template="floor",timeoutTicks=700,batch="shadow_land")
+ public static void fullReleaseCanBeToldToLeaveHousesAlone(GameTestHelper h)throws ReflectiveOperationException{
+  int far=SuperPatchConfig.SHADOW_BIOME_SIZE.get();var p=whole(h);BlockPos mid=strip(h,40);command(h,p,"hearthwright shadow release 24");command(h,p,"hearthwright shadow destruction release land");
+  p.setPos(Vec3.atBottomCenterOf(mid));var cow=stands(h,EntityType.COW,mid.offset(3,0,0));
   Atomic.release(p,ShadowRules.Strike.BIOME,1);
-  h.runAfterDelay(200,()->{
-   command(h,p,"hearthwright shadow release "+far);int open=dirt(h,mid,-3,9),home=dirt(h,mid,13,21);boolean chest=is(h,mid,20,0,0,Blocks.CHEST),house=is(h,mid,-4,0,0,Blocks.OAK_PLANKS),under=is(h,mid,-4,-1,0,Blocks.DIRT),stone=h.getLevel().getBlockState(mid.offset(0,0,3)).isAir(),tree=!is(h,mid,4,0,2,Blocks.OAK_LOG)&&!is(h,mid,4,1,2,Blocks.OAK_LEAVES),wall=is(h,mid,2,0,-5,Blocks.OAK_LOG);
-   boolean wild=!cow.isAlive(),tame=pen.isAlive(),floats=p.hasEffect(net.minecraft.world.effect.MobEffects.SLOW_FALLING);log("full release, land: dirt left "+open+" of 143, by the chest "+home+" of 99, chest "+chest+", house "+house+" on its ground "+under+", stone gone "+stone+", tree gone "+tree+", log wall "+wall+", wild cow gone "+wild+", cow by the house "+tame+", player floats "+floats);
-   sweep(h,mid);NamedStrengthProbe.clean(cow,pen,p);
-   h.assertTrue(open<12&&stone&&tree,"The land did not open");h.assertTrue(chest&&home==99&&house&&under&&wall,"Something built was destroyed");h.assertTrue(wild&&tame&&floats,"Wrong animals, or the player falls");h.succeed();
+  h.runAfterDelay(420,()->{
+   command(h,p,"hearthwright shadow release "+far);command(h,p,"hearthwright shadow destruction release everything");int open=dirt(h,mid,-3,9),home=dirt(h,mid,13,21);boolean chest=is(h,mid,20,0,0,Blocks.CHEST),house=is(h,mid,-4,0,0,Blocks.OAK_PLANKS),under=is(h,mid,-4,-1,0,Blocks.DIRT),stone=h.getLevel().getBlockState(mid.offset(0,0,3)).isAir(),tree=!is(h,mid,4,0,2,Blocks.OAK_LOG)&&!is(h,mid,4,1,2,Blocks.OAK_LEAVES),wall=is(h,mid,2,0,-5,Blocks.OAK_LOG);
+   boolean floats=p.hasEffect(net.minecraft.world.effect.MobEffects.SLOW_FALLING);log("full release, land: dirt left "+open+" of 143, by the chest "+home+" of 99, chest "+chest+", house "+house+" on its ground "+under+", stone gone "+stone+", tree gone "+tree+", log wall "+wall+", cow "+cow.isAlive()+", floats "+floats);
+   sweep(h,mid);NamedStrengthProbe.clean(cow,p);
+   h.assertTrue(open<12&&stone&&tree,"The land did not open");h.assertTrue(chest&&home==99&&house&&under&&wall,"Something built was destroyed");h.assertTrue(cow.isAlive()&&floats&&p.getAttributeValue(Attributes.GRAVITY)>.07,"The cow is dead, or the player falls or hangs in the air");h.succeed();
+  });
+ }
+ static Mob stands(GameTestHelper h,EntityType<? extends Mob> type,BlockPos at){var m=type.create(h.getLevel());m.setPos(at.getX()+.5,at.getY(),at.getZ()+.5);m.setNoAi(true);m.setPersistenceRequired();h.getLevel().addFreshEntity(m);return m;}
+
+ /** Real ground this time, ten blocks deep and sixty wide, with a house, its chest, people, animals and an enemy on it. */
+ @GameTest(template="floor",timeoutTicks=700,batch="shadow_village")
+ public static void fullReleaseTakesTheVillageButNobodyWhoLivesInIt(GameTestHelper h)throws ReflectiveOperationException{
+  int far=SuperPatchConfig.SHADOW_BIOME_SIZE.get(),w=31;var level=h.getLevel();var p=whole(h);BlockPos mid=h.absolutePos(new BlockPos(6,60,6));loaded(h,mid,true);
+  for(int x=-w;x<=w;x++)for(int z=-w;z<=w;z++)for(int y=-10;y<0;y++)level.setBlock(mid.offset(x,y,z),(y==-1?Blocks.GRASS_BLOCK:y>-4?Blocks.DIRT:Blocks.STONE).defaultBlockState(),18);
+  for(int x=8;x<=13;x++)for(int z=2;z<=7;z++)for(int y=0;y<4;y++)if(x==8||x==13||z==2||z==7||y==3)level.setBlock(mid.offset(x,y,z),Blocks.OAK_PLANKS.defaultBlockState(),18);
+  level.setBlockAndUpdate(mid.offset(9,0,3),Blocks.CHEST.defaultBlockState());((net.minecraft.world.Container)level.getBlockEntity(mid.offset(9,0,3))).setItem(5,new ItemStack(net.minecraft.world.item.Items.DIAMOND,7));level.setBlockAndUpdate(mid.offset(10,0,3),Blocks.WHITE_BED.defaultBlockState());level.setBlockAndUpdate(mid.offset(-9,0,0),Blocks.CHEST.defaultBlockState());
+  @SuppressWarnings("unchecked") var people=(EntityType<? extends Mob>)BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse("mca:male_villager"));
+  Mob inside=stands(h,people,mid.offset(11,0,5)),edge=stands(h,people,mid.offset(25,0,0)),cow=stands(h,EntityType.COW,mid.offset(-12,0,3)),golem=stands(h,EntityType.IRON_GOLEM,mid.offset(0,0,-15)),foe=stands(h,EntityType.HUSK,mid.offset(0,0,14)),angry=stands(h,EntityType.WOLF,mid.offset(4,0,14));
+  var dog=(Wolf)stands(h,EntityType.WOLF,mid.offset(-3,0,3));dog.tame(p);p.setPos(Vec3.atBottomCenterOf(mid));h.assertTrue(inside.isAddedToLevel()&&edge.isAddedToLevel(),"No villagers: "+people);command(h,p,"hearthwright shadow release 24");
+  Atomic.release(p,ShadowRules.Strike.BIOME,1);
+  h.runAfterDelay(100,()->h.assertTrue(is(h,mid,3,-1,0,Blocks.GRASS_BLOCK)&&foe.isAlive()&&p.getAttributeValue(Attributes.GRAVITY)>.07,"It opened before the last word"));
+  h.runAfterDelay(205,()->{angry.setTarget(p);h.assertTrue(angry.getTarget()==p,"The wolf does not want him");}); // the choice of the slow path hides him for ten seconds
+  h.runAfterDelay(235,()->h.assertTrue(p.getAttributeValue(Attributes.GRAVITY)<.001,"He falls out of his own light: "+p.getAttributeValue(Attributes.GRAVITY)));
+  h.runAfterDelay(460,()->{
+   command(h,p,"hearthwright shadow release "+far);int planks=0,wrong=0,dark=0,rim=0,deep=0,columns=0;BlockPos chest=null;
+   for(int x=-w;x<=w;x++)for(int z=-w;z<=w;z++){
+    double d=Math.hypot(x,z);int top=-11;for(int y=12;y>=-11;y--){var b=level.getBlockState(mid.offset(x,y,z));if(b.is(Blocks.OAK_PLANKS))planks++;if(b.is(Blocks.CHEST))chest=mid.offset(x,y,z);if(!b.isAir()&&top==-11)top=y;}
+    if(d>28)continue;columns++;if(d<4)deep=Math.min(deep,top);if(d>24.5&&d<27)rim=Math.max(rim,top);if(top==-11)continue;
+    if(level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE,mid.getX()+x,mid.getZ()+z)!=mid.getY()+top+1||level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING,mid.getX()+x,mid.getZ()+z)!=mid.getY()+top+1)wrong++;
+    if(level.getBrightness(net.minecraft.world.level.LightLayer.SKY,mid.offset(x,top+1,z))!=15)dark++;}
+   var box=chest==null?null:level.getBlockEntity(chest) instanceof net.minecraft.world.Container c?c:null;int gems=box==null?-1:box.getItem(5).getCount(),items=level.getEntitiesOfClass(ItemEntity.class,new AABB(mid).inflate(40)).size();
+   String who="house "+inside.isAlive()+" at "+inside.position()+", edge "+edge.isAlive()+" at "+edge.position()+" in wall "+edge.isInWall()+", cow "+cow.isAlive()+", golem "+golem.isAlive()+", dog "+dog.isAlive()+", husk "+foe.isAlive()+", wolf that hunts him "+angry.isAlive();
+   log("full release, everything: deepest "+deep+", rim "+rim+", planks left "+planks+", chest "+(chest==null?"gone":chest.subtract(mid).toShortString())+" with "+gems+" diamonds, items on the ground "+items+", wrong heights "+wrong+" and dark columns "+dark+" of "+columns+"; "+who);
+   for(int x=-w;x<=w;x++)for(int z=-w;z<=w;z++)for(int y=-11;y<=13;y++)level.setBlock(mid.offset(x,y,z),Blocks.AIR.defaultBlockState(),18);loaded(h,mid,false);
+   boolean alive=inside.isAlive()&&edge.isAlive()&&!edge.isInWall()&&cow.isAlive()&&golem.isAlive()&&dog.isAlive(),dead=!foe.isAlive()&&!angry.isAlive();NamedStrengthProbe.clean(inside,edge,cow,golem,foe,angry,dog,p);
+   h.assertTrue(planks==0&&deep<=-6&&rim>=1,"No crater, or the house still stands");h.assertTrue(gems==7&&items==0,"The chest was lost, or things lie around");h.assertTrue(alive,"Somebody who meant no harm was hurt: "+who);h.assertTrue(dead,"An enemy lived: "+who);h.assertTrue(wrong==0&&dark<columns/50,"Heights or light are wrong: "+wrong+", "+dark+" of "+columns);h.succeed();
   });
  }
 
  @GameTest(template="floor",timeoutTicks=400,batch="shadow_destruction")
  public static void theServerSaysWhatAtomicMayDestroy(GameTestHelper h)throws ReflectiveOperationException{
-  var p=whole(h);BlockPos mid=strip(h,40);p.setNoGravity(true);Vec3 over=Vec3.atBottomCenterOf(mid.offset(14,3,0));p.setPos(over);p.setXRot(90);
-  command(h,p,"hearthwright shadow destruction off");Atomic.release(p,ShadowRules.Strike.ATOMIC,1);
+  var p=whole(h);BlockPos mid=strip(h,40);p.setNoGravity(true);Vec3 over=Vec3.atBottomCenterOf(mid.offset(14,3,0));p.setPos(over);p.setXRot(90);command(h,p,"hearthwright shadow words false");h.assertTrue(!SuperPatchConfig.SHADOW_WORDS.get(),"The words can't be turned off");
+  command(h,p,"hearthwright shadow destruction atomic off");Atomic.release(p,ShadowRules.Strike.ATOMIC,1);
   h.runAfterDelay(60,()->{
    int all=dirt(h,mid,-6,21);boolean chest=is(h,mid,20,0,0,Blocks.CHEST);log("destruction off: dirt "+all+" of 308, chest "+chest);h.assertTrue(all==308&&chest,"Something broke although nothing may");
-   command(h,p,"hearthwright shadow destruction everything");p.setPos(over);p.setXRot(90);Atomic.release(p,ShadowRules.Strike.ATOMIC,1);
+   command(h,p,"hearthwright shadow destruction atomic everything");p.setPos(over);p.setXRot(90);Atomic.release(p,ShadowRules.Strike.ATOMIC,1);
   });
-  h.runAfterDelay(140,()->{
-   int left=dirt(h,mid,8,19);boolean chest=is(h,mid,20,0,0,Blocks.CHEST);int items=h.getLevel().getEntitiesOfClass(ItemEntity.class,new AABB(mid).inflate(40)).size();log("destruction everything: dirt left "+left+" of 132, chest "+chest+", items "+items);
-   command(h,p,"hearthwright shadow destruction land");sweep(h,mid);NamedStrengthProbe.clean(p);h.assertTrue(left<20&&!chest,"The chest is still there");h.assertTrue(items==0,"The land is full of items: "+items);h.succeed();
+  h.runAfterDelay(150,()->{
+   int left=dirt(h,mid,8,19),gems=-1;for(int y=-8;y<=1;y++)if(is(h,mid,20,y,0,Blocks.CHEST))gems=((net.minecraft.world.Container)h.getLevel().getBlockEntity(mid.offset(20,y,0))).getItem(0).getCount();boolean stays=is(h,mid,20,0,0,Blocks.CHEST);int items=h.getLevel().getEntitiesOfClass(ItemEntity.class,new AABB(mid).inflate(40)).size();log("destruction everything: dirt left "+left+" of 132, chest still up "+stays+", diamonds in it "+gems+", items "+items);
+   command(h,p,"hearthwright shadow destruction atomic land");command(h,p,"hearthwright shadow words true");for(int y=-9;y<-2;y++)h.getLevel().setBlock(mid.offset(20,y,0),Blocks.AIR.defaultBlockState(),18);sweep(h,mid);NamedStrengthProbe.clean(p);h.assertTrue(left<20&&!stays,"The chest did not fall");h.assertTrue(gems==1&&items==0,"The chest lost what was in it: "+gems+", items "+items);h.succeed();
   });
  }
 

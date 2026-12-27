@@ -1,0 +1,255 @@
+{
+  "shadow.voice_i": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.voice_i",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/voice_i",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "shadow.voice_am": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.voice_am",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/voice_am",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "shadow.voice_range": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.voice_range",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/voice_range",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "shadow.whisper": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.whisper",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/whisper",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "shadow.charge": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.charge",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/charge",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "shadow.pull": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.pull",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/pull",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "shadow.atomic": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.atomic",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/atomic",
+        "attenuation_distance": 220
+      }
+    ]
+  },
+  "shadow.box": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.box",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/box",
+        "attenuation_distance": 80
+      }
+    ]
+  },
+  "shadow.box_blast": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.box_blast",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/box_blast",
+        "attenuation_distance": 110
+      }
+    ]
+  },
+  "shadow.release": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.release",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/release",
+        "attenuation_distance": 640,
+        "stream": true
+      }
+    ]
+  },
+  "shadow.heal": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.heal",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/heal",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "shadow.blade": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.blade",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/blade",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "shadow.cut": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.cut",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/cut",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "shadow.whirl": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.whirl",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/whirl",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "shadow.bullet": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.bullet",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/bullet",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "shadow.chains": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.chains",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/chains",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "shadow.threads": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.threads",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/threads",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "shadow.dragons": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.dragons",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/dragons",
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "shadow.wings": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.wings",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/wings",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "shadow.slow": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.slow",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/slow",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "shadow.afterimage": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.afterimage",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/afterimage",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "shadow.vanish": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.vanish",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/vanish",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "shadow.sense": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.sense",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/sense",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "shadow.rise": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.rise",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/rise",
+        "attenuation_distance": 128
+      }
+    ]
+  },
+  "shadow.cocoon": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.cocoon",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/cocoon",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "shadow.latent": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.latent",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/latent",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "shadow.hush": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.hush",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/hush",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "shadow.ready": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.ready",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/ready",
+        "attenuation_distance": 24
+      }
+    ]
+  }
+}

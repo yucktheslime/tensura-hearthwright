@@ -7,6 +7,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -98,13 +99,13 @@ public final class ShadowMoves {
             case SLOW -> () -> {
                 SlowWorld.begin(p);
                 ShadowSlime.show(p, "shadow_slow", true, p.position(), SlowWorld.lasts(ShadowSlime.of(p)));
-                ShadowSlime.sound(p, SoundEvents.BEACON_DEACTIVATE, 1.4f, 0.5f);
+                ShadowSlime.sound(p, "slow", 1.4f, 1);
                 say(p, "slow");
             };
             case AFTERIMAGE -> () -> {
                 IMAGES.put(p.getUUID(), new Images(s.whole() || s.path() == ShadowState.Path.FULL ? 5 : 3, p.level().getGameTime() + AFTERIMAGE_LASTS));
                 ShadowSlime.show(p, "shadow_afterimage", false, p.position(), 1);
-                ShadowSlime.sound(p, SoundEvents.PHANTOM_FLAP, 1, 1.6f);
+                ShadowSlime.sound(p, "afterimage", 0.6f, 1.2f);
                 say(p, "afterimage");
             };
             case VANISH -> () -> vanish(p);
@@ -131,11 +132,11 @@ public final class ShadowMoves {
     private static void whirl(ServerPlayer p) {
         double damage = blade(p) * 1.2;
         ShadowSlime.show(p, "shadow_whirl", true, p.position(), 7.5);
+        ShadowSlime.sound(p, "whirl", 1.4f, 1);
         p.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
         JOBS.add(new Job(age -> {
             if (!p.isAlive() || p.isRemoved()) return false;
             if (age % 5 == 2) {
-                ShadowSlime.sound(p, SoundEvents.PLAYER_ATTACK_SWEEP, 1.4f, 0.6f + age * 0.03f);
                 for (LivingEntity e : foes(p, middle(p), 7.5)) if (cut(p, e, p.damageSources().playerAttack(p), damage)) e.knockback(0.25, p.getX() - e.getX(), p.getZ() - e.getZ());
             }
             return age < 13;
@@ -155,7 +156,7 @@ public final class ShadowMoves {
             if (i == 2) end = middle(all.get(i));
         }
         ShadowSlime.show(p, "shadow_bullet", false, end, 1);
-        ShadowSlime.sound(p, SoundEvents.SLIME_ATTACK, 0.7f, 1.7f);
+        ShadowSlime.sound(p, "bullet", 1, 0.95f + p.getRandom().nextFloat() * 0.1f);
     }
 
     /** Slime that lay in the ground becomes chains. Nobody in them moves or strikes; the strong tear loose sooner. */
@@ -173,8 +174,7 @@ public final class ShadowMoves {
             }
             if (!places.isEmpty()) ShadowSlime.show(p, "shadow_chains", places.get(0), lasts, places);
         }
-        Atomic.loud(p.serverLevel(), all.get(0).position(), SoundEvents.CHAIN_PLACE, 2, 0.5f);
-        Atomic.loud(p.serverLevel(), all.get(0).position(), SoundEvents.SLIME_BLOCK_PLACE, 1.5f, 0.5f);
+        ShadowSlime.sound(p.serverLevel(), all.get(0).position(), "chains", 2, 1);
     }
 
     /** Threads close around an enemy in a ball that gets smaller and smaller. */
@@ -187,17 +187,15 @@ public final class ShadowMoves {
         ball.tick();
         double damage = blade(p) * 0.7;
         ShadowSlime.show(p, "shadow_threads", mid, wide, List.of(new Vec3(small, 0, 0).add(mid)));
-        Atomic.loud(level, mid, SoundEvents.CROSSBOW_LOADING_END.value(), 1.6f, 0.5f);
+        ShadowSlime.sound(level, mid, "threads", 1.6f, 1);
         JOBS.add(new Job(age -> {
             if (p.isRemoved() || p.level() != level) return false;
             ball.half = wide + (small - wide) * Math.min(1, age / 56.0);
             if (age % 8 == 7) {
-                Atomic.loud(level, mid, SoundEvents.PLAYER_ATTACK_SWEEP, 1, 1.5f);
                 for (LivingEntity e : foes(p, mid, ball.half + 1)) cut(p, e, p.damageSources().playerAttack(p), damage * (1 + age / 56.0));
             }
             if (age < 60) return true;
             for (LivingEntity e : foes(p, mid, ball.half + 1.5)) cut(p, e, p.damageSources().playerAttack(p), damage * 4); // and shut
-            Atomic.loud(level, mid, SoundEvents.TRIDENT_HIT, 1.5f, 0.6f);
             ball.until = 0;
             return false;
         }));
@@ -210,7 +208,7 @@ public final class ShadowMoves {
         for (int i = 0; i < 9; i++) places.add(middle(marks.get(i % marks.size())));
         double damage = blade(p) * 1.6 + ShadowRules.damage(ShadowRules.Strike.ATOMIC, ShadowSlime.power(p), 1, true) * 0.06;
         ShadowSlime.show(p, "shadow_dragons", all.get(0).position(), 7, places);
-        ShadowSlime.sound(p, SoundEvents.ENDER_DRAGON_GROWL, 1, 1.6f);
+        ShadowSlime.sound(p, "dragons", 1.6f, 1);
         p.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
         JOBS.add(new Job(age -> {
             if (p.isRemoved()) return false;
@@ -220,7 +218,7 @@ public final class ShadowMoves {
                 if (!e.isAlive()) e = marks.stream().filter(LivingEntity::isAlive).findFirst().orElse(null);
                 if (e != null && e.level() == p.level()) {
                     cut(p, e, Atomic.source(p), damage);
-                    Atomic.loud(p.serverLevel(), e.position(), SoundEvents.PLAYER_ATTACK_CRIT, 1.2f, 0.7f + n * 0.03f);
+                    p.level().playSound(null, e.getX(), e.getY(), e.getZ(), SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 0.7f, 0.7f + n * 0.03f);
                 }
             }
             return n < 18;
@@ -233,7 +231,7 @@ public final class ShadowMoves {
         ShadowSlime.unseen(p, VANISH_LASTS);
         p.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, VANISH_LASTS, 0, false, false));
         ShadowSlime.show(p, "shadow_hush", true, p.position(), 3);
-        ShadowSlime.sound(p, SoundEvents.AMETHYST_BLOCK_RESONATE, 0.6f, 0.5f);
+        ShadowSlime.sound(p, "vanish", 0.8f, 1);
         say(p, "vanish");
     }
 
@@ -261,7 +259,7 @@ public final class ShadowMoves {
         List<LivingEntity> all = foes(p, p.position(), 48);
         for (LivingEntity e : all) e.addEffect(new MobEffectInstance(MobEffects.GLOWING, 240, 0, false, false));
         ShadowSlime.show(p, "shadow_sense", true, p.position(), 48);
-        ShadowSlime.sound(p, SoundEvents.AMETHYST_BLOCK_CHIME, 1.4f, 0.7f);
+        ShadowSlime.sound(p, "sense", 1.4f, 1);
         LivingEntity most = all.stream().max(Comparator.comparingDouble(ShadowSlime::power)).orElse(null);
         if (most == null) say(p, "sense.none");
         else say(p, ShadowSlime.power(most) > ShadowSlime.power(p) ? "sense.stronger" : "sense", all.size(), most.getDisplayName());
@@ -277,7 +275,7 @@ public final class ShadowMoves {
         }
         IMAGES.put(p.getUUID(), new Images(i.left() - 1, i.until()));
         ShadowSlime.show(p, "shadow_afterimage", false, p.position(), 1);
-        ShadowSlime.sound(p, SoundEvents.ENDERMAN_TELEPORT, 0.6f, 1.8f);
+        ShadowSlime.sound(p, "afterimage", 1, 1);
         if (by.distanceTo(p) < 24) {
             Vec3 look = by.getLookAngle().multiply(1, 0, 1);
             if (look.lengthSqr() < 1.0E-4) look = by.position().subtract(p.position()).multiply(1, 0, 1);
@@ -301,7 +299,8 @@ public final class ShadowMoves {
         if (s.wings() == open) return;
         ShadowSlime.set(p, s.withWings(open));
         SlimeForm.put(p.getAttribute(NeoForgeMod.CREATIVE_FLIGHT), FLY, open ? 1 : 0, AttributeModifier.Operation.ADD_VALUE);
-        ShadowSlime.sound(p, SoundEvents.ENDER_DRAGON_FLAP, 1, open ? 1.3f : 0.9f);
+        if (open) ShadowSlime.sound(p, "wings", 1.2f, 1);
+        else ShadowSlime.sound(p, SoundEvents.ENDER_DRAGON_FLAP, 0.8f, 0.9f);
         if (open) {
             ShadowSlime.show(p, "shadow_arms", true, p.position(), 1.6);
             if (!p.getAbilities().flying && !p.isCreative()) {
@@ -324,7 +323,7 @@ public final class ShadowMoves {
     }
 
     /** Everything that is on at the moment ends. */
-    static void stop(ServerPlayer p) {
+    public static void stop(ServerPlayer p) {
         wings(p, false);
         SlimeForm.put(p.getAttribute(NeoForgeMod.CREATIVE_FLIGHT), FLY, 0, AttributeModifier.Operation.ADD_VALUE);
         SlowWorld.end(p);

@@ -58,7 +58,7 @@ public final class ShadowClient {
 
     @SubscribeEvent
     public static void onMove(MovementInputUpdateEvent event) {
-        if (!mine().choosing()) return;
+        if (!mine().choosing() && !ShadowStage.filming()) return;
         Input in = event.getInput();
         in.leftImpulse = in.forwardImpulse = 0;
         in.up = in.down = in.left = in.right = in.jumping = in.shiftKeyDown = false;
@@ -66,7 +66,7 @@ public final class ShadowClient {
 
     @SubscribeEvent
     public static void onClick(InputEvent.InteractionKeyMappingTriggered event) {
-        if (!mine().choosing()) return;
+        if (!mine().choosing() && !ShadowStage.filming()) return;
         event.setSwingHand(false);
         event.setCanceled(true);
     }

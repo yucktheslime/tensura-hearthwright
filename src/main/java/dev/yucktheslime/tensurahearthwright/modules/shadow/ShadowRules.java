@@ -18,13 +18,13 @@ public final class ShadowRules {
     public enum Strike {
         /** Folded small, for the slow path's third step. */
         QUIET(30, 6, 0.35, 0.15, 25),
-        ATOMIC(60, 14, 1.0, 0.40, 60),
+        ATOMIC(50, 14, 1.0, 0.40, 60),
         /** The same light, turned to healing. */
         RECOVERY(60, 14, 0, 0.35, 90),
         /** All-Range, controlled: a box nobody gets out of, and all of the force stays in it. */
-        BOX(80, 16, 4.0, 0.60, 150),
-        /** All-Range, full release. */
-        BIOME(130, 96, 3.0, 0.90, 600);
+        BOX(60, 16, 4.0, 0.60, 150),
+        /** All-Range, full release: a pillar of light that grows and grows until the land around it is gone. */
+        BIOME(80, 96, 3.0, 0.90, 600);
 
         public final int charge, rest;
         public final double radius, factor, cost;
@@ -68,10 +68,38 @@ public final class ShadowRules {
 
     public static double toughness(double maxMagicules) { return Math.min(12, 3 + 0.01 * root(maxMagicules)); }
 
-    /** How far the edge of a blast has come. t: 0 to 1 over its whole way. */
-    public static double front(double t) { t = Math.max(0, Math.min(1, t)); return 1 - (1 - t) * (1 - t); }
+    // ---- the order of things after the key was let go, in ticks. Server, pictures, sounds and the words on the screen all follow it. ----
 
-    /** Ticks before a blast opens, and ticks its edge needs to get to the end. The pictures use the same numbers. */
-    public static int wait(Strike strike) { return switch (strike) { case BOX -> 16; case BIOME -> 26; case RECOVERY -> 12; default -> 13; }; }
-    public static int spread(Strike strike) { return switch (strike) { case BOX -> 14; case BIOME -> 84; case RECOVERY -> 16; default -> 13; }; }
+    /** "I...", "AM...", and for All-Range, as if it had to be explained, "the all-range...". */
+    public static final int I = 2, AM = 18, RANGE = 42;
+
+    /** Everything is drawn into one point, and from here on it is quiet. */
+    public static int silence(Strike s) { return s.around() ? 85 : 43; }
+    /** The last word is only whispered. */
+    public static int whisper(Strike s) { return s == Strike.QUIET ? 3 : s.around() ? 98 : 54; }
+    public static boolean speaks(Strike s) { return s == Strike.ATOMIC || s == Strike.BOX || s == Strike.BIOME; }
+
+    /** The part of the picture that belongs to the blast itself starts this long before it opens. */
+    public static int lead(Strike s) { return switch (s) { case BOX -> 16; case BIOME -> 26; case RECOVERY -> 12; default -> 13; }; }
+    /** From letting go until it opens. */
+    public static int wait(Strike s, boolean speech) { return !speech || s == Strike.RECOVERY ? lead(s) : s == Strike.QUIET ? 26 : s.around() ? 122 : 78; }
+
+    /** Ticks its edge needs to get to the end. */
+    public static int spread(Strike strike) { return switch (strike) { case BOX -> 14; case BIOME -> 200; case RECOVERY -> 16; default -> 13; }; }
+
+    /** When each of the three surges of the full release begins, as part of its whole way. */
+    public static final double[] SURGE = {0, 0.28, 0.60};
+    private static final double[] LASTS = {0.34, 0.40, 0.40}, MORE = {0.16, 0.29, 0.55};
+
+    /** How far the edge of a blast has come. t: 0 to 1 over its whole way. The full release gets bigger, and bigger, and bigger. */
+    public static double front(Strike strike, double t) {
+        t = Math.max(0, Math.min(1, t));
+        if (strike != Strike.BIOME) return 1 - (1 - t) * (1 - t);
+        double far = 0;
+        for (int i = 0; i < SURGE.length; i++) {
+            double q = Math.max(0, Math.min(1, (t - SURGE[i]) / LASTS[i]));
+            far += MORE[i] * (0.8 * (1 - Math.pow(1 - q, 2.6)) + 0.2 * q);
+        }
+        return far;
+    }
 }

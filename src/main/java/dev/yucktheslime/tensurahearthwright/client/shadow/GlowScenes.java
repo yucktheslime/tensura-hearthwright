@@ -1,6 +1,8 @@
 package dev.yucktheslime.tensurahearthwright.client.shadow;
 
 import dev.yucktheslime.tensurahearthwright.modules.shadow.Circuit;
+import dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowRules;
+import dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowRules.Strike;
 import dev.yucktheslime.tensurahearthwright.modules.weapons.LegendVfxCue;
 
 /**
@@ -11,16 +13,30 @@ import dev.yucktheslime.tensurahearthwright.modules.weapons.LegendVfxCue;
 public final class GlowScenes extends GlowPieces {
     /** Whether the one who looks is the one who does it. */
     public boolean mine;
+    /** How quiet it is right now, 0 to 1: in the pause before the last word even the light holds its breath. */
+    public double hush;
     private double moveX, moveY, moveZ;
+
+    /** Which strike an effect belongs to, or null. Their cue says in its height how long it takes until they open. */
+    public static Strike strike(LegendVfxCue c) { return switch (c.power()) { case "shadow_atomic" -> Strike.ATOMIC; case "shadow_quiet" -> Strike.QUIET; case "shadow_box_blast" -> Strike.BOX; case "shadow_biome" -> Strike.BIOME; case "shadow_recovery" -> Strike.RECOVERY; default -> null; }; }
+    /** Whether the words are said before it. */
+    public static boolean speaks(LegendVfxCue c) { Strike s = strike(c); return s != null && c.height() > ShadowRules.lead(s) + 1; }
+    /** How quiet this one makes the world at that age. */
+    public static double quiet(LegendVfxCue c, double age) {
+        Strike s = strike(c); if (s == null || !speaks(c) || !ShadowRules.speaks(s)) return 0;
+        return ease((age - ShadowRules.silence(s) + 5) / 5) * (1 - ease((age - c.height()) / 3));
+    }
 
     public GlowScenes(GlowMesh mesh) { super(mesh); }
 
     // ---- the scenes ----
     public void draw(LegendVfxCue c, Circuit floor, double age, double running, double mx, double my, double mz) {
-        t = age; clock = running; life = c.life(); seed = c.seed();
-        if (!(t >= 0) || t >= life) return;
+        Strike strike = strike(c); double lead = strike == null ? 0 : Math.max(0, c.height() - ShadowRules.lead(strike));
+        t = age - lead; clock = running; life = c.life() - lead; seed = c.seed();
+        if (!(age >= 0) || t >= life) return;
         moveX = mx; moveY = my; moveZ = mz; hx = c.fx() + mx; hy = c.fy() + my; hz = c.fz() + mz; hh = Math.max(.6, c.holderHeight()); tx = c.tx() + mx; ty = c.ty() + my; tz = c.tz() + mz;
         fx = Math.cos(Math.toRadians(c.yaw())); fz = Math.sin(Math.toRadians(c.yaw())); R = Math.max(1, c.radius());
+        if (t < 0) { still(c, strike, floor, age, lead); return; }
         switch (c.power()) {
             case "shadow_cocoon" -> cocoon(floor);
             case "shadow_rise" -> rise(floor);
@@ -55,10 +71,19 @@ public final class GlowScenes extends GlowPieces {
 
     private double held() { return Math.min(k(0, 7), 1 - k(life - 8, life)); }
 
+    /** While the words are said: the light waits. In the pause it nearly goes out, and with every syllable of the whisper it beats once. */
+    private void still(LegendVfxCue c, Strike s, Circuit floor, double age, double lead) {
+        double q = quiet(c, age), w = ShadowRules.whisper(s), px = hx + fx * .45, pz = hz + fz * .45, py = hy + hh * .95 + .5; veil(hx, hy, hz, 60, .30 * ease(age / 10) + .52 * q);
+        if (s == Strike.BOX) { lines(floor, 1, 1 - .7 * q); box(tx, ty, tz, R, 1, 1, 1 - .62 * q, 0); }
+        double beat = 0; for (double at : new double[] {w + 2, w + 7, w + 14}) beat = Math.max(beat, Math.exp(-Math.abs(age - at) / 1.6)); if (age < w) beat = 0;
+        dot(px, py, pz, .22 + .5 * beat, .22 + .5 * beat, WHITE, .55 + .45 * beat); dot(px, py, pz, 1.1 + 3.4 * beat, .9 + 3.4 * beat, VIOLET, .35 + .6 * beat); dot(px, py, pz, 5 * beat, .07, LILAC, beat);
+        if (beat > .05) ring(hx, hy + .1, hz, 1.2 + 5 * (1 - beat), .06, LILAC, beat * .7);
+    }
+
     private void charge(Circuit floor) {
-        boolean huge = R >= 3; double g = held(), full = clamp(clock / (huge ? 130 : R >= 2 ? 80 : 60)), slow = ease(full), px = hx + fx * .45, pz = hz + fz * .45, py = hy + hh * .95 + .5;
-        veil(hx, hy, hz, huge ? 40 : 14, (huge ? .72 : .55) * g * slow);
-        if (huge) { runes(hx, hy + .09, hz, 7.5 * ease((clock - 30) / 30), -clock * .012, g * slow, LILAC); climb(hx, hy, hz, 11, 26, 40, 28 * ease((clock - 40) / 60), 0, g, .05); burn(hx, hy, hz, 9.5, 3.4 * slow, 110, g * slow); pillar(hx, hy, hz, .5 * slow * (1 + .2 * Math.sin(clock * .9)), 80 * ease((clock - 60) / 50), g * slow); halo(hx, hy + 9, hz, 5 * ease((clock - 70) / 25), .12, g * ease((clock - 70) / 25)); }
+        boolean huge = R >= 3; double g = held() * (1 - .86 * hush), full = clamp(clock / (huge ? 80 : R >= 2 ? 60 : 50)), slow = ease(full), px = hx + fx * .45, pz = hz + fz * .45, py = hy + hh * .95 + .5;
+        veil(hx, hy, hz, huge ? 40 : 14, (huge ? .72 : .55) * held() * slow);
+        if (huge) { runes(hx, hy + .09, hz, 7.5 * ease((clock - 18) / 30), -clock * .012, g * slow, LILAC); climb(hx, hy, hz, 11, 26, 40, 28 * ease((clock - 20) / 50), 0, g, .05); burn(hx, hy, hz, 9.5, 3.4 * slow, 110, g * slow); pillar(hx, hy, hz, .5 * slow * (1 + .2 * Math.sin(clock * .9)), 80 * ease((clock - 34) / 40), g * slow); halo(hx, hy + 9, hz, 5 * ease((clock - 44) / 25), .12, g * ease((clock - 44) / 25)); }
         crawl(floor, .5 + (huge ? 20 : 11) * slow, 0, -1 - full, g, .028 + .012 * full);
         flat(GlowMesh.LIGHT, DOT, hx, hy + .05, hz, 2.2 + 2.2 * slow, DEEP, .55 * g * slow);
         climb(hx, hy, hz, 5.2, 13, 34, 15 * ease((clock - 14) / 46), 0, g, .026);
@@ -170,22 +195,30 @@ public final class GlowScenes extends GlowPieces {
     }
 
     // ---- the land ----
-    /** Nothing holds it back. The edge follows the same law as the crater on the server. */
+    private static final double OPENS = 26, GROWS = 200;
+    /** How far the pillar has come, in blocks. t: ticks since its own part of the picture began. */
+    public static double pillar(double t, double r) { return t < OPENS ? 0 : r * ShadowRules.front(Strike.BIOME, (t - OPENS) / GROWS); }
+
+    /** Nothing holds it back: a hair of light into the sky, and then it gets bigger, and bigger, and bigger. The earth goes out of its way. */
     private void biome(Circuit floor) {
-        double boom = 26, leave = 128, q = clamp((t - boom + 1) / 84), front = t < boom ? 0 : R * (1 - (1 - q) * (1 - q)), gone = k(leave, life - 1), a = 1 - gone, hot = (calm ? .45 : 1) * away(tx, ty + 1, tz, R * .7), before = k(1, boom - 2) * (1 - k(boom, boom + 5)), near = Math.sqrt((camX - tx) * (camX - tx) + (camZ - tz) * (camZ - tz)), inside = clamp((front - near) / (R * .12 + 2));
-        veil(tx, ty, tz, R + 120, (.78 - .25 * inside) * k(0, 20) * (1 - k(leave + 10, life)));
-        if (floor != null) crawl(floor, floor.reach * (.35 * ease(t / boom) + .65 * clamp(front / R)) + 1, (floor.reach + 4) * into(leave + 24, life), 2, 1, .06 + R * .0024);
-        dot(tx, ty + 1.2, tz, .5 + 2.2 * before, .5 + 2.2 * before, LILAC, before); dot(tx, ty + 1.2, tz, R * .5 * before, .3, WHITE, before); beam(LINE, p(tx, ty, tz), p(tx, ty + 200 * before, tz), .3 * before + .02, LILAC, before, before * .4);
-        if (t < boom) { for (int i = 0; i < 5; i++) { double e = clamp((t - i * 3) / (boom - 10)); ring(tx, ty + .4, tz, R * .8 * (1 - e) * (1 - e * .3), .3 + R * .004, i % 2 == 0 ? LILAC : VIOLET, e * (1 - e) * 3.6); } spiral(tx, ty, tz, R * .12 * (1 - ease(t / boom)) + .4, R * .22, many(9), 1, .3, .12, before, .8); return; }
-        double puff = 1 + .05 * gone; ball(tx, ty, tz, front * puff, PINK, .95 * a, .60 * a, .05 * a, clock * .005); ball(tx, ty, tz, front * .94 * puff, VIOLET, .6 * a, .65 * a, .08 * a, -clock * .008); ball(tx, ty, tz, front * .55, LILAC, .4 * a * (1 - q), .5 * a * (1 - q), .10 * a * (1 - q), clock * .015);
-        burn(tx, ty, tz, front, R * .16 * a * (1 - .5 * q) + 2, 170, a); burn(tx, ty, tz, front * .6, R * .22 * a * (1 - q), 90, a * (1 - q)); climb(tx, ty, tz, front * .8 + 4, R * 1.1, 50, R * 1.2 * out(boom, boom + 50), R * 1.2 * into(leave, life), a * (1 - .6 * inside), .10 + R * .0022);
-        double core = out(boom, boom + 14) * (1 - k(boom + 30, leave)); dot(tx, ty + R * .06, tz, front * .9 + 6, front * .7 + 6, WHITE, core * hot * (1 - .55 * inside)); dot(tx, ty, tz, front * 2.2, front * 1.8, DEEP, .55 * a);
-        double wide = out(boom, boom + 10) * (1 - k(leave - 10, life - 20)); pillar(tx, ty, tz, (1.2 + R * .035) * wide, 320 * out(boom, boom + 12), wide * away(tx, ty, tz, 12));
-        for (int i = 0; i < 3; i++) { double e = out(boom + 6 + i * 7, boom + 46 + i * 9) * a, y = ty + R * (1.05 + .32 * i); runes(tx, y, tz, R * (.62 - .14 * i) * e, (i % 2 == 0 ? 1 : -1) * clock * .012, e, i == 1 ? PINK : VIOLET); halo(tx, y, tz, R * (.68 - .14 * i) * e, .25 + R * .004, e); }
-        for (int i = 0; i < 4; i++) { double e = clamp((t - boom - i * 9) / (34 + i * 8)), o = 1 - (1 - e) * (1 - e) * (1 - e); if (e > 0 && e < 1) ring(tx, ty + .5, tz, R * (.1 + (1.35 + .12 * i) * o), R * .05 * (1 - e) + .3, i % 2 == 0 ? LILAC : VIOLET, (1 - e) * .95); }
-        double flash = 1 - k(boom, boom + 14); dot(tx, ty + 2, tz, R * 2.6 * flash, R * .10 * flash, WHITE, flash * hot); rays(90, tx, ty, tz, R * .1, R * 1.5, boom, 60, .10 + R * .006, 1);
-        for (int i = 0, n = many(150); i < n; i++) { double e = clamp((t - boom - 20 - rnd(i, 31) * 60) / 90); if (e <= 0 || e >= 1) continue; double g = rnd(i, 32) * 6.283 + e, d = R * Math.sqrt(rnd(i, 33)) * .95, s = .15 + R * .006 * rnd(i, 34); dot(tx + Math.cos(g) * d, ty + e * R * (.2 + .5 * rnd(i, 35)), tz + Math.sin(g) * d, s, s, i % 2 == 0 ? LILAC : VIOLET, Math.sin(Math.PI * e)); }
+        double q = clamp((t - OPENS) / GROWS), front = pillar(t, R), leave = OPENS + GROWS + 44, gone = k(leave, life - 2), a = 1 - gone, before = k(1, OPENS - 2) * (1 - k(OPENS, OPENS + 6)), near = Math.hypot(camX - tx, camZ - tz), inside = clamp((front - near) / (R * .08 + 2)), hot = (calm ? .5 : 1) * (1 - .72 * inside), push = clamp((pillar(t + 1, R) - front) / (R * .012));
+        veil(tx, ty, tz, R + 260, (.80 - .30 * inside) * k(0, 18) * (1 - k(leave + 6, life)));
+        if (floor != null) crawl(floor, floor.reach * (.30 * ease(t / OPENS) + .70 * clamp((front + R * .12) / R)) + 1, (floor.reach + 4) * into(leave + 30, life), 2, 1, .06 + R * .0024);
+        dot(tx, ty + 1.2, tz, .5 + 2.2 * before, .5 + 2.2 * before, LILAC, before); dot(tx, ty + 1.2, tz, R * .45 * before, .25, WHITE, before); double hair = ease((t - 12) / 12) * (1 - k(OPENS + 20, OPENS + 60)); beam(LINE, p(tx, ty, tz), p(tx, ty + 340, tz), .12 + .5 * k(OPENS - 4, OPENS + 6), LILAC, hair, hair * .5); beam(LINE, p(tx, ty, tz), p(tx, ty + 340, tz), .05 + .2 * k(OPENS - 4, OPENS + 6), WHITE, hair, hair * .5);
+        if (t < OPENS) { for (int i = 0; i < 5; i++) { double e = clamp((t - i * 3) / (OPENS - 10)); ring(tx, ty + .4, tz, R * .7 * (1 - e) * (1 - e * .3), .3 + R * .004, i % 2 == 0 ? LILAC : VIOLET, e * (1 - e) * 3.6); } return; }
+        double h = 360, up = clock * .035; tube(tx, ty - 8, tz, front, h, PINK, PLASMA, .95 * a, .62 * a, .05 * a, up, clock * .004); tube(tx, ty - 8, tz, front * .90, h, VIOLET, PLASMA, .55 * a, .70 * a, .06 * a, up * 1.5, -clock * .007); tube(tx, ty - 8, tz, front * .72, h, DEEP, PANEL, .30 * a, .85 * a, .04 * a, up * .8, clock * .010); tube(tx, ty - 8, tz, front * .42, h, LILAC, PLASMA, .45 * a, .55 * a, .10 * a * hot, up * 2.4, -clock * .014);
+        double core = a * (.65 + .35 * Math.sin(clock * .7)); beam(LINE, p(tx, ty - 6, tz), p(tx, ty + h, tz), front * .55 + .6, VIOLET, core * hot, core * hot * .4); beam(LINE, p(tx, ty - 6, tz), p(tx, ty + h, tz), front * .22 + .4, WHITE, core * hot, core * hot * .5); dot(tx, ty + front * .10, tz, front * 1.5 + 3, front * .55 + 3, WHITE, .75 * core * hot); dot(tx, ty, tz, front * 2.4, front * 1.1, VIOLET, .5 * a);
+        // the foot of it, where it eats into the land
+        burn(tx, ty, tz, front, front * .10 + 3 + 5 * push, 150, a); burn(tx, ty, tz, front * .97, front * .20 + 4, 70, a * .7); wave(tx, ty, tz, front, (1.2 + R * .055) * push * a + .4 * a * (1 - q), 3 + R * .07, a * clamp(push * 1.6)); for (int i = 0, n = many(64); i < n; i++) { double g = i * 6.2832 / n + rnd(i, 71), w = front * (1.02 + .09 * rnd(i, 72)), z = (R * .035 + front * .05) * (.6 + .8 * rnd(i, 73)); dot(tx + Math.cos(g) * w, ty + z * .45, tz + Math.sin(g) * w, z * 1.5, z, i % 3 == 0 ? 0xB58CC8 : 0x6A4C8E, .20 * a * (.4 + push)); }
+        // everything that lay there flies ahead of it
+        for (int i = 0, n = many(170); i < n; i++) { double at = .06 + .94 * Math.sqrt(rnd(i, 81)), lift = born(at), e = t - lift; if (e < 0 || e > 70) continue; double g = rnd(i, 82) * 6.2832, v = (.35 + .8 * rnd(i, 83)) * (.5 + R / 130), w = (.55 + .9 * rnd(i, 84)) * (.6 + R / 150), d = R * at + 1 + v * e, y = ty + w * e - .022 * e * e; if (y < ty - 6) continue; block(tx + Math.cos(g) * d, y, tz + Math.sin(g) * d, (.5 + 2.1 * rnd(i, 85) * rnd(i, 86)) * (.6 + R / 160), e * .12 * (rnd(i, 87) - .5) * 4, e * .1 * rnd(i, 88) * 3, EARTH[i % EARTH.length], 1 - clamp((e - 54) / 16)); }
+        // three times it tears further, and each time a ring runs over the land and one through the sky
+        for (int i = 0; i < 3; i++) { double at = OPENS + GROWS * ShadowRules.SURGE[i], e = clamp((t - at) / (40 + 14 * i)), o = 1 - (1 - e) * (1 - e) * (1 - e), far = R * (.34 + .55 * i); if (e <= 0 || e >= 1) continue; ring(tx, ty + .8, tz, far * (.12 + 1.15 * o), R * .06 * (1 - e) + .3, LILAC, (1 - e) * .95); halo(tx, ty + 34 + 30 * i, tz, far * (.1 + 1.0 * o), .4 + R * .006 * (1 - e), (1 - e) * .9); double flash = 1 - ease((t - at) / 12); dot(tx, ty + 3, tz, far * 3.2 * flash, far * .10 * flash, WHITE, flash * hot); dot(tx, ty + 3, tz, far * 1.6 * flash, far * 1.2 * flash, PINK, flash * hot * .5); rays(46, tx, ty, tz, far * .2, far * 1.7, at, 50, .10 + R * .006, 1); }
+        for (int i = 0; i < 3; i++) { double e = ease((t - OPENS - 24 - i * 46) / 40) * a, y = ty + 46 + 44 * i + R * .2; runes(tx, y, tz, (front * 1.12 + 6 + 5 * i) * e, (i % 2 == 0 ? 1 : -1) * clock * .012, e, i == 1 ? PINK : VIOLET); halo(tx, y, tz, (front * 1.18 + 7 + 5 * i) * e, .22 + R * .003, e); }
+        for (int i = 0, n = many(130); i < n; i++) { double e = clamp((t - leave + 30 - rnd(i, 31) * 50) / 80); if (e <= 0 || e >= 1) continue; double g = rnd(i, 32) * 6.283 + e, d = R * Math.sqrt(rnd(i, 33)) * .95, w = .12 + R * .004 * rnd(i, 34); dot(tx + Math.cos(g) * d, ty - R * .1 + e * R * (.2 + .4 * rnd(i, 35)), tz + Math.sin(g) * d, w, w, i % 2 == 0 ? LILAC : VIOLET, Math.sin(Math.PI * e)); }
     }
+    /** When the edge gets to that part of its way. */
+    private double born(double part) { double lo = 0, hi = 1; for (int i = 0; i < 12; i++) { double m = (lo + hi) / 2; if (ShadowRules.front(Strike.BIOME, m) < part) lo = m; else hi = m; } return OPENS + GROWS * hi; }
 
     /** The same light, turned to healing: soft, no edge to it, and it stays a while. */
     private void mend(Circuit floor) {

@@ -98,13 +98,22 @@ public final class ShadowSlime {
 
     static void sound(Entity at, SoundEvent what, float loud, float pitch) { at.level().playSound(null, at.getX(), at.getY(), at.getZ(), what, SoundSource.PLAYERS, loud, pitch); }
 
+    /** One of the mod's own sounds for the shadow, see tools/shadow/make_sounds.py. A loudness over 1 carries further. */
+    static void sound(ServerLevel level, Vec3 at, String name, float loud, float pitch) {
+        level.playSound(null, at.x, at.y, at.z, SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID, "shadow." + name)), SoundSource.PLAYERS, loud, pitch);
+    }
+    static void sound(ServerPlayer at, String name, float loud, float pitch) { sound(at.serverLevel(), at.position(), name, loud, pitch); }
+
     /** Shows one of the shadow effects to everyone near. follow: it stays with the player. */
-    static void show(ServerPlayer p, String effect, boolean follow, Vec3 at, double radius) { show(p, effect, follow, at, radius, List.of()); }
+    static void show(ServerPlayer p, String effect, boolean follow, Vec3 at, double radius) { show(p, effect, follow, at, radius, p.getBbHeight(), List.of()); }
 
     /** places: whatever else it touches. */
-    static void show(ServerPlayer p, String effect, Vec3 at, double radius, List<Vec3> places) { show(p, effect, false, at, radius, places); }
+    static void show(ServerPlayer p, String effect, Vec3 at, double radius, List<Vec3> places) { show(p, effect, false, at, radius, p.getBbHeight(), places); }
 
-    private static void show(ServerPlayer p, String effect, boolean follow, Vec3 at, double radius, List<Vec3> places) {
+    /** One of the Atomics, from the moment the key was let go. wait: ticks until it opens; words, sounds and light all count from here. */
+    static void open(ServerPlayer p, String effect, Vec3 at, double radius, int wait) { show(p, effect, false, at, radius, wait, List.of()); }
+
+    private static void show(ServerPlayer p, String effect, boolean follow, Vec3 at, double radius, float height, List<Vec3> places) {
         Vec3 look = p.getLookAngle();
         double[] points = new double[Math.min(LegendVfxCue.MAX_POINTS, places.size()) * 3];
         for (int i = 0; i < points.length; i += 3) {
@@ -114,8 +123,8 @@ public final class ShadowSlime {
             points[i + 2] = v.z;
         }
         LegendVfxPayload.sendNear(p.serverLevel(), new LegendVfxCue(effect, LegendVfxCue.HIT, p.getId(), follow ? p.getId() : -1, p.getX(), p.getY(), p.getZ(), p.getBbHeight(),
-            at.x, at.y, at.z, p.getBbHeight(), p.getBbWidth(), (float) radius, (float) Math.toDegrees(Math.atan2(look.z, look.x)), p.getRandom().nextInt(), points),
-            effect.equals("shadow_biome") ? 640 : 80 + radius);
+            at.x, at.y, at.z, height, p.getBbWidth(), (float) radius, (float) Math.toDegrees(Math.atan2(look.z, look.x)), p.getRandom().nextInt(), points),
+            effect.equals("shadow_biome") || effect.equals("shadow_charge") && radius >= 3 ? 640 : 80 + radius);
     }
 
     /** Someone the shadow may strike: a real enemy, never a player, a villager, or anybody who belongs to a player. */
@@ -180,8 +189,7 @@ public final class ShadowSlime {
         COCOONS.remove(p);
         set(p, s.withPath(ShadowState.Path.CHOOSING));
         SlimeForm.refresh(p);
-        sound(p, SoundEvents.WARDEN_EMERGE, 0.8f, 1.6f);
-        sound(p, SoundEvents.SLIME_BLOCK_PLACE, 1.4f, 0.5f);
+        sound(p, "blade", 1.2f, 0.7f);
         hold(p);
         ShadowScreenPayload.open(p, ShadowScreenPayload.CHOICE);
     }
@@ -202,6 +210,7 @@ public final class ShadowSlime {
             ShadowLink.now.hold(p, c.energy());
         }
         if (t % 20 == 0) show(p, "shadow_cocoon", true, p.position(), 2.2);
+        if (t % 60 == 0) sound(p, "cocoon", 1, 1);
         if (t % 60 == 0) ShadowScreenPayload.open(p, ShadowScreenPayload.CHOICE);
     }
 
@@ -225,14 +234,13 @@ public final class ShadowSlime {
         if (full) {
             ShadowLink.now.refill(p);
             show(p, "shadow_rise", true, p.position(), 9);
-            sound(p, SoundEvents.WARDEN_SONIC_BOOM, 1.6f, 0.7f);
-            sound(p, SoundEvents.ENDER_DRAGON_GROWL, 0.7f, 1.7f);
+            sound(p, "rise", 2, 1);
             ShadowArms.summon(p);
         } else {
             UNSEEN.put(p.getUUID(), now + 200);
             forgetMe(p, 64);
             show(p, "shadow_hush", true, p.position(), 3);
-            sound(p, SoundEvents.AMETHYST_BLOCK_RESONATE, 1, 0.6f);
+            sound(p, "hush", 1, 1);
         }
         p.sendSystemMessage(text(full ? "chosen.full" : "chosen.slow").withStyle(ChatFormatting.DARK_PURPLE));
         p.sendSystemMessage(text(full ? "chosen.full.how" : "chosen.slow.how").withStyle(ChatFormatting.GRAY));
@@ -249,7 +257,7 @@ public final class ShadowSlime {
         RESTS.put(p.getUUID(), now + LATENT_RESTS);
         SlimeForm.put(p.getAttribute(Attributes.ATTACK_DAMAGE), LATENT, 0.4, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         show(p, "shadow_latent", true, p.position(), 2);
-        sound(p, SoundEvents.BEACON_POWER_SELECT, 0.8f, 0.6f);
+        sound(p, "latent", 1, 1);
         p.displayClientMessage(text("latent").withStyle(ChatFormatting.LIGHT_PURPLE), true);
     }
 
@@ -278,7 +286,7 @@ public final class ShadowSlime {
         boolean whole = s.whole();
         p.sendSystemMessage(text("grown." + s.growth()).withStyle(ChatFormatting.DARK_PURPLE));
         show(p, whole ? "shadow_rise" : "shadow_hush", true, p.position(), whole ? 9 : 3);
-        sound(p, whole ? SoundEvents.WARDEN_SONIC_BOOM : SoundEvents.AMETHYST_BLOCK_RESONATE, 1.2f, whole ? 0.6f : 0.8f);
+        sound(p, whole ? "rise" : "hush", whole ? 2 : 1, 1);
         if (!whole) return;
         p.setHealth(p.getMaxHealth());
         ShadowLink.now.refill(p);
@@ -370,7 +378,10 @@ public final class ShadowSlime {
         }
     }
 
-    /** Inside the cocoon, and for a moment after it opened. */
+    /** Nothing hurts them for so many ticks. */
+    static void shelter(ServerPlayer p, int ticks) { SAFE.merge(p.getUUID(), p.level().getGameTime() + ticks, Math::max); }
+
+    /** Inside the cocoon, for a moment after it opened, and in their own light. */
     public static boolean sheltered(Entity e) { return e instanceof ServerPlayer p && (of(p).choosing() || until(SAFE, p)); }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
