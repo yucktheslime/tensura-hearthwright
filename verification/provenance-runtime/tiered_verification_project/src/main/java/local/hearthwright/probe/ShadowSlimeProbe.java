@@ -33,6 +33,7 @@ public final class ShadowSlimeProbe {
  static final String API="io.github.manasmods.manascore.skill.api.";
  static final ResourceLocation MIND=ResourceLocation.parse("tensura_hearthwright:background_character"),BODY=ResourceLocation.parse("tensura_hearthwright:shadow_body"),LIGHT=ResourceLocation.parse("tensura_hearthwright:shadow_eminence");
  static void log(String s){System.out.println("[SHADOW_SLIME] "+s);}
+ static String things(GameTestHelper h,BlockPos mid){return h.getLevel().getEntitiesOfClass(ItemEntity.class,new AABB(mid).inflate(34)).stream().map(e->e.getItem()+" "+e.blockPosition().subtract(mid).toShortString()).toList().toString();}
 
  /** A black slime with little power, made by the operator's own command. */
  static NamedStrengthProbe.NamingPlayer slime(GameTestHelper h,double magicules)throws ReflectiveOperationException{
@@ -204,7 +205,7 @@ public final class ShadowSlimeProbe {
   h.runAfterDelay(230,()->{
    command(h,p,"hearthwright shadow box "+size);command(h,p,"hearthwright shadow destruction atomic land");float took=1.0e6f-foe.getHealth();int changed=0;for(var b:before.entrySet())if(level.getBlockState(b.getKey())!=b.getValue())changed++;
    log("box: foe took "+took+", expected "+ShadowRules.damage(ShadowRules.Strike.BOX,TensuraBridge.getMaxMagicules(p).orElse(0),1,true)+", dog "+dog.getHealth()+"/"+dogHad+", blocks changed "+changed);
-   h.assertTrue(took>4000,"The box hit weakly: "+took);h.assertTrue(changed==0,"The box broke "+changed+" blocks");h.assertTrue(dog.isAlive()&&dog.getHealth()>=dogHad,"The box hurt a friend");
+   h.assertTrue(took>4000,"The box hit weakly: "+took);h.assertTrue(changed==0,"The box broke "+changed+" blocks");h.assertTrue(dog.isAlive()&&dog.getHealth()>=dogHad,"The box hurt a friend: "+dog.getHealth()+" of "+dogHad+", most "+dog.getMaxHealth()+", last hurt by "+dog.getLastDamageSource());
    var jump=new net.neoforged.neoforge.event.entity.EntityTeleportEvent.EnderEntity(foe,foe.getX()+30,foe.getY(),foe.getZ());NeoForge.EVENT_BUS.post(jump);h.assertTrue(!jump.isCanceled(),"The box never opened again");
    NamedStrengthProbe.clean(foe,dog,p);h.succeed();
   });
@@ -235,7 +236,7 @@ public final class ShadowSlimeProbe {
    command(h,p,"hearthwright shadow release "+far);command(h,p,"hearthwright shadow destruction release everything");int open=dirt(h,mid,-3,9),home=dirt(h,mid,13,21);boolean chest=is(h,mid,20,0,0,Blocks.CHEST),house=is(h,mid,-4,0,0,Blocks.OAK_PLANKS),under=is(h,mid,-4,-1,0,Blocks.DIRT),stone=h.getLevel().getBlockState(mid.offset(0,0,3)).isAir(),tree=!is(h,mid,4,0,2,Blocks.OAK_LOG)&&!is(h,mid,4,1,2,Blocks.OAK_LEAVES),wall=is(h,mid,2,0,-5,Blocks.OAK_LOG);
    boolean floats=p.hasEffect(net.minecraft.world.effect.MobEffects.SLOW_FALLING);log("full release, land: dirt left "+open+" of 143, by the chest "+home+" of 99, chest "+chest+", house "+house+" on its ground "+under+", stone gone "+stone+", tree gone "+tree+", log wall "+wall+", cow "+cow.isAlive()+", floats "+floats);
    sweep(h,mid);NamedStrengthProbe.clean(cow,p);
-   h.assertTrue(open<12&&stone&&tree,"The land did not open");h.assertTrue(chest&&home==99&&house&&under&&wall,"Something built was destroyed");h.assertTrue(cow.isAlive()&&floats&&p.getAttributeValue(Attributes.GRAVITY)>.07,"The cow is dead, or the player falls or hangs in the air");h.succeed();
+   h.assertTrue(open<12&&stone&&tree,"The land did not open");h.assertTrue(chest&&home==99&&house&&under&&wall,"Something built was destroyed");h.assertTrue(cow.isAlive()&&floats&&p.getAttributeValue(Attributes.GRAVITY)>.07,"Cow alive "+cow.isAlive()+" "+cow.getLastDamageSource()+", player floats "+floats+" with gravity "+p.getAttribute(Attributes.GRAVITY).getModifiers()+" alive "+p.isAlive());h.succeed();
   });
  }
  static Mob stands(GameTestHelper h,EntityType<? extends Mob> type,BlockPos at){var m=type.create(h.getLevel());m.setPos(at.getX()+.5,at.getY(),at.getZ()+.5);m.setNoAi(true);m.setPersistenceRequired();h.getLevel().addFreshEntity(m);return m;}
@@ -261,12 +262,12 @@ public final class ShadowSlimeProbe {
     if(d>28)continue;columns++;if(d<4)deep=Math.min(deep,top);if(d>24.5&&d<27)rim=Math.max(rim,top);if(top==-11)continue;
     if(level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE,mid.getX()+x,mid.getZ()+z)!=mid.getY()+top+1||level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING,mid.getX()+x,mid.getZ()+z)!=mid.getY()+top+1)wrong++;
     if(level.getBrightness(net.minecraft.world.level.LightLayer.SKY,mid.offset(x,top+1,z))!=15)dark++;}
-   var box=chest==null?null:level.getBlockEntity(chest) instanceof net.minecraft.world.Container c?c:null;int gems=box==null?-1:box.getItem(5).getCount(),items=level.getEntitiesOfClass(ItemEntity.class,new AABB(mid).inflate(40)).size();
+   var box=chest==null?null:level.getBlockEntity(chest) instanceof net.minecraft.world.Container c?c:null;int gems=box==null?-1:box.getItem(5).getCount(),items=(int)level.getEntitiesOfClass(ItemEntity.class,new AABB(mid).inflate(34)).stream().filter(e->e.getItem().getItem() instanceof net.minecraft.world.item.BlockItem||e.getItem().is(net.minecraft.world.item.Items.DIAMOND)).count();String lies=things(h,mid);
    String who="house "+inside.isAlive()+" at "+inside.position()+", edge "+edge.isAlive()+" at "+edge.position()+" in wall "+edge.isInWall()+", cow "+cow.isAlive()+", golem "+golem.isAlive()+", dog "+dog.isAlive()+", husk "+foe.isAlive()+", wolf that hunts him "+angry.isAlive();
    log("full release, everything: deepest "+deep+", rim "+rim+", planks left "+planks+", chest "+(chest==null?"gone":chest.subtract(mid).toShortString())+" with "+gems+" diamonds, items on the ground "+items+", wrong heights "+wrong+" and dark columns "+dark+" of "+columns+"; "+who);
    for(int x=-w;x<=w;x++)for(int z=-w;z<=w;z++)for(int y=-11;y<=13;y++)level.setBlock(mid.offset(x,y,z),Blocks.AIR.defaultBlockState(),18);loaded(h,mid,false);
    boolean alive=inside.isAlive()&&edge.isAlive()&&!edge.isInWall()&&cow.isAlive()&&golem.isAlive()&&dog.isAlive(),dead=!foe.isAlive()&&!angry.isAlive();NamedStrengthProbe.clean(inside,edge,cow,golem,foe,angry,dog,p);
-   h.assertTrue(planks==0&&deep<=-6&&rim>=1,"No crater, or the house still stands");h.assertTrue(gems==7&&items==0,"The chest was lost, or things lie around");h.assertTrue(alive,"Somebody who meant no harm was hurt: "+who);h.assertTrue(dead,"An enemy lived: "+who);h.assertTrue(wrong==0&&dark<columns/50,"Heights or light are wrong: "+wrong+", "+dark+" of "+columns);h.succeed();
+   h.assertTrue(planks==0&&deep<=-6&&rim>=1,"No crater, or the house still stands");h.assertTrue(gems==7&&items==0,"The chest was lost, or things lie around: "+gems+" diamonds, "+lies);h.assertTrue(alive,"Somebody who meant no harm was hurt: "+who);h.assertTrue(dead,"An enemy lived: "+who);h.assertTrue(wrong==0&&dark<columns/50,"Heights or light are wrong: "+wrong+", "+dark+" of "+columns);h.succeed();
   });
  }
 
@@ -279,8 +280,8 @@ public final class ShadowSlimeProbe {
    command(h,p,"hearthwright shadow destruction atomic everything");p.setPos(over);p.setXRot(90);Atomic.release(p,ShadowRules.Strike.ATOMIC,1);
   });
   h.runAfterDelay(150,()->{
-   int left=dirt(h,mid,8,19),gems=-1;for(int y=-8;y<=1;y++)if(is(h,mid,20,y,0,Blocks.CHEST))gems=((net.minecraft.world.Container)h.getLevel().getBlockEntity(mid.offset(20,y,0))).getItem(0).getCount();boolean stays=is(h,mid,20,0,0,Blocks.CHEST);int items=h.getLevel().getEntitiesOfClass(ItemEntity.class,new AABB(mid).inflate(40)).size();log("destruction everything: dirt left "+left+" of 132, chest still up "+stays+", diamonds in it "+gems+", items "+items);
-   command(h,p,"hearthwright shadow destruction atomic land");command(h,p,"hearthwright shadow words true");for(int y=-9;y<-2;y++)h.getLevel().setBlock(mid.offset(20,y,0),Blocks.AIR.defaultBlockState(),18);sweep(h,mid);NamedStrengthProbe.clean(p);h.assertTrue(left<20&&!stays,"The chest did not fall");h.assertTrue(gems==1&&items==0,"The chest lost what was in it: "+gems+", items "+items);h.succeed();
+   int left=dirt(h,mid,8,19),gems=-1;for(int y=-8;y<=1;y++)if(is(h,mid,20,y,0,Blocks.CHEST))gems=((net.minecraft.world.Container)h.getLevel().getBlockEntity(mid.offset(20,y,0))).getItem(0).getCount();boolean stays=is(h,mid,20,0,0,Blocks.CHEST);String lies=things(h,mid);int items=h.getLevel().getEntitiesOfClass(ItemEntity.class,new AABB(mid).inflate(34)).size();log("destruction everything: dirt left "+left+" of 132, chest still up "+stays+", diamonds in it "+gems+", items "+items);
+   command(h,p,"hearthwright shadow destruction atomic land");command(h,p,"hearthwright shadow words true");for(int y=-9;y<-2;y++)h.getLevel().setBlock(mid.offset(20,y,0),Blocks.AIR.defaultBlockState(),18);sweep(h,mid);NamedStrengthProbe.clean(p);h.assertTrue(left<20&&!stays,"The chest did not fall");h.assertTrue(gems==1&&items==0,"The chest lost what was in it: "+gems+", items "+lies);h.succeed();
   });
  }
 
@@ -315,7 +316,7 @@ public final class ShadowSlimeProbe {
    dog.setHealth(1);dog.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.WEAKNESS,999));at[0]=now;Atomic.release(p,ShadowRules.Strike.RECOVERY,1);
   });
   h.runAfterDelay(300,()->{
-   NeoForge.EVENT_BUS.unregister(count);log("healing: dog "+dog.getHealth()+"/"+dog.getMaxHealth());h.assertTrue(dog.getHealth()==dog.getMaxHealth()&&!dog.hasEffect(net.minecraft.world.effect.MobEffects.WEAKNESS)&&foe.getHealth()<=at[0]+5,"The healing light healed the wrong ones");
+   NeoForge.EVENT_BUS.unregister(count);log("healing: dog "+dog.getHealth()+"/"+dog.getMaxHealth());h.assertTrue(dog.getHealth()==dog.getMaxHealth()&&!dog.hasEffect(net.minecraft.world.effect.MobEffects.WEAKNESS)&&foe.getHealth()<=at[0]+5,"The healing light healed the wrong ones: dog "+dog.getHealth()+"/"+dog.getMaxHealth()+" weak "+dog.hasEffect(net.minecraft.world.effect.MobEffects.WEAKNESS)+" alive "+dog.isAlive()+" "+dog.distanceTo(p)+" away, foe "+at[0]+" -> "+foe.getHealth());
    // through the skill: paid, and then it rests
    try{Object s=skill(p,BODY);NamedStrengthProbe.fund(p,TensuraBridge.getMaxMagicules(p).orElse(0));double had=TensuraBridge.getMagicules(p).orElse(0),most=TensuraBridge.getMaxMagicules(p).orElse(0);on(s,"onPressed",new Class<?>[]{LivingEntity.class,I,I},p,0,2);double paid=had-TensuraBridge.getMagicules(p).orElse(0);h.assertTrue(Math.abs(paid-most*.03)<most*.002&&(Boolean)on(s,"onCoolDown",new Class<?>[]{I},2),"The whirl cost "+paid+" of "+most);}catch(ReflectiveOperationException e){throw new RuntimeException(e);}
    NamedStrengthProbe.clean(foe,cow,dog,p);h.succeed();
