@@ -1,0 +1,27 @@
+name: Voice for the Shadow Slime
+# Lets free synthetic voices (Kokoro, Apache 2.0, and Chatterbox, MIT) say the words, and checks by machine how clear and how angry each one is.
+on:
+  push:
+    branches: [claude/voice]
+concurrency: {group: voice, cancel-in-progress: true}
+permissions: {contents: write}
+jobs:
+  voice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: {python-version: '3.11'}
+      - run: |
+          mkdir out models
+          pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu > /dev/null 2>&1 || true
+          pip install -q kokoro-onnx soundfile scipy faster-whisper transformers > out/pip1.txt 2>&1 || true
+          pip install -q chatterbox-tts > out/pip2.txt 2>&1 || true
+          curl -sL -o models/kokoro.onnx https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx
+          curl -sL -o models/voices.bin https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin
+          ls -la models > out/models.txt
+          timeout 40m python tools/shadow/voices.py > out/report.txt 2>&1 || true
+          tail -c 3000 out/pip2.txt > out/pip.txt; rm out/pip1.txt out/pip2.txt
+          cd out && git init -q -b claude/voice-out && git add . && git -c user.name=build -c user.email=build@localhost commit -qm "Voices"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" claude/voice-out
