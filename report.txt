@@ -1,0 +1,111 @@
+[0;93m2026-12-27 01:58:45.608273322 [W:onnxruntime:Default, device_discovery.cc:95 GetPciBusId] Skipping pci_bus_id for PCI path at "/sys/devices/LNXSYSTM:00/LNXSYBUS:00/ACPI0004:00/MSFT1000:00/5620e0c7-8062-4dce-aeb7-520c7ef76171" because filename "5620e0c7-8062-4dce-aeb7-520c7ef76171" did not match expected pattern of [0-9a-f]+:[0-9a-f]+:[0-9a-f]+[.][0-9a-f]+[m
+kokoro voices ['am_adam', 'am_echo', 'am_eric', 'am_fenrir', 'am_liam', 'am_michael', 'am_onyx', 'am_puck', 'am_santa', 'bm_daniel', 'bm_fable', 'bm_george', 'bm_lewis', 'em_alex', 'em_santa', 'hm_omega', 'hm_psi', 'im_nicola', 'jm_kumo', 'pm_alex', 'pm_santa', 'zm_yunjian', 'zm_yunxi', 'zm_yunxia', 'zm_yunyang']
+    1s k_am_onyx_iam 1.02s
+    2s k_am_onyx_range 1.47s
+    3s k_am_onyx_atomic 1.17s
+    3s k_am_fenrir_iam 0.79s
+    4s k_am_fenrir_range 1.00s
+    4s k_am_fenrir_atomic 0.92s
+    5s k_bm_george_iam 1.11s
+    6s k_bm_george_range 1.49s
+    6s k_bm_george_atomic 1.13s
+    7s k_am_michael_iam 1.09s
+    7s k_am_michael_range 1.32s
+    8s k_am_michael_atomic 1.32s
+    8s k_bm_lewis_iam 0.90s
+    9s k_bm_lewis_range 1.26s
+   10s k_bm_lewis_atomic 1.02s
+   10s k_bm_fable_iam 1.22s
+   11s k_bm_fable_range 1.66s
+   11s k_bm_fable_atomic 1.30s
+   13s ref_am_onyx_anger 6.57s
+   16s ref_am_onyx_lesson 8.83s
+   19s ref_am_fenrir_anger 6.70s
+   22s ref_am_fenrir_lesson 9.39s
+   24s ref_bm_george_anger 7.32s
+   28s ref_bm_george_lesson 10.01s
+Traceback (most recent call last):
+  File "/home/runner/work/tensura-hearthwright/tensura-hearthwright/tools/shadow/voices.py", line 22, in <module>
+    from chatterbox.tts import ChatterboxTTS
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/chatterbox/__init__.py", line 9, in <module>
+    from .tts import ChatterboxTTS
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/chatterbox/tts.py", line 11, in <module>
+    from .models.t3 import T3
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/chatterbox/models/t3/__init__.py", line 1, in <module>
+    from .t3 import T3
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/chatterbox/models/t3/t3.py", line 12, in <module>
+    from transformers import LlamaModel, LlamaConfig, GPT2Config, GPT2Model
+  File "<frozen importlib._bootstrap>", line 1229, in _handle_fromlist
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/transformers/utils/import_utils.py", line 2044, in __getattr__
+    module = self._get_module(self._class_to_module[name])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/transformers/utils/import_utils.py", line 2238, in _get_module
+    raise e
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/transformers/utils/import_utils.py", line 2236, in _get_module
+    return importlib.import_module("." + module_name, self.__name__)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/importlib/__init__.py", line 126, in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/transformers/models/llama/modeling_llama.py", line 25, in <module>
+    from ...activations import ACT2FN
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/transformers/activations.py", line 22, in <module>
+    from .integrations.hub_kernels import use_kernel_forward_from_hub
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/transformers/integrations/hub_kernels.py", line 88, in <module>
+    "cuda": LayerRepository(
+            ^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/kernels/_internals/layer/layer.py", line 132, in __init__
+    raise ValueError("Either a revision or a version must be specified.")
+ValueError: Either a revision or a version must be specified.
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Traceback (most recent call last):
+  File "/home/runner/work/tensura-hearthwright/tensura-hearthwright/tools/shadow/voices.py", line 42, in <module>
+    from transformers import pipeline
+  File "<frozen importlib._bootstrap>", line 1229, in _handle_fromlist
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/transformers/utils/import_utils.py", line 2044, in __getattr__
+    module = self._get_module(self._class_to_module[name])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/transformers/utils/import_utils.py", line 2238, in _get_module
+    raise e
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/transformers/utils/import_utils.py", line 2236, in _get_module
+    return importlib.import_module("." + module_name, self.__name__)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/importlib/__init__.py", line 126, in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/transformers/pipelines/__init__.py", line 27, in <module>
+    from ..image_processing_utils import BaseImageProcessor
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/transformers/image_processing_utils.py", line 23, in <module>
+    from .processing_utils import ImagesKwargs, Unpack
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/transformers/processing_utils.py", line 79, in <module>
+    from .modeling_utils import PreTrainedAudioTokenizerBase
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/transformers/modeling_utils.py", line 73, in <module>
+    from .integrations.hub_kernels import is_kernel
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/transformers/integrations/hub_kernels.py", line 88, in <module>
+    "cuda": LayerRepository(
+            ^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/kernels/_internals/layer/layer.py", line 132, in __init__
+    raise ValueError("Either a revision or a version must be specified.")
+ValueError: Either a revision or a version must be specified.
+voice_am.ogg                     2.90s | you (0.33) | TypeError("'NoneType' object is not callable")
+voice_i.ogg                      2.20s | I'm... (0.40) | TypeError("'NoneType' object is not callable")
+voice_range.ogg                  3.29s | The All-Range (0.40) | TypeError("'NoneType' object is not callable")
+whisper.ogg                      5.25s | It's on me. (0.44) | TypeError("'NoneType' object is not callable")
+k_am_onyx_iam.wav                1.02s | I am (0.53) | TypeError("'NoneType' object is not callable")
+k_am_onyx_range.wav              1.47s | The All-Rains (0.55) | TypeError("'NoneType' object is not callable")
+k_am_onyx_atomic.wav             1.17s | WATOMIC (0.46) | TypeError("'NoneType' object is not callable")
+k_am_fenrir_iam.wav              0.79s | I am. (0.51) | TypeError("'NoneType' object is not callable")
+k_am_fenrir_range.wav            1.00s | The all-range. (0.47) | TypeError("'NoneType' object is not callable")
+k_am_fenrir_atomic.wav           0.92s | Atomic (0.43) | TypeError("'NoneType' object is not callable")
+k_bm_george_iam.wav              1.11s | I am (0.67) | TypeError("'NoneType' object is not callable")
+k_bm_george_range.wav            1.49s | The Old Range (0.50) | TypeError("'NoneType' object is not callable")
+k_bm_george_atomic.wav           1.13s | ATOMAIKI (0.40) | TypeError("'NoneType' object is not callable")
+k_am_michael_iam.wav             1.09s | I am. (0.50) | TypeError("'NoneType' object is not callable")
+k_am_michael_range.wav           1.32s | The all range. (0.48) | TypeError("'NoneType' object is not callable")
+k_am_michael_atomic.wav          1.32s | Letomic (0.39) | TypeError("'NoneType' object is not callable")
+k_bm_lewis_iam.wav               0.90s | I am. (0.52) | TypeError("'NoneType' object is not callable")
+k_bm_lewis_range.wav             1.26s | The All-Range (0.45) | TypeError("'NoneType' object is not callable")
+k_bm_lewis_atomic.wav            1.02s | Atomic (0.52) | TypeError("'NoneType' object is not callable")
+k_bm_fable_iam.wav               1.22s | I am (0.55) | TypeError("'NoneType' object is not callable")
+k_bm_fable_range.wav             1.66s | The All-Range (0.47) | TypeError("'NoneType' object is not callable")
+k_bm_fable_atomic.wav            1.30s | Let's all make. (0.48) | TypeError("'NoneType' object is not callable")
