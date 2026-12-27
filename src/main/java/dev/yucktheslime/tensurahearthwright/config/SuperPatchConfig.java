@@ -906,18 +906,28 @@ public final class SuperPatchConfig {
     }
 
     // The Shadow Slime
-    public static ModConfigSpec.BooleanValue SHADOW_SLIME, SHADOW_UNSEALED;
-    public static ModConfigSpec.DoubleValue SHADOW_CHANCE;
-    public static ModConfigSpec.IntValue SHADOW_RANGE;
+    /** What the Atomics may break. */
+    public enum ShadowDestruction { OFF, LAND, EVERYTHING }
+    public static ModConfigSpec.BooleanValue SHADOW_SLIME;
+    public static ModConfigSpec.DoubleValue SHADOW_CHANCE, SHADOW_POWER;
+    public static ModConfigSpec.IntValue SHADOW_ATOMIC_SIZE, SHADOW_BOX, SHADOW_BIOME_SIZE, SHADOW_BUDGET;
+    public static ModConfigSpec.EnumValue<ShadowDestruction> SHADOW_DESTRUCTION;
 
     private static void shadow(ModConfigSpec.Builder b) {
         b.push("shadowSlime");
-        SHADOW_SLIME = b.comment("Slime players pick their color and can change between slime and human form, and black slimes may awaken as Shadow Slimes.").define("enabled", true);
+        SHADOW_SLIME = b.comment("Slime players pick their color and can change between slime and human form, and black slimes may awaken the shadow in them.").define("enabled", true);
         SHADOW_CHANCE = b.comment("Chance that the dark answers a black slime who was nearly killed by something stronger, asked once per Minecraft day. It grows by 0.15 every time it stays silent. 1 = always.")
             .defineInRange("awakeningChance", 0.35, 0.0, 1.0);
-        SHADOW_RANGE = b.comment("How far All-Range Atomic reaches, in blocks.").defineInRange("allRangeRadius", 24, 12, 48);
-        SHADOW_UNSEALED = b.comment("Allows Unsealed All-Range Atomic, which tears natural land open (never buildings, villages or chests). Each player also has to switch it on with /hearthwright slime unseal.")
-            .define("unsealedAllowed", false);
+        SHADOW_POWER = b.comment("How hard every Atomic hits. 2 = twice as hard.").defineInRange("blastPower", 1.0, 0.1, 100.0);
+        SHADOW_DESTRUCTION = b.comment("What Atomic and All-Range Atomic (Full Release) may destroy.",
+            "OFF: they only hurt enemies, no block breaks.",
+            "LAND: a crater in wild land. Villages, buildings and the ground they stand on, and everything within nine blocks of a chest, bed, furnace or sign stay.",
+            "EVERYTHING: the crater takes every block a pickaxe can break, houses and chests with everything in them too. There is no way back.",
+            "All-Range Atomic (Controlled) never breaks anything. Players, pets and companions are never hurt.").defineEnum("destruction", ShadowDestruction.LAND);
+        SHADOW_ATOMIC_SIZE = b.comment("How far the crater of Atomic reaches, in blocks.").defineInRange("atomicCrater", 10, 3, 32);
+        SHADOW_BOX = b.comment("All-Range Atomic (Controlled): from the middle of its box to a wall, in blocks.").defineInRange("boxSize", 16, 8, 32);
+        SHADOW_BIOME_SIZE = b.comment("All-Range Atomic (Full Release): how far it reaches, in blocks. 96 is about the size of a small biome.").defineInRange("fullReleaseRadius", 96, 24, 256);
+        SHADOW_BUDGET = b.comment("Milliseconds per tick the server may spend on a crater. More: it is done sooner. Less: other things run smoother meanwhile.").defineInRange("craterMillisecondsPerTick", 10, 1, 45);
         b.pop();
     }
 

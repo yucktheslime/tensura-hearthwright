@@ -39,6 +39,7 @@ public final class SlimeForm {
             return false;
         }
         if (slime && s.armed()) ShadowArms.dismiss(p, false);
+        if (slime) ShadowMoves.wings(p, false);
         LATER.put(p, p.tickCount + (slime ? SUNK : POPPED));
         ShadowSlime.set(p, ShadowSlime.of(p).withSlime(slime));
         return true;

@@ -60,9 +60,9 @@ public record LegendVfxPayload(LegendVfxCue cue) implements CustomPacketPayload 
     @Override
     public Type<? extends CustomPacketPayload> type() { return TYPE; }
 
-    public static void sendNear(ServerLevel level, LegendVfxCue cue) {
-        PacketDistributor.sendToPlayersNear(level, null, cue.tx(), cue.ty(), cue.tz(), 80.0, new LegendVfxPayload(cue));
-    }
+    public static void sendNear(ServerLevel level, LegendVfxCue cue) { sendNear(level, cue, 80); }
+
+    public static void sendNear(ServerLevel level, LegendVfxCue cue, double far) { PacketDistributor.sendToPlayersNear(level, null, cue.tx(), cue.ty(), cue.tz(), far, new LegendVfxPayload(cue)); }
 
     public static void receive(LegendVfxPayload payload, IPayloadContext context) {
         if (context.flow().isServerbound()) return;

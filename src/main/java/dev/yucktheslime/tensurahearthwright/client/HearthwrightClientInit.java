@@ -43,6 +43,9 @@ public final class HearthwrightClientInit {
         NeoForge.EVENT_BUS.addListener(RecallKey::tick);
         dev.yucktheslime.tensurahearthwright.client.shadow.ShadowClient.init(modEventBus);
         NeoForge.EVENT_BUS.addListener(dev.yucktheslime.tensurahearthwright.client.shadow.ShadowGlow::onRenderLevelStage);
+        NeoForge.EVENT_BUS.addListener(dev.yucktheslime.tensurahearthwright.client.shadow.ShadowGlow::onCamera);
+        // every setting of the mod, in the list of mods
+        net.neoforged.fml.ModLoadingContext.get().getActiveContainer().registerExtensionPoint(net.neoforged.neoforge.client.gui.IConfigScreenFactory.class, net.neoforged.neoforge.client.gui.ConfigurationScreen::new);
         modEventBus.addListener(dev.yucktheslime.tensurahearthwright.client.dragon.DragonSpawnEggColors::register);
         modEventBus.addListener(HearthwrightClientInit::onRegisterEntityRenderers);
         SyncSpellCirclePayload.setClientCueReceiver(SpellCircleClientRenderer::acceptCue);

@@ -24,7 +24,7 @@ public final class ShadowChoiceScreen extends Screen {
     protected void init() {
         cardWidth = Math.min(168, width / 2 - 14);
         int lines = 0;
-        for (String card : List.of("full", "quiet")) lines = Math.max(lines, words(card).size());
+        for (String card : List.of("full", "slow")) lines = Math.max(lines, words(card).size());
         cardHigh = 30 + lines * 10;
         top = Math.max(40, (height - cardHigh - 34) / 2 + 12);
         yes = addRenderableWidget(Button.builder(ShadowSlime.text("choice.yes"), b -> {
@@ -85,7 +85,7 @@ public final class ShadowChoiceScreen extends Screen {
         g.drawCenteredString(font, title, width / 2, top - 32, 0xE2C8FF);
         g.drawCenteredString(font, sure >= 0 ? ShadowSlime.text("choice.sure") : ShadowSlime.text("choice.under"), width / 2, top - 18, sure >= 0 ? 0xFFB0B0 : 0xA898C0);
         card(g, 0, "full", over(mx, my) == 0);
-        card(g, 1, "quiet", over(mx, my) == 1);
+        card(g, 1, "slow", over(mx, my) == 1);
     }
 
     private void card(GuiGraphics g, int card, String key, boolean hover) {

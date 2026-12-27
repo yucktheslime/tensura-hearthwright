@@ -1,14 +1,14 @@
 package dev.yucktheslime.tensurahearthwright.client.shadow;
 
-/** Flat pieces of light, collected for one frame. Two lists: what darkens the world, and light that adds up. No Minecraft in here. */
+/** Flat pieces, collected for one frame. Three lists: what darkens the world, dark slime that hides what is behind it, and light that adds up. No Minecraft in here. */
 public final class GlowMesh {
-    public static final int DARK = 0, LIGHT = 1, MOST = 20000;
+    public static final int DARK = 0, SOLID = 1, LIGHT = 2, LISTS = 3, MOST = 24000;
     /** Per corner x, y, z, u, v. */
-    public final float[][] at = {new float[4 * 5 * 1200], new float[4 * 5 * MOST]};
-    public final int[][] argb = {new int[4 * 1200], new int[4 * MOST]};
-    public final int[] quads = new int[2];
+    public final float[][] at = {new float[4 * 5 * 64], new float[4 * 5 * 5000], new float[4 * 5 * MOST]};
+    public final int[][] argb = {new int[4 * 64], new int[4 * 5000], new int[4 * MOST]};
+    public final int[] quads = new int[LISTS];
 
-    public void clear() { quads[0] = quads[1] = 0; }
+    public void clear() { java.util.Arrays.fill(quads, 0); }
 
     void corner(int list, int k, double x, double y, double z, double u, double v, int color) {
         int n = quads[list] * 4 + k, i = n * 5;

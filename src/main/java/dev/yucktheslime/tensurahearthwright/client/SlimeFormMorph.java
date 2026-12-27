@@ -3,7 +3,9 @@ package dev.yucktheslime.tensurahearthwright.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.yucktheslime.tensurahearthwright.client.models.RaceTraitRenderer;
+import dev.yucktheslime.tensurahearthwright.client.shadow.TensuraSlimeLook;
 import dev.yucktheslime.tensurahearthwright.compat.McaModularAppearanceBridge;
+import dev.yucktheslime.tensurahearthwright.compat.ModCompat;
 import dev.yucktheslime.tensurahearthwright.data.RaceColorLock;
 import dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowSlime;
 import dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowState;
@@ -36,12 +38,13 @@ import java.util.WeakHashMap;
  * Looks only. The villager stays the same MCA entity with the same hitbox, job, family and saved data. No packets are
  * sent: the random roll uses game time and the UUID, so everyone on the server sees the same form.
  *
- * Slime players change the same way, only faster and when they want to. The cocoon of an awakening black slime is drawn here too.
+ * Slime players change the same way, only faster and when they want to, into Tensura's own slime. The cocoon of an awakening black slime is drawn here too.
  */
 public final class SlimeFormMorph {
     private static final Map<LivingEntity, State> STATES = new WeakHashMap<>();
     /** Living goo, almost black. */
     private static final int COCOON = 0x1B1424;
+    private static final boolean TENSURA = ModCompat.isTensuraLoaded();
     private static RaceTraitRenderer blobRenderer;
     private static boolean redrawing;
 
@@ -49,7 +52,7 @@ public final class SlimeFormMorph {
         int ticks = -1, humanUntil; // ticks into the change that is running, or -1
         boolean known, isSlime, toPerson, slime, alwaysBlob, player, cocoon;
         int length = SlimeMorphTiming.MORPH_TICKS;
-        int fallbackHair = 0x8FD3FF;
+        int fallbackHair = 0x8FD3FF, color;
     }
 
     private SlimeFormMorph() {}
@@ -69,6 +72,7 @@ public final class SlimeFormMorph {
             readRace(e, s);
         }
         if (!s.slime && !s.isSlime && s.ticks < 0) return;
+        if (player && s.color >= 0 && TENSURA) TensuraSlimeLook.tick(e, s.color);
 
         if (e.hurtTime > 0) s.humanUntil = e.tickCount + 200;
         boolean target = s.player ? s.slime : s.slime && RaceVisualHooks.isVisualsEnabled() && !mustStayHuman(e, s)
@@ -101,6 +105,7 @@ public final class SlimeFormMorph {
             ShadowState mine = ShadowSlime.of(e);
             s.slime = mine.slime() && mine.color() >= 0;
             s.cocoon = mine.choosing();
+            s.color = mine.color();
             if (mine.color() >= 0) s.fallbackHair = RaceColorLock.tensuraSlime(mine.color());
             return;
         }
@@ -210,12 +215,19 @@ public final class SlimeFormMorph {
                 p[2] = p[2] * k + x * 0.7f;
             }, y -> 0f, rgb);
         }
+        if (s.player && !s.cocoon && TENSURA) {
+            pose.pushPose();
+            pose.scale(width, height, width);
+            boolean drawn = TensuraSlimeLook.draw(e, s.color, partial, pose, buffers, event.getPackedLight());
+            pose.popPose();
+            if (drawn) return;
+        }
         pose.pushPose();
         pose.translate(0f, hop * size, 0f);
         pose.mulPose(Axis.YP.rotationDegrees(180f - Mth.rotLerp(partial, e.yBodyRotO, e.yBodyRot)));
         pose.scale(-w, -h, w);
         pose.translate(0f, -1.501f, 0f);
-        if (s.player) SlimeDrop.draw(pose, buffers, event.getPackedLight(), LivingEntityRenderer.getOverlayCoords(e, 0f), rgb, ticks, s.cocoon);
+        if (s.cocoon) CocoonDrop.draw(pose, buffers, event.getPackedLight(), LivingEntityRenderer.getOverlayCoords(e, 0f), rgb, ticks);
         else blobRenderer.renderSlimeBlob(pose, buffers, event.getPackedLight(), LivingEntityRenderer.getOverlayCoords(e, 0f), rgb, ticks);
         pose.popPose();
     }

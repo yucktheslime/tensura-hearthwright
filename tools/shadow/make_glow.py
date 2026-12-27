@@ -33,6 +33,35 @@ n1 = .55 * noise(4) + .3 * noise(8) + .15 * noise(16)
 n2 = .55 * noise(5) + .3 * noise(10) + .15 * noise(20)
 threads = np.exp(-((n1 - .5) / .022) ** 2) + .7 * np.exp(-((n2 - .5) / .016) ** 2)
 a[256:512, 0:256] = np.clip(.75 * threads + .22 * n1, 0, 1)
+# panel: a circuit board that repeats in both directions, for walls of light
+from PIL import ImageDraw, ImageFilter
+import random
+dice = random.Random(5); G = 26; Z = 4; cell = 256 / G
+used = set(); big = Image.new('L', (256 * Z * 3, 256 * Z * 3)); d = ImageDraw.Draw(big)
+def at(i, j): return ((i + .5) * cell + 256) * Z, ((j + .5) * cell + 256) * Z
+def each(draw):
+    for ox in (-256, 0, 256):
+        for oy in (-256, 0, 256): draw(ox * Z, oy * Z)
+STEP = [(1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1)]
+for _ in range(900):
+    i, j = dice.randrange(G), dice.randrange(G)
+    if (i, j) in used: continue
+    way, turn, run = [(i, j)], dice.randrange(4) * 2, 0; own = {(i, j)}
+    for _ in range(dice.randrange(4, 22)):
+        if run >= 2 and dice.random() < .38: turn = (turn + dice.choice((-1, 1))) % 8; run = 0
+        dx, dy = STEP[turn]; n = (way[-1][0] + dx, way[-1][1] + dy); w = (n[0] % G, n[1] % G)
+        if w in used or w in own or dx and dy and ((way[-1][0] + dx) % G, way[-1][1] % G) in used and (way[-1][0] % G, (way[-1][1] + dy) % G) in used: break
+        way.append(n); own.add(w); run += 1
+    if len(way) < 4: continue
+    used |= own; wide = 9 if dice.random() < .3 else 6
+    def draw(ox, oy):
+        q = [(at(a_, b_)[0] + ox, at(a_, b_)[1] + oy) for a_, b_ in way]
+        d.line(q, fill=255, width=wide, joint='curve')
+        for x_, y_ in (q[0], q[-1]): d.ellipse((x_ - 11, y_ - 11, x_ + 11, y_ + 11), outline=255, width=6)
+    each(draw)
+fine = np.asarray(big.crop((256 * Z, 256 * Z, 512 * Z, 512 * Z)).resize((256, 256), Image.BOX), float) / 255
+soft = np.asarray(big.resize((768, 768), Image.BOX).filter(ImageFilter.GaussianBlur(3.2)).crop((256, 256, 512, 512)), float) / 255
+a[256:512, 256:512] = np.clip(fine + .9 * soft + .035, 0, 1)
 # strength in the color, not in the transparency: the game throws away everything that is nearly clear, which would give each glow a hard edge
 im = np.full((N, N, 4), 255, np.uint8); im[..., :3] = (a[..., None] * 255).round()
 OUT.parent.mkdir(parents=True, exist_ok=True); Image.fromarray(im).save(OUT); print(OUT.name)

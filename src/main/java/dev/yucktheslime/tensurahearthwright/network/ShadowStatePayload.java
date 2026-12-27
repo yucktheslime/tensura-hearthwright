@@ -30,7 +30,7 @@ public record ShadowStatePayload(int entity, int color, int path, int growth, in
 
     private static ShadowStatePayload of(ServerPlayer p) {
         ShadowState s = ShadowSlime.of(p);
-        return new ShadowStatePayload(p.getId(), s.color(), s.path().ordinal(), s.growth(), (s.slime() ? 1 : 0) | (s.armed() ? 2 : 0) | (s.unsealed() ? 4 : 0));
+        return new ShadowStatePayload(p.getId(), s.color(), s.path().ordinal(), s.growth(), (s.slime() ? 1 : 0) | (s.armed() ? 2 : 0) | (s.wings() ? 4 : 0));
     }
 
     public static void tell(ServerPlayer p) { PacketDistributor.sendToPlayersTrackingEntityAndSelf(p, of(p)); }

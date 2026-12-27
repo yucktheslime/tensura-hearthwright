@@ -8,13 +8,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * What a slime player is: the color picked once, the path chosen once, and how far the quiet path has come. Saved with the player.
- * color: number of the slime color, -1 before it was picked. slime: in slime form right now. armed: blade and suit are out.
+ * What a slime player is: the color picked once, the path chosen once, and how far the slow path has come. Saved with the player.
+ * color: number of the slime color, -1 before it was picked. slime: in slime form right now. armed: blade and suit are out. wings: they are open.
  * day and silent: the last Minecraft day on which the dark was asked, and how often it did not answer. foes: kinds of enemies that already counted.
  */
-public record ShadowState(int color, Path path, int growth, boolean slime, boolean armed, boolean unsealed, long day, int silent, List<String> foes) {
+public record ShadowState(int color, Path path, int growth, boolean slime, boolean armed, boolean wings, long day, int silent, List<String> foes) {
     public enum Path implements StringRepresentable {
-        NONE("none"), CHOOSING("choosing"), FULL("full"), SUPPRESSED("suppressed");
+        NONE("none"), CHOOSING("choosing"), FULL("full"), SLOW("slow");
 
         public static final Codec<Path> CODEC = StringRepresentable.fromEnum(Path::values);
         private final String id;
@@ -33,7 +33,7 @@ public record ShadowState(int color, Path path, int growth, boolean slime, boole
         Codec.INT.optionalFieldOf("growth", 0).forGetter(ShadowState::growth),
         Codec.BOOL.optionalFieldOf("slime", false).forGetter(ShadowState::slime),
         Codec.BOOL.optionalFieldOf("armed", false).forGetter(ShadowState::armed),
-        Codec.BOOL.optionalFieldOf("unsealed", false).forGetter(ShadowState::unsealed),
+        Codec.BOOL.optionalFieldOf("wings", false).forGetter(ShadowState::wings),
         Codec.LONG.optionalFieldOf("day", -1L).forGetter(ShadowState::day),
         Codec.INT.optionalFieldOf("silent", 0).forGetter(ShadowState::silent),
         Codec.STRING.listOf().optionalFieldOf("foes", List.of()).forGetter(ShadowState::foes)
@@ -46,24 +46,25 @@ public record ShadowState(int color, Path path, int growth, boolean slime, boole
     }
 
     public boolean choosing() { return path == Path.CHOOSING; }
-    public boolean awake() { return path == Path.FULL || path == Path.SUPPRESSED; }
-    /** The quiet path walked to its end. */
-    public boolean wholeQuiet() { return path == Path.SUPPRESSED && growth >= ShadowRules.WHOLE; }
+    public boolean awake() { return path == Path.FULL || path == Path.SLOW; }
+    /** The slow path walked to its end. */
+    public boolean whole() { return path == Path.SLOW && growth >= ShadowRules.WHOLE; }
 
-    /** Full Release has everything up to Atomic at once and never All-Range. The quiet path earns one after the other, All-Range last. */
-    public boolean has(int step) { return path == Path.FULL ? step <= ShadowRules.ATOMIC : path == Path.SUPPRESSED && growth >= step; }
+    /** Whether this step's own reward, blade, suit or Atomic, is there. Full Release starts with all of them; All-Range is no part of it, see {@link Move#open}. */
+    public boolean has(int step) { return path == Path.FULL ? step <= ShadowRules.ATOMIC : path == Path.SLOW && growth >= step; }
+    public double share() { return awake() ? ShadowRules.share(path == Path.FULL, growth) : 0; }
 
-    public ShadowState withColor(int c) { return new ShadowState(c, path, growth, slime, armed, unsealed, day, silent, foes); }
-    public ShadowState withPath(Path p) { return new ShadowState(color, p, growth, slime, armed, unsealed, day, silent, foes); }
-    public ShadowState withSlime(boolean s) { return new ShadowState(color, path, growth, s, armed, unsealed, day, silent, foes); }
-    public ShadowState withArmed(boolean a) { return new ShadowState(color, path, growth, slime, a, unsealed, day, silent, foes); }
-    public ShadowState withUnsealed(boolean u) { return new ShadowState(color, path, growth, slime, armed, u, day, silent, foes); }
+    public ShadowState withColor(int c) { return new ShadowState(c, path, growth, slime, armed, wings, day, silent, foes); }
+    public ShadowState withPath(Path p) { return new ShadowState(color, p, growth, slime, armed, wings, day, silent, foes); }
+    public ShadowState withSlime(boolean s) { return new ShadowState(color, path, growth, s, armed, wings, day, silent, foes); }
+    public ShadowState withArmed(boolean a) { return new ShadowState(color, path, growth, slime, a, wings, day, silent, foes); }
+    public ShadowState withWings(boolean w) { return new ShadowState(color, path, growth, slime, armed, w, day, silent, foes); }
     /** The dark was asked today and stayed silent. */
-    public ShadowState unanswered(long today) { return new ShadowState(color, path, growth, slime, armed, unsealed, today, silent + 1, foes); }
+    public ShadowState unanswered(long today) { return new ShadowState(color, path, growth, slime, armed, wings, today, silent + 1, foes); }
 
     public ShadowState grown(String foe) {
         List<String> all = new ArrayList<>(foes);
         if (!foe.isEmpty() && !all.contains(foe)) all.add(foe);
-        return new ShadowState(color, path, growth + 1, slime, armed, unsealed, day, silent, all);
+        return new ShadowState(color, path, growth + 1, slime, armed, wings, day, silent, all);
     }
 }

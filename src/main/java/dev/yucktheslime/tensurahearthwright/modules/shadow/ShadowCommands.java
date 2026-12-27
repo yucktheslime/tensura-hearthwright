@@ -1,20 +1,29 @@
 package dev.yucktheslime.tensurahearthwright.modules.shadow;
 
+import com.mojang.brigadier.arguments.ArgumentType;
+import com.mojang.brigadier.arguments.DoubleArgumentType;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.yucktheslime.tensurahearthwright.compat.TensuraBridge;
 import dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig;
+import dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.ShadowDestruction;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.common.ModConfigSpec;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Function;
 
-/** /hearthwright slime is for every slime player, /hearthwright shadow for operators who want to look at the hidden path without waiting for it. */
+/**
+ * /hearthwright slime is for every slime player. /hearthwright shadow is for operators: to look at the hidden path without waiting for it, and to say how
+ * strong an Atomic is and what it may destroy. Without a value the settings only tell what they are.
+ */
 public final class ShadowCommands {
     private ShadowCommands() {}
 
@@ -29,23 +38,7 @@ public final class ShadowCommands {
                 if (ShadowSlime.of(p).color() < 0) ShadowSlime.askColor(p);
                 else SlimeForm.toggle(p);
                 return null;
-            })))
-            .then(Commands.literal("unseal").executes(c -> own(c.getSource(), p -> unseal(p, false)))
-                .then(Commands.literal("yes").executes(c -> own(c.getSource(), p -> unseal(p, true)))));
-    }
-
-    /** Off again without a question, on only after it was said what it does. */
-    private static Component unseal(ServerPlayer p, boolean sure) {
-        ShadowState s = ShadowSlime.of(p);
-        if (!s.has(ShadowRules.WHOLE)) return ShadowSlime.text("sleeps");
-        if (s.unsealed()) {
-            ShadowSlime.set(p, s.withUnsealed(false));
-            return ShadowSlime.text("sealed");
-        }
-        if (!SuperPatchConfig.SHADOW_UNSEALED.get()) return ShadowSlime.text("unseal.forbidden");
-        if (!sure) return ShadowSlime.text("unseal.ask");
-        ShadowSlime.set(p, s.withUnsealed(true));
-        return ShadowSlime.text("unsealed");
+            })));
     }
 
     private static int own(CommandSourceStack source, Function<ServerPlayer, Component> what) throws CommandSyntaxException {
@@ -80,7 +73,44 @@ public final class ShadowCommands {
             .then(each("reset", p -> {
                 ShadowSlime.reset(p);
                 return ShadowSlime.text("reset", p.getDisplayName());
+            }))
+            .then(destruction())
+            .then(setting("power", DoubleArgumentType.doubleArg(0.1, 100), Double.class, SuperPatchConfig.SHADOW_POWER))
+            .then(setting("crater", IntegerArgumentType.integer(3, 32), Integer.class, SuperPatchConfig.SHADOW_ATOMIC_SIZE))
+            .then(setting("box", IntegerArgumentType.integer(8, 32), Integer.class, SuperPatchConfig.SHADOW_BOX))
+            .then(setting("release", IntegerArgumentType.integer(24, 256), Integer.class, SuperPatchConfig.SHADOW_BIOME_SIZE));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> destruction() {
+        LiteralArgumentBuilder<CommandSourceStack> all = Commands.literal("destruction").executes(c -> tell(c.getSource(), "destruction", SuperPatchConfig.SHADOW_DESTRUCTION.get().name().toLowerCase(Locale.ROOT)));
+        for (ShadowDestruction d : ShadowDestruction.values()) {
+            String name = d.name().toLowerCase(Locale.ROOT);
+            all.then(Commands.literal(name).executes(c -> {
+                keep(SuperPatchConfig.SHADOW_DESTRUCTION, d);
+                c.getSource().sendSuccess(() -> ShadowSlime.text("destruction." + name), true);
+                return 1;
             }));
+        }
+        return all;
+    }
+
+    private static <T> LiteralArgumentBuilder<CommandSourceStack> setting(String name, ArgumentType<T> kind, Class<T> type, ModConfigSpec.ConfigValue<T> value) {
+        return Commands.literal(name).executes(c -> tell(c.getSource(), name, String.valueOf(value.get())))
+            .then(Commands.argument("value", kind).executes(c -> {
+                keep(value, c.getArgument("value", type));
+                return tell(c.getSource(), name, String.valueOf(value.get()));
+            }));
+    }
+
+    /** Counts at once and is still there after a restart. */
+    private static <T> void keep(ModConfigSpec.ConfigValue<T> value, T now) {
+        value.set(now);
+        SuperPatchConfig.SPEC.save();
+    }
+
+    private static int tell(CommandSourceStack source, String name, String now) {
+        source.sendSuccess(() -> ShadowSlime.text("setting." + name, now), true);
+        return 1;
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> each(String name, Function<ServerPlayer, Component> what) {

@@ -1,38 +1,57 @@
 package dev.yucktheslime.tensurahearthwright.client.shadow;
 
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.yucktheslime.tensurahearthwright.TensuraHearthwrightMod;
+import dev.yucktheslime.tensurahearthwright.modules.shadow.Circuit;
+import dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowSlime;
+import dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowState;
 import dev.yucktheslime.tensurahearthwright.modules.weapons.LegendVfxCue;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.event.ViewportEvent;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 
-/** Brings {@link GlowScenes} into the world: soft light that adds up, hidden by what stands in front of it, with its lines lying on the real ground. */
+/**
+ * Brings {@link GlowScenes} into the world: soft light that adds up, hidden by what stands in front of it, with its lines lying on the real ground.
+ * Also what stays on every awakened black slime, their wings, the images they leave behind, and the ground shaking under the big ones.
+ */
 public final class ShadowGlow {
     private ShadowGlow() {}
 
-    private static final int MOST = 24;
+    private static final int MOST = 32;
 
-    private static final class Active { LegendVfxCue cue; ClientLevel level; Circuit floor; long start; float held; }
+    private static final class Active { LegendVfxCue cue; ClientLevel level; Circuit floor; long start; float held; long image; Vec3 last = Vec3.ZERO; }
+    /** A shape of light where somebody just was. */
+    private record Image(Player who, Vec3 at, float yaw, long start, int life, float strong) {}
 
     private static final List<Active> ACTIVE = new ArrayList<>();
+    private static final List<Image> IMAGES = new ArrayList<>();
+    /** How far the wings of a player are open, and when that was looked at. */
+    private static final Map<Player, float[]> WINGS = new WeakHashMap<>();
     private static final GlowMesh MESH = new GlowMesh();
     private static final GlowScenes SCENES = new GlowScenes(MESH);
 
@@ -40,35 +59,37 @@ public final class ShadowGlow {
     private static final class Types extends RenderStateShard {
         private Types() { super("hearthwright", () -> {}, () -> {}); }
 
-        private static RenderType make(String name, boolean light) {
+        private static RenderType make(String name, boolean light, boolean hidden) {
             return RenderType.create("hw_shadow_" + name, DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS, 65536, false, false, RenderType.CompositeState.builder()
                 .setShaderState(new ShaderStateShard(GameRenderer::getPositionTexColorShader))
                 .setTextureState(new TextureStateShard(ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID, "textures/vfx/glow.png"), true, false))
                 .setTransparencyState(light ? LIGHTNING_TRANSPARENCY : TRANSLUCENT_TRANSPARENCY)
-                .setDepthTestState(light ? LEQUAL_DEPTH_TEST : NO_DEPTH_TEST)
+                .setDepthTestState(hidden ? LEQUAL_DEPTH_TEST : NO_DEPTH_TEST)
                 .setWriteMaskState(COLOR_WRITE)
                 .setCullState(NO_CULL)
                 .createCompositeState(false));
         }
 
-        static final RenderType[] ALL = {make("veil", false), make("light", true)};
+        static final RenderType[] ALL = {make("veil", false, false), make("slime", false, true), make("light", true, true)};
     }
 
     public static void accept(ClientLevel level, LegendVfxCue cue) {
         long now = level.getGameTime();
         int again = LegendVfxCue.again(cue.power(), cue.phase());
-        if (again > 0) for (Active a : ACTIVE) { // a charge or a cocoon that goes on: it stays in its middle, its clock runs on
+        if (again > 0) for (Active a : ACTIVE) { // a charge, a box or a cocoon that goes on: it stays in its middle, its clock runs on
             float running = now - a.start, age = running - a.held;
             if (a.level != level || !a.cue.power().equals(cue.power()) || a.cue.holder() != cue.holder() || age >= a.cue.life()) continue;
             if (age > again) a.held = running - again;
             return;
         }
+        if (cue.power().equals("shadow_box_blast")) ACTIVE.removeIf(a -> a.cue.holder() == cue.holder() && a.cue.power().equals("shadow_box")); // it brings its own
+        if (cue.power().equals("shadow_afterimage") && level.getEntity(cue.holder()) instanceof Player p) IMAGES.add(new Image(p, new Vec3(cue.tx(), cue.ty(), cue.tz()), p.yBodyRot, now, 24, 1));
         if (ACTIVE.size() >= MOST) ACTIVE.remove(0);
         Active a = new Active();
         a.cue = cue; a.level = level; a.start = now;
         double r = GlowScenes.floorRadius(cue);
-        boolean there = GlowScenes.atTarget(cue.power());
-        if (r > 0) a.floor = new Circuit(there ? cue.tx() : cue.fx(), there ? cue.ty() : cue.fy(), there ? cue.tz() : cue.fz(), r, GlowScenes.trunks(cue), cue.seed(), (x, y, z) -> ground(level, x, y, z));
+        boolean there = GlowScenes.atTarget(cue.power()), wide = r > 40;
+        if (r > 0) a.floor = new Circuit(there ? cue.tx() : cue.fx(), there ? cue.ty() : cue.fy(), there ? cue.tz() : cue.fz(), r, GlowScenes.trunks(cue), cue.seed(), (x, y, z) -> wide ? land(level, x, y, z) : ground(level, x, y, z));
         ACTIVE.add(a);
     }
 
@@ -82,10 +103,16 @@ public final class ShadowGlow {
         return Double.NaN;
     }
 
+    /** Over hills and trees, for the one that is as big as a biome. */
+    private static double land(ClientLevel level, double x, double y, double z) {
+        double high = level.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z));
+        return high <= level.getMinBuildHeight() || Math.abs(high - y) > 24 ? ground(level, x, y, z) : high;
+    }
+
     public static void onRenderLevelStage(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || ACTIVE.isEmpty()) return;
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null) { ACTIVE.clear(); return; }
+        if (mc.level == null) { ACTIVE.clear(); IMAGES.clear(); return; }
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         long now = mc.level.getGameTime();
         Vec3 cam = event.getCamera().getPosition();
@@ -96,6 +123,9 @@ public final class ShadowGlow {
         SCENES.rx = -left.x(); SCENES.ry = -left.y(); SCENES.rz = -left.z();
         SCENES.ux = up.x(); SCENES.uy = up.y(); SCENES.uz = up.z();
         SCENES.calm = mc.options.hideLightningFlash().get();
+        double full = particles == 0 ? 1 : particles == 1 ? .65 : .4;
+        boolean eyes = !event.getCamera().isDetached();
+        for (Player p : mc.level.players()) stays(p, event.getCamera().getEntity() == p && eyes, partial, now, cam, full);
         for (int i = ACTIVE.size() - 1; i >= 0; i--) {
             Active a = ACTIVE.get(i);
             float running = now - a.start + partial, age = running - a.held;
@@ -103,14 +133,23 @@ public final class ShadowGlow {
             Vec3 moved = Vec3.ZERO;
             Entity e = a.cue.follow() >= 0 ? mc.level.getEntity(a.cue.follow()) : null;
             if (e != null) moved = e.getPosition(partial).subtract(a.cue.fx(), a.cue.fy(), a.cue.fz());
-            double far = cam.distanceTo(new Vec3(a.cue.tx(), a.cue.ty(), a.cue.tz()).add(moved)) - a.cue.radius();
-            if (far > 160) continue;
-            SCENES.quality = (particles == 0 ? 1 : particles == 1 ? .65 : .4) * (far > 70 ? .5 : 1);
+            boolean land = a.cue.power().equals("shadow_biome"), slow = a.cue.power().equals("shadow_slow");
+            double far = cam.distanceTo(new Vec3(a.cue.tx(), a.cue.ty(), a.cue.tz()).add(moved)) - (slow ? 24 : a.cue.radius());
+            if (far > (land ? 700 : 160)) continue;
+            if (slow && e instanceof Player p && !(eyes && p == event.getCamera().getEntity()) && now - a.image >= 2 && p.position().distanceToSqr(a.last) > .12) { // so quick that one sees them twice
+                a.image = now;
+                a.last = p.position();
+                IMAGES.add(new Image(p, a.last, p.yBodyRot, now, 9, .5f));
+            }
+            SCENES.quality = full * (far > 70 && !land ? .5 : 1);
+            SCENES.mine = mc.player != null && a.cue.holder() == mc.player.getId();
             SCENES.draw(a.cue, a.floor, age, running, moved.x, moved.y, moved.z);
         }
-        Matrix4f pose = event.getPoseStack().last().pose();
+        PoseStack pose = event.getPoseStack();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        for (int list = 0; list < 2; list++) {
+        images(mc, pose, buffers, partial, now, cam);
+        Matrix4f m = pose.last().pose();
+        for (int list = 0; list < GlowMesh.LISTS; list++) {
             int count = MESH.quads[list] * 4;
             if (count == 0) continue;
             VertexConsumer out = buffers.getBuffer(Types.ALL[list]);
@@ -118,9 +157,104 @@ public final class ShadowGlow {
             int[] c = MESH.argb[list];
             for (int v = 0, i = 0; v < count; v++, i += 5) {
                 int a = c[v] >>> 24, k = list == GlowMesh.LIGHT ? a : 255; // light gets weaker by getting darker, see make_glow.py
-                out.addVertex(pose, p[i], p[i + 1], p[i + 2]).setUv(p[i + 3], p[i + 4]).setColor((c[v] >> 16 & 255) * k / 255, (c[v] >> 8 & 255) * k / 255, (c[v] & 255) * k / 255, list == GlowMesh.LIGHT ? 255 : a);
+                out.addVertex(m, p[i], p[i + 1], p[i + 2]).setUv(p[i + 3], p[i + 4]).setColor((c[v] >> 16 & 255) * k / 255, (c[v] >> 8 & 255) * k / 255, (c[v] & 255) * k / 255, list == GlowMesh.LIGHT ? 255 : a);
             }
             buffers.endBatch(Types.ALL[list]);
         }
+    }
+
+    /** The effect that lies on an awakened black slime, in both of its bodies, and its wings. */
+    private static void stays(Player p, boolean eyes, float partial, long now, Vec3 cam, double full) {
+        ShadowState s = ShadowSlime.of(p);
+        float[] open = WINGS.get(p);
+        if (!s.awake() && open == null || p.isInvisible() || p.isSpectator() || !p.isAlive()) return;
+        Vec3 at = p.getPosition(partial);
+        double far = cam.distanceTo(at);
+        if (far > 72) return;
+        SCENES.quality = full * (far > 28 ? .6 : 1);
+        ClientLevel level = (ClientLevel) p.level();
+        boolean slime = s.slime() && p.getBbHeight() < 1;
+        double strong = ShadowSlime.latent(p) ? 1.3 : s.share();
+        SCENES.aura(at.x, at.y, at.z, slime ? .84 : .6, slime ? .58 : p.getBbHeight(), strong, slime, eyes, now + partial, p.getId(), p.onGround() ? (x, y, z) -> ground(level, x, y, z) : null);
+        if (open == null) {
+            if (!s.wings()) return;
+            WINGS.put(p, open = new float[] {0, now + partial});
+        }
+        float time = now + partial, step = Math.max(0, Math.min(5, time - open[1])) / 9f;
+        open[1] = time;
+        open[0] = Mth.clamp(open[0] + (s.wings() ? step : -step), 0, 1);
+        if (open[0] <= 0 && !s.wings()) { WINGS.remove(p); return; }
+        if (eyes) return;
+        boolean flies = p.getAbilities().flying || !p.onGround();
+        double beat = flies ? Math.sin(time * (p.getDeltaMovement().y > .05 ? .55 : .24)) : .15 * Math.sin(time * .06), spread = open[0] * open[0] * (3 - 2 * open[0]) * (flies ? 1 : .55);
+        SCENES.wings(at.x, at.y - (p.isCrouching() ? .2 : 0), at.z, Mth.rotLerp(partial, p.yBodyRotO, p.yBodyRot), spread, beat, time, 1);
+    }
+
+    /** Where they were a moment ago, only light is left of them. */
+    private static void images(Minecraft mc, PoseStack pose, MultiBufferSource.BufferSource buffers, float partial, long now, Vec3 cam) {
+        IMAGES.removeIf(i -> i.who.isRemoved() || i.who.level() != mc.level || now < i.start || now - i.start >= i.life);
+        if (IMAGES.isEmpty()) return;
+        for (Image i : IMAGES) {
+            float left = 1 - (now - i.start + partial) / i.life;
+            if (left <= 0 || cam.distanceToSqr(i.at) > 96 * 96) continue;
+            int k = Mth.clamp((int) (255 * left * left * i.strong), 0, 255);
+            pose.pushPose();
+            pose.translate(i.at.x - cam.x, i.at.y - cam.y, i.at.z - cam.z);
+            @SuppressWarnings("unchecked") EntityRenderer<Player> renderer = (EntityRenderer<Player>) mc.getEntityRenderDispatcher().getRenderer(i.who);
+            VertexConsumer light = new Light(buffers.getBuffer(Types.ALL[GlowMesh.LIGHT]), 0x8A * k / 255, 0x3C * k / 255, k), nothing = new Light(null, 0, 0, 0);
+            float was = i.who.yBodyRot, wasOld = i.who.yBodyRotO;
+            i.who.yBodyRot = i.who.yBodyRotO = i.yaw;
+            try {
+                renderer.render(i.who, i.yaw, partial, pose, type -> type.format() == DefaultVertexFormat.NEW_ENTITY && type.mode() == VertexFormat.Mode.QUADS ? light : nothing, LightTexture.FULL_BRIGHT);
+            } finally {
+                i.who.yBodyRot = was;
+                i.who.yBodyRotO = wasOld;
+            }
+            pose.popPose();
+        }
+        buffers.endBatch(Types.ALL[GlowMesh.LIGHT]);
+    }
+
+    /** Takes only the shape of what is drawn and fills it with one color of light. */
+    private record Light(VertexConsumer out, int r, int g, int b) implements VertexConsumer {
+        private static final float U = 64 / 512f, V = 192 / 512f;
+
+        @Override
+        public VertexConsumer addVertex(float x, float y, float z) {
+            if (out != null) out.addVertex(x, y, z).setUv(U, V).setColor(r, g, b, 255);
+            return this;
+        }
+        @Override public VertexConsumer setColor(int red, int green, int blue, int alpha) { return this; }
+        @Override public VertexConsumer setUv(float u, float v) { return this; }
+        @Override public VertexConsumer setUv1(int u, int v) { return this; }
+        @Override public VertexConsumer setUv2(int u, int v) { return this; }
+        @Override public VertexConsumer setNormal(float x, float y, float z) { return this; }
+    }
+
+    /** The ground shakes, as much as the distortion setting of the player allows. */
+    public static void onCamera(ViewportEvent.ComputeCameraAngles event) {
+        if (ACTIVE.isEmpty()) return;
+        Minecraft mc = Minecraft.getInstance();
+        double allowed = mc.options.screenEffectScale().get();
+        if (mc.level == null || allowed <= 0 || mc.isPaused()) return;
+        Vec3 cam = event.getCamera().getPosition();
+        double shake = 0, time = mc.level.getGameTime() + event.getPartialTick();
+        for (Active a : ACTIVE) {
+            double t = time - a.start - a.held, far = cam.distanceTo(new Vec3(a.cue.tx(), a.cue.ty(), a.cue.tz())), r = Math.max(8, a.cue.radius());
+            if (a.level != mc.level || t < 0) continue;
+            double s = switch (a.cue.power()) {
+                case "shadow_biome" -> (t < 26 ? .3 * t / 26 : 2.6 * Math.exp(-(t - 26) / 34)) * Mth.clamp(1.15 - far / (r * 4), 0, 1);
+                case "shadow_box_blast" -> (t < 16 ? .1 : 1.3 * Math.exp(-(t - 16) / 18)) * Mth.clamp(1.2 - far / (r * 3), 0, 1);
+                case "shadow_atomic" -> (t < 13 ? 0 : 1.1 * Math.exp(-(t - 13) / 9)) * Mth.clamp(1.2 - far / (r * 4), 0, 1);
+                case "shadow_charge" -> a.cue.radius() >= 3 ? .35 * Mth.clamp((time - a.start) / 130, 0, 1) * Mth.clamp(1.2 - far / 40, 0, 1) : 0;
+                default -> 0;
+            };
+            shake = Math.max(shake, s);
+        }
+        if (shake < .01) return;
+        shake *= allowed;
+        event.setPitch((float) (event.getPitch() + shake * (Math.sin(time * 2.9) * .6 + Math.sin(time * 4.7 + 1) * .4)));
+        event.setYaw((float) (event.getYaw() + shake * (Math.sin(time * 3.3 + 2) * .6 + Math.sin(time * 5.3) * .4) * .7));
+        event.setRoll((float) (event.getRoll() + shake * Math.sin(time * 2.3 + .7) * .6));
     }
 }

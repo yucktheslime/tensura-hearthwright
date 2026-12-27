@@ -1,4 +1,4 @@
-package dev.yucktheslime.tensurahearthwright.client.shadow;
+package dev.yucktheslime.tensurahearthwright.modules.shadow;
 
 import java.util.ArrayList;
 import java.util.List;

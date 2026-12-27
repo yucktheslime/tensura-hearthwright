@@ -2,7 +2,9 @@ package dev.yucktheslime.tensurahearthwright.modules.shadow.tensura;
 
 import dev.yucktheslime.tensurahearthwright.TensuraHearthwrightMod;
 import dev.yucktheslime.tensurahearthwright.modules.shadow.Atomic;
+import dev.yucktheslime.tensurahearthwright.modules.shadow.Move;
 import dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowArms;
+import dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowMoves;
 import dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowRules;
 import dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowRules.Strike;
 import dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowSlime;
@@ -19,28 +21,31 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 
+import java.util.List;
+
 /**
- * Both unique skills of the Shadow Slime: Background Character while it hides, Eminence of the Shadow Slime once it is whole. What can be used
+ * The unique skills of an awakened black slime: its light, its body and its mind, each with the moves of one list in {@link Move}. What can be used
  * follows from the player's own state, so a copied skill does nothing for anybody else.
  */
 public final class ShadowSkill extends Skill {
-    static final int ARMS = 0, ATOMIC = 1, FORM = 2, ALL_RANGE = 3, UNSEALED = 4, MODES = 5;
-    private final boolean quiet;
+    private final String icon;
+    private final List<Move> moves;
 
-    public ShadowSkill(boolean quiet) {
+    public ShadowSkill(String icon, List<Move> moves) {
         super(SkillType.UNIQUE);
-        this.quiet = quiet;
+        this.icon = icon;
+        this.moves = moves;
     }
+
+    public List<Move> moves() { return moves; }
 
     @Override
-    public ResourceLocation getSkillIcon() {
-        return ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID, "textures/skill/" + (quiet ? "background_character" : "shadow_eminence") + ".png");
-    }
+    public ResourceLocation getSkillIcon() { return ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID, "textures/skill/" + icon + ".png"); }
 
     @Override
     public MutableComponent getColoredName() {
         MutableComponent name = getName();
-        return name == null ? null : name.withStyle(quiet ? ChatFormatting.GRAY : ChatFormatting.DARK_PURPLE);
+        return name == null ? null : name.withStyle(ChatFormatting.DARK_PURPLE);
     }
 
     /** It wakes by itself or not at all. */
@@ -48,94 +53,105 @@ public final class ShadowSkill extends Skill {
     public boolean checkAcquiringRequirement(Player player, double magicules) { return false; }
 
     @Override
-    public int getModes(ManasSkillInstance skill) { return MODES; }
+    public int getModes(ManasSkillInstance skill) { return moves.size(); }
 
-    private static Strike strike(LivingEntity e, int mode) {
-        return switch (mode) {
-            case ATOMIC -> ShadowSlime.of(e).path() == ShadowState.Path.SUPPRESSED && ShadowSlime.of(e).growth() <= ShadowRules.QUIET ? Strike.QUIET : Strike.ATOMIC;
-            case ALL_RANGE -> Strike.ALL_RANGE;
-            case UNSEALED -> Strike.UNSEALED;
-            default -> null;
-        };
-    }
+    private Move move(int mode) { return mode >= 0 && mode < moves.size() ? moves.get(mode) : null; }
 
     /** Asked on both sides: the client knows its own state too. */
-    private static boolean open(LivingEntity e, int mode) {
-        ShadowState s = ShadowSlime.of(e);
-        return switch (mode) {
-            case ARMS -> s.has(ShadowRules.BLADE);
-            case ATOMIC -> s.has(s.path() == ShadowState.Path.FULL ? ShadowRules.ATOMIC : ShadowRules.QUIET);
-            case FORM -> s.awake();
-            case ALL_RANGE -> s.has(ShadowRules.WHOLE);
-            case UNSEALED -> s.has(ShadowRules.WHOLE) && s.unsealed();
-            default -> false;
-        };
-    }
+    private boolean open(LivingEntity e, int mode) { return move(mode) != null && move(mode).open(ShadowSlime.of(e)); }
 
     @Override
     public boolean canBeSlotted(ManasSkillInstance skill, LivingEntity e, int mode) { return open(e, mode); }
 
     @Override
     public int nextMode(LivingEntity e, ManasSkillInstance skill, int mode, boolean reverse) {
-        for (int i = 1; i <= MODES; i++) {
-            int next = Math.floorMod(mode + (reverse ? -i : i), MODES);
+        for (int i = 1; i <= moves.size(); i++) {
+            int next = Math.floorMod(mode + (reverse ? -i : i), moves.size());
             if (open(e, next)) return next;
         }
-        return FORM;
+        return mode;
     }
 
     @Override
     public String getModeId(ManasSkillInstance skill, int mode) {
+        Move move = move(mode);
+        if (move == null) return super.getModeId(skill, mode);
         LivingEntity e = skill.hasOwningStorage() ? skill.getOwningStorage().getOwner() : null;
-        return switch (mode) {
-            case ARMS -> "shadow_slime.arms";
-            case ATOMIC -> e != null && strike(e, ATOMIC) == Strike.QUIET ? "shadow_slime.quiet" : "shadow_slime.atomic";
-            case FORM -> "shadow_slime.form";
-            case ALL_RANGE -> "shadow_slime.all_range";
-            case UNSEALED -> "shadow_slime.unsealed";
-            default -> super.getModeId(skill, mode);
-        };
+        return "shadow_slime." + (e != null && move.strike(ShadowSlime.of(e)) == Strike.QUIET ? "quiet" : move.id);
     }
 
     @Override
     public double getMagiculeCost(LivingEntity e, ManasSkillInstance skill, int mode) {
-        Strike strike = strike(e, mode);
-        return strike == null ? 0 : EnergyHelper.getMaxMagicule(e) * strike.cost;
+        Move move = move(mode);
+        if (move == null) return 0;
+        Strike strike = move.strike(ShadowSlime.of(e));
+        return EnergyHelper.getMaxMagicule(e) * (strike == null ? move.cost : strike.cost);
     }
 
-    private static boolean shows(ServerPlayer p, int mode) {
+    private boolean shows(ServerPlayer p, int mode) {
         if (open(p, mode)) return true;
-        p.displayClientMessage(Component.translatable("shadow.tensura_hearthwright.sleeps").withStyle(ChatFormatting.GRAY), true);
+        ShadowState s = ShadowSlime.of(p);
+        boolean never = s.path() == ShadowState.Path.FULL && move(mode) != null && move(mode).step == ShadowRules.WHOLE;
+        p.displayClientMessage(Component.translatable("shadow.tensura_hearthwright." + (never ? "never" : "sleeps")).withStyle(ChatFormatting.GRAY), true);
         return false;
     }
 
     @Override
     public void onPressed(ManasSkillInstance skill, LivingEntity e, int key, int mode) {
         if (!(e instanceof ServerPlayer p) || !shows(p, mode)) return;
-        if (mode == FORM) {
-            if (SlimeForm.toggle(p)) skill.setCoolDown(2, mode);
-        } else if (mode == ARMS) {
-            if (ShadowSlime.of(p).armed()) ShadowArms.dismiss(p, true);
-            else if (ShadowArms.summon(p)) addMasteryPoint(skill, e);
+        Move move = move(mode);
+        ShadowState s = ShadowSlime.of(p);
+        switch (move) {
+            case FORM -> { if (SlimeForm.toggle(p)) skill.setCoolDown(move.rest, mode); }
+            case ARMS -> {
+                if (s.armed()) ShadowArms.dismiss(p, true);
+                else if (ShadowArms.summon(p)) addMasteryPoint(skill, e);
+            }
+            case WINGS -> {
+                if (s.slime()) { p.displayClientMessage(ShadowSlime.text("no_hands"), true); return; }
+                ShadowMoves.wings(p, !s.wings());
+                skill.setCoolDown(move.rest, mode);
+            }
+            default -> {
+                if (move.strike != null || move == Move.BULLETS) return; // while it is held, below
+                Runnable now = ShadowMoves.plan(p, move);
+                if (now == null || EnergyHelper.isOutOfEnergy(e, skill, mode)) return;
+                now.run();
+                skill.setCoolDown(move.rest, mode);
+                addMasteryPoint(skill, e);
+            }
         }
     }
 
     @Override
     public boolean onHeld(ManasSkillInstance skill, LivingEntity e, int held, int mode) {
-        Strike strike = strike(e, mode);
+        Move move = move(mode);
+        if (move == null || !open(e, mode)) return false;
+        if (move == Move.BULLETS) {
+            if (!(e instanceof ServerPlayer p)) return true;
+            if (ShadowSlime.of(p).slime()) return false;
+            if (held % 4 != 0) return true;
+            if (EnergyHelper.isOutOfEnergy(e, skill, mode)) return false;
+            ShadowMoves.bullet(p);
+            if (held % 40 == 0) addMasteryPoint(skill, e);
+            return true;
+        }
+        Strike strike = move.strike(ShadowSlime.of(e));
         return strike != null && (!(e instanceof ServerPlayer p) || Atomic.charge(p, strike, held));
     }
 
     @Override
     public void onRelease(ManasSkillInstance skill, LivingEntity e, int held, int key, int mode) {
-        Strike strike = strike(e, mode);
-        if (strike == null || !(e instanceof ServerPlayer p) || !Atomic.may(p, strike) || ShadowSlime.of(p).slime()) return;
+        if (!(e instanceof ServerPlayer p) || !open(e, mode) || ShadowSlime.of(p).slime()) return;
+        Strike strike = move(mode).strike(ShadowSlime.of(p));
+        if (strike == null) return;
         double charged = ShadowRules.charged(strike, held);
         if (charged <= 0 || p.isShiftKeyDown()) { // let go too early, or taken back on purpose
+            Atomic.calm(p);
             p.displayClientMessage(Component.translatable("shadow.tensura_hearthwright.calm").withStyle(ChatFormatting.GRAY), true);
             return;
         }
-        if (EnergyHelper.isOutOfEnergy(e, skill, mode)) return;
+        if (EnergyHelper.isOutOfEnergy(e, skill, mode)) { Atomic.calm(p); return; }
         Atomic.release(p, strike, charged);
         skill.setCoolDown(strike.rest, mode);
         addMasteryPoint(skill, e);

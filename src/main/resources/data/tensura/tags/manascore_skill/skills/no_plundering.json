@@ -1,1 +1,1 @@
-{"replace": false, "values": [{"id": "tensura_hearthwright:background_character", "required": false}, {"id": "tensura_hearthwright:shadow_eminence", "required": false}]}
+{"replace": false, "values": [{"id": "tensura_hearthwright:background_character", "required": false}, {"id": "tensura_hearthwright:shadow_eminence", "required": false}, {"id": "tensura_hearthwright:shadow_body", "required": false}]}

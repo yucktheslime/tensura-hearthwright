@@ -55,7 +55,7 @@ public final class ShadowArms {
         b.set(DataComponents.CUSTOM_DATA, CustomData.of(t));
         b.set(DataComponents.UNBREAKABLE, new Unbreakable(false));
         b.set(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.builder()
-            .add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, ShadowRules.blade(ShadowSlime.power(p), s.wholeQuiet()), AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+            .add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, ShadowRules.blade(ShadowSlime.power(p), s.whole()), AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
             .add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -2.2, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
             .add(Attributes.ENTITY_INTERACTION_RANGE, new AttributeModifier(SUIT.withSuffix("_reach"), 1, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
             .build());

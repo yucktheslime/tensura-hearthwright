@@ -90,14 +90,6 @@ public final class ScarredLand {
         level.sendParticles(ParticleTypes.EXPLOSION, where.x, where.y + 1, where.z, 6, radius * 0.4, 1, radius * 0.4, 0);
     }
 
-    /** Land nobody built on: natural, far from villages, nothing that holds something and nothing a Wither can't break. */
-    public static boolean wild(ServerLevel level, BlockPos at) {
-        BlockState s = level.getBlockState(at);
-        if (s.isAir() || !s.getFluidState().isEmpty() || s.hasBlockEntity() || s.is(KEEP) || !natural(s) || level.isCloseToVillage(at, 3)) return false;
-        float hard = s.getDestroySpeed(level, at);
-        return hard >= 0 && hard < 25;
-    }
-
     private static boolean natural(BlockState s) {
         return s.is(BlockTags.DIRT) || s.is(BlockTags.SAND) || s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(Blocks.GRAVEL) || s.is(Blocks.SNOW_BLOCK) || s.is(Blocks.SNOW)
             || s.is(BlockTags.LEAVES) || s.is(BlockTags.ICE) || s.canBeReplaced();

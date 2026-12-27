@@ -3,9 +3,10 @@ package dev.yucktheslime.tensurahearthwright.modules.shadow.tensura;
 import dev.architectury.event.EventResult;
 import dev.architectury.registry.registries.RegistrySupplier;
 import dev.yucktheslime.tensurahearthwright.TensuraHearthwrightMod;
+import dev.yucktheslime.tensurahearthwright.modules.shadow.Move;
 import dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowLink;
 import dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowSlime;
-import io.github.manasmods.manascore.race.api.ManasRace;
+import dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowState;
 import io.github.manasmods.manascore.race.api.RaceAPI;
 import io.github.manasmods.manascore.skill.api.ManasSkill;
 import io.github.manasmods.manascore.skill.api.SkillAPI;
@@ -18,20 +19,24 @@ import io.github.manasmods.tensura.storage.ep.IExistence;
 import io.github.manasmods.tensura.util.EnergyHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 
-/** The race and the two skills, registered with Tensura like its own. Only loaded when Tensura is installed. */
-public final class NativeShadow extends ShadowLink {
-    public static RegistrySupplier<ManasRace> RACE;
-    public static RegistrySupplier<ManasSkill> BACKGROUND, EMINENCE;
+import java.util.List;
 
-    private static ResourceLocation id(String path) { return ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID, path); }
+/** The three skills, registered with Tensura like its own. Only loaded when Tensura is installed. */
+public final class NativeShadow extends ShadowLink {
+    public static RegistrySupplier<ManasSkill> LIGHT, BODY, MIND;
+
+    private static RegistrySupplier<ManasSkill> skill(String name, List<Move> moves) {
+        return SkillAPI.getSkillRegistry().register(ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID, name), () -> new ShadowSkill(name, moves));
+    }
 
     /** From the start of the mod, while everybody still registers. */
     public static void register() {
-        BACKGROUND = SkillAPI.getSkillRegistry().register(id("background_character"), () -> new ShadowSkill(true));
-        EMINENCE = SkillAPI.getSkillRegistry().register(id("shadow_eminence"), () -> new ShadowSkill(false));
-        RACE = RaceAPI.getRaceRegistry().register(id("shadow_slime"), ShadowSlimeRace::new);
+        LIGHT = skill("shadow_eminence", Move.LIGHT);
+        BODY = skill("shadow_body", Move.SLIME);
+        MIND = skill("background_character", Move.MIND);
         SkillEvents.ACTIVATE_SKILL.register((skill, who, key, mode) -> who instanceof Player && ShadowSlime.of(who).choosing() ? EventResult.interruptFalse() : EventResult.pass());
         ShadowLink.set(new NativeShadow());
     }
@@ -61,30 +66,33 @@ public final class NativeShadow extends ShadowLink {
         e.markDirty();
     }
 
-    /** Tensura takes magicules for every new unique skill and refuses the ones a player can't pay. This one is a gift. */
-    private static boolean give(ServerPlayer p, ManasSkill skill) {
+    /** Tensura takes magicules for every new unique skill and refuses the ones a player can't pay. These are a gift. */
+    private static void give(ServerPlayer p, ManasSkill skill) {
+        if (SkillAPI.getSkillsFrom(p).getSkill(skill).isPresent()) return;
         var gift = skill.createDefaultInstance();
         gift.getOrCreateTag().putBoolean("NoMagiculeCost", true);
-        return SkillHelper.learnSkill(p, gift);
+        SkillHelper.learnSkill(p, gift);
     }
 
     @Override
-    public boolean awaken(ServerPlayer p, boolean whole) {
-        var skills = SkillAPI.getSkillsFrom(p);
-        if (!whole) return give(p, BACKGROUND.get());
-        var races = RaceAPI.getRaceFrom(p);
-        ManasRace now = races.getRace().map(r -> r.getRace()).orElse(null);
-        // Demon and God Slimes are already more than this. They keep what they are and only gain the skill.
-        boolean changed = (now == TensuraRaces.SLIME.get() || now == TensuraRaces.METAL_SLIME.get()) && races.evolveRace(RACE.get());
-        skills.forgetSkill(BACKGROUND.get());
-        return give(p, EMINENCE.get()) | changed;
+    public void teach(ServerPlayer p) {
+        ShadowState s = ShadowSlime.of(p);
+        for (var one : List.of(BODY, MIND, LIGHT)) if (one.get() instanceof ShadowSkill skill && skill.moves().stream().anyMatch(m -> m.open(s))) give(p, skill);
     }
 
     @Override
     public void forget(ServerPlayer p) {
         var skills = SkillAPI.getSkillsFrom(p);
-        skills.forgetSkill(BACKGROUND.get());
-        skills.forgetSkill(EMINENCE.get());
+        for (var one : List.of(BODY, MIND, LIGHT)) skills.forgetSkill(one.get());
+    }
+
+    @Override
+    public void mend(LivingEntity e) {
+        IExistence x = TensuraStorages.getExistenceFrom(e);
+        double most = e.getAttributes().hasAttribute(TensuraAttributes.MAX_SPIRITUAL_HEALTH) ? e.getAttributeValue(TensuraAttributes.MAX_SPIRITUAL_HEALTH) : 0;
+        if (x == null || x.getSpiritualHealth() >= most) return;
+        x.setSpiritualHealth(most);
+        x.markDirty();
     }
 
     @Override

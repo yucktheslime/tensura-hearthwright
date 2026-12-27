@@ -48,6 +48,7 @@ import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.WeakHashMap;
@@ -55,8 +56,9 @@ import java.util.WeakHashMap;
 /**
  * The hidden life of the black slime. Black is one of the usual slime colors, and nobody is told that there is more to it. When something stronger
  * has beaten a black slime to the edge of death, the dark inside may answer: a cocoon closes around the player, nothing can touch them, and they
- * choose once and forever. Full Release gives the Shadow Slime at once. Suppressed Awakening makes them a background character who earns
- * everything, and more in the end, by winning fights that nearly killed them.
+ * choose once and forever. They stay the black slime they are; the awakening lies on them as an effect ({@link ShadowGift}). Full Release gives the
+ * strength and nearly every move at once, but never All-Range. The Long Shadow makes them a background character who grows with every fight that
+ * nearly killed them, and in the end gets all of it, both kinds of All-Range Atomic, and more strength than Full Release ever has.
  */
 public final class ShadowSlime {
     private ShadowSlime() {}
@@ -97,17 +99,30 @@ public final class ShadowSlime {
     static void sound(Entity at, SoundEvent what, float loud, float pitch) { at.level().playSound(null, at.getX(), at.getY(), at.getZ(), what, SoundSource.PLAYERS, loud, pitch); }
 
     /** Shows one of the shadow effects to everyone near. follow: it stays with the player. */
-    static void show(ServerPlayer p, String effect, boolean follow, Vec3 at, double radius) {
+    static void show(ServerPlayer p, String effect, boolean follow, Vec3 at, double radius) { show(p, effect, follow, at, radius, List.of()); }
+
+    /** places: whatever else it touches. */
+    static void show(ServerPlayer p, String effect, Vec3 at, double radius, List<Vec3> places) { show(p, effect, false, at, radius, places); }
+
+    private static void show(ServerPlayer p, String effect, boolean follow, Vec3 at, double radius, List<Vec3> places) {
         Vec3 look = p.getLookAngle();
+        double[] points = new double[Math.min(LegendVfxCue.MAX_POINTS, places.size()) * 3];
+        for (int i = 0; i < points.length; i += 3) {
+            Vec3 v = places.get(i / 3);
+            points[i] = v.x;
+            points[i + 1] = v.y;
+            points[i + 2] = v.z;
+        }
         LegendVfxPayload.sendNear(p.serverLevel(), new LegendVfxCue(effect, LegendVfxCue.HIT, p.getId(), follow ? p.getId() : -1, p.getX(), p.getY(), p.getZ(), p.getBbHeight(),
-            at.x, at.y, at.z, p.getBbHeight(), p.getBbWidth(), (float) radius, (float) Math.toDegrees(Math.atan2(look.z, look.x)), p.getRandom().nextInt(), new double[0]));
+            at.x, at.y, at.z, p.getBbHeight(), p.getBbWidth(), (float) radius, (float) Math.toDegrees(Math.atan2(look.z, look.x)), p.getRandom().nextInt(), points),
+            effect.equals("shadow_biome") ? 640 : 80 + radius);
     }
 
     /** Someone the shadow may strike: a real enemy, never a player, a villager, or anybody who belongs to a player. */
     static boolean enemy(LivingEntity me, LivingEntity e) { return e.isAlive() && !e.isInvulnerable() && WeaponTraitHandler.eligibleEnemy(me, e) && LuminousTalk.master(e) == null; }
 
     private static LivingEntity stronger(ServerPlayer p, DamageSource source) {
-        return source.getEntity() instanceof LivingEntity foe && foe != p && !(foe instanceof Player) && LuminousTalk.master(foe) == null && power(foe) > power(p) ? foe : null;
+        return source.getEntity() instanceof LivingEntity foe && foe != p && !(foe instanceof Player) && LuminousTalk.master(foe) == null && power(foe) > ShadowGift.bare(p) ? foe : null;
     }
 
     // ---- the color ----
@@ -135,7 +150,7 @@ public final class ShadowSlime {
         if (!SuperPatchConfig.SHADOW_SLIME.get() || s.choosing() || s.color() != ShadowRules.BLACK || p.isCreative() || p.isSpectator() || BossYield.absolute(source)) return false;
         LivingEntity foe = stronger(p, source);
         if (foe == null || !TensuraBridge.isSlimeRace(p)) return false;
-        if (s.path() == ShadowState.Path.SUPPRESSED) {
+        if (s.path() == ShadowState.Path.SLOW) {
             if (ShadowRules.brink(left, p.getMaxHealth())) BRINKS.put(p, new Brink(foe.getUUID(), p.level().getGameTime()));
             if (left > 0 && left <= p.getMaxHealth() * ShadowRules.LATENT) stir(p);
             return false;
@@ -161,6 +176,7 @@ public final class ShadowSlime {
         p.stopRiding();
         p.stopUsingItem();
         if (p.containerMenu != p.inventoryMenu) p.closeContainer();
+        ShadowMoves.stop(p);
         COCOONS.remove(p);
         set(p, s.withPath(ShadowState.Path.CHOOSING));
         SlimeForm.refresh(p);
@@ -200,9 +216,10 @@ public final class ShadowSlime {
         COCOONS.remove(p);
         long now = p.level().getGameTime();
         SAFE.put(p.getUUID(), now + 60);
-        set(p, s.withPath(full ? ShadowState.Path.FULL : ShadowState.Path.SUPPRESSED).withSlime(false));
+        set(p, s.withPath(full ? ShadowState.Path.FULL : ShadowState.Path.SLOW).withSlime(false));
         p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 100, 0, false, false));
-        ShadowLink.now.awaken(p, full);
+        ShadowGift.refresh(p);
+        ShadowLink.now.teach(p);
         SlimeForm.refresh(p);
         p.setHealth(p.getMaxHealth() * (full ? 1f : 0.6f));
         if (full) {
@@ -217,12 +234,12 @@ public final class ShadowSlime {
             show(p, "shadow_hush", true, p.position(), 3);
             sound(p, SoundEvents.AMETHYST_BLOCK_RESONATE, 1, 0.6f);
         }
-        p.sendSystemMessage(text(full ? "chosen.full" : "chosen.quiet").withStyle(ChatFormatting.DARK_PURPLE));
-        p.sendSystemMessage(text(full ? "chosen.full.how" : "chosen.quiet.how").withStyle(ChatFormatting.GRAY));
+        p.sendSystemMessage(text(full ? "chosen.full" : "chosen.slow").withStyle(ChatFormatting.DARK_PURPLE));
+        p.sendSystemMessage(text(full ? "chosen.full.how" : "chosen.slow.how").withStyle(ChatFormatting.GRAY));
         return true;
     }
 
-    // ---- the quiet path ----
+    // ---- the slow path ----
 
     /** Close to death the background character is, for ten seconds, somebody else. */
     private static void stir(ServerPlayer p) {
@@ -241,7 +258,7 @@ public final class ShadowSlime {
     /** A foe that brought them to the edge is beaten. Every kind of enemy counts once. */
     public static void grow(ServerPlayer p, LivingEntity foe) {
         ShadowState s = of(p);
-        if (s.path() != ShadowState.Path.SUPPRESSED || s.growth() >= ShadowRules.WHOLE) return;
+        if (s.path() != ShadowState.Path.SLOW || s.growth() >= ShadowRules.WHOLE) return;
         String kind = BuiltInRegistries.ENTITY_TYPE.getKey(foe.getType()).toString();
         if (s.foes().contains(kind)) {
             p.sendSystemMessage(text("known", foe.getDisplayName()).withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
@@ -253,30 +270,40 @@ public final class ShadowSlime {
     /** The next step, however it was earned. */
     public static void ripen(ServerPlayer p, String kind) {
         ShadowState s = of(p);
-        if (s.path() != ShadowState.Path.SUPPRESSED || s.growth() >= ShadowRules.WHOLE) return;
+        if (s.path() != ShadowState.Path.SLOW || s.growth() >= ShadowRules.WHOLE) return;
         s = s.grown(kind);
         set(p, s);
-        boolean whole = s.wholeQuiet();
+        ShadowGift.refresh(p);
+        ShadowLink.now.teach(p);
+        boolean whole = s.whole();
         p.sendSystemMessage(text("grown." + s.growth()).withStyle(ChatFormatting.DARK_PURPLE));
         show(p, whole ? "shadow_rise" : "shadow_hush", true, p.position(), whole ? 9 : 3);
         sound(p, whole ? SoundEvents.WARDEN_SONIC_BOOM : SoundEvents.AMETHYST_BLOCK_RESONATE, 1.2f, whole ? 0.6f : 0.8f);
-        if (whole) {
-            ShadowLink.now.awaken(p, true);
-            SlimeForm.refresh(p);
-        }
+        if (!whole) return;
+        p.setHealth(p.getMaxHealth());
+        ShadowLink.now.refill(p);
+    }
+
+    /** Nobody looks for them for so many ticks; 0 ends it. */
+    static void unseen(ServerPlayer p, int ticks) {
+        if (ticks <= 0) { UNSEEN.remove(p.getUUID()); return; }
+        UNSEEN.put(p.getUUID(), p.level().getGameTime() + ticks);
+        forgetMe(p, 64);
     }
 
     /** Back to a slime that has not even picked a color. */
     public static void reset(ServerPlayer p) {
         ShadowArms.dismiss(p, false);
+        ShadowMoves.stop(p);
         COCOONS.remove(p);
         BRINKS.remove(p);
-        for (var times : java.util.List.of(SAFE, UNSEEN, AWAKE, RESTS)) times.remove(p.getUUID());
+        for (var times : List.of(SAFE, UNSEEN, AWAKE, RESTS)) times.remove(p.getUUID());
         ShadowLink.now.forget(p);
         SlimeForm.clear(p);
         SlimeForm.put(p.getAttribute(Attributes.ATTACK_DAMAGE), LATENT, 0, AttributeModifier.Operation.ADD_VALUE);
         ASKED.remove(p);
         set(p, ShadowState.NEW);
+        ShadowGift.refresh(p);
     }
 
     // ---- events ----
@@ -301,6 +328,9 @@ public final class ShadowSlime {
             p.sendSystemMessage(text("color.ask").withStyle(style -> style.withColor(ChatFormatting.AQUA).withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/hearthwright slime color"))));
         }
         SlimeForm.refresh(p);
+        ShadowGift.refresh(p);
+        SlowWorld.check(p);
+        if (s.wings() && p.tickCount % 20 == 0) ShadowMoves.flap(p);
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -321,6 +351,7 @@ public final class ShadowSlime {
             return;
         }
         ShadowArms.dismiss(p, false);
+        ShadowMoves.stop(p);
         BRINKS.remove(p);
         if (of(p).choosing()) set(p, of(p).withPath(ShadowState.Path.NONE)); // only the void and /kill get here
     }
@@ -330,7 +361,7 @@ public final class ShadowSlime {
     public static void onFoeDeath(LivingDeathEvent event) {
         LivingEntity foe = event.getEntity();
         if (foe.level().isClientSide || foe instanceof Player || BRINKS.isEmpty()) return;
-        for (var e : java.util.List.copyOf(BRINKS.entrySet())) {
+        for (var e : List.copyOf(BRINKS.entrySet())) {
             if (!e.getValue().foe().equals(foe.getUUID())) continue;
             ServerPlayer p = e.getKey();
             BRINKS.remove(p);
@@ -344,8 +375,18 @@ public final class ShadowSlime {
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onBlow(LivingIncomingDamageEvent event) {
-        if (event.getEntity().level().isClientSide) return;
-        if (sheltered(event.getEntity()) && !BossYield.absolute(event.getSource()) || choosing(event.getSource().getEntity())) event.setCanceled(true);
+        LivingEntity hurt = event.getEntity();
+        Entity by = event.getSource().getEntity();
+        if (hurt.level().isClientSide) return;
+        boolean absolute = BossYield.absolute(event.getSource());
+        if (sheltered(hurt) && !absolute || choosing(by) || hurt instanceof ServerPlayer p && by instanceof LivingEntity l && l != p && !absolute && event.getAmount() > 0 && ShadowMoves.dodge(p, l)) {
+            event.setCanceled(true);
+            return;
+        }
+        if (by instanceof ServerPlayer p && hurt != p && event.getAmount() > 0) {
+            double more = ShadowMoves.outOfNowhere(p);
+            if (more > 1) event.setAmount((float) (event.getAmount() * more));
+        }
     }
 
     private static boolean choosing(Entity e) { return e instanceof Player p && of(p).choosing(); }
@@ -382,12 +423,21 @@ public final class ShadowSlime {
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) { if (event.getEntity() instanceof ServerPlayer p) wakeUp(p); }
     @SubscribeEvent
-    public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) { if (event.getEntity() instanceof ServerPlayer p) wakeUp(p); }
+    public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer p)) return;
+        wakeUp(p);
+        if (event.isEndConquered() || !of(p).awake()) return;
+        ShadowGift.refresh(p);
+        p.setHealth(p.getMaxHealth());
+    }
     @SubscribeEvent
     public static void onTravel(PlayerEvent.PlayerChangedDimensionEvent event) { if (event.getEntity() instanceof ServerPlayer p) ShadowStatePayload.tell(p); }
 
+    @SubscribeEvent
+    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) { if (event.getEntity() instanceof ServerPlayer p && of(p).awake()) ShadowMoves.stop(p); }
+
     private static void wakeUp(ServerPlayer p) {
-        if (of(p).armed()) set(p, of(p).withArmed(false)); // the blade does not outlast a night away or a death
+        if (of(p).armed() || of(p).wings()) set(p, of(p).withArmed(false).withWings(false)); // neither outlasts a night away or a death
         else ShadowStatePayload.tell(p);
     }
 }

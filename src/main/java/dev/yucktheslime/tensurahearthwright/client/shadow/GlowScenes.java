@@ -1,5 +1,6 @@
 package dev.yucktheslime.tensurahearthwright.client.shadow;
 
+import dev.yucktheslime.tensurahearthwright.modules.shadow.Circuit;
 import dev.yucktheslime.tensurahearthwright.modules.weapons.LegendVfxCue;
 
 /**
@@ -7,233 +8,18 @@ import dev.yucktheslime.tensurahearthwright.modules.weapons.LegendVfxCue;
  * drawn into one point, it is quiet for a moment, and then the point opens. Soft light that adds up, nothing blocky. No Minecraft in here, so
  * tools/shadow/GlowPreview.java films exactly this code.
  */
-public final class GlowScenes {
-    private static final int DEEP = 0x3A1CFF, VIOLET = 0x8A2CFF, LILAC = 0xD07CFF, PINK = 0xFF5CE8, WHITE = 0xFBEFFF;
-    // where the pictures sit in glow.png: u, v, size, a little inside so that nothing bleeds in
-    private static final double[] DOT = {2, 2, 124}, LINE = {130, 2, 124}, STREAK = {258, 2, 124}, NODE = {386, 2, 124}, FULL = {16, 144, 96}, SHADE = {130, 130, 124};
+public final class GlowScenes extends GlowPieces {
+    /** Whether the one who looks is the one who does it. */
+    public boolean mine;
+    private double moveX, moveY, moveZ;
 
-    private final GlowMesh m;
-    /** Camera, and the directions to the right and up of the picture. */
-    public double camX, camY, camZ, rx, ry, rz, ux, uy, uz;
-    /** Fewer pieces for weak computers and far away; calm: no sudden flash. */
-    public double quality = 1;
-    public boolean calm;
-    private double t, clock, life, hx, hy, hz, hh, tx, ty, tz, fx, fz, R;
-    private int seed;
-
-    public GlowScenes(GlowMesh mesh) { m = mesh; }
-
-    // ---- time ----
-    private static double clamp(double v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
-    private static double ease(double v) { v = clamp(v); return v * v * (3 - 2 * v); }
-    private double k(double a, double b) { return ease((t - a) / (b - a)); }
-    private double out(double a, double b) { double q = 1 - clamp((t - a) / (b - a)); return 1 - q * q * q * q; }
-    private double into(double a, double b) { double q = clamp((t - a) / (b - a)); return q * q * q; }
-    private double rnd(int i, int salt) { long h = (seed * 31L + i) * 0x9E3779B97F4A7C15L + salt * 0xBF58476D1CE4E5B9L; h ^= h >>> 29; h *= 0x94D049BB133111EBL; h ^= h >>> 32; return (h & 0xFFFFFF) / (double) 0x1000000; }
-    private int many(int n) { return Math.max(1, (int) Math.round(n * quality)); }
-
-    private static int color(int rgb, double a) { return (int) (255 * clamp(a)) << 24 | rgb; }
-    private static int mix(int a, int b, double k) {
-        k = clamp(k); int o = 0;
-        for (int s = 0; s <= 16; s += 8) o |= (int) Math.round((a >> s & 255) * (1 - k) + (b >> s & 255) * k) << s;
-        return o;
-    }
-
-    // ---- pieces ----
-    private void quad(int list, double[] pic, double[] a, double[] b, double[] c, double[] d, double u0, double u1, int ca, int cb, int cc, int cd) {
-        if (!m.room(list) || (ca >>> 24 | cb >>> 24 | cc >>> 24 | cd >>> 24) == 0) return;
-        double s = pic[2] / 512, u = pic[0] / 512, v = pic[1] / 512;
-        m.corner(list, 0, a[0] - camX, a[1] - camY, a[2] - camZ, u + s * u0, v, ca);
-        m.corner(list, 1, b[0] - camX, b[1] - camY, b[2] - camZ, u + s * u0, v + s, cb);
-        m.corner(list, 2, c[0] - camX, c[1] - camY, c[2] - camZ, u + s * u1, v + s, cc);
-        m.corner(list, 3, d[0] - camX, d[1] - camY, d[2] - camZ, u + s * u1, v, cd);
-        m.done(list);
-    }
-    private static double[] p(double x, double y, double z) { return new double[] {x, y, z}; }
-
-    /** A soft point of light, always facing the viewer. */
-    private void dot(double x, double y, double z, double w, double h, int rgb, double a) {
-        if (w <= 0 || a <= .004) return;
-        int c = color(rgb, a);
-        quad(GlowMesh.LIGHT, DOT, p(x - rx * w + ux * h, y - ry * w + uy * h, z - rz * w + uz * h), p(x - rx * w - ux * h, y - ry * w - uy * h, z - rz * w - uz * h),
-            p(x + rx * w - ux * h, y + ry * w - uy * h, z + rz * w - uz * h), p(x + rx * w + ux * h, y + ry * w + uy * h, z + rz * w + uz * h), 0, 1, c, c, c, c);
-    }
-    /** Flat on the floor. */
-    private void flat(int list, double[] pic, double x, double y, double z, double r, int rgb, double a) {
-        if (r <= 0 || a <= .004) return;
-        int c = color(rgb, a);
-        quad(list, pic, p(x - r, y, z - r), p(x - r, y, z + r), p(x + r, y, z + r), p(x + r, y, z - r), 0, 1, c, c, c, c);
-    }
-    /** A straight piece of light that shows its broad side to the viewer. */
-    private void beam(double[] pic, double[] a, double[] b, double w, int rgb, double fadeA, double fadeB) {
-        if (w <= 0) return;
-        double dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], vx = (a[0] + b[0]) / 2 - camX, vy = (a[1] + b[1]) / 2 - camY, vz = (a[2] + b[2]) / 2 - camZ;
-        double sx = dy * vz - dz * vy, sy = dz * vx - dx * vz, sz = dx * vy - dy * vx, l = Math.sqrt(sx * sx + sy * sy + sz * sz);
-        if (l < 1e-9) return;
-        sx *= w / l; sy *= w / l; sz *= w / l;
-        int ca = color(rgb, fadeA), cb = color(rgb, fadeB);
-        quad(GlowMesh.LIGHT, pic, p(a[0] + sx, a[1] + sy, a[2] + sz), p(a[0] - sx, a[1] - sy, a[2] - sz), p(b[0] - sx, b[1] - sy, b[2] - sz), p(b[0] + sx, b[1] + sy, b[2] + sz), 0, 1, ca, ca, cb, cb);
-    }
-    private interface Way { double[] at(double s); }
-    private interface Fade { double at(double s); }
-    /** A thread of light along a curve: a wide soft one and a thin bright one in it. */
-    private void thread(Way way, Fade fade, int n, double w, int rgb) {
-        n = Math.max(6, many(n));
-        double[] a = way.at(0); double fa = fade.at(0);
-        for (int i = 1; i <= n; i++) {
-            double s = i / (double) n; double[] b = way.at(s); double fb = fade.at(s);
-            if (fa + fb > .01) { beam(LINE, a, b, w * 2.6, rgb, fa * .5, fb * .5); beam(LINE, a, b, w * .8, WHITE, fa * .9, fb * .9); }
-            a = b; fa = fb;
-        }
-    }
-    /** A ring lying on the floor, soft on both sides. */
-    private void ring(double x, double y, double z, double r, double w, int rgb, double a) {
-        if (r < .05 || a <= .004) return;
-        int n = Math.max(24, many(72)), c = color(rgb, a);
-        for (int i = 0; i < n; i++) {
-            double q = Math.PI * 2 * i / n, e = Math.PI * 2 * (i + 1) / n, in = Math.max(0, r - w), o = r + w;
-            quad(GlowMesh.LIGHT, LINE, p(x + Math.cos(q) * in, y, z + Math.sin(q) * in), p(x + Math.cos(q) * o, y, z + Math.sin(q) * o), p(x + Math.cos(e) * o, y, z + Math.sin(e) * o), p(x + Math.cos(e) * in, y, z + Math.sin(e) * in), 0, 1, c, c, c, c);
-        }
-    }
-    /** A ball of light, clear in the middle and bright at its edge, with threads of plasma that wander over it. */
-    private void ball(double x, double y, double z, double r, int rgb, double rim, double plasma, double fill, double turn) {
-        if (r < .05 || rim + plasma + fill < .01) return;
-        int n = Math.max(20, many(44)), h = n / 2;
-        double[][] pos = new double[(n + 1) * (h + 1)][]; double[] edge = new double[pos.length];
-        for (int j = 0; j <= h; j++) for (int i = 0; i <= n; i++) {
-            double la = Math.PI * (j / (double) h - .5), lo = Math.PI * 2 * i / n, nx = Math.cos(la) * Math.cos(lo), ny = Math.sin(la), nz = Math.cos(la) * Math.sin(lo);
-            double[] q = pos[j * (n + 1) + i] = p(x + nx * r, y + ny * r, z + nz * r);
-            double vx = q[0] - camX, vy = q[1] - camY, vz = q[2] - camZ, l = Math.sqrt(vx * vx + vy * vy + vz * vz) + 1e-9, d = 1 - Math.abs((nx * vx + ny * vy + nz * vz) / l);
-            edge[j * (n + 1) + i] = d * d * d;
-        }
-        for (int j = 0; j < h; j++) for (int i = 0; i < n; i++) {
-            int A = (j + 1) * (n + 1) + i, B = j * (n + 1) + i, C = B + 1, D = A + 1;
-            if (rim + fill > .01) quad(GlowMesh.LIGHT, FULL, pos[A], pos[B], pos[C], pos[D], 0, 1, color(rgb, fill + rim * edge[A]), color(rgb, fill + rim * edge[B]), color(rgb, fill + rim * edge[C]), color(rgb, fill + rim * edge[D]));
-            if (plasma > .01 && m.room(GlowMesh.LIGHT)) { // its own coordinates: the picture repeats and drifts
-                double cells = 4, u = i * cells / n * 2 + turn, v = j * cells / h + turn * .37, du = cells / n * 2, dv = cells / h;
-                double fu = u - Math.floor(u), fv = v - Math.floor(v);
-                fu = Math.min(fu, 1 - du); fv = Math.min(fv, 1 - dv);
-                double u0 = (1 + fu * 254) / 512, v0 = (257 + fv * 254) / 512, u1 = u0 + du * 254 / 512, v1 = v0 + dv * 254 / 512;
-                int[] id = {A, B, C, D}; double[] us = {u0, u0, u1, u1}, vs = {v1, v0, v0, v1};
-                for (int q = 0; q < 4; q++) m.corner(GlowMesh.LIGHT, q, pos[id[q]][0] - camX, pos[id[q]][1] - camY, pos[id[q]][2] - camZ, us[q], vs[q], color(mix(rgb, WHITE, .45), plasma * (.35 + .65 * edge[id[q]])));
-                m.done(GlowMesh.LIGHT);
-            }
-        }
-    }
-    /** The rest of the world steps back: a dark veil right before the eyes, behind everything that shines. */
-    private void veil(double x, double y, double z, double near, double a) {
-        double d = Math.sqrt((x - camX) * (x - camX) + (y - camY) * (y - camY) + (z - camZ) * (z - camZ)); a *= 1 - clamp((d - near) / 40);
-        if (a < .01) return;
-        double lx = uy * rz - uz * ry, ly = uz * rx - ux * rz, lz = ux * ry - uy * rx, s = 3, f = 1; // toward the picture
-        double[] c = p(camX + lx * f, camY + ly * f, camZ + lz * f);
-        int k = color(0x220C92, a);
-        quad(GlowMesh.DARK, FULL, p(c[0] - rx * s + ux * s, c[1] - ry * s + uy * s, c[2] - rz * s + uz * s), p(c[0] - rx * s - ux * s, c[1] - ry * s - uy * s, c[2] - rz * s - uz * s),
-            p(c[0] + rx * s - ux * s, c[1] + ry * s - uy * s, c[2] + rz * s - uz * s), p(c[0] + rx * s + ux * s, c[1] + ry * s + uy * s, c[2] + rz * s + uz * s), 0, 1, k, k, k, k);
-    }
-
-    /**
-     * The lines on the floor. front: how far the light has come. back: up to where it is gone again. flow: which way the pulses run, 1 outward, -1 home.
-     */
-    private void crawl(Circuit c, double front, double back, double flow, double a, double w) {
-        if (c == null || a <= .01) return;
-        for (Circuit.Line l : c.lines) {
-            float[] q = l.p(), far = l.far(); int n = far.length;
-            for (int i = 0; i + 1 < n; i++) {
-                double d = (far[i] + far[i + 1]) / 2;
-                if (d > front || d < back) continue;
-                double head = Math.exp(-(front - d) / 1.3), tail = clamp((d - back) / 1.5), wave = .5 + .5 * Math.sin(d * 1.15 - flow * clock * .42 + l.phase() * 6.28), pulse = Math.pow(wave, 14);
-                double bright = a * tail * (.30 + .9 * pulse + 1.1 * head); int rgb = mix(DEEP, LILAC, pulse * .8 + head);
-                floor(q, i, w * 2.9, rgb, bright * .55); floor(q, i, w * .75, mix(LILAC, WHITE, pulse + head), bright);
-            }
-            double end = far[n - 1];
-            if (l.node() && end < front && end > back) { double s = clamp((front - end) / 1.2), b = .6 + .4 * Math.sin(clock * .3 + l.phase() * 20); flat(GlowMesh.LIGHT, NODE, q[n * 3 - 3], q[n * 3 - 2] + .05, q[n * 3 - 1], w * (4.2 + 3 * (1 - s)) * s, LILAC, a * b); }
-        }
-    }
-    /** One piece of a line, on the floor or up the side of a block. */
-    private void floor(float[] q, int i, double w, int rgb, double a) {
-        double x0 = q[i * 3], y0 = q[i * 3 + 1] + .045, z0 = q[i * 3 + 2], x1 = q[i * 3 + 3], y1 = q[i * 3 + 4] + .045, z1 = q[i * 3 + 5], dx = x1 - x0, dz = z1 - z0, l = Math.hypot(dx, dz);
-        int c = color(rgb, a);
-        if (l < 1e-4) { beam(LINE, p(x0, y0, z0), p(x1, y1, z1), w, rgb, a, a); return; }
-        dx /= l; dz /= l; x0 -= dx * .02; z0 -= dz * .02; x1 += dx * .02; z1 += dz * .02;
-        quad(GlowMesh.LIGHT, LINE, p(x0 - dz * w, y0, z0 + dx * w), p(x0 + dz * w, y0, z0 - dx * w), p(x1 + dz * w, y1, z1 - dx * w), p(x1 - dz * w, y1, z1 + dx * w), 0, 1, c, c, c, c);
-    }
-    /** The same lines standing in the air: they climb around a place, straight, with a bend of 45 degrees here and there, and mirror each other. */
-    private void climb(double x, double y, double z, double r, double h, int n, double front, double back, double a, double w) {
-        n = many(n) / 2 * 2; double step = h / 16;
-        for (int i = 0; i < n; i++) {
-            int pair = i / 2, side = i % 2 == 0 ? 1 : -1; double g = side * Math.PI * (pair + .25 + .5 * rnd(pair, 41)) / (n / 2.0), d = r * (.75 + .6 * rnd(pair, 42)), at = -rnd(pair, 43) * 3; int lean = 0;
-            for (int j = 0; j < 16; j++) {
-                double y0 = j * step, y1 = y0 + step; int dice = (int) (rnd(pair * 40 + j, 44) * 10); if (dice < 2) lean = 1; else if (dice < 4) lean = -1; else if (dice < 8) lean = 0;
-                double g1 = g + side * lean * step / d, u0 = y0 / h; if (y1 > h * (.45 + .55 * rnd(pair, 45))) break;
-                double[] A = p(x + Math.cos(g) * d, y + y0, z + Math.sin(g) * d), B = p(x + Math.cos(g1) * d, y + y1, z + Math.sin(g1) * d); g = g1;
-                if (y0 + at > front || y0 < back) continue;
-                double pulse = Math.pow(.5 + .5 * Math.sin(y0 * 1.1 - clock * .5 + pair * 2.1), 10), head = Math.exp(-Math.max(0, front - y0 - at) / 1.2), b = a * (1 - u0 * .75) * (.45 + pulse + head);
-                beam(LINE, A, B, w * 3, VIOLET, b * .55, b * .55); beam(LINE, A, B, w * .8, mix(PINK, WHITE, pulse + head), b, b);
-            }
-        }
-    }
-    /** A circle of runes, lying flat: rings, a star of two squares, small signs between the rings. */
-    private void runes(double x, double y, double z, double r, double turn, double a, int rgb) {
-        if (r < .1 || a < .01) return;
-        double w = .016 * r + .028; ring(x, y, z, r, w * 1.5, rgb, a); ring(x, y, z, r * .82, w, rgb, a * .9); ring(x, y, z, r * .42, w, LILAC, a); ring(x, y, z, r * .30, w * .7, rgb, a * .8);
-        for (int s = 0; s < 2; s++) for (int i = 0; i < 4; i++) { double q = turn + s * Math.PI / 4 + i * Math.PI / 2, e = q + Math.PI / 2, o = r * .82; bar(x + Math.cos(q) * o, y, z + Math.sin(q) * o, x + Math.cos(e) * o, z + Math.sin(e) * o, w, rgb, a * .85); }
-        int n = many(24); for (int i = 0; i < n; i++) { double q = -turn * 1.5 + Math.PI * 2 * i / n, c = Math.cos(q), v = Math.sin(q), o = r * .91, l = r * .05; int kind = (int) (rnd(i, 51) * 4);
-            bar(x + c * (o - l), y, z + v * (o - l), x + c * (o + l), z + v * (o + l), w * .7, LILAC, a); if (kind > 0) bar(x + c * o - v * l * .7, y, z + v * o + c * l * .7, x + c * (o + l) , z + v * (o + l), w * .6, LILAC, a); if (kind > 1) bar(x + c * (o - l) - v * l * .6, y, z + v * (o - l) + c * l * .6, x + c * (o - l) + v * l * .6, z + v * (o - l) - c * l * .6, w * .6, LILAC, a); }
-        for (int i = 0; i < 4; i++) { double q = turn + i * Math.PI / 2, c = Math.cos(q), v = Math.sin(q); bar(x + c * r * .30, y, z + v * r * .30, x + c * r * 1.14, z + v * r * 1.14, w * .8, rgb, a); flat(GlowMesh.LIGHT, NODE, x + c * r * 1.14, y, z + v * r * 1.14, w * 5, LILAC, a); }
-    }
-    /** A solid ring of light in the air. */
-    private void halo(double x, double y, double z, double r, double w, double a) {
-        if (a < .01) return;
-        Way way = q -> p(x + Math.cos(q * 6.2832) * r, y, z + Math.sin(q * 6.2832) * r); int n = Math.max(24, many(56)); double[] A = way.at(0);
-        for (int i = 1; i <= n; i++) { double[] B = way.at(i / (double) n); beam(LINE, A, B, w * 4, VIOLET, a * .6, a * .6); beam(LINE, A, B, w * 1.6, PINK, a, a); beam(LINE, A, B, w * .7, WHITE, a, a); A = B; }
-    }
-    private void bar(double x0, double y, double z0, double x1, double z1, double w, int rgb, double a) {
-        double dx = x1 - x0, dz = z1 - z0, l = Math.hypot(dx, dz); if (l < 1e-6) return; dx *= w * 2 / l; dz *= w * 2 / l; int c = color(rgb, a);
-        quad(GlowMesh.LIGHT, LINE, p(x0 - dz, y, z0 + dx), p(x0 + dz, y, z0 - dx), p(x1 + dz, y, z1 - dx), p(x1 - dz, y, z1 + dx), 0, 1, c, c, c, c);
-    }
-    /** Light that burns up from the floor along a circle, in tongues of different height. */
-    private void burn(double x, double y, double z, double r, double h, int n, double a) {
-        n = many(n); if (r < .1 || a < .01) return;
-        for (int i = 0; i < n; i++) { double q = Math.PI * 2 * (i + rnd(i, 61) * .7) / n, d = r * (.93 + .14 * rnd(i, 62)), l = h * (.3 + .7 * rnd(i, 63)) * (.65 + .35 * Math.sin(clock * (.5 + rnd(i, 64) * .5) + i * 2.4)), bx = x + Math.cos(q) * d, bz = z + Math.sin(q) * d;
-            beam(STREAK, p(bx, y - l * .8, bz), p(bx + Math.cos(q) * l * .22, y + l, bz + Math.sin(q) * l * .22), r * 8 / n + .06, i % 3 == 0 ? PINK : VIOLET, a * .8, a * .8); if (i % 2 == 0) beam(STREAK, p(bx, y - l * .5, bz), p(bx, y + l * .55, bz), r * 3 / n + .04, WHITE, a * .7, a * .7); }
-    }
-    /** Threads that wind up around a place and close at the top. */
-    private void spiral(double x, double y, double z, double r, double h, int n, double turns, double speed, double w, double a, double close) {
-        for (int i = 0; i < n; i++) {
-            double start = Math.PI * 2 * i / n + rnd(i, 3), tall = h * (.75 + .5 * rnd(i, 4)), wide = r * (.7 + .5 * rnd(i, 5)); int s = i % 2 == 0 ? 1 : -1; double run = rnd(i, 6);
-            thread(q -> { double g = start + s * (q * turns * Math.PI * 2 + clock * speed), d = wide * (1 - close * q * q) * (1 + .12 * Math.sin(q * 9 + clock * .2 + run * 6)); return p(x + Math.cos(g) * d, y + q * tall, z + Math.sin(g) * d); },
-                q -> a * Math.sin(Math.PI * clamp(q)) * (.35 + .65 * Math.pow(.5 + .5 * Math.sin(q * 7 - clock * .35 + run * 6.28), 4)), 26, w, i % 3 == 0 ? LILAC : VIOLET);
-        }
-    }
-    /** Motes that rise from the floor and are drawn to one point. */
-    private void motes(int n, double r, double px, double py, double pz, double pace, double size, double a) {
-        n = many(n);
-        for (int i = 0; i < n; i++) {
-            double q = (clock / pace + rnd(i, 11)) % 1, g = rnd(i, 12) * Math.PI * 2 + q * 1.6, d = r * (.35 + .65 * rnd(i, 13)), e = q * q * q, sx = hx + Math.cos(g) * d, sz = hz + Math.sin(g) * d, y = hy + .1 + q * 1.8 * rnd(i, 14);
-            double x = sx + (px - sx) * e, yy = y + (py - y) * e, z = sz + (pz - sz) * e, s = size * (.5 + rnd(i, 15)); dot(x, yy, z, s * 2.6, s * 2.6, i % 3 == 0 ? LILAC : DEEP, a * Math.sin(Math.PI * q));
-        }
-    }
-    /** Fine lines thrown out from a point. */
-    private void rays(int n, double x, double y, double z, double from, double to, double start, double dur, double w, double a) {
-        n = many(n);
-        for (int i = 0; i < n; i++) {
-            double q = clamp((t - start - rnd(i, 21) * dur * .35) / (dur * .65)); if (q <= 0 || q >= 1) continue;
-            double g = rnd(i, 22) * Math.PI * 2, up = Math.asin(rnd(i, 23) * 1.1 - .1), e = 1 - (1 - q) * (1 - q) * (1 - q), d = from + (to - from) * e * (.6 + .4 * rnd(i, 24)), l = (to - from) * .22 * (1 - q), cx = Math.cos(g) * Math.cos(up), cy = Math.sin(up), cz = Math.sin(g) * Math.cos(up);
-            double[] A = p(x + cx * Math.max(0, d - l), y + cy * Math.max(0, d - l), z + cz * Math.max(0, d - l)), B = p(x + cx * d, y + cy * d, z + cz * d);
-            beam(STREAK, A, B, w * 2.4, VIOLET, a * (1 - q), a * (1 - q)); beam(STREAK, A, B, w * .7, WHITE, a * (1 - q), a * (1 - q));
-        }
-    }
-    /** A pillar of light with soft walls. */
-    private void pillar(double x, double y, double z, double w, double h, double a) {
-        double[] A = p(x, y, z), B = p(x, y + h, z);
-        beam(LINE, A, B, w * 5, DEEP, a * .55, 0); beam(LINE, A, B, w * 2.2, VIOLET, a * .9, a * .1); beam(LINE, A, B, w * .8, WHITE, a, a * .3);
-    }
+    public GlowScenes(GlowMesh mesh) { super(mesh); }
 
     // ---- the scenes ----
     public void draw(LegendVfxCue c, Circuit floor, double age, double running, double mx, double my, double mz) {
         t = age; clock = running; life = c.life(); seed = c.seed();
         if (!(t >= 0) || t >= life) return;
-        hx = c.fx() + mx; hy = c.fy() + my; hz = c.fz() + mz; hh = Math.max(.6, c.holderHeight()); tx = c.tx() + mx; ty = c.ty() + my; tz = c.tz() + mz;
+        moveX = mx; moveY = my; moveZ = mz; hx = c.fx() + mx; hy = c.fy() + my; hz = c.fz() + mz; hh = Math.max(.6, c.holderHeight()); tx = c.tx() + mx; ty = c.ty() + my; tz = c.tz() + mz;
         fx = Math.cos(Math.toRadians(c.yaw())); fz = Math.sin(Math.toRadians(c.yaw())); R = Math.max(1, c.radius());
         switch (c.power()) {
             case "shadow_cocoon" -> cocoon(floor);
@@ -243,25 +29,37 @@ public final class GlowScenes {
             case "shadow_arms" -> arms();
             case "shadow_charge" -> charge(floor);
             case "shadow_atomic" -> { fly(); open(floor, tx, ty, tz, R, 13, 26, 52); }
-            case "shadow_all_range" -> open(floor, hx, hy, hz, R, 12, 34, 74);
             case "shadow_quiet" -> { fly(); open(floor, tx, ty, tz, R * .55, 13, 19, 26); }
+            case "shadow_box" -> { double up = out(0, 11); lines(floor, up, held()); box(tx, ty, tz, R, up, k(9, 18), 1 - k(30, 40), 0); }
+            case "shadow_box_blast" -> boxed(floor);
+            case "shadow_biome" -> biome(floor);
+            case "shadow_recovery" -> mend(floor);
             case "shadow_cut" -> cut();
+            case "shadow_whirl" -> whirl();
+            case "shadow_bullet" -> bullet();
+            case "shadow_chains" -> chains(c.points());
+            case "shadow_threads" -> threads(c.points());
+            case "shadow_dragons" -> dragons(c.points());
+            case "shadow_slow" -> slow();
+            case "shadow_afterimage" -> image();
+            case "shadow_sense" -> sense(floor);
             default -> {}
         }
     }
 
     /** How much floor each scene needs: radius, and the number of lines that leave the middle. */
-    public static double floorRadius(LegendVfxCue c) { return switch (c.power()) { case "shadow_charge" -> 8.5; case "shadow_atomic" -> c.radius() * 1.7; case "shadow_all_range" -> c.radius() * 1.25; case "shadow_rise" -> 11; case "shadow_cocoon", "shadow_latent" -> 4.5; case "shadow_hush", "shadow_quiet" -> 6; default -> 0; }; }
-    public static int trunks(LegendVfxCue c) { return switch (c.power()) { case "shadow_atomic", "shadow_rise" -> 18; case "shadow_all_range" -> 24; case "shadow_charge" -> 14; default -> 9; }; }
+    public static double floorRadius(LegendVfxCue c) { return switch (c.power()) { case "shadow_charge" -> c.radius() >= 3 ? 16 : 8.5; case "shadow_atomic", "shadow_recovery" -> c.radius() * 1.6; case "shadow_box", "shadow_box_blast" -> c.radius() * 1.05; case "shadow_biome" -> c.radius(); case "shadow_sense" -> 14; case "shadow_rise" -> 11; case "shadow_cocoon", "shadow_latent" -> 4.5; case "shadow_hush", "shadow_quiet" -> 6; default -> 0; }; }
+    public static int trunks(LegendVfxCue c) { return switch (c.power()) { case "shadow_atomic", "shadow_rise", "shadow_recovery" -> 18; case "shadow_box", "shadow_box_blast", "shadow_biome" -> 26; case "shadow_charge", "shadow_sense" -> 14; default -> 9; }; }
     /** The strikes write on the floor where they land, all others where the player stands. */
-    public static boolean atTarget(String power) { return power.equals("shadow_atomic") || power.equals("shadow_quiet"); }
+    public static boolean atTarget(String power) { return switch (power) { case "shadow_atomic", "shadow_quiet", "shadow_box", "shadow_box_blast", "shadow_biome", "shadow_recovery" -> true; default -> false; }; }
 
     private double held() { return Math.min(k(0, 7), 1 - k(life - 8, life)); }
 
     private void charge(Circuit floor) {
-        double g = held(), full = clamp(clock / 60), slow = ease(full), px = hx + fx * .45, pz = hz + fz * .45, py = hy + hh * .95 + .5;
-        veil(hx, hy, hz, 14, .55 * g * slow);
-        crawl(floor, .5 + 11 * slow, 0, -1 - full, g, .028 + .012 * full);
+        boolean huge = R >= 3; double g = held(), full = clamp(clock / (huge ? 130 : R >= 2 ? 80 : 60)), slow = ease(full), px = hx + fx * .45, pz = hz + fz * .45, py = hy + hh * .95 + .5;
+        veil(hx, hy, hz, huge ? 40 : 14, (huge ? .72 : .55) * g * slow);
+        if (huge) { runes(hx, hy + .09, hz, 7.5 * ease((clock - 30) / 30), -clock * .012, g * slow, LILAC); climb(hx, hy, hz, 11, 26, 40, 28 * ease((clock - 40) / 60), 0, g, .05); burn(hx, hy, hz, 9.5, 3.4 * slow, 110, g * slow); pillar(hx, hy, hz, .5 * slow * (1 + .2 * Math.sin(clock * .9)), 80 * ease((clock - 60) / 50), g * slow); halo(hx, hy + 9, hz, 5 * ease((clock - 70) / 25), .12, g * ease((clock - 70) / 25)); }
+        crawl(floor, .5 + (huge ? 20 : 11) * slow, 0, -1 - full, g, .028 + .012 * full);
         flat(GlowMesh.LIGHT, DOT, hx, hy + .05, hz, 2.2 + 2.2 * slow, DEEP, .55 * g * slow);
         climb(hx, hy, hz, 5.2, 13, 34, 15 * ease((clock - 14) / 46), 0, g, .026);
         runes(hx, hy + .07, hz, 2.6 * out(0, 9), clock * .03, g * .8, VIOLET);
@@ -332,5 +130,196 @@ public final class GlowScenes {
         double[] A = p(sx + dx * back * .8, sy + dy * back * .8, sz + dz * back * .8), B = p(sx + dx * go, sy + dy * go, sz + dz * go); beam(STREAK, A, B, .55 * a, DEEP, a, a); beam(STREAK, A, B, .20 * a, LILAC, a, a); beam(STREAK, A, B, .06, WHITE, a, a);
         double l = Math.hypot(dx, dz) + 1e-6, nx = -dz / l, nz = dx / l; // and a wide thin arc where it ends
         thread(q -> { double w = (q - .5) * 2.4, e = Math.cos(w); return p(sx + dx * go + nx * Math.sin(w) * 1.7 - dx / l * (1 - e) * 1.7, sy + dy * go + Math.sin(w) * .5, sz + dz * go + nz * Math.sin(w) * 1.7 - dz / l * (1 - e) * 1.7); }, q -> a * Math.sin(Math.PI * q), 22, .05, LILAC);
+    }
+
+    /** Light in the middle does not blind the one who stands in it: a quarter of it close by, all of it from outside. */
+    private double away(double x, double y, double z, double r) { double d = Math.sqrt((x - camX) * (x - camX) + (y - camY) * (y - camY) + (z - camZ) * (z - camZ)); return .22 + .78 * ease((d - r * .35) / (r * .9)); }
+
+    // ---- the box ----
+    private void lines(Circuit floor, double come, double a) { if (floor != null) crawl(floor, (floor.reach + 1) * come, 0, 1, a, .05); }
+
+    /** Four walls and a roof of circuits. up: how far they stand, roof: how far it has closed, hit: how hard the light beats against them from inside. */
+    private void box(double x, double y, double z, double half, double up, double roof, double a, double hit) {
+        double h = half * 1.25 * up; if (a < .01 || h < .1) return;
+        double[][] c = {p(x - half, y - 1.2, z - half), p(x + half, y - 1.2, z - half), p(x + half, y - 1.2, z + half), p(x - half, y - 1.2, z + half)}; double all = h + 1.2, w = .05 + half * .004;
+        for (int i = 0; i < 4; i++) {
+            double[] A = c[i], B = c[(i + 1) % 4]; int side = i;
+            wall(A, p(B[0] - A[0], 0, B[2] - A[2]), p(0, all, 0), hit > .3 ? PINK : VIOLET, (u, v) -> { double run = Math.pow(.5 + .5 * Math.sin(v * all * .42 - clock * .30 + side * 1.9 + Math.sin(u * 9) * .9), 6), top = Math.exp(-(1 - v) * all / 1.6) * (1 - roof * .6), far = Math.hypot((u - .5) * 2, v * 1.2 - .25), beat = hit * (.10 + .55 * Math.sin(far * 9 - clock * .8)); return a * (.17 + .55 * run + .6 * top * (up < 1 ? 1 : .3) + Math.max(0, beat) + hit * .12 * Math.max(0, 1 - far)); });
+            edge(A, p(A[0], A[1] + all, A[2]), w, LILAC, a); edge(p(A[0], y + h, A[2]), p(B[0], y + h, B[2]), w, LILAC, a); edge(p(A[0], y + .12, A[2]), p(B[0], y + .12, B[2]), w, VIOLET, a * .9);
+            dot(A[0], y + h, A[2], .9, .9, LILAC, a); dot(A[0], y + .2, A[2], .9, .9, VIOLET, a);
+        }
+        if (roof > .01) wall(p(x - half, y + h, z - half), p(half * 2, 0, 0), p(0, 0, half * 2), hit > .3 ? PINK : VIOLET, (u, v) -> { double rim = 2 * Math.min(Math.min(u, 1 - u), Math.min(v, 1 - v)); return rim > roof * 1.02 ? 0 : a * (.16 + .7 * Math.exp(-(roof - rim) * 7) * (1 - roof * .7) + .4 * Math.pow(.5 + .5 * Math.sin(rim * 11 + clock * .25), 6) + hit * Math.max(0, .1 + .4 * Math.sin(rim * 8 - clock * .7))); });
+        double seal = roof * a; runes(x, y + h - .15, z, half * .8 * roof, clock * .015, seal, PINK); runes(x, y + .1, z, half * .82 * up, -clock * .012, a * .9, VIOLET);
+    }
+
+    /** All of an Atomic, and not one bit of it gets out. */
+    private void boxed(Circuit floor) {
+        double boom = 16, leave = 70, a = 1 - k(leave, life - 1), burst = out(boom, 30), rage = burst * (1 - k(leave - 8, leave + 14)), high = R * 1.25, before = k(1, boom - 1) * (1 - k(boom, boom + 3)), hot = (calm ? .5 : 1) * away(tx, ty + 1, tz, R);
+        veil(tx, ty, tz, R + 30, .66 * k(0, 12) * (1 - k(leave, life - 4)));
+        lines(floor, 1, a); box(tx, ty, tz, R, 1, 1, 1 - k(leave + 6, life - 1), rage * (.75 + .25 * Math.sin(clock * 1.1)));
+        dot(tx, ty + 1, tz, .3 + 1.2 * before, .3 + 1.2 * before, LILAC, before); dot(tx, ty + 1, tz, R * .9 * before, .12, WHITE, before);
+        if (t < boom) { for (int i = 0; i < 4; i++) { double q = clamp((t - i * 2.4) / (boom - 6)); ring(tx, ty + .15, tz, R * (1 - q), .10, LILAC, q * (1 - q) * 3.4); } spiral(tx, ty, tz, R * .5 * (1 - ease(t / boom)) + .2, R * .7, many(7), .7, .25, .05, before, .8); return; }
+        double cy = ty + 1; Wall held = (nx, ny, nz) -> Math.min(Math.min((R - .25) / Math.max(1e-6, Math.abs(nx)), (R - .25) / Math.max(1e-6, Math.abs(nz))), (ny > 0 ? high - 1.3 : 1.2) / Math.max(1e-6, Math.abs(ny)));
+        double size = R * 1.9 * burst; ball(tx, cy, tz, size, VIOLET, .22 * rage, .34 * rage, .05 * rage, clock * .02, held); ball(tx, cy, tz, size * .72, PINK, .20 * rage, .30 * rage, .03 * rage, -clock * .03, held); ball(tx, cy, tz, size * .42, LILAC, .30 * rage, .30 * rage, .05 * rage, clock * .05, held);
+        double core = burst * (1 - k(leave - 30, leave)); dot(tx, cy + R * .15, tz, R * .85 * core, R * .75 * core, WHITE, core * hot * .8); dot(tx, cy, tz, R * 1.7 * burst, R * 1.4 * burst, DEEP, .40 * rage);
+        burn(tx, ty, tz, R * .92, R * .5 * rage, 90, rage * .45); burn(tx, ty, tz, R * .45, R * .9 * core, 50, core * .5); pillar(tx, ty, tz, R * .12 * core, high * burst, core * hot);
+        for (int i = 0, n = many(16); i < n; i++) { double q = rnd(i, 81) * 6.283 + clock * .01, d = R * (.25 + .6 * rnd(i, 82)), beat = Math.pow(.5 + .5 * Math.sin(clock * (.4 + .4 * rnd(i, 83)) + i * 2), 3) * rage; beam(LINE, p(tx + Math.cos(q) * d, ty, tz + Math.sin(q) * d), p(tx + Math.cos(q) * d, ty + high, tz + Math.sin(q) * d), .10 + R * .016 * rnd(i, 84), i % 2 == 0 ? PINK : LILAC, beat, beat); } // lances between floor and roof
+        for (int i = 0; i < 4; i++) { double q = clamp((t - boom - i * 9) / 16), e = 1 - (1 - q) * (1 - q); if (q > 0 && q < 1) ring(tx, ty + .15, tz, R * .98 * e, R * .08 * (1 - q) + .05, i % 2 == 0 ? LILAC : PINK, 1 - q); }
+        double flash = 1 - k(boom, boom + 8); dot(tx, cy, tz, R * 1.9 * flash, R * .16 * flash, WHITE, flash * hot);
+        for (int i = 0, n = many(90); i < n; i++) { double q = clamp((t - leave + 4 - rnd(i, 91) * 8) / 24); if (q <= 0 || q >= 1) continue; int s = (int) (rnd(i, 92) * 4); double u = (rnd(i, 93) * 2 - 1) * R, v = rnd(i, 94) * high, px = s < 2 ? u : s == 2 ? R : -R, pz = s < 2 ? s == 0 ? R : -R : u; double g = .12 + .2 * rnd(i, 95); beam(STREAK, p(tx + px, ty + v + q * 3, tz + pz), p(tx + px, ty + v + q * 3 + g * 3, tz + pz), g * .5, i % 2 == 0 ? LILAC : VIOLET, Math.sin(Math.PI * q), Math.sin(Math.PI * q)); } // the walls come apart upward
+    }
+
+    // ---- the land ----
+    /** Nothing holds it back. The edge follows the same law as the crater on the server. */
+    private void biome(Circuit floor) {
+        double boom = 26, leave = 128, q = clamp((t - boom + 1) / 84), front = t < boom ? 0 : R * (1 - (1 - q) * (1 - q)), gone = k(leave, life - 1), a = 1 - gone, hot = (calm ? .45 : 1) * away(tx, ty + 1, tz, R * .7), before = k(1, boom - 2) * (1 - k(boom, boom + 5)), near = Math.sqrt((camX - tx) * (camX - tx) + (camZ - tz) * (camZ - tz)), inside = clamp((front - near) / (R * .12 + 2));
+        veil(tx, ty, tz, R + 120, (.78 - .25 * inside) * k(0, 20) * (1 - k(leave + 10, life)));
+        if (floor != null) crawl(floor, floor.reach * (.35 * ease(t / boom) + .65 * clamp(front / R)) + 1, (floor.reach + 4) * into(leave + 24, life), 2, 1, .06 + R * .0024);
+        dot(tx, ty + 1.2, tz, .5 + 2.2 * before, .5 + 2.2 * before, LILAC, before); dot(tx, ty + 1.2, tz, R * .5 * before, .3, WHITE, before); beam(LINE, p(tx, ty, tz), p(tx, ty + 200 * before, tz), .3 * before + .02, LILAC, before, before * .4);
+        if (t < boom) { for (int i = 0; i < 5; i++) { double e = clamp((t - i * 3) / (boom - 10)); ring(tx, ty + .4, tz, R * .8 * (1 - e) * (1 - e * .3), .3 + R * .004, i % 2 == 0 ? LILAC : VIOLET, e * (1 - e) * 3.6); } spiral(tx, ty, tz, R * .12 * (1 - ease(t / boom)) + .4, R * .22, many(9), 1, .3, .12, before, .8); return; }
+        double puff = 1 + .05 * gone; ball(tx, ty, tz, front * puff, PINK, .95 * a, .60 * a, .05 * a, clock * .005); ball(tx, ty, tz, front * .94 * puff, VIOLET, .6 * a, .65 * a, .08 * a, -clock * .008); ball(tx, ty, tz, front * .55, LILAC, .4 * a * (1 - q), .5 * a * (1 - q), .10 * a * (1 - q), clock * .015);
+        burn(tx, ty, tz, front, R * .16 * a * (1 - .5 * q) + 2, 170, a); burn(tx, ty, tz, front * .6, R * .22 * a * (1 - q), 90, a * (1 - q)); climb(tx, ty, tz, front * .8 + 4, R * 1.1, 50, R * 1.2 * out(boom, boom + 50), R * 1.2 * into(leave, life), a * (1 - .6 * inside), .10 + R * .0022);
+        double core = out(boom, boom + 14) * (1 - k(boom + 30, leave)); dot(tx, ty + R * .06, tz, front * .9 + 6, front * .7 + 6, WHITE, core * hot * (1 - .55 * inside)); dot(tx, ty, tz, front * 2.2, front * 1.8, DEEP, .55 * a);
+        double wide = out(boom, boom + 10) * (1 - k(leave - 10, life - 20)); pillar(tx, ty, tz, (1.2 + R * .035) * wide, 320 * out(boom, boom + 12), wide * away(tx, ty, tz, 12));
+        for (int i = 0; i < 3; i++) { double e = out(boom + 6 + i * 7, boom + 46 + i * 9) * a, y = ty + R * (1.05 + .32 * i); runes(tx, y, tz, R * (.62 - .14 * i) * e, (i % 2 == 0 ? 1 : -1) * clock * .012, e, i == 1 ? PINK : VIOLET); halo(tx, y, tz, R * (.68 - .14 * i) * e, .25 + R * .004, e); }
+        for (int i = 0; i < 4; i++) { double e = clamp((t - boom - i * 9) / (34 + i * 8)), o = 1 - (1 - e) * (1 - e) * (1 - e); if (e > 0 && e < 1) ring(tx, ty + .5, tz, R * (.1 + (1.35 + .12 * i) * o), R * .05 * (1 - e) + .3, i % 2 == 0 ? LILAC : VIOLET, (1 - e) * .95); }
+        double flash = 1 - k(boom, boom + 14); dot(tx, ty + 2, tz, R * 2.6 * flash, R * .10 * flash, WHITE, flash * hot); rays(90, tx, ty, tz, R * .1, R * 1.5, boom, 60, .10 + R * .006, 1);
+        for (int i = 0, n = many(150); i < n; i++) { double e = clamp((t - boom - 20 - rnd(i, 31) * 60) / 90); if (e <= 0 || e >= 1) continue; double g = rnd(i, 32) * 6.283 + e, d = R * Math.sqrt(rnd(i, 33)) * .95, s = .15 + R * .006 * rnd(i, 34); dot(tx + Math.cos(g) * d, ty + e * R * (.2 + .5 * rnd(i, 35)), tz + Math.sin(g) * d, s, s, i % 2 == 0 ? LILAC : VIOLET, Math.sin(Math.PI * e)); }
+    }
+
+    /** The same light, turned to healing: soft, no edge to it, and it stays a while. */
+    private void mend(Circuit floor) {
+        double boom = 12, front = R * out(boom, 30), a = 1 - k(36, life - 1), before = k(0, boom - 1) * (1 - k(boom, boom + 4));
+        crawl(floor, floor == null ? 0 : floor.reach * (.3 * ease(t / boom) + .7 * out(boom, 30)), floor == null ? 0 : (floor.reach + 2) * into(40, life), 1, .9 * a + .1, .045);
+        dot(tx, ty + 1, tz, .3 + before, .3 + before, WHITE, before); ball(tx, ty, tz, front, LILAC, .55 * a, .16 * a, .05 * a, clock * .008); runes(tx, ty + .1, tz, R * .7 * out(3, 16), clock * .02, a, LILAC); halo(tx, ty + 3.4 + k(12, 40), tz, 2.2 * out(8, 18), .07, a * k(6, 14));
+        for (int i = 0; i < 3; i++) { double q = clamp((t - boom - i * 7) / 24); if (q > 0 && q < 1) ring(tx, ty + .15, tz, R * (1 - (1 - q) * (1 - q)), .5 * (1 - q) + .06, i == 1 ? WHITE : LILAC, (1 - q) * .8); }
+        for (int i = 0, n = many(120); i < n; i++) { double q = clamp((t - boom - rnd(i, 31) * 22) / 30); if (q <= 0 || q >= 1) continue; double g = rnd(i, 32) * 6.283 + q * .8, d = R * Math.sqrt(rnd(i, 33)), s = .05 + .09 * rnd(i, 34), x = tx + Math.cos(g) * d, z = tz + Math.sin(g) * d, y = ty + .2 + q * (2 + 3 * rnd(i, 35)), f = Math.sin(Math.PI * q); dot(x, y, z, s * 1.6, s * 1.6, i % 3 == 0 ? WHITE : LILAC, f); beam(STREAK, p(x, y - .5 * f, z), p(x, y + .5 * f, z), .035, LILAC, f * .7, f * .7); }
+    }
+
+    // ---- the blade ----
+    /** Three turns of a blade that is many times longer than it should be. */
+    private void whirl() {
+        double turn = Math.atan2(fz, fx) + t / 13 * Math.PI * 5, g = k(0, 2) * (1 - k(13, 20)), y = hy + hh * .55; int n = many(46);
+        for (int i = 0; i < n; i++) {
+            double q0 = i / (double) n, q1 = (i + 1.0) / n, w0 = turn - q0 * 4.4, w1 = turn - q1 * 4.4, b0 = Math.pow(1 - q0, 1.7) * g, b1 = Math.pow(1 - q1, 1.7) * g, l0 = Math.sin(w0 * .5) * .5, l1 = Math.sin(w1 * .5) * .5, in = .9;
+            double[] A = p(hx + Math.cos(w0) * in, y + l0 * .15, hz + Math.sin(w0) * in), B = p(hx + Math.cos(w0) * R, y + l0, hz + Math.sin(w0) * R), C = p(hx + Math.cos(w1) * R, y + l1, hz + Math.sin(w1) * R), D = p(hx + Math.cos(w1) * in, y + l1 * .15, hz + Math.sin(w1) * in);
+            slime(A, B, C, D, SLIME, b0 * .55, b1 * .55); int far0 = color(LILAC, b0 * .55), far1 = color(LILAC, b1 * .55), no = color(DEEP, .02); quad(GlowMesh.LIGHT, FULL, A, B, C, D, 0, 1, no, far0, far1, no);
+            beam(LINE, B, C, .13, LILAC, b0, b1); beam(LINE, B, C, .04, WHITE, b0, b1); double[] E = lerp(A, B, .62), F = lerp(D, C, .62); beam(LINE, E, F, .06, VIOLET, b0 * .8, b1 * .8);
+        }
+        double[] hand = p(hx + Math.cos(turn) * .5, y, hz + Math.sin(turn) * .5), tip = p(hx + Math.cos(turn) * (R + .2), y + Math.sin(turn * .5) * .5, hz + Math.sin(turn) * (R + .2)); link(hand, tip, .09, .03, 0, g); edge(hand, tip, .035, LILAC, g); ring(hx, hy + .08, hz, R * out(0, 13), .16, VIOLET, g * .7);
+    }
+    private void bullet() {
+        double sx = hx + fx * .45 - fz * .35, sy = hy + hh * .74, sz = hz + fz * .45 + fx * .35, go = clamp(t / 1.6), from = clamp((t - .8) / 3.4), a = 1 - k(3, 7); double[] S = p(sx, sy, sz), T = p(tx, ty, tz), A = lerp(S, T, from), B = lerp(S, T, go);
+        beam(STREAK, A, B, .14, VIOLET, a, a); beam(LINE, lerp(A, B, .6), B, .045, WHITE, 0, a); dot(sx, sy, sz, .5 * a, .5 * a, LILAC, a * .8); double hit = clamp((t - 1.4) / 5); if (hit > 0) for (int i = 0; i < 7; i++) { double g = rnd(i, 22) * 6.283, up = rnd(i, 23) * 1.6 - .5, d = .9 * hit; dot(tx + Math.cos(g) * d, ty + up * d - hit * hit * .4, tz + Math.sin(g) * d, .10 * (1 - hit), .10 * (1 - hit), i % 2 == 0 ? LILAC : VIOLET, 1 - hit); }
+        dot(tx, ty, tz, .8 * (1 - hit), .8 * (1 - hit), LILAC, (1 - hit) * k(1, 2));
+    }
+
+    /** points: for every victim its middle, and its middle moved by its width and height. */
+    private void chains(double[] q) {
+        double come = out(0, 7), g = 1 - k(life - 7, life);
+        for (int i = 0; i + 5 < q.length; i += 6) {
+            double x = q[i], y = q[i + 1], z = q[i + 2], w = Math.max(.5, q[i + 3] - x), h = Math.max(.7, q[i + 4] - y), floor = y - h / 2, pull = .02 * Math.sin(clock * 1.7 + i);
+            for (int j = 0; j < 5; j++) { double d = rnd(i * 7 + j, 3) * .9 + j * 1.2566, far = w * .5 + 1.5 + rnd(i * 7 + j, 4), gx = x + Math.cos(d) * far, gz = z + Math.sin(d) * far, high = floor + h * (.25 + .6 * rnd(i * 7 + j, 5)); chain(p(gx, floor - .15, gz), p(x + Math.cos(d + .7) * w * .42, high + pull, z + Math.sin(d + .7) * w * .42), come, .13 + w * .035, g); flat(GlowMesh.LIGHT, NODE, gx, floor + .06, gz, .75 * come, VIOLET, g); dot(gx, floor + .1, gz, .5, .3, LILAC, g * (1 - k(2, 12))); }
+            for (int e = 0; e < 2; e++) { double cy = floor + h * (.36 + .32 * e), rad = w * .62 + .06, shut = out(4 + e * 2, 10 + e * 2); int n = 12; for (int j = 0; j < n * shut; j++) { double a0 = j * 6.2832 / n, a1 = a0 + 6.2832 / n * 1.15, tilt = .16 * (e == 0 ? 1 : -1); link(p(x + Math.cos(a0) * rad, cy + Math.cos(a0) * tilt, z + Math.sin(a0) * rad), p(x + Math.cos(a1) * rad, cy + Math.cos(a1) * tilt, z + Math.sin(a1) * rad), .06 + w * .02, .025, j & 1, g); } ring(x, cy, z, rad, .10, VIOLET, g * shut * (.5 + .3 * Math.sin(clock * .3))); }
+            flat(GlowMesh.LIGHT, DOT, x, floor + .07, z, w + 2, DEEP, .8 * g * come); if (t < 14) ring(x, floor + .1, z, (w + 2) * (1 - k(0, 9)), .1, LILAC, (1 - k(6, 14)));
+        }
+    }
+
+    /** A ball of threads that gets smaller and smaller, and then it shuts. */
+    private void threads(double[] q) {
+        double small = q.length > 0 ? Math.max(.8, q[0] - tx) : 1.4, r = R + (small - R) * clamp(t / 56), shut = k(58, 61), a = k(0, 5) * (1 - k(60, 68)); r *= 1 - .85 * shut; int n = 16; double rr = r;
+        veil(tx, ty, tz, 14, .35 * a);
+        for (int i = 0; i < n; i++) { // rings through both poles of a tilted axis, each its own
+            double ax = rnd(i, 61) * 6.283, tilt = Math.acos(1 - 2 * (i + .5) / n), spin = clock * (.015 + .02 * rnd(i, 62)) * (i % 2 == 0 ? 1 : -1), ux0 = Math.cos(ax + spin), uz0 = Math.sin(ax + spin), vx = -uz0 * Math.cos(tilt), vy = Math.sin(tilt), vz = ux0 * Math.cos(tilt); int e = i; double come = ease((t - i * .25) / 7);
+            thread(s -> { double w = s * 6.2832 * come + e, c = Math.cos(w) * rr, d = Math.sin(w) * rr; return p(tx + ux0 * c + vx * d, ty + vy * d, tz + uz0 * c + vz * d); }, s -> a * (.42 + .58 * Math.pow(.5 + .5 * Math.sin(s * 12.57 - clock * .5 + e), 5)), 30, .020 + R * .0018, i % 3 == 0 ? LILAC : VIOLET);
+        }
+        for (int i = 0; i < 7; i++) { double cut = (t - 7 - i * 8) / 5; if (cut <= 0 || cut >= 1) continue; double g = rnd(i, 71) * 6.283, up = rnd(i, 72) - .5, c = 1 - Math.abs(cut * 2 - 1); beam(STREAK, p(tx + Math.cos(g) * r, ty + up * r, tz + Math.sin(g) * r), p(tx - Math.cos(g) * r, ty - up * r, tz - Math.sin(g) * r), .16 * c, WHITE, c, c); } // every time it cuts
+        double snap = k(58, 60) * (1 - k(61, 71)); dot(tx, ty, tz, 3.2 * snap, 3.2 * snap, LILAC, snap); dot(tx, ty, tz, 7 * snap, .14, WHITE, snap); rays(34, tx, ty, tz, .3, 5, 59, 12, .04, 1); if (t > 59) ring(tx, ty, tz, 6 * out(59, 70), .3 * (1 - k(59, 71)), LILAC, 1 - k(59, 71));
+        flat(GlowMesh.LIGHT, DOT, tx, ty - .9, tz, r * .9, DEEP, .6 * a);
+    }
+
+    /** Nine of them leave the blade, each on its own way, with a head, a mane of light and a body of slime. */
+    private void dragons(double[] q) {
+        double sx = hx + fx * .5, sy = hy + hh * .8, sz = hz + fz * .5, rx0 = -fz, rz0 = fx; veil(hx, hy, hz, 14, .4 * k(0, 5) * (1 - k(26, life)));
+        for (int i = 0; i < 9 && i * 3 + 2 < q.length; i++) {
+            double hit = 8 + i * 2, a = 1 - k(hit + 3, hit + 12), g = clamp((t - (hit - 8) * .55) / (hit - (hit - 8) * .55)), side = (i - 4) / 4.0, X = q[i * 3], Y = q[i * 3 + 1], Z = q[i * 3 + 2], wide = 2.2 + 1.8 * rnd(i, 3), lift = 1.2 + 2.6 * (1 - Math.abs(side)) * rnd(i, 4) + .8; int e = i; if (g <= 0) continue;
+            Way way = s -> { double b = Math.sin(Math.PI * s), wave = Math.sin(s * 11 + e * 1.7 - clock * .35) * .22 * b; return p(sx + (X - sx) * s + rx0 * (side * wide * b + wave), sy + (Y - sy) * s + lift * b * (.6 + .4 * Math.cos(s * 3)) + wave * .7, sz + (Z - sz) * s + rz0 * (side * wide * b + wave)); };
+            double head = ease(g), tail = Math.max(0, head - .62 + .62 * into(hit, hit + 9)); int n = 20; double[] A = way.at(tail);
+            for (int j = 1; j <= n; j++) { double s = tail + (head - tail) * j / n, k = j / (double) n, w = .05 + .20 * Math.pow(k, .8); double[] B = way.at(s); link(A, B, w * .8, w * .45, 0, a * (.35 + .6 * k)); beam(LINE, A, B, w * 2.6, i % 3 == 0 ? PINK : VIOLET, a * k * .8, a * k * .8); beam(LINE, A, B, w * .35, WHITE, a * k, a * k); A = B; }
+            if (t < hit + 2) { double[] B = way.at(Math.min(1, head + .03)), C = way.at(Math.max(0, head - .05)); double dx = B[0] - C[0], dy = B[1] - C[1], dz = B[2] - C[2], l = Math.sqrt(dx * dx + dy * dy + dz * dz) + 1e-6; dx /= l; dy /= l; dz /= l; double nx = -dz, nz = dx, nl = Math.hypot(nx, nz) + 1e-6; nx /= nl; nz /= nl; double[] H = A, M = p(H[0] + dx * .55, H[1] + dy * .55, H[2] + dz * .55); // jaws, horns, eyes
+                link(H, p(M[0], M[1] + .10, M[2]), .20, .09, 0, a); link(H, p(M[0], M[1] - .16, M[2]), .15, .05, 0, a); for (int s = -1; s <= 1; s += 2) { double[] R0 = p(H[0] + nx * .14 * s, H[1] + .10, H[2] + nz * .14 * s); beam(STREAK, R0, p(R0[0] - dx * .7 + nx * .22 * s, R0[1] - dy * .7 + .34, R0[2] - dz * .7 + nz * .22 * s), .05, LILAC, a, a); dot(H[0] + dx * .2 + nx * .15 * s, H[1] + dy * .2 + .10, H[2] + dz * .2 + nz * .15 * s, .13, .09, WHITE, a); } dot(H[0], H[1], H[2], .8, .8, VIOLET, a * .7); }
+            double bite = clamp((t - hit) / 8); if (bite > 0 && bite < 1) { double b = 1 - bite, u = rnd(i, 6) * 3.1416, l = 1.7 * out(hit, hit + 4); for (int s = 0; s < 3; s++) { double o = (s - 1) * .32; beam(STREAK, p(X + rx0 * (Math.cos(u) * l + o), Y + Math.sin(u) * l + o, Z + rz0 * (Math.cos(u) * l + o)), p(X - rx0 * (Math.cos(u) * l - o), Y - Math.sin(u) * l + o, Z - rz0 * (Math.cos(u) * l - o)), .11 * b, s == 1 ? WHITE : LILAC, b, b); } dot(X, Y, Z, 1.6 * b, 1.6 * b, LILAC, b); }
+        }
+    }
+
+    // ---- the mind ----
+    /** radius: how many ticks it lasts. What hangs in the air hangs there where it was when it began. */
+    private void slow() {
+        double g = Math.min(k(0, 9), 1 - k(life - 16, life)), reach = 24, sx = hx - moveX, sy = hy - moveY, sz = hz - moveZ;
+        for (int i = 0; i < 3; i++) { double q = clamp((t - i * 4) / 20); if (q > 0 && q < 1) { ring(sx, sy + .12, sz, reach * (1 - (1 - q) * (1 - q)), .9 * (1 - q) + .06, i == 1 ? LILAC : VIOLET, 1 - q); ball(sx, sy + 1, sz, reach * (1 - (1 - q) * (1 - q)), DEEP, .5 * (1 - q), .25 * (1 - q), 0, .3); } }
+        if (mine) veil(hx, hy, hz, 60, .24 * g);
+        runes(hx, hy + .08, hz, 1.9, -clock * .006, g * .75, VIOLET); double hand = -clock * .02; bar(hx, hy + .09, hz, hx + Math.cos(hand) * 1.5, hz + Math.sin(hand) * 1.5, .03, WHITE, g); bar(hx, hy + .09, hz, hx + Math.cos(hand * 12) * 1.0, hz + Math.sin(hand * 12) * 1.0, .025, LILAC, g); // a clock that hardly moves
+        ring(hx, hy + .1, hz, reach, .12, VIOLET, g * .55);
+        for (int i = 0, n = many(170); i < n; i++) { double a = rnd(i, 32) * 6.283, d = reach * Math.sqrt(rnd(i, 33)), y = .3 + 5.5 * rnd(i, 35), s = .03 + .05 * rnd(i, 34), f = g * (.45 + .35 * Math.sin(i * 1.7 + clock * .02)); double x = sx + Math.cos(a) * d, z = sz + Math.sin(a) * d, yy = sy + y + clock * .0015; dot(x, yy, z, s, s, i % 3 == 0 ? WHITE : LILAC, f); if (i % 4 == 0) beam(STREAK, p(x, yy - .28, z), p(x, yy + .28, z), .018, LILAC, f * .8, f * .8); }
+    }
+    private void image() {
+        double g = 1 - k(4, 21); ring(tx, ty + .1, tz, .5 + 1.6 * out(0, 14), .08, LILAC, g); flat(GlowMesh.LIGHT, DOT, tx, ty + .06, tz, 1.4, VIOLET, g * .8);
+        for (int i = 0; i < 14; i++) { double a = rnd(i, 1) * 6.283, d = .15 + .4 * rnd(i, 2), up = hh * rnd(i, 3) + t * .03 * rnd(i, 4); beam(STREAK, p(tx + Math.cos(a) * d, ty + up, tz + Math.sin(a) * d), p(tx + Math.cos(a) * d, ty + up + .6, tz + Math.sin(a) * d), .035, i % 2 == 0 ? LILAC : VIOLET, g * .8, g * .8); }
+    }
+    private void sense(Circuit floor) {
+        crawl(floor, 16 * out(0, 14), 17 * into(16, 34), 2, 1, .03); runes(hx, hy + .08, hz, 1.6 * out(0, 8), clock * .05, 1 - k(20, 34), VIOLET);
+        for (int i = 0; i < 3; i++) { double q = clamp((t - i * 5) / 28), r = R * q, a = 1 - q; if (q <= 0 || q >= 1) continue; ring(hx, hy + .15, hz, r, .25 + .5 * q, i == 0 ? LILAC : VIOLET, a); Way low = s -> p(hx + Math.cos(s * 6.2832) * r, hy + 1.1, hz + Math.sin(s * 6.2832) * r); double[] A = low.at(0); int n = many(64); for (int j = 1; j <= n; j++) { double[] B = low.at(j / (double) n); int c0 = color(VIOLET, a * .30), c1 = color(DEEP, 0); quad(GlowMesh.LIGHT, FULL, p(A[0], A[1] + 1.6, A[2]), A, B, p(B[0], B[1] + 1.6, B[2]), 0, 1, c1, c0, c0, c1); A = B; } }
+    }
+
+    // ---- what stays: the effect on an awakened black slime, and its wings ----
+    /** strong: how much of the strength is awake. w, h: the body. eyes: the picture is taken by the one it lies on, who should still see something. floor: null while in the air. */
+    public void aura(double x, double y, double z, double w, double h, double strong, boolean slime, boolean eyes, double running, int who, Circuit.Ground floor) {
+        if (strong <= .01) return;
+        clock = running; seed = who * 7919; double a = Math.min(1, .35 + .65 * strong), beat = .75 + .25 * Math.sin(clock * .11);
+        if (floor != null) print(x, y, z, 1.1 + 1.5 * Math.min(1.2, strong), a * (eyes ? .45 : .8), floor);
+        flat(GlowMesh.LIGHT, DOT, x, y + .035, z, w * (slime ? 1.25 : 1.9) + .35, DEEP, .75 * a * beat); ring(x, y + .04, z, w * (slime ? .85 : 1.15) + .12 * beat, .035, VIOLET, .55 * a * beat);
+        if (eyes) return;
+        int veins = 4 + (int) Math.round(8 * Math.min(1, strong)); double rx0 = w * (slime ? .56 : .62) + .03, ry0 = h * (slime ? .52 : .54) + .03, my = y + h * .5;
+        for (int i = 0; i < veins; i++) { // light that runs over the body, on a thin shell around it
+            double at = rnd(i, 1) * 6.283, tilt = .35 + 1.1 * rnd(i, 2), long0 = 1.5 + 1.6 * rnd(i, 3), shift = clock * (.012 + .014 * rnd(i, 4)) * (i % 2 == 0 ? 1 : -1), run = rnd(i, 5) * 6.28;
+            Way way = s -> { double g = at + shift + s * long0, la = Math.sin(s * long0 * 1.3 + run) * tilt, bend = Math.floor(s * 7 + run) % 2 * .05; return p(x + Math.cos(g) * Math.cos(la) * (rx0 + bend * .3), my + Math.sin(la) * ry0, z + Math.sin(g) * Math.cos(la) * (rx0 + bend * .3)); };
+            thread(way, s -> a * Math.sin(Math.PI * s) * (.25 + .75 * Math.pow(.5 + .5 * Math.sin(s * 9 - clock * .32 + run), 5)), 12, .011 + .007 * strong, i % 3 == 0 ? LILAC : VIOLET);
+        }
+        int n = many(4 + (int) (12 * Math.min(1.2, strong))); for (int i = 0; i < n; i++) { double q = (clock / (38 + 20 * rnd(i, 11)) + rnd(i, 12)) % 1, g = rnd(i, 13) * 6.283 + q * 2, d = (w * .55 + .12) * (1 + .5 * q), s = .018 + .022 * rnd(i, 14), up = y + h * (.05 + 1.15 * q), f = a * Math.sin(Math.PI * q); dot(x + Math.cos(g) * d, up, z + Math.sin(g) * d, s * 1.7, s * 1.7, i % 3 == 0 ? PINK : LILAC, f); }
+        if (strong >= .9) { double q = (clock % 70) / 26; if (q < 1) { double e = 1 - (1 - q) * (1 - q); ring(x, y + .05, z, w + 1.3 * e, .06 * (1 - q) + .015, LILAC, (1 - q) * .8 * a); } spiral(x, y, z, w * .8 + .1, h * 1.15, 2, .6, .05, .010, .5 * a, .35); }
+    }
+
+    /** The ground under them is a circuit that nobody sees until they stand on it: it lies still in the world, only the light moves along. */
+    private void print(double x, double y, double z, double r, double a, Circuit.Ground floor) {
+        double tile = 4, s = PANEL[2] / 512, pu = PANEL[0] / 512, pv = PANEL[1] / 512; int[] di = {0, 0, 1, 1}, dj = {0, 1, 1, 0};
+        for (int i = (int) Math.floor((x - r) * 2); i <= Math.floor((x + r) * 2); i++) for (int j = (int) Math.floor((z - r) * 2); j <= Math.floor((z + r) * 2); j++) {
+            double hx = i * .5, hz = j * .5, high = floor.at(hx + .25, y, hz + .25); if (Double.isNaN(high) || Math.abs(high - y) > 1.05 || !m.room(GlowMesh.LIGHT)) continue;
+            int any = 0; int[] c = new int[4], dark = new int[4];
+            for (int e = 0; e < 4; e++) { double d = Math.hypot(hx + di[e] * .5 - x, hz + dj[e] * .5 - z), g = a * Math.pow(clamp(1 - d / r), .8) * (.45 + .75 * Math.pow(.5 + .5 * Math.sin(d * 3.6 - clock * .16), 3)); c[e] = color(mix(VIOLET, LILAC, g * .6), g); dark[e] = color(0x0B0418, a * .62 * ease(1 - d / r)); any |= c[e] >>> 24; }
+            if (any == 0) continue;
+            double u = Math.floorMod(i, 8) / 8.0, v = Math.floorMod(j, 8) / 8.0;
+            if (m.room(GlowMesh.SOLID)) { for (int e = 0; e < 4; e++) m.corner(GlowMesh.SOLID, e, hx + di[e] * .5 - camX, high + .022 - camY, hz + dj[e] * .5 - camZ, 64 / 512.0, 192 / 512.0, dark[e]); m.done(GlowMesh.SOLID); } // its shadow, so that the light can be seen by day
+            for (int e = 0; e < 4; e++) m.corner(GlowMesh.LIGHT, e, hx + di[e] * .5 - camX, high + .03 - camY, hz + dj[e] * .5 - camZ, pu + s * (u + di[e] * .5 / tile), pv + s * (v + dj[e] * .5 / tile), c[e]);
+            m.done(GlowMesh.LIGHT);
+        }
+    }
+
+    /** Two wings of dark slime with light in their veins. yaw: where the back looks away from, in degrees. open: 0 folded, 1 spread. beat: -1 to 1. */
+    public void wings(double x, double y, double z, double yaw, double open, double beat, double running, double a) {
+        if (open < .02 || a < .02) return;
+        clock = running; double f = Math.toRadians(yaw + 90), bx = -Math.cos(f), bz = -Math.sin(f), sx = -bz, sz = bx; // back, and to the side
+        for (int side = -1; side <= 1; side += 2) {
+            double ox = x + bx * .16 + sx * .12 * side, oy = y + 1.34, oz = z + bz * .16 + sz * .12 * side, raise = .55 + .40 * beat * open, s = side; double[] root = p(ox, oy, oz);
+            // the arm goes up and out, five fingers hang from its end
+            double wide = 1.05 * open + .12; double[] elbow = p(ox + (sx * s * wide + bx * .30), oy + .55 + .45 * raise * open, oz + (sz * s * wide + bz * .30)); int n = 5; double[][] tip = new double[n + 1][]; tip[0] = null;
+            for (int i = 0; i < n; i++) { double q = i / (n - 1.0), len = (2.35 - 1.05 * q) * (.35 + .65 * open), g = (1.02 - 1.75 * q) + .42 * (raise - .55), out = Math.cos(g) * len * (.25 + .75 * open), up = Math.sin(g) * len, back = .28 + .25 * q + .18 * Math.sin(clock * .12 + i); tip[i] = p(elbow[0] + sx * s * out + bx * back, elbow[1] + up - .15 * q, elbow[2] + sz * s * out + bz * back); }
+            tip[n] = p(ox + bx * .22, oy - .95, oz + bz * .22);
+            for (int i = 0; i < n; i++) { // skin between two fingers, hollow at its lower edge
+                double[] A = tip[i], B = tip[i + 1], from = i == n - 1 ? root : elbow, M = lerp(lerp(A, B, .5), elbow, .24); slime(elbow, A, M, elbow, 0x150C2A, .90 * a, .80 * a); slime(from, elbow, M, B, 0x120A24, .90 * a, .80 * a);
+                double pulse = .55 + .45 * Math.sin(clock * .16 - i * .9); beam(LINE, elbow, A, .035, VIOLET, a, a * .75); beam(LINE, elbow, A, .011, WHITE, a * pulse, a * pulse * .6); beam(LINE, A, M, .024, LILAC, a * .8, a * .5); beam(LINE, M, B, .024, LILAC, a * .5, a * .8);
+                for (int j = 1; j < 3; j++) { double[] u = lerp(elbow, A, j / 3.0), v = lerp(elbow, M, j / 2.6); beam(LINE, u, v, .012, VIOLET, a * pulse * .8, a * .2); }
+            }
+            link(root, elbow, .055, .045, 0, a); beam(LINE, root, elbow, .05, VIOLET, a, a); beam(LINE, root, elbow, .014, WHITE, a, a); dot(elbow[0], elbow[1], elbow[2], .18, .18, LILAC, a);
+        }
     }
 }
