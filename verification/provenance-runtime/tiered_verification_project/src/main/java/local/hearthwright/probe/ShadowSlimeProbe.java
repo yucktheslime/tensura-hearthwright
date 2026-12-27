@@ -239,10 +239,15 @@ public final class ShadowSlimeProbe {
    h.assertTrue(open<12&&stone&&tree,"The land did not open");h.assertTrue(chest&&home==99&&house&&under&&wall,"Something built was destroyed");h.assertTrue(lives&&floats&&p.getAttributeValue(Attributes.GRAVITY)>.07,"Cow alive "+lives+", player floats "+floats+" with gravity "+p.getAttribute(Attributes.GRAVITY).getModifiers());h.succeed();
   });
  }
+ static void lit(GameTestHelper h,BlockPos mid,java.util.concurrent.CompletableFuture<?> waits,Runnable then){
+  if(waits!=null&&waits.isDone()){then.run();return;}
+  if(waits==null){var all=new java.util.ArrayList<java.util.concurrent.CompletableFuture<?>>();for(int cx=mid.getX()-32>>4;cx<=mid.getX()+32>>4;cx++)for(int cz=mid.getZ()-32>>4;cz<=mid.getZ()+32>>4;cz++)all.add(h.getLevel().getChunkSource().getLightEngine().waitForPendingTasks(cx,cz));waits=java.util.concurrent.CompletableFuture.allOf(all.toArray(new java.util.concurrent.CompletableFuture<?>[0]));}
+  var w=waits;h.runAfterDelay(5,()->lit(h,mid,w,then));
+ }
  static Mob stands(GameTestHelper h,EntityType<? extends Mob> type,BlockPos at){var m=type.create(h.getLevel());m.setPos(at.getX()+.5,at.getY(),at.getZ()+.5);m.setNoAi(true);m.setPersistenceRequired();h.getLevel().addFreshEntity(m);return m;}
 
  /** Real ground this time, ten blocks deep and sixty wide, with a house, its chest, people, animals and an enemy on it. */
- @GameTest(template="floor",timeoutTicks=700,batch="shadow_village")
+ @GameTest(template="floor",timeoutTicks=20000,batch="shadow_village")
  public static void fullReleaseTakesTheVillageButNobodyWhoLivesInIt(GameTestHelper h)throws ReflectiveOperationException{
   int far=SuperPatchConfig.SHADOW_BIOME_SIZE.get(),w=31;var level=h.getLevel();var p=whole(h);BlockPos mid=h.absolutePos(new BlockPos(6,60,6));loaded(h,mid,true);
   for(int x=-w;x<=w;x++)for(int z=-w;z<=w;z++)for(int y=-10;y<0;y++)level.setBlock(mid.offset(x,y,z),(y==-1?Blocks.GRASS_BLOCK:y>-4?Blocks.DIRT:Blocks.STONE).defaultBlockState(),18);
@@ -255,7 +260,7 @@ public final class ShadowSlimeProbe {
   h.runAfterDelay(100,()->h.assertTrue(is(h,mid,3,-1,0,Blocks.GRASS_BLOCK)&&foe.isAlive()&&p.getAttributeValue(Attributes.GRAVITY)>.07,"It opened before the last word"));
   h.runAfterDelay(205,()->{angry.setTarget(p);h.assertTrue(angry.getTarget()==p,"The wolf does not want him");}); // the choice of the slow path hides him for ten seconds
   h.runAfterDelay(235,()->h.assertTrue(p.getAttributeValue(Attributes.GRAVITY)<.001,"He falls out of his own light: "+p.getAttributeValue(Attributes.GRAVITY)));
-  h.runAfterDelay(460,()->{
+  h.runAfterDelay(460,()->lit(h,mid,null,()->{ // the test server's ticks are much shorter than real ones, so the light gets the time it needs
    command(h,p,"hearthwright shadow release "+far);int planks=0,wrong=0,dark=0,rim=0,deep=0,columns=0;BlockPos chest=null;var where=new java.util.TreeMap<String,Integer>();var samples=new java.util.ArrayList<String>();
    for(int x=-w;x<=w;x++)for(int z=-w;z<=w;z++){
     double d=Math.hypot(x,z);int top=-11;for(int y=12;y>=-11;y--){var b=level.getBlockState(mid.offset(x,y,z));if(b.is(Blocks.OAK_PLANKS))planks++;if(b.is(Blocks.CHEST))chest=mid.offset(x,y,z);if(!b.isAir()&&top==-11)top=y;}
@@ -268,8 +273,8 @@ public final class ShadowSlimeProbe {
    log("full release, everything: deepest "+deep+", rim "+rim+", planks left "+planks+", chest "+(chest==null?"gone":chest.subtract(mid).toShortString())+" with "+gems+" diamonds, items on the ground "+items+", wrong heights "+wrong+" and dark columns "+dark+" of "+columns+"; "+who);
    for(int x=-w;x<=w;x++)for(int z=-w;z<=w;z++)for(int y=-11;y<=13;y++)level.setBlock(mid.offset(x,y,z),Blocks.AIR.defaultBlockState(),18);loaded(h,mid,false);
    boolean alive=inside.isAlive()&&edge.isAlive()&&!edge.isInWall()&&cow.isAlive()&&golem.isAlive()&&dog.isAlive(),dead=!foe.isAlive()&&!angry.isAlive();NamedStrengthProbe.clean(inside,edge,cow,golem,foe,angry,dog,p);
-   h.assertTrue(planks==0&&deep<=-6&&rim>=1,"No crater, or the house still stands");h.assertTrue(gems==7&&items==0,"The chest was lost, or things lie around: "+gems+" diamonds, "+lies);h.assertTrue(alive,"Somebody who meant no harm was hurt: "+who);h.assertTrue(dead,"An enemy lived: "+who);h.assertTrue(wrong==0&&dark<columns/50,"Heights or light are wrong: "+wrong+", "+dark+" of "+columns);h.succeed();
-  });
+   h.assertTrue(planks==0&&deep<=-6&&rim>=1,"No crater, or the house still stands");h.assertTrue(gems==7&&items==0,"The chest was lost, or things lie around: "+gems+" diamonds, "+lies);h.assertTrue(alive,"Somebody who meant no harm was hurt: "+who);h.assertTrue(dead,"An enemy lived: "+who);h.assertTrue(wrong==0&&dark==0,"Heights or light are wrong: "+wrong+", "+dark+" of "+columns);h.succeed();
+  }));
  }
 
  @GameTest(template="floor",timeoutTicks=400,batch="shadow_destruction")
