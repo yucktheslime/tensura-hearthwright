@@ -497,7 +497,7 @@ public final class Pictures {
             case 125 -> { int held = ticks - at; server(mc, p -> dev.yucktheslime.tensurahearthwright.modules.shadow.Atomic.charge(p, dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowRules.Strike.ATOMIC, held));
                 if (held == 14 || held == 40 || held == 72) picture(mc, "92-charge-" + held);
                 if (held >= 75) { server(mc, p -> dev.yucktheslime.tensurahearthwright.modules.shadow.Atomic.release(p, dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowRules.Strike.ATOMIC, 1)); next(); } }
-            case 126 -> { int t = ticks - at; if (t == 5 || t == 13 || t == 26 || t == 44) picture(mc, "93-atomic-" + t); if (t > 90) { next(); server(mc, p -> {
+            case 126 -> { int t = ticks - at; if (t == 10 || t == 18 || t == 28 || t == 50) picture(mc, "93-atomic-" + t); if (t > 90) { next(); server(mc, p -> {
                 commands(p, SHADOW + "reset", SHADOW + "awaken"); dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowSlime.choose(p, false);
                 commands(p, SHADOW + "grow", SHADOW + "grow", SHADOW + "grow", SHADOW + "grow", SHADOW + "grow");
                 dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowArms.summon(p);
@@ -506,7 +506,7 @@ public final class Pictures {
             }); } }
             case 127 -> { if (waited(80)) { var stand = mc.level.getEntity(eye); if (stand != null) mc.setCameraEntity(stand); view(mc, own);
                 server(mc, p -> { say("whole " + dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowSlime.of(p)); dev.yucktheslime.tensurahearthwright.modules.shadow.Atomic.release(p, dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowRules.Strike.ALL_RANGE, 1); }); next(); } }
-            case 128 -> { int t = ticks - at; if (t == 9 || t == 22 || t == 40 || t == 70) picture(mc, "94-all-range-" + t); if (t > 100) { mc.setCameraEntity(mc.player); mc.options.hideGui = false; key("main_gui"); next(); } }
+            case 128 -> { int t = ticks - at; if (t == 10 || t == 18 || t == 34 || t == 74) picture(mc, "94-all-range-" + t); if (t > 110) { mc.setCameraEntity(mc.player); mc.options.hideGui = false; key("main_gui"); next(); } }
             case 129 -> { if (waited(40)) { picture(mc, "95-tensura-menu"); say("FINISHED connected " + (mc.getConnection() != null)); Runtime.getRuntime().halt(0); } }
             default -> { }
         }

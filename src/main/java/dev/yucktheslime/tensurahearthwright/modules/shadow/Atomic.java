@@ -44,7 +44,7 @@ public final class Atomic {
 
     private static final ResourceKey<DamageType> KIND = ResourceKey.create(Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID, "atomic"));
     /** Ticks the light needs to get there, and ticks the front needs to its edge. */
-    private static final int FLIGHT = 7, SPREAD = 12, MOST_HIT = 80;
+    private static final int FLIGHT = 13, SPREAD = 13, SPREAD_AROUND = 22, MOST_HIT = 80;
     private static final double SIGHT = 28;
 
     private static final List<Blast> BLASTS = new ArrayList<>();
@@ -117,7 +117,7 @@ public final class Atomic {
             this.radius = radius;
             this.damage = damage;
             this.strike = strike;
-            this.age = strike.around() ? -2 : -FLIGHT;
+            this.age = strike.around() ? -12 : -FLIGHT;
         }
 
         /** False when it is over. */
@@ -126,7 +126,8 @@ public final class Atomic {
             if (by.isRemoved() || by.level() != level) return false;
             if (age < 0) return true;
             if (age == 0 && strike != Strike.QUIET) level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE.value(), net.minecraft.sounds.SoundSource.PLAYERS, strike.around() ? 6 : 3, 0.5f);
-            double t = 1 - Math.min(1, (age + 1.0) / SPREAD), front = radius * (1 - t * t);
+            int spread = strike.around() ? SPREAD_AROUND : SPREAD;
+            double t = 1 - Math.min(1, (age + 1.0) / spread), front = radius * (1 - t * t);
             DamageSource source = new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(KIND), by, by);
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(front + 2), e -> !hit.contains(e.getUUID()) && ShadowSlime.enemy(by, e))) {
                 double far = Math.sqrt(e.getBoundingBox().distanceToSqr(at));
@@ -138,7 +139,7 @@ public final class Atomic {
                 e.push(away.x * 0.9, 0.4, away.z * 0.9);
                 e.hurtMarked = true;
             }
-            if (age < SPREAD) return true;
+            if (age < spread) return true;
             if (strike == Strike.UNSEALED) CRATERS.add(new Crater(by, BlockPos.containing(at), (int) radius));
             return false;
         }

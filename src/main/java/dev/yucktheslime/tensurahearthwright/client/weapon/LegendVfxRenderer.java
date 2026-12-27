@@ -113,6 +113,7 @@ public final class LegendVfxRenderer {
     public static void accept(LegendVfxCue cue) {
         ClientLevel level = Minecraft.getInstance().level;
         if (cue == null || level == null || cue.power().isEmpty()) return;
+        if (LegendVfxCue.SHADOW.contains(cue.power())) { dev.yucktheslime.tensurahearthwright.client.shadow.ShadowGlow.accept(level, cue); return; }
         long now = level.getGameTime();
         LegendVfxNative.spawn(level, cue);
         int again = LegendVfxCue.again(cue.power(), cue.phase());
@@ -141,7 +142,7 @@ public final class LegendVfxRenderer {
     /** The space an effect may fill, generously: what lies outside the picture need not be built at all. */
     private static AABB room(Active a) {
         LegendVfxCue c = a.cue;
-        double r = Math.max(5, Math.min(LegendVfxCue.SHADOW.contains(c.power()) ? 60 : 16, c.radius())) + c.width(), x0 = Math.min(c.fx(), c.tx()), y0 = Math.min(c.fy(), c.ty()), z0 = Math.min(c.fz(), c.tz()), x1 = Math.max(c.fx(), c.tx()), y1 = Math.max(c.fy(), c.ty()), z1 = Math.max(c.fz(), c.tz());
+        double r = Math.max(5, Math.min(16, c.radius())) + c.width(), x0 = Math.min(c.fx(), c.tx()), y0 = Math.min(c.fy(), c.ty()), z0 = Math.min(c.fz(), c.tz()), x1 = Math.max(c.fx(), c.tx()), y1 = Math.max(c.fy(), c.ty()), z1 = Math.max(c.fz(), c.tz());
         for (int i = 0; i + 2 < c.points().length; i += 3) {
             x0 = Math.min(x0, c.points()[i]); y0 = Math.min(y0, c.points()[i + 1]); z0 = Math.min(z0, c.points()[i + 2]);
             x1 = Math.max(x1, c.points()[i]); y1 = Math.max(y1, c.points()[i + 1]); z1 = Math.max(z1, c.points()[i + 2]);

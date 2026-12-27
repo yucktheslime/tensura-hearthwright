@@ -21,8 +21,6 @@ public final class Preview {
     static double[] eye = new double[3], f = new double[3], r = new double[3], u = new double[3];
     static double focal;
     static boolean night;
-    /** -Drun=60: how long an effect that is held open by further hits has already been there. */
-    static final int HELD_OPEN = Integer.getInteger("run", 0);
     /** -Dfirst=true: seen through the wielder's own eyes. */
     static final boolean FIRST = Boolean.getBoolean("first");
 
@@ -74,44 +72,43 @@ public final class Preview {
     /** frames: how many pictures stand on top of each other in an animated file. */
     static void load(int list, BufferedImage b, int frames) { tw[list] = b.getWidth(); th[list] = b.getHeight() / frames; still[list] = frames; tex[list] = b.getRGB(0, 0, b.getWidth(), b.getHeight(), null, 0, b.getWidth()); }
     static int shown;
-    static final Set<String> NIGHT = Set.of("shadow_rise", "shadow_charge", "shadow_atomic", "shadow_all_range", "all_seeing", "stormcaller", "death_ward", "shadow_step", "genocide", "starfall", "demon_lords_ambition", "thunder_chain", "plague_bearer", "spirit_bane", "void_rift", "mirage", "magicule_feedback", "death_sentence");
+    static final Set<String> NIGHT = Set.of("all_seeing", "stormcaller", "death_ward", "shadow_step", "genocide", "starfall", "demon_lords_ambition", "thunder_chain", "plague_bearer", "spirit_bane", "void_rift", "mirage", "magicule_feedback", "death_sentence");
     static final Set<String> AURA = Set.of("sovereign_vitality", "skyfall", "sovereign_rally", "demon_lords_ambition", "all_seeing", "warlords_banner"), TWO = Set.of("death_sentence", "winters_grasp", "plague_bearer");
-    static final Set<String> SELF = Set.of("death_ward", "second_dawn", "blood_tempo", "mirage", "bulwark", "adaptive_aegis", "shadow_cocoon", "shadow_rise", "shadow_hush", "shadow_latent", "shadow_arms", "shadow_charge", "shadow_all_range");
     static final Set<String> ALLIES = Set.of("sovereign_rally", "warlords_banner", "eternal_oath");
     static int most;
 
     static int length(String id) { return 4 + (AURA.contains(id) ? 56 : LegendVfxCue.life(id, 0)) + (TWO.contains(id) ? LegendVfxCue.life(id, 1) : 0) + 4; }
-    static float radius(String id) { return switch (id) { case "world_eaters_echo" -> 16; case "void_rift", "sovereign_rally", "storm_vortex", "seismic_pulse" -> 8; case "demon_lords_ambition", "gravity_well" -> 7; case "all_seeing" -> 20; case "inferno_eruption" -> 6; case "shadow_cocoon" -> 2.2f; case "shadow_rise", "shadow_atomic" -> 9; case "shadow_hush" -> 3; case "shadow_all_range" -> 24; default -> 5; }; }
+    static float radius(String id) { return switch (id) { case "world_eaters_echo" -> 16; case "void_rift", "sovereign_rally", "storm_vortex", "seismic_pulse" -> 8; case "demon_lords_ambition", "gravity_well" -> 7; case "all_seeing" -> 20; case "inferno_eruption" -> 6; default -> 5; }; }
 
     static final double[][] OTHERS = {{5.4, 0, -1.9}, {5.6, 0, 1.5}, {3.3, 0, -3.2}, {2.6, 0, 2.9}};
     static LegendVfxCue cue(String id, int phase) {
-        boolean ally = ALLIES.contains(id), self = AURA.contains(id) || SELF.contains(id);
+        boolean ally = ALLIES.contains(id), self = AURA.contains(id) || Set.of("death_ward", "second_dawn", "blood_tempo", "mirage", "bulwark", "adaptive_aegis").contains(id);
         double[] p = new double[12];
         for (int i = 0; i < 4; i++) { double[] o = other(id, i); p[i * 3] = o[0]; p[i * 3 + 1] = .95; p[i * 3 + 2] = o[2]; }
         if (id.equals("shadow_step")) p = new double[] {0, .9, 0, 4.1, .9, 0};
-        if (Set.of("true_edge", "life_reaver", "abyssal_feast", "death_sentence", "glacial_prison", "storm_vortex", "inferno_eruption", "seismic_pulse", "tidal_cage", "echo_strike", "sovereign_vitality", "skyfall", "all_seeing").contains(id) || id.startsWith("shadow_") && !id.equals("shadow_step")) p = new double[0];
-        return new LegendVfxCue(id, phase, -1, -1, 0, 0, 0, 1.8f, self ? 0 : id.equals("shadow_atomic") || id.equals("shadow_quiet") ? 14 : id.equals("shadow_cut") ? 8 : 3, id.equals("shadow_cut") ? 1.2 : 0, 0, self ? 1.8f : 1.95f, .6f, radius(id), id.equals("shadow_step") ? 180 : 0, 4242, p);
+        if (Set.of("true_edge", "life_reaver", "abyssal_feast", "death_sentence", "glacial_prison", "storm_vortex", "inferno_eruption", "seismic_pulse", "tidal_cage", "echo_strike", "sovereign_vitality", "skyfall", "all_seeing").contains(id)) p = new double[0];
+        return new LegendVfxCue(id, phase, -1, -1, 0, 0, 0, 1.8f, self ? 0 : 3, 0, 0, self ? 1.8f : 1.95f, .6f, radius(id), id.equals("shadow_step") ? 180 : 0, 4242, p);
     }
     static double[] other(String id, int i) { return ALLIES.contains(id) ? new double[][] {{-1.6, 0, -1.6}, {-1.9, 0, 1.4}, {.9, 0, -2.4}, {1.2, 0, 2.2}}[i] : OTHERS[i]; }
 
     static BufferedImage frame(String id, float tick) {
         float t = tick - 4;
-        boolean wide = id.equals("world_eaters_echo"), self = AURA.contains(id) || SELF.contains(id);
-        double mx = id.equals("shadow_atomic") || id.equals("shadow_quiet") ? 10 : id.equals("shadow_cut") ? 4 : self ? .3 : id.equals("shadow_step") ? 2 : 2.0, dist = id.equals("shadow_all_range") ? 74 : id.equals("shadow_atomic") ? 34 : id.equals("shadow_quiet") ? 20 : id.equals("shadow_rise") ? 13 : id.equals("shadow_cut") ? 11 : wide ? 21 : id.equals("starfall") || id.equals("final_judgment") || id.equals("stormcaller") ? 12.5 : id.equals("second_dawn") ? 9.5 : id.equals("all_seeing") ? 10 : self ? 6.4 : 8.6;
-        look(mx - dist * .72, 1.3 + dist * .27, dist * .62, mx, id.equals("shadow_all_range") ? 12 : id.equals("shadow_atomic") ? 6 : id.equals("shadow_rise") ? 3 : wide ? 1.4 : id.equals("starfall") ? 3.4 : dist > 11 ? 2.5 : 1.15, 0);
+        boolean wide = id.equals("world_eaters_echo"), self = AURA.contains(id) || Set.of("death_ward", "second_dawn", "blood_tempo", "mirage", "bulwark", "adaptive_aegis").contains(id);
+        double mx = self ? .3 : id.equals("shadow_step") ? 2 : 2.0, dist = wide ? 21 : id.equals("starfall") || id.equals("final_judgment") || id.equals("stormcaller") ? 12.5 : id.equals("second_dawn") ? 9.5 : id.equals("all_seeing") ? 10 : self ? 6.4 : 8.6;
+        look(mx - dist * .72, 1.3 + dist * .27, dist * .62, mx, wide ? 1.4 : id.equals("starfall") ? 3.4 : dist > 11 ? 2.5 : 1.15, 0);
         if (FIRST) look(.05, 1.62, 0, 3, 1.25, 0);
         focal = H * (FIRST ? .72 : 1.25); col = new float[W * H * 3]; dep = new float[W * H]; Arrays.fill(dep, 1e9f);
         ground();
         boolean dead = tick > 4 && Set.of("genocide", "life_reaver", "abyssal_feast", "ashen_wake", "predators_gluttony", "world_eaters_echo").contains(id) || id.equals("death_sentence") && t > 44 + 6 || id.equals("final_judgment") && t > 10 || id.equals("winters_grasp") && t > 22 + 6 || id.equals("plague_bearer") && t > 22;
         boolean stepped = id.equals("shadow_step") && t > 2;
         if (!FIRST && !(id.equals("mirage") && t > 1 && t < 30)) figure(stepped ? 4.1 : 0, 0, stepped ? -1 : 1, 0x3A5BA8, 0xE0B090, 0x2C3350);
-        if (!self && !dead && !id.startsWith("shadow_") || id.equals("shadow_step") && !dead) figure(3, 0, -1, 0x2F7F86, 0x5E9A4A, 0x343A78);
+        if (!self && !dead) figure(3, 0, -1, 0x2F7F86, 0x5E9A4A, 0x343A78);
         if (cue(id, 0).points().length > 6) for (int i = 0; i < 4; i++) { double[] o = other(id, i); boolean gone = id.equals("genocide") && t > 13; if (!gone) figure(o[0], o[2], -1, ALLIES.contains(id) ? 0x9A7A30 : 0x2F7F86, ALLIES.contains(id) ? 0xD8A880 : 0x5E9A4A, 0x343A48); }
         if (t >= 0) {
             LegendVfxMesh m = new LegendVfxMesh(); System.arraycopy(have, 0, m.have, 0, have.length); System.arraycopy(models, 0, m.models, 0, models.length); m.rx = (float) r[0]; m.ry = (float) r[1]; m.rz = (float) r[2]; m.ux = (float) u[0]; m.uy = (float) u[1]; m.uz = (float) u[2];
             LegendVfxScenes s = new LegendVfxScenes(m); s.camera(eye[0], eye[1], eye[2]); s.detail(1, false, FIRST);
             int first = LegendVfxCue.life(id, 0); shown = (int) (t / 2);
-            if (AURA.contains(id)) s.draw(cue(id, 2), t, t, t, 0, 0, 0); else { s.draw(cue(id, 0), t, t + HELD_OPEN, t, 0, 0, 0); if (TWO.contains(id)) s.draw(cue(id, 1), t - first, t - first, t - first, 0, 0, 0); }
+            if (AURA.contains(id)) s.draw(cue(id, 2), t, t, t, 0, 0, 0); else { s.draw(cue(id, 0), t, t, t, 0, 0, 0); if (TWO.contains(id)) s.draw(cue(id, 1), t - first, t - first, t - first, 0, 0, 0); }
             most = Math.max(most, m.total());
             for (int n = 1; n <= LegendVfxMesh.LISTS; n++) { int l = n % LegendVfxMesh.LISTS; long[] order = m.farToNear(l); for (int k = 0; k < m.quads[l]; k++) { int q = (int) order[k]; float[] p = m.xyzuv[l]; int[] c = m.argb[l]; tri(p, c, q, 0, 1, 2, l); tri(p, c, q, 0, 2, 3, l); } }
         }
