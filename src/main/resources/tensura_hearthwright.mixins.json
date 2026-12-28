@@ -71,7 +71,9 @@
     "client.CinematicToiMixin",
     "client.ToiDuplicateTalkMixin",
     "client.ToiDuplicateDialogueHudMixin",
-    "client.McaShadowChargePoseMixin"
+    "client.McaShadowChargePoseMixin",
+    "client.VanillaDiabloCastPoseMixin",
+    "client.McaDiabloCastPoseMixin"
   ],
   "injectors": {
     "defaultRequire": 0

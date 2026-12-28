@@ -16,65 +16,133 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import java.util.*;
 
-/** Approved flat seals, formed once per server nonce. Missing verified art falls back to native
- * particles only. White Nova's tiny descent is server particles, never a full-screen flash.
+/**
+ * Packet-driven, flat spectral seals. Each of the ten native combat pages has its own
+ * texture and animation profile. This only renders cues; projectile travel, target
+ * selection, resource use, and damage remain entirely server owned.
  */
 public final class CrossReverieCombatVfx {
     private CrossReverieCombatVfx(){}
     private record Key(int caster,int nonce){}
     private record Active(CrossReverieCue cue,ClientLevel level,long start){}
+    private record Profile(float charge,float impact,float spin,float lift,boolean doubleSeal){}
     private static final Map<Key,Active> ACTIVE=new LinkedHashMap<>();
-    private static final Set<Page> ART=EnumSet.of(Page.WHITE_NOVA,Page.ABSOLUTE_ZERO,Page.ANNIHILATION_SPHERE,Page.GRAVITY_ABYSS,Page.INFINITY_DETONATION,Page.SHINING_LANCE);
+    private static final Map<Page,Profile> PROFILE=Map.ofEntries(
+        Map.entry(Page.DARK_ARC_SEEK,       new Profile(1.10f,1.5f, 6.0f,.0f,false)),
+        Map.entry(Page.BLACK_HOLE_ARROW,    new Profile(1.45f,3.0f,-5.5f,.2f,true)),
+        Map.entry(Page.ABSOLUTE_ZERO,       new Profile(1.80f,5.5f, .55f,.0f,true)),
+        Map.entry(Page.FLARE_BURST,         new Profile(1.75f,5.0f, 3.4f,.4f,true)),
+        Map.entry(Page.GRAVITY_ABYSS,       new Profile(2.20f,8.0f,-3.2f,.3f,true)),
+        Map.entry(Page.WHITE_NOVA,         new Profile(3.10f,12.f, .65f,.6f,true)),
+        Map.entry(Page.SHINING_LANCE,      new Profile(1.55f,2.3f, 1.1f,.0f,false)),
+        Map.entry(Page.DARKNESS_LANCE,     new Profile(1.65f,2.8f,-1.3f,.0f,false)),
+        Map.entry(Page.ANNIHILATION_SPHERE,new Profile(2.45f,4.5f,-2.2f,.35f,true)),
+        Map.entry(Page.INFINITY_DETONATION,new Profile(2.60f,10.f, 1.8f,.5f,true))
+    );
     public static void receive(CrossReverieCue cue){
-        ClientLevel level=Minecraft.getInstance().level;if(level==null)return;
+        ClientLevel level=Minecraft.getInstance().level;
+        if(level==null){ACTIVE.clear();return;}
         Key key=new Key(cue.caster(),cue.nonce());
         if(cue.phase()==CrossReverieCue.STOP){ACTIVE.remove(key);return;}
-        if(!ART.contains(cue.page()))return;
+        if(!PROFILE.containsKey(cue.page()))return;
         ACTIVE.entrySet().removeIf(entry->entry.getKey().caster()==cue.caster()&&!entry.getKey().equals(key));
         ACTIVE.put(key,new Active(cue,level,level.getGameTime()));
-        if(ACTIVE.size()>24)ACTIVE.remove(ACTIVE.keySet().iterator().next());
+        while(ACTIVE.size()>24)ACTIVE.remove(ACTIVE.keySet().iterator().next());
     }
     public static void render(RenderLevelStageEvent event){
-        if(event.getStage()!=RenderLevelStageEvent.Stage.AFTER_PARTICLES||ACTIVE.isEmpty())return;
-        Minecraft mc=Minecraft.getInstance();if(mc.level==null){ACTIVE.clear();return;}
-        var buffers=mc.renderBuffers().bufferSource();var pose=event.getPoseStack();Vec3 cam=event.getCamera().getPosition();
+        if(event.getStage()!=RenderLevelStageEvent.Stage.AFTER_PARTICLES)return;
+        Minecraft mc=Minecraft.getInstance();
+        if(mc.level==null){ACTIVE.clear();return;}
+        if(ACTIVE.isEmpty())return;
+        var buffers=mc.renderBuffers().bufferSource();
+        var pose=event.getPoseStack();
+        Vec3 cam=event.getCamera().getPosition();
         float partial=event.getPartialTick().getGameTimeDeltaPartialTick(false);
         var it=ACTIVE.entrySet().iterator();
         while(it.hasNext()){
-            Active active=it.next().getValue();CrossReverieCue c=active.cue();
+            Active active=it.next().getValue();
+            CrossReverieCue c=active.cue();
             float age=mc.level.getGameTime()-active.start()+partial;
             if(active.level()!=mc.level||age<0||age>=c.ticks()){it.remove();continue;}
-            if(c.phase()==CrossReverieCue.DESCENT&&c.page()==Page.WHITE_NOVA)continue; // native tiny orb
-            Vec3 at=new Vec3(c.x(),c.y()+.2,c.z());float facing=0;
-            if(c.phase()==CrossReverieCue.CHARGE){
-                var e=mc.level.getEntity(c.caster());
-                if(e==null||!e.isAlive()){it.remove();continue;}
-                Vec3 ahead=e.getLookAngle().multiply(1,0,1).normalize();
-                at=e.getPosition(partial).add(ahead.scale(1.4)).add(0,e.getBbHeight()*.7,0);
-                facing=e.getYRot();
+            Profile p=PROFILE.get(c.page());
+            if(p==null){it.remove();continue;}
+            float t=clamp(age/Math.max(1f,c.ticks()));
+            float grow=ease(clamp(age/8f)),fade=clamp((c.ticks()-age)/8f);
+            int alpha=Math.min(205,Math.round(205*Math.min(grow,fade)));
+            if(alpha<=0)continue;
+            Vec3 at=new Vec3(c.x(),c.y()+.20,c.z());
+            float yaw=0;
+            boolean charge=c.phase()==CrossReverieCue.CHARGE;
+            boolean descend=c.phase()==CrossReverieCue.DESCENT;
+            if(charge){
+                var actor=mc.level.getEntity(c.caster());
+                if(actor==null||!actor.isAlive()){it.remove();continue;}
+                Vec3 flat=actor.getLookAngle().multiply(1,0,1);
+                if(flat.lengthSqr()<.00001)flat=new Vec3(0,0,1);
+                at=actor.getPosition(partial).add(flat.normalize().scale(1.55)).add(0,actor.getBbHeight()*.73,0);
+                yaw=actor.getYRot();
             }
             if(at.distanceToSqr(cam)>104*104)continue;
-            float grow=Math.min(1,age/8),fade=Math.min(1,(c.ticks()-age)/8);
-            float radius=c.phase()==CrossReverieCue.CHARGE?(c.page().grand?2.6f:1.4f)*grow:Math.min(12,Math.max(1.5f,c.radius()))*Math.max(.2f,grow);
-            int alpha=Math.min(205,Math.round(205*Math.min(grow,fade)));if(alpha<=0)continue;
-            ResourceLocation texture=ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID,"textures/vfx/cross_reverie/"+c.page().id()+".png");
-            pose.pushPose();
-            try{
-                pose.translate(at.x-cam.x,at.y-cam.y,at.z-cam.z);
-                if(c.phase()==CrossReverieCue.CHARGE){pose.mulPose(Axis.YP.rotationDegrees(-facing));pose.mulPose(Axis.XP.rotationDegrees(90));}
-                pose.mulPose(Axis.YP.rotationDegrees(age*1.1f));
-                var type=RenderType.entityTranslucentEmissive(texture);
-                draw(pose,buffers.getBuffer(type),radius,alpha);buffers.endBatch(type);
-            }finally{pose.popPose();}
+            // Preserve exact approved texture identities. No substitutions for unrelated spells.
+            var texture=ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID,"textures/vfx/cross_reverie/"+c.page().id()+".png");
+            var type=RenderType.entityTranslucentEmissive(texture);
+            var out=buffers.getBuffer(type);
+            float radius;
+            if(charge){
+                radius=p.charge()*grow*(.94f+.06f*(float)Math.sin(age*.19f));
+                layer(pose,out,at,cam,yaw,true,age*p.spin(),radius,alpha);
+                if(p.doubleSeal()){
+                    Vec3 inner=at.add(0,.04,0);
+                    layer(pose,out,inner,cam,yaw,true,-age*p.spin()*.65f,radius*.66f,alpha/3);
+                }
+            }else if(descend){
+                // The target seal anticipates the actual server impact. Moving spell particles
+                // are sent by the server, so no visually invented projectile path/teleport.
+                // White Nova retains its tiny server-side descending orb above this seal.
+                radius=Math.max(.55f,p.impact()*.38f)*(.60f+.40f*ease(t));
+                layer(pose,out,at,cam,0,false,-age*p.spin()*.55f,radius,alpha/2);
+            }else{
+                // Per-page expansion/collapse: gravity contracts; cold grows slowly;
+                // detonations expand quickly. A hard client cap limits rendering to 12 blocks.
+                float max=Math.min(12f,Math.max(p.impact(),Math.min(12,c.radius())));
+                float scale=switch(c.page()){
+                    case GRAVITY_ABYSS,BLACK_HOLE_ARROW -> 1f-.58f*ease(t);
+                    case ABSOLUTE_ZERO -> .45f+.55f*ease(t);
+                    case FLARE_BURST,INFINITY_DETONATION,WHITE_NOVA -> .36f+.64f*ease(clamp(t*2.6f));
+                    default -> .62f+.38f*ease(t);
+                };
+                radius=max*Math.max(.2f,grow)*scale;
+                layer(pose,out,at,cam,0,false,age*p.spin(),radius,alpha);
+                if(p.doubleSeal()){
+                    float height=p.lift()*ease(t);
+                    layer(pose,out,at.add(0,.07+height,0),cam,0,false,-age*p.spin()*.73f,radius*.69f,alpha/3);
+                }
+            }
+            buffers.endBatch(type);
         }
+    }
+    private static float clamp(float x){return Math.max(0f,Math.min(1f,x));}
+    private static float ease(float x){return x*x*(3f-2f*x);}
+    private static void layer(PoseStack pose,VertexConsumer out,Vec3 at,Vec3 cam,float yaw,boolean vertical,float spin,float radius,int alpha){
+        if(alpha<=0||radius<=0)return;
+        pose.pushPose();
+        try{
+            pose.translate(at.x-cam.x,at.y-cam.y,at.z-cam.z);
+            if(vertical){
+                pose.mulPose(Axis.YP.rotationDegrees(-yaw));
+                pose.mulPose(Axis.XP.rotationDegrees(90));
+            }
+            pose.mulPose(Axis.YP.rotationDegrees(spin));
+            draw(pose,out,radius,alpha);
+        }finally{pose.popPose();}
     }
     private static void draw(PoseStack pose,VertexConsumer out,float r,int alpha){
         var matrix=pose.last().pose();
         float[][] points={{-r,-r,0,0},{-r,r,0,1},{r,r,1,1},{r,-r,1,0}};
         for(int side=0;side<2;side++)for(int i=0;i<4;i++){
-            float[] p=points[side==0?i:3-i];
-            out.addVertex(matrix,p[0],0,p[1]).setColor(255,255,255,alpha).setUv(p[2],p[3])
-              .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0,side==0?1:-1,0);
+            float[] q=points[side==0?i:3-i];
+            out.addVertex(matrix,q[0],0,q[1]).setColor(255,255,255,alpha).setUv(q[2],q[3])
+               .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0,side==0?1:-1,0);
         }
     }
 }

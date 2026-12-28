@@ -1,0 +1,193 @@
+package dev.yucktheslime.tensurahearthwright.modules.crossreverie;
+
+import com.mojang.brigadier.arguments.StringArgumentType;
+import dev.yucktheslime.tensurahearthwright.compat.TensuraBridge;
+import dev.yucktheslime.tensurahearthwright.modules.weapons.WeaponTraitHandler;
+import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import java.util.*;
+import static dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.*;
+
+/** COPY INTO DISPOSABLE CI CHECKOUT ONLY. Never distribute or commit to production src.
+ * Enabled solely by -Dhearthwright.diablo.attack.fixture=true on isolated server process.
+ * This fixture seeds proof/energy through actual package-private ledger and native bridge;
+ * actual press/release, native damage, cooldown and hostile guards are unchanged production code.
+ */
+@EventBusSubscriber(modid="tensura_hearthwright")
+public final class DiabloAttackFixture {
+    private static final String ENABLE="hearthwright.diablo.attack.fixture";
+    private static final Map<UUID,Run> RUNS=new HashMap<>();
+    private static final Map<UUID,String> LAST=new HashMap<>();
+    private static boolean enabled(){return Boolean.getBoolean(ENABLE);}
+    private static long now(ServerPlayer p){return p.serverLevel().getServer().overworld().getGameTime();}
+    private static class Run {
+        final Page page; final Mob hostile,secondary,neutral; final float hostileHealth,secondaryHealth,neutralHealth;
+        final Vec3 secondStart,center;
+        long stageTick; boolean started,release; int damageTick=-1; double expected,debit,minSecondDistance;
+        Run(Page page,Mob hostile,Mob secondary,Mob neutral,long tick){
+            this.page=page;this.hostile=hostile;this.secondary=secondary;this.neutral=neutral;
+            hostileHealth=hostile.getHealth();secondaryHealth=secondary.getHealth();neutralHealth=neutral.getHealth();
+            secondStart=secondary.position();center=hostile.position();minSecondDistance=secondStart.distanceTo(center);
+            stageTick=tick;
+        }
+        void cleanup(){hostile.discard();secondary.discard();neutral.discard();}
+    }
+    @SubscribeEvent public static void register(RegisterCommandsEvent event){
+        if(!enabled())return;
+        event.getDispatcher().register(Commands.literal("diabloattackfixture").requires(source->source.hasPermission(2))
+            .then(Commands.literal("status").executes(ctx->{
+                ServerPlayer p=ctx.getSource().getPlayerOrException();
+                Run r=RUNS.get(p.getUUID());
+                String result=r==null?LAST.getOrDefault(p.getUUID(),"NO_RESULT"):
+                    "RUNNING "+r.page+" stage="+(!r.started?"SETUP":!r.release?"CHARGING":"ACTIVE")+" age="+(now(p)-r.stageTick);
+                ctx.getSource().sendSuccess(()->Component.literal(result),false);return 1;
+            }))
+            .then(Commands.argument("page",StringArgumentType.word()).executes(ctx->{
+                ServerPlayer p=ctx.getSource().getPlayerOrException();
+                Page page;
+                try{page=Page.valueOf(StringArgumentType.getString(ctx,"page").toUpperCase(Locale.ROOT));}
+                catch(IllegalArgumentException bad){ctx.getSource().sendFailure(Component.literal("Unknown combat page"));return 0;}
+                String error=start(p,page);
+                if(error!=null){ctx.getSource().sendFailure(Component.literal(error));return 0;}
+                ctx.getSource().sendSuccess(()->Component.literal("STARTED "+page+"; poll diabloattackfixture status"),false);return 1;
+            })));
+    }
+    private static Mob spawn(ServerPlayer p,EntityType<? extends Mob> type,Vec3 at){
+        Mob mob=type.create(p.serverLevel());
+        if(mob==null)return null;
+        mob.moveTo(at.x,at.y,at.z,0,0);mob.setNoAi(true);mob.setNoGravity(true);mob.setSilent(true);mob.setPersistenceRequired();
+        if(!p.serverLevel().addFreshEntity(mob)){mob.discard();return null;}
+        return mob;
+    }
+    private static String start(ServerPlayer p,Page page){
+        if(!enabled()||!p.isAlive()||p.isCreative()||p.isSpectator()||p.isShiftKeyDown())
+            return "FAIL use survival in disposable loaded test arena";
+        if(RUNS.containsKey(p.getUUID()))return "FAIL fixture cast already running";
+        if(!CrossReverieSpells.implemented(page))return "FAIL page not implemented";
+        var data=CrossReverieSavedData.get(p);
+        var claim=data.tryClaim(p.getUUID(),Origin.HUMAN,true,true,false,false,1,0);
+        if(claim!=CrossReverieLedger.Claim.CLAIMED&&claim!=CrossReverieLedger.Claim.ALREADY_OWNER)
+            return "FAIL deterministic disposable claim "+claim;
+        data.update(p.getUUID(),s->s.measureBareEp(1_000_000)
+            .creditCast(UUID.randomUUID(),true,false).creditCast(UUID.randomUUID(),true,false).creditCast(UUID.randomUUID(),true,false)
+            .creditSurvival(UUID.randomUUID(),true,true,false).choose(Route.INSTANT));
+        if(data.progress(p.getUUID()).filter(s->s.route()==Route.INSTANT&&s.hasPage(page)).isEmpty())return "FAIL fixture progression";
+        if(data.remaining(p.getUUID(),page,now(p))!=0)return "FAIL persisted/shared cooldown not expired";
+        // Verified native Existence/EnergyHelper setter adapter; fixture actor is disposable.
+        if(!TensuraBridge.seedChildExistence(p,1_000_000,1_000_000))return "FAIL native Tensura Existence seed";
+        double max=TensuraBridge.getMaxMagicules(p).orElse(Double.NaN);
+        double ep=TensuraBridge.getEp(p).orElse(Double.NaN);
+        if(!Double.isFinite(max)||max<=0||!Double.isFinite(ep)||ep<=0)return "FAIL native pool unavailable";
+        TensuraBridge.restoreMagicules(p,max);
+        NativeCrossReverie.reconcile(p);
+        if(!CrossReverieSpells.available(p,page))return "FAIL server entitlement/ability gate";
+        p.connection.teleport(p.getX(),p.getY(),p.getZ(),p.getYRot(),0);
+        Vec3 forward=p.getLookAngle().multiply(1,0,1).normalize();
+        if(forward.lengthSqr()<.5)return "FAIL horizontal aim";
+        Vec3 side=new Vec3(-forward.z,0,forward.x);
+        Vec3 center=p.position().add(forward.scale(7));
+        // Separate hostile and neutral targets both within all area-effect radii.
+        Mob hostile=spawn(p,EntityType.ZOMBIE,center);
+        Mob secondary=spawn(p,EntityType.ZOMBIE,center.add(side.scale(2.8)));
+        Mob neutral=spawn(p,EntityType.PIG,center.add(side.scale(-1.8)));
+        if(hostile==null||secondary==null||neutral==null){
+            if(hostile!=null)hostile.discard();
+            if(secondary!=null)secondary.discard();
+            if(neutral!=null)neutral.discard();
+            return "FAIL spawn fixture targets; use normal difficulty, no daylight";
+        }
+        if(!WeaponTraitHandler.eligibleEnemy(p,hostile)||!WeaponTraitHandler.eligibleEnemy(p,secondary)||WeaponTraitHandler.eligibleEnemy(p,neutral)){
+            hostile.discard();secondary.discard();neutral.discard();return "FAIL native hostile/neutral guards";
+        }
+        RUNS.put(p.getUUID(),new Run(page,hostile,secondary,neutral,now(p)));
+        LAST.remove(p.getUUID());return null;
+    }
+    private static void finish(ServerPlayer p,Run r,String result){
+        RUNS.remove(p.getUUID(),r);LAST.put(p.getUUID(),result);r.cleanup();
+        System.out.println("DIABLO_ATTACK_TEST "+result);
+    }
+    private static void fail(ServerPlayer p,Run r,String why){finish(p,r,"FAIL "+r.page+" "+why);}
+    private static boolean near(double a,double b,double tolerance){return Double.isFinite(a)&&Double.isFinite(b)&&Math.abs(a-b)<=tolerance;}
+    private static boolean damaged(LivingEntity e,float initial){return !e.isAlive()||e.getHealth()<initial-.01f;}
+    private static int minDelay(Page page){
+        return switch(page){
+            case BLACK_HOLE_ARROW -> 14;
+            case ABSOLUTE_ZERO,FLARE_BURST -> 3;
+            case GRAVITY_ABYSS,ANNIHILATION_SPHERE -> 23;
+            case WHITE_NOVA -> 35;
+            case INFINITY_DETONATION -> 17;
+            default -> 1;
+        };
+    }
+    @SubscribeEvent public static void tick(PlayerTickEvent.Post event){
+        if(!enabled()||!(event.getEntity() instanceof ServerPlayer p))return;
+        Run r=RUNS.get(p.getUUID());if(r==null)return;
+        long age=now(p)-r.stageTick;
+        if(!p.isAlive()||p.isCreative()||p.isSpectator()||r.hostile.level()!=p.level()){
+            fail(p,r,"actor state changed");return;
+        }
+        if(!r.started){
+            if(age<3)return;
+            if(damaged(r.hostile,r.hostileHealth)||damaged(r.neutral,r.neutralHealth)){
+                fail(p,r,"environment damaged targets before cast");return;
+            }
+            double before=TensuraBridge.getMagicules(p).orElse(Double.NaN);
+            CrossReverieSpells.press(p,r.page);
+            double after=TensuraBridge.getMagicules(p).orElse(Double.NaN);
+            if(!near(before,after,.0001)||!CrossReverieSpells.held(p,r.page)){
+                fail(p,r,"press rejected or debited before release");return;
+            }
+            r.started=true;r.stageTick=now(p);return;
+        }
+        if(!r.release){
+            if(age<r.page.chargeTicks)return;
+            if(damaged(r.hostile,r.hostileHealth)||damaged(r.neutral,r.neutralHealth)){
+                fail(p,r,"damage during charge");return;
+            }
+            double before=TensuraBridge.getMagicules(p).orElse(Double.NaN);
+            r.expected=magiculeCost(r.page,TensuraBridge.getMaxMagicules(p).orElse(Double.NaN));
+            boolean ok=CrossReverieSpells.release(p,r.page);
+            double after=TensuraBridge.getMagicules(p).orElse(Double.NaN);
+            r.debit=before-after;
+            if(!ok||!near(r.debit,r.expected,Math.max(.0001,r.expected*1e-8))){
+                fail(p,r,"release/debit expected="+r.expected+" actual="+r.debit+" accepted="+ok);return;
+            }
+            if(CrossReverieSavedData.get(p).remaining(p.getUUID(),r.page,now(p))<=0){
+                fail(p,r,"persisted cooldown not committed");return;
+            }
+            if(CrossReverieSpells.release(p,r.page)||!near(after,TensuraBridge.getMagicules(p).orElse(Double.NaN),.0001)){
+                fail(p,r,"duplicate release charged again");return;
+            }
+            if(damaged(r.hostile,r.hostileHealth)){fail(p,r,"instant damage before first projectile/field tick");return;}
+            r.release=true;r.stageTick=now(p);return;
+        }
+        if(damaged(r.neutral,r.neutralHealth)){fail(p,r,"neutral target hurt");return;}
+        if(!r.secondary.isRemoved())r.minSecondDistance=Math.min(r.minSecondDistance,r.secondary.position().distanceTo(r.center));
+        if(damaged(r.hostile,r.hostileHealth)&&r.damageTick<0)r.damageTick=(int)age;
+        if(r.damageTick>=0&&r.damageTick<minDelay(r.page)){
+            fail(p,r,"premature native damage at "+r.damageTick);return;
+        }
+        var profile=CrossReverieAttackProfiles.of(r.page);
+        int end=profile.flightTicks()+profile.delayTicks()+profile.waveTicks()+12;
+        if(age<end)return;
+        if(r.damageTick<0){fail(p,r,"no real hostile health loss");return;}
+        if(profile.radius()>0&&!damaged(r.secondary,r.secondaryHealth)){
+            fail(p,r,"area failed to hurt second hostile");return;
+        }
+        if(profile.radius()==0&&damaged(r.secondary,r.secondaryHealth)){
+            fail(p,r,"focused attack hit second hostile");return;
+        }
+        finish(p,r,"PASS "+r.page+" nativeDebit="+r.debit+" expected="+r.expected+" firstDamageTick="+r.damageTick
+            +" neutralHealth="+r.neutral.getHealth()+" secondHostileHit="+damaged(r.secondary,r.secondaryHealth)
+            +" secondMinDistance="+r.minSecondDistance);
+    }
+}

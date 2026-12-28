@@ -1,0 +1,256 @@
+name: V31 Diablo combat and cinematics (isolated Minecraft)
+on:
+  push:
+    branches: [rodwave/v31-diablo-combat-cinematics]
+permissions:
+  contents: read
+concurrency:
+  group: v31-diablo-combat-cinematics
+  cancel-in-progress: true
+jobs:
+  graphical-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+      DISPLAY: ':99'
+    steps:
+      - uses: actions/checkout@v5
+      - name: Set up virtual graphical display
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb xdotool imagemagick libgl1-mesa-dri ffmpeg
+          Xvfb :99 -screen 0 1280x720x24 -nolisten tcp > "$RUNNER_TEMP/xvfb.log" 2>&1 &
+          sleep 3
+          mkdir -p screenshots
+      - name: Fetch pinned public mods for compile and runtime
+        run: |
+          HEARTHWRIGHT_STAGED_MODS=.github/v29-compile-mods.json python3 .github/scripts/fetch_mods.py "$RUNNER_TEMP/hearthwright-deps" all
+          python3 .github/scripts/fetch_mods.py "$RUNNER_TEMP/hearthwright-runtime" all
+          mkdir -p ../jars
+          cp "$RUNNER_TEMP/hearthwright-deps/"*.jar ../jars/
+          unzip -qo "$RUNNER_TEMP/hearthwright-deps"/manascore*.jar 'META-INF/jars/*' -d "$RUNNER_TEMP/manascore"
+          cp "$RUNNER_TEMP/manascore/META-INF/jars/"*.jar ../jars/
+          cat >> build.gradle <<'EOF'
+          dependencies {
+              runtimeOnly fileTree(dir: System.getenv('RUNNER_TEMP') + '/hearthwright-runtime', include: ['*.jar'])
+          }
+          neoForge {
+              runs {
+                  client {
+                      gameDirectory = project.file('graphics-client')
+                      programArgument '--quickPlayMultiplayer'
+                      programArgument '127.0.0.1:25565'
+                      programArgument '--width'
+                      programArgument '1280'
+                      programArgument '--height'
+                      programArgument '720'
+                      jvmArgument '-Xmx4G'
+                  }
+                  server {
+                      gameDirectory = project.file('graphics-server')
+                      jvmArgument '-Xmx3G'
+                      jvmArgument '-Dhearthwright.diablo.attack.fixture=true'
+                  }
+              }
+          }
+          EOF
+      - name: Pure timelines and attack-rule tests
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          mkdir -p "$RUNNER_TEMP/diablo-rules"
+          "$JAVA_HOME/bin/javac" -d "$RUNNER_TEMP/diablo-rules" \
+            src/main/java/dev/yucktheslime/tensurahearthwright/modules/crossreverie/CrossReverieRules.java \
+            src/main/java/dev/yucktheslime/tensurahearthwright/modules/crossreverie/CrossReverieAttackProfiles.java \
+            src/main/java/dev/yucktheslime/tensurahearthwright/client/crossreverie/CrossReverieCinematicTimeline.java \
+            src/main/java/dev/yucktheslime/tensurahearthwright/client/crossreverie/CrossReveriePoseTimeline.java \
+            verification/diablo-combat-v31/{AttackProfilesProbe,CinematicTimelineTest,DiabloPoseTimelineTest}.java
+          for cls in dev.yucktheslime.tensurahearthwright.modules.crossreverie.AttackProfilesProbe CinematicTimelineTest DiabloPoseTimelineTest; do "$JAVA_HOME/bin/java" -cp "$RUNNER_TEMP/diablo-rules" "$cls"; done
+      - name: Compile clean candidate without test fixtures
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          chmod +x gradlew
+          ./gradlew build -Pneo_version=21.1.268 --max-workers=3 --no-daemon --console=plain > clean-build.log 2>&1 || { tail -160 clean-build.log; exit 1; }
+          mkdir -p candidate
+          cp build/libs/*.jar candidate/
+          sha256sum candidate/*.jar
+      - uses: actions/upload-artifact@v6
+        with:
+          name: hearthwright-v31-diablo-development-candidate-NOT-release
+          path: candidate/*.jar
+          retention-days: 1
+      - name: Install disposable graphical and native attack fixtures
+        run: |
+          cp verification/diablo-combat-v31/DiabloGraphicsFixture.java src/main/java/dev/yucktheslime/tensurahearthwright/modules/crossreverie/
+          cp verification/diablo-combat-v31/DiabloGraphicsClientFixture.java src/main/java/dev/yucktheslime/tensurahearthwright/client/crossreverie/
+          cp verification/diablo-combat-v31/DiabloAttackFixture.java src/main/java/dev/yucktheslime/tensurahearthwright/modules/crossreverie/
+      - name: Build disposable graphics fixture
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          chmod +x gradlew
+          ./gradlew build -Pneo_version=21.1.268 --max-workers=3 --no-daemon --console=plain > build.log 2>&1 || { tail -100 build.log; exit 1; }
+      - name: Launch local test server and Minecraft renderer
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          mkdir -p graphics-server graphics-client screenshots
+          printf 'eula=true\n' > graphics-server/eula.txt
+          cat > graphics-server/server.properties <<'EOF'
+          server-ip=127.0.0.1
+          server-port=25565
+          online-mode=false
+          enable-rcon=true
+          rcon.port=25575
+          rcon.password=ephemeral-local-fixture
+          gamemode=creative
+          force-gamemode=true
+          difficulty=normal
+          max-players=1
+          view-distance=5
+          simulation-distance=4
+          level-type=minecraft\:flat
+          spawn-protection=0
+          EOF
+          cat > graphics-client/options.txt <<'EOF'
+          renderDistance:5
+          simulationDistance:5
+          graphicsMode:0
+          enableVsync:false
+          maxFps:30
+          guiScale:2
+          fullscreen:false
+          skipMultiplayerWarning:true
+          onboardAccessibility:false
+          EOF
+          ./gradlew runServer -Pneo_version=21.1.268 --max-workers=2 --no-daemon --console=plain > server.log 2>&1 &
+          for i in $(seq 1 150); do
+            if grep -q 'Done (' server.log; then break; fi
+            if grep -q 'BUILD FAILED' server.log; then tail -100 server.log; exit 1; fi
+            sleep 3
+          done
+          grep -q 'Done (' server.log || { tail -100 server.log; exit 1; }
+          ./gradlew runClient -Pneo_version=21.1.268 --max-workers=2 --no-daemon --console=plain > client.log 2>&1 &
+          python3 - <<'PY'
+          import socket,struct,time,subprocess,pathlib,sys,signal
+          out=pathlib.Path("screenshots")
+          def recvn(s,n):
+              b=b''
+              while len(b)<n:
+                  chunk=s.recv(n-len(b))
+                  if not chunk: raise OSError("RCON closed")
+                  b+=chunk
+              return b
+          def packet(s,typ,id,body):
+              p=struct.pack('<ii',id,typ)+body.encode()+b'\0\0'
+              s.sendall(struct.pack('<i',len(p))+p)
+              n=struct.unpack('<i',recvn(s,4))[0]
+              b=recvn(s,n)
+              if struct.unpack('<i',b[:4])[0]==-1: raise RuntimeError("RCON auth failed")
+              return b[8:-2].decode(errors='replace')
+          def command(body):
+              with socket.create_connection(('127.0.0.1',25575),10) as s:
+                  packet(s,3,1,'ephemeral-local-fixture')
+                  r=packet(s,2,2,body)
+                  print(body, '=>',r,flush=True)
+                  return r
+          def capture(name):
+              subprocess.run(['import','-window','root',str(out/(name+'.png'))],check=True,timeout=20)
+          for i in range(180):
+              try:
+                  res=command('list')
+                  if 'There are 1 of a max' in res or 'There are 1 of' in res: break
+              except Exception as e: print(str(e),flush=True)
+              if 'BUILD FAILED' in pathlib.Path('client.log').read_text(errors='replace'): raise SystemExit('Client launch failed')
+              time.sleep(3)
+          else:
+              capture('client-diagnostic')
+              raise SystemExit('No verified player joined')
+          command('gamerule doMobSpawning false')
+          command('gamerule doDaylightCycle false')
+          command('gamerule doWeatherCycle false')
+          command('time set 6000')
+          command('weather clear')
+          command('fill -16 99 -8 16 99 20 minecraft:deepslate_tiles')
+          command('gamemode creative @a')
+          command('tp @a 0.5 100.1 0.5 facing 0.5 101.5 8')
+          time.sleep(3)
+          capture('world-baseline')
+          pages=['DARK_ARC_SEEK','BLACK_HOLE_ARROW','ABSOLUTE_ZERO','FLARE_BURST','GRAVITY_ABYSS','WHITE_NOVA','SHINING_LANCE','DARKNESS_LANCE','ANNIHILATION_SPHERE','INFINITY_DETONATION']
+          for page in pages:
+              command('execute as @a at @s run diablofx '+page+' charge')
+              time.sleep(1.2)
+              capture('pose-charge-'+page.lower())
+              command('execute as @a at @s run diablofx '+page+' stop')
+              command('execute as @a at @s run diablofx '+page+' descent')
+              time.sleep(.4)
+              capture('pose-release-'+page.lower())
+              command('execute as @a at @s run diablofx '+page+' stop')
+              time.sleep(.5)
+          # Camera front -> first-person -> third-person back for target effects.
+          subprocess.run(['xdotool','key','F5'],check=False)
+          time.sleep(.4)
+          subprocess.run(['xdotool','key','F5'],check=False)
+          time.sleep(.4)
+          command('tp @a 0.5 104.5 0.5 facing 0.5 100.3 8')
+          time.sleep(2)
+          for page in pages:
+              command('execute as @a at @s run diablofx '+page+' impact')
+              time.sleep(1)
+              capture('sigil-impact-'+page.lower())
+              command('execute as @a at @s run diablofx '+page+' stop')
+              time.sleep(.3)
+          command('time set midnight')
+          command('gamemode survival @a')
+          results=[]
+          native_pages=['DARK_ARC_SEEK','BLACK_HOLE_ARROW','ABSOLUTE_ZERO','FLARE_BURST','GRAVITY_ABYSS','SHINING_LANCE','DARKNESS_LANCE','ANNIHILATION_SPHERE','INFINITY_DETONATION','WHITE_NOVA']
+          for page in native_pages:
+              command('fill -16 99 -8 16 99 20 minecraft:deepslate_tiles')
+              command('tp @a 0.5 100.1 0.5 facing 0.5 101.7 20')
+              time.sleep(.5)
+              video=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-video_size','1280x720','-framerate','15','-f','x11grab','-i',':99','-c:v','libx264','-pix_fmt','yuv420p','-preset','ultrafast','-crf','25',str(out/('native-'+page.lower()+'.mp4'))])
+              try:
+                  start=command('execute as @a at @s run diabloattackfixture '+page)
+                  if 'STARTED' not in start:
+                      results.append(page+' START_FAIL '+start)
+                      continue
+                  time.sleep(.7)
+                  capture('native-charge-'+page.lower())
+                  status='RUNNING'
+                  for step in range(45):
+                      status=command('execute as @a at @s run diabloattackfixture status')
+                      if 'PASS ' in status or 'FAIL ' in status: break
+                      time.sleep(.5)
+                  results.append(status)
+                  time.sleep(.6)
+              finally:
+                  if video.poll() is None:
+                      video.send_signal(signal.SIGINT)
+                      try: video.wait(timeout=10)
+                      except subprocess.TimeoutExpired: video.kill(); video.wait()
+              if page in ['ANNIHILATION_SPHERE','INFINITY_DETONATION']:
+                  # Real persisted shared cooldown remains intact in the isolated test world.
+                  command('tick sprint 3500t')
+                  time.sleep(18)
+                  for n in range(15):
+                      query=command('tick query')
+                      if 'sprint' not in query.lower(): break
+                      time.sleep(2)
+                  command('tick sprint stop')
+                  time.sleep(1)
+          (out/'native-attack-results.txt').write_text('\n'.join(results)+'\n')
+          print('NATIVE ATTACK RESULTS', results,flush=True)
+          (out/'verification.txt').write_text('Actual Minecraft 1.21.1 NeoForge client and pinned dependencies. Pose/sigil fixture screenshots use live network cues, not normal progression. Native attack checks are separately labeled. Inspect actual images before claiming visual results.\n')
+          PY
+      - name: Show bounded diagnostics
+        if: always()
+        run: |
+          for f in server.log client.log; do
+            if test -f "$f"; then echo "=== $f ==="; tail -75 "$f"; fi
+          done
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: diablo-v31-combat-graphics
+          path: screenshots/
+          retention-days: 1
+          if-no-files-found: warn
+
