@@ -4,6 +4,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import dev.yucktheslime.tensurahearthwright.TensuraHearthwrightMod;
+import dev.yucktheslime.tensurahearthwright.client.shadow.DiabloFluidScenes;
+import dev.yucktheslime.tensurahearthwright.client.shadow.DiabloFluidRenderer;
 import dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieCue;
 import dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page;
 import net.minecraft.client.Minecraft;
@@ -64,12 +66,20 @@ public final class CrossReverieCombatVfx {
         var pose=event.getPoseStack();
         Vec3 cam=event.getCamera().getPosition();
         float partial=event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        int grandDraws=0;
         var it=ACTIVE.entrySet().iterator();
         while(it.hasNext()){
             Active active=it.next().getValue();
             CrossReverieCue c=active.cue();
             float age=mc.level.getGameTime()-active.start()+partial;
-            if(active.level()!=mc.level||age<0||age>=c.ticks()){it.remove();continue;}
+            int visualLife=DiabloFluidScenes.visualLife(c.page(),c.phase(),c.ticks());
+            if(active.level()!=mc.level||age<0||age>=visualLife){it.remove();continue;}
+            if(c.page().grand){
+                var actor=mc.level.getEntity(c.caster());
+                if(actor==null||!actor.isAlive()){it.remove();continue;}
+                if(grandDraws<4){DiabloFluidRenderer.draw(event,c,age,actor.getPosition(partial),active.direction());grandDraws++;}
+            }
+            if(age>=c.ticks())continue;
             Profile p=PROFILE.get(c.page());
             if(p==null){it.remove();continue;}
             float t=clamp(age/Math.max(1f,c.ticks()));
@@ -132,7 +142,7 @@ public final class CrossReverieCombatVfx {
             buffers.endBatch(type);
             // Spell silhouettes are rendered as opaque cores, textured energy ribbons,
             // luminous fireballs and atmospheric wakes instead of thin wire geometry.
-            CrossReverieAnimeVfx.render(pose,buffers,c,at,origin,direction,cam,age,t);
+            if(!c.page().grand)CrossReverieAnimeVfx.render(pose,buffers,c,at,origin,direction,cam,age,t);
         }
     }
     private static float clamp(float x){return Math.max(0f,Math.min(1f,x));}

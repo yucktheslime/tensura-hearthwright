@@ -213,8 +213,8 @@ public final class CrossReveriePoseTimeline {
         age=nonnegative(age);
         double duration=Math.max(1,chargeTicks);
         double mid=Math.max(1,duration*.28), ready=Math.max(mid+1,duration*.87);
-        Pose base=age<mid?g.chamber().lerp(g.gather(),ease(age/mid)):
-            g.gather().lerp(g.ready(),ease((age-mid)/(ready-mid)));
+        Pose base=age<mid?curve(null,g.chamber(),g.gather(),g.ready(),0,mid,ready-mid,age/mid):
+            curve(g.chamber(),g.gather(),g.ready(),null,mid,ready-mid,0,(age-mid)/(ready-mid));
         // A subtle held breath is intentionally not the authored motion; each spell establishes
         // a distinct stance and large gesture before it reaches its prepared hold.
         double pulse=Math.sin(nonnegative(age-ready)*.13)*ease((age-ready)/8)*1.2;
@@ -233,9 +233,14 @@ public final class CrossReveriePoseTimeline {
         Pose result=start.pose();
         double gain=mix(start.weight(),1,ease(age/first.tick()));
         int previous=0;
-        for(Beat beat:g.release()){
+        for(int i=0;i<g.release().size();i++){
+            Beat beat=g.release().get(i);
             if(age<=beat.tick()){
-                result=result.lerp(beat.pose(),ease((age-previous)/(beat.tick()-previous)));
+                Pose prior=i==0?null:i==1?start.pose():g.release().get(i-2).pose();
+                Pose next=i+1<g.release().size()?g.release().get(i+1).pose():null;
+                double before=i==0?0:previous-(i==1?0:g.release().get(i-2).tick());
+                double after=next==null?0:g.release().get(i+1).tick()-beat.tick();
+                result=curve(prior,result,beat.pose(),next,before,beat.tick()-previous,after,(age-previous)/(beat.tick()-previous));
                 return new Frame(result,clamp(gain));
             }
             result=beat.pose();previous=beat.tick();
@@ -262,6 +267,37 @@ public final class CrossReveriePoseTimeline {
      * may have changed a rotation in the meantime; in that case preserve that current value. */
     static float restoreAxis(float baseline,float written,float current){
         return Float.isFinite(written)&&Float.floatToRawIntBits(current)==Float.floatToRawIntBits(written)?baseline:current;
+    }
+
+    /** Monotone cubic Hermite: carries angular velocity through a beat while preventing
+     * overextension beyond authored endpoints. Opposing movements naturally ease at reversal.
+     * Uses time-weighted secants so a short release beat follows a long anticipation smoothly. */
+    private static double tangent(double a,double b,double dtA,double dtB){
+        if(dtA<=0||dtB<=0||a*b<=0)return 0;
+        double w1=2*dtB+dtA,w2=dtB+2*dtA;
+        return (w1+w2)/(w1/a+w2/b);
+    }
+    private static double cubic(Double prior,double from,double to,Double next,double before,double span,double after,double u){
+        u=clamp(u);if(u==0)return from;if(u==1)return to;
+        double slope=(to-from)/span;
+        double m0=prior==null?0:tangent((from-prior)/before,slope,before,span)*span;
+        double m1=next==null?0:tangent(slope,(next-to)/after,span,after)*span;
+        double u2=u*u,u3=u2*u;
+        double out=(2*u3-3*u2+1)*from+(u3-2*u2+u)*m0+(-2*u3+3*u2)*to+(u3-u2)*m1;
+        return Math.max(Math.min(from,to),Math.min(Math.max(from,to),out));
+    }
+    private static Arm curveArm(Arm prev,Arm a,Arm b,Arm next,double before,double span,double after,double u){
+        return new Arm(cubic(prev==null?null:prev.pitch(),a.pitch(),b.pitch(),next==null?null:next.pitch(),before,span,after,u),
+            cubic(prev==null?null:prev.yaw(),a.yaw(),b.yaw(),next==null?null:next.yaw(),before,span,after,u),
+            cubic(prev==null?null:prev.roll(),a.roll(),b.roll(),next==null?null:next.roll(),before,span,after,u));
+    }
+    private static Pose curve(Pose prev,Pose a,Pose b,Pose next,double before,double span,double after,double u){
+        return new Pose(curveArm(prev==null?null:prev.dominant(),a.dominant(),b.dominant(),next==null?null:next.dominant(),before,span,after,u),
+            curveArm(prev==null?null:prev.support(),a.support(),b.support(),next==null?null:next.support(),before,span,after,u),
+            curveArm(prev==null?null:prev.torso(),a.torso(),b.torso(),next==null?null:next.torso(),before,span,after,u),
+            curveArm(prev==null?null:prev.head(),a.head(),b.head(),next==null?null:next.head(),before,span,after,u),
+            curveArm(prev==null?null:prev.dominantLeg(),a.dominantLeg(),b.dominantLeg(),next==null?null:next.dominantLeg(),before,span,after,u),
+            curveArm(prev==null?null:prev.supportLeg(),a.supportLeg(),b.supportLeg(),next==null?null:next.supportLeg(),before,span,after,u));
     }
 
     private static Gesture require(String page){

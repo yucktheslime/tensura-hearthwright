@@ -219,8 +219,12 @@ public final class CrossReverieCinematics {
         }else{
             Vec3 focus=aim.add(0,phase==CrossReverieCue.IMPACT?1.5:2.2,0);
             double distance=Math.min(16,Math.max(7,actor.distanceTo(aim)*.7+4));
+            if(v.cue().page()==Page.WHITE_NOVA){
+                // Wide aerial view keeps the biome-sized blast readable; still collision-clipped.
+                distance=phase==CrossReverieCue.IMPACT?Math.min(82,26+v.cue().radius()*.86*smooth(t)):18;
+            }else if(phase==CrossReverieCue.IMPACT)distance=Math.max(distance,13);
             target=eyes.lerp(focus,phase==CrossReverieCue.IMPACT?.80:.65);
-            desired=target.subtract(facing.scale(distance*.55)).add(side.scale(sign*(distance*.70+2*e))).add(0,phase==CrossReverieCue.IMPACT?5.4:3.8,0);
+            desired=target.subtract(facing.scale(distance*.55)).add(side.scale(sign*(distance*.70+2*e))).add(0,phase==CrossReverieCue.IMPACT?(v.cue().page()==Page.WHITE_NOVA?14+28*smooth(t):6.8):4.6,0);
         }
         Vec3 at=vanilla.lerp(desired,e);
         HitResult hit=mc.level.clip(new ClipContext(target,at,ClipContext.Block.VISUAL,ClipContext.Fluid.NONE,mc.player));
@@ -348,6 +352,9 @@ public final class CrossReverieCinematics {
                     // Keep the caster silhouette and casting pose readable: stage geometry in a floating crown ahead/above the body.
                     target=caster.getPosition(partial).add(ahead.scale(1.85)).add(0,Math.max(2.0,caster.getBbHeight()+1.2),0);
                 }
+                // Grand spell energy is now drawn by DiabloFluidRenderer; this pass preserves
+                // ordinary geometry and the separately drawn approved Apocalypse marker runes.
+                if(page.grand)continue;
                 double far=cam.distanceTo(target);
                 if(far>112+(white?Math.min(64,Math.max(0,v.cue().radius())):0))continue;
                 if(out==null)out=buffers.getBuffer(LIGHT);
