@@ -19,10 +19,11 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.WeakHashMap;
 
 import static dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReveriePoseTimeline.Frame;
 
-/** Cosmetic-only native model arm animation keyed to real server CrossReverieCue packets.
+/** Cosmetic-only native model casting choreography keyed to real server CrossReverieCue packets.
  * The model setupAnim hook is the only writer. No renderer re-entry, entity swaps, movement,
  * flight capability, camera or equipment mutations. Vanilla and MCA use the same timeline.
  */
@@ -60,6 +61,22 @@ public final class CrossReverieCastPose {
     }
     private static final Map<Integer,Active> ACTIVE=new LinkedHashMap<>();
     private static final Map<CastKey,Seen> RECENT=new LinkedHashMap<>();
+    // Model instances are shared across entities. Keep weak model keys (only float snapshots as
+    // values), and undo our own changed rotations before the next native setupAnim invocation.
+    // This also prevents additive torso/leg rotation accumulating across frames.
+    private static final Map<HumanoidModel<?>,SavedPose> SAVED_MODELS=new WeakHashMap<>();
+    private record Rotation(float x,float y,float z){
+        static Rotation capture(ModelPart part){
+            return part==null?null:new Rotation(part.xRot,part.yRot,part.zRot);
+        }
+        void restoreOwn(ModelPart part,Rotation written){
+            if(part==null||written==null)return;
+            part.xRot=CrossReveriePoseTimeline.restoreAxis(x,written.x,part.xRot);
+            part.yRot=CrossReveriePoseTimeline.restoreAxis(y,written.y,part.yRot);
+            part.zRot=CrossReveriePoseTimeline.restoreAxis(z,written.z,part.zRot);
+        }
+    }
+    private record SavedPose(Rotation[] before,Rotation[] after){}
     private static ClientLevel lastLevel;
     private static long lastTick=Long.MIN_VALUE;
 
@@ -136,23 +153,78 @@ public final class CrossReverieCastPose {
                phase==CrossReverieCue.DESCENT||phase==CrossReverieCue.IMPACT;
     }
 
-    /** Run only from the end of the native setupAnim pass, at most once per model pass.
-     * Interpolate from the model's already-computed pose; legs/body/head remain native.
-     * Existing Shadow blade flourish takes precedence if both cues ever overlap.
+    /**
+     * Run at the native setupAnim HEAD before any subsequent pose calculation, including a
+     * different entity. Restore only fields still equal to our own write; a later legitimate
+     * modification by another renderer/mod is never overwritten. Model positions/scales untouched.
      */
-    public static boolean applyModel(HumanoidModel<?> model, LivingEntity entity){
+    public static boolean restoreModel(HumanoidModel<?> model){
+        SavedPose saved=SAVED_MODELS.remove(model);
+        if(saved==null)return false;
+        ModelPart[] parts=poseParts(model);
+        for(int i=0;i<Math.min(parts.length,saved.before().length);i++){
+            Rotation before=saved.before()[i];
+            if(before!=null)before.restoreOwn(parts[i],saved.after()[i]);
+        }
+        return true;
+    }
+
+    private static ModelPart[] poseParts(HumanoidModel<?> m){
+        if(m instanceof PlayerModel<?> p)return new ModelPart[]{
+            m.head,m.body,m.rightArm,m.leftArm,m.rightLeg,m.leftLeg,m.hat,
+            p.rightSleeve,p.leftSleeve,p.rightPants,p.leftPants,p.jacket};
+        return new ModelPart[]{m.head,m.body,m.rightArm,m.leftArm,m.rightLeg,m.leftLeg,m.hat};
+    }
+    private static Rotation[] capture(ModelPart[] parts){
+        Rotation[] result=new Rotation[parts.length];
+        for(int i=0;i<parts.length;i++)result[i]=Rotation.capture(parts[i]);
+        return result;
+    }
+    /** Apply only rotation channels to matching layer parts. Native skin scales/positions remain. */
+    private static void syncAngles(ModelPart wear,ModelPart base){
+        if(wear==null||base==null)return;
+        wear.xRot=base.xRot;
+        wear.yRot=base.yRot;
+        wear.zRot=base.zRot;
+    }
+
+    /**
+     * Run once at the end of the native setupAnim pass. Arms have authored trajectories;
+     * torso/head/stance are modest additive animation over native movement. A moving or airborne
+     * player retains its native legs, and gliding/swimming/riding retain their essential posture.
+     * Existing Shadow blade flourish takes precedence if a compatible mod overlaps cues.
+     */
+    public static boolean applyModel(HumanoidModel<?> model,LivingEntity entity){
         if(!(entity instanceof Player p))return false;
         Frame frame=frameFor(p,Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false));
         if(frame==null)return false;
         if(ShadowChargePose.applyModel(model,entity))return false;
 
+        // No native physics/input changes. Horizontal movement informs the visual stance only.
+        var influence=CrossReveriePoseTimeline.influence(p.onGround()&&!p.getAbilities().flying,
+            p.isFallFlying(),p.isSwimming(),p.isPassenger(),p.isCrouching(),
+            Math.sqrt(p.getDeltaMovement().horizontalDistanceSqr()));
+        ModelPart[] parts=poseParts(model);
+        Rotation[] before=capture(parts);
         var physical=frame.pose().forRightDominant(p.getMainArm()==HumanoidArm.RIGHT);
-        applyArm(model.rightArm,physical.dominant(),frame.weight());
-        applyArm(model.leftArm,physical.support(),frame.weight());
+        double w=frame.weight();
+        applyArm(model.rightArm,physical.dominant(),w*influence.arms());
+        applyArm(model.leftArm,physical.support(),w*influence.arms());
+        addRelative(model.body,physical.torso(),w*influence.torso());
+        addRelative(model.head,physical.head(),w*influence.head());
+        // Head and torso are independent root joints; keep these accents small so shoulders
+        // meet their body on both vanilla and MCA model widths, without pivot translations.
+        addRelative(model.rightLeg,physical.dominantLeg(),w*influence.legs());
+        addRelative(model.leftLeg,physical.supportLeg(),w*influence.legs());
+        syncAngles(model.hat,model.head);
         if(model instanceof PlayerModel<?> playerModel){
-            playerModel.rightSleeve.copyFrom(model.rightArm);
-            playerModel.leftSleeve.copyFrom(model.leftArm);
+            syncAngles(playerModel.rightSleeve,model.rightArm);
+            syncAngles(playerModel.leftSleeve,model.leftArm);
+            syncAngles(playerModel.rightPants,model.rightLeg);
+            syncAngles(playerModel.leftPants,model.leftLeg);
+            syncAngles(playerModel.jacket,model.body);
         }
+        SAVED_MODELS.put(model,new SavedPose(before,capture(parts)));
         return true;
     }
 
@@ -175,6 +247,17 @@ public final class CrossReverieCastPose {
         part.zRot=blendAngle(part.zRot,Math.toRadians(arm.roll()),weight);
     }
 
+    private static void addRelative(ModelPart part,CrossReveriePoseTimeline.Arm accent,double weight){
+        if(weight<=0||!Double.isFinite(weight))return;
+        part.xRot=addAngle(part.xRot,accent.pitch(),weight);
+        part.yRot=addAngle(part.yRot,accent.yaw(),weight);
+        part.zRot=addAngle(part.zRot,accent.roll(),weight);
+    }
+    private static float addAngle(float normal,double degrees,double weight){
+        if(!Float.isFinite(normal)||!Double.isFinite(degrees)||!Double.isFinite(weight))return normal;
+        return (float)(normal+Math.toRadians(degrees)*Math.max(0,Math.min(1,weight)));
+    }
+
     private static float blendAngle(float normal,double target,double weight){
         if(!Float.isFinite(normal)||!Double.isFinite(target)||!Double.isFinite(weight))return normal;
         double delta=target-normal;
@@ -182,3 +265,4 @@ public final class CrossReverieCastPose {
         return (float)(normal+Math.atan2(Math.sin(delta),Math.cos(delta))*Math.max(0,Math.min(1,weight)));
     }
 }
+

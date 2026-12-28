@@ -16,6 +16,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Pseudo
 @Mixin(targets="net.conczin.mca.client.model.PlayerEntityExtendedModel",remap=false,priority=900)
 public abstract class McaDiabloCastPoseMixin {
+    @Inject(method="setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V",at=@At("HEAD"),require=0,remap=false)
+    private void hw$restoreDiabloPose(LivingEntity entity,float limb,float distance,float age,float yaw,float pitch,CallbackInfo ci){
+        Object self=this;
+        if(self instanceof HumanoidModel<?> model && CrossReverieCastPose.restoreModel(model)
+            && self instanceof CommonVillagerModel<?> common)common.syncWearParts();
+    }
+
     @Inject(method="setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V",at=@At("TAIL"),require=0,remap=false)
     private void hw$diabloCastPose(LivingEntity entity,float limb,float distance,float age,float yaw,float pitch,CallbackInfo ci){
         Object self=this;
@@ -23,3 +30,4 @@ public abstract class McaDiabloCastPoseMixin {
             && self instanceof CommonVillagerModel<?> common)common.syncWearParts();
     }
 }
+

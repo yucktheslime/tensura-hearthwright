@@ -32,7 +32,7 @@ public final class CrossReverieRules {
         ABSOLUTE_ZERO(2,false,.15,25,20,.45),
         FLARE_BURST(2,false,.15,25,20,.45),
         GRAVITY_ABYSS(3,false,.20,35,30,.6),
-        WHITE_NOVA(3,true,.45,60,90,1),
+        WHITE_NOVA(3,true,.60,60,180,2.25),
         SHINING_LANCE(3,false,.20,30,30,.55),
         DARKNESS_LANCE(4,false,.20,30,30,.55),
         ANNIHILATION_SPHERE(5,true,.55,70,120,3.25),
@@ -40,7 +40,7 @@ public final class CrossReverieRules {
         // Append only: network Page ordinals and native mode indices are persisted.
         DARK_PRESS(2,false,.16,26,24,.65),
         NARAKU(4,false,.28,42,45,1.05),
-        APOCALYPSE_ABYSS(5,true,.65,90,180,3.65);
+        APOCALYPSE_ABYSS(5,true,.65,90,180,4.5);
         public final int tier,chargeTicks,cooldownSeconds;
         public final boolean grand;
         public final double magiculeFraction,damageFactor;

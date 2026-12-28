@@ -13,6 +13,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * Restrict to player models and let the MCA extended model's tail apply its own pose only once. */
 @Mixin(value=HumanoidModel.class,priority=900)
 public abstract class VanillaDiabloCastPoseMixin {
+    @Inject(method="setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V",at=@At("HEAD"),require=0)
+    private void hw$restoreDiabloPose(LivingEntity entity,float limb,float distance,float age,float yaw,float pitch,CallbackInfo ci){
+        Object self=this;
+        if(self instanceof PlayerModel<?> playerModel && !self.getClass().getName().startsWith("net.conczin.mca."))
+            CrossReverieCastPose.restoreModel(playerModel);
+    }
+
     @Inject(method="setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V",at=@At("TAIL"),require=0)
     private void hw$diabloCastPose(LivingEntity entity,float limb,float distance,float age,float yaw,float pitch,CallbackInfo ci){
         Object self=this;
@@ -20,3 +27,4 @@ public abstract class VanillaDiabloCastPoseMixin {
             CrossReverieCastPose.applyModel(playerModel,entity);
     }
 }
+

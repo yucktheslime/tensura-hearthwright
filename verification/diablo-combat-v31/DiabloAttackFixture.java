@@ -4,6 +4,11 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import dev.yucktheslime.tensurahearthwright.compat.TensuraBridge;
 import dev.yucktheslime.tensurahearthwright.modules.weapons.WeaponTraitHandler;
 import net.minecraft.commands.Commands;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.damagesource.DamageSource;
 import io.github.manasmods.tensura.storage.TensuraStorages;
 import io.github.manasmods.tensura.storage.ep.IExistence;
 import io.github.manasmods.tensura.util.EnergyHelper;
@@ -100,11 +105,35 @@ public final class DiabloAttackFixture {
             ||!Double.isFinite(e.getAura())||e.getAura()>maxAura)return "FAIL native pool preparation "+nativeState(p);
         return null;
     }
+    private static boolean tag(DamageSource source,String id){
+        return source.is(TagKey.create(Registries.DAMAGE_TYPE,ResourceLocation.fromNamespaceAndPath("minecraft",id)));
+    }
+    /** Actual loaded native registry and tag behavior for both spell classes. */
+    private static String verifyDamageTags(ServerPlayer p){
+        var registry=p.serverLevel().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE);
+        for(Page page:Page.values()){
+            if(!CrossReverieSpells.implemented(page))continue;
+            var key=CrossReverieSpells.damageType(page);
+            String expected=page.grand?"cross_reverie_ultimate":"cross_reverie_spell";
+            if(!key.location().getPath().equals(expected))return "FAIL wrong selected damage key "+page+" "+key.location();
+            var source=new DamageSource(registry.getHolderOrThrow(key),p,p);
+            for(String id:List.of("bypasses_armor","bypasses_resistance","bypasses_effects")){
+                if(tag(source,id)!=page.grand)return "FAIL damage tag mismatch "+page+" "+id;
+            }
+            for(String id:List.of("bypasses_invulnerability","bypasses_cooldown")){
+                if(tag(source,id))return "FAIL forbidden damage tag "+page+" "+id;
+            }
+        }
+        System.out.println("DIABLO_ATTACK_TEST PASS native ordinary/grand damage registry tags; invulnerability/cooldown unchanged");
+        return null;
+    }
     private static String start(ServerPlayer p,Page page){
         if(!enabled()||!p.isAlive()||p.isCreative()||p.isSpectator()||p.isShiftKeyDown())
             return "FAIL use survival in disposable loaded test arena "+nativeState(p);
         if(RUNS.containsKey(p.getUUID()))return "FAIL fixture cast already running";
         if(!CrossReverieSpells.implemented(page))return "FAIL page not implemented";
+        String damageTagFailure=verifyDamageTags(p);
+        if(damageTagFailure!=null)return damageTagFailure;
         var data=CrossReverieSavedData.get(p);
         var claim=data.tryClaim(p.getUUID(),Origin.HUMAN,true,true,false,false,1,0);
         if(claim!=CrossReverieLedger.Claim.CLAIMED&&claim!=CrossReverieLedger.Claim.ALREADY_OWNER)

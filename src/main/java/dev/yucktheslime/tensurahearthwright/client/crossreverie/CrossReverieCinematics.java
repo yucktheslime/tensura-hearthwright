@@ -38,7 +38,7 @@ import static dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReve
  */
 public final class CrossReverieCinematics {
     private CrossReverieCinematics() {}
-    private static final int MAX_ACTIVE=12, MAX_SEEN=192;
+    private static final int MAX_ACTIVE=8, MAX_SEEN=192;
     private static final Vec3 X=new Vec3(1,0,0), Y=new Vec3(0,1,0), Z=new Vec3(0,0,1);
     private static final ResourceLocation GLOW=ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID,"textures/vfx/glow.png");
     private static final RenderType LIGHT=RenderType.entityTranslucentEmissive(GLOW);
@@ -47,7 +47,6 @@ public final class CrossReverieCinematics {
     // Existing Hearthwright glow atlas: opaque white center of its first tile. Colors and alpha
     // below supply all glow gradients, without sampling opaque black edges of the atlas.
     private static final float WHITE_UV=64f/512f;
-    private static final int NOVA_COLOR=0xB2DFFF, NOVA_CORE=0xE9F5FF, SPHERE_COLOR=0xB75BDA, SPHERE_CORE=0xF2A0FF, ABYSS_COLOR=0xFF831F, ABYSS_CORE=0xFFDB8A;
     private static final Vec3[] CARDINAL={X,Z,X.scale(-1),Z.scale(-1)};
     private record Token(int caster,int nonce,Page page) {}
     private record Visual(CrossReverieCue cue, long start) {
@@ -107,7 +106,7 @@ public final class CrossReverieCinematics {
     private static void ensureContext(Minecraft mc) { if(context!=mc.level)clear(mc.level); }
     private static boolean nova(Visual v) { return v.cue().page()==Page.WHITE_NOVA; }
     private static boolean abyss(Visual v) { return v.cue().page()==Page.APOCALYPSE_ABYSS; }
-    private static boolean ultimate(Page page) { return page==Page.WHITE_NOVA || page==Page.ANNIHILATION_SPHERE || page==Page.APOCALYPSE_ABYSS; }
+    private static boolean ultimate(Page page) { return CrossReverieCinematicStyle.of(page)!=null; }
     private static boolean expired(Visual v, long time, float partial) {
         double age=v.age(time,partial); return age<0 || age>=v.cue().ticks();
     }
@@ -178,36 +177,98 @@ public final class CrossReverieCinematics {
     private static void onFov(ViewportEvent.ComputeFov event) {
         Minecraft mc=Minecraft.getInstance();
         float partial=(float)event.getPartialTick(); Visual v=local(mc,partial);
-        if(v==null || !event.usedConfiguredFov() || v.cue().phase()==CrossReverieCue.CHARGE || mc.options.hideLightningFlash().get())return;
+        if(v==null || !v.cue().page().grand || !event.usedConfiguredFov() || mc.options.hideLightningFlash().get())return;
         double fov=event.getFOV();
         if(!Double.isFinite(fov)||fov<20||fov>160)return;
         double allowed=mc.options.screenEffectScale().get();
         boolean impact=v.cue().phase()==CrossReverieCue.IMPACT;
         double age=v.age(mc.level.getGameTime(),partial);
-        double delta=abyss(v)?abyssFovDelta(impact,age,v.cue().ticks(),allowed):fovDelta(nova(v),impact,age,v.cue().ticks(),allowed);
+        double delta=CrossReverieCinematicStyle.of(v.cue().page()).fov(v.cue().page(),v.cue().phase()==CrossReverieCue.CHARGE,impact,age,v.cue().ticks(),allowed);
         event.setFOV(Math.max(20,Math.min(160,fov+delta)));
     }
     /** Add subtle top framing and titles; deliberately do not cancel the HUD or hide the hotbar. */
     private static void onHud(RenderGuiEvent.Post event) {
         Minecraft mc=Minecraft.getInstance();float partial=event.getPartialTick().getGameTimeDeltaPartialTick(false);
-        Visual v=local(mc,partial); if(v==null||mc.options.hideGui)return;
+        Visual v=local(mc,partial); if(v==null||!v.cue().page().grand||mc.options.hideGui)return;
         int phase=v.cue().phase();double age=v.age(mc.level.getGameTime(),partial);
         double e=envelope(age,v.cue().ticks(),5,8);if(e<.02)return;
         var g=event.getGuiGraphics();int w=g.guiWidth(),h=g.guiHeight();
         if(w<220||h<120)return;
-        int height=Math.max(12,Math.min(30,(int)(h*.075)));
-        int alpha=(int)(150*e);int white=((int)(235*e)<<24)|0xF6EFF8;
-        // One translucent strip only, not a flash and not over player health/hotbar.
-        g.fill(w/5,0,w*4/5,height+11,(alpha<<24)|0x100D1B);
-        g.drawCenteredString(mc.font,Component.literal(nova(v)?"WHITE NOVA  /  BIOME-BUSTER":abyss(v)?"APOCALYPSE ABYSS  /  BOSS-BUSTER":"ANNIHILATION SPHERE  /  BOSS-BUSTER"),w/2,3,white);
+        var style=CrossReverieCinematicStyle.of(v.cue().page());
+        boolean grand=v.cue().page().grand;
+        int height=grand?Math.max(18,Math.min(37,(int)(h*.11))):17;
+        int alpha=(int)((grand?205:120)*e);int white=((int)(235*e)<<24)|0xF6EFF8;
+        int tint=((int)(225*e)<<24)|style.color();
+        int edge=((int)(115*e)<<24)|style.core();
+        // Local cinematic matte stays above the gameplay HUD. No flashing, input lock or huge white quad.
+        int left=grand?w/8:w/4,right=w-left;
+        g.fill(left,0,right,height+11,(alpha<<24)|0x100D1B);
+        g.fill(left,height+10,right,height+11,edge);
+        int accent=(int)((right-left)*.5*progress(age,v.cue().ticks()));
+        g.fill(w/2-accent,height+9,w/2+accent,height+10,tint);
+        g.drawCenteredString(mc.font,Component.literal(style.title()),w/2,grand?5:2,white);
         String subtitle=switch(phase){
-            case CrossReverieCue.CHARGE->nova(v)?"Gathering the falling star":abyss(v)?"Inscribing four runes":"Condensing the abyss";
-            case CrossReverieCue.DESCENT->nova(v)?"Starfall":abyss(v)?"Fourfold rune convergence":"Singularity collapse";
-            case CrossReverieCue.IMPACT->nova(v)?"Expanding nova":abyss(v)?"Apocalypse seal":"Focused annihilation";
+            case CrossReverieCue.CHARGE->style.charge();
+            case CrossReverieCue.DESCENT->style.release();
+            case CrossReverieCue.IMPACT->style.aftermath();
             default->"";
         };
-        int tint=((int)(225*e)<<24)|(nova(v)?NOVA_COLOR:abyss(v)?ABYSS_COLOR:SPHERE_COLOR);
-        g.drawCenteredString(mc.font,Component.literal(subtitle+(phase==CrossReverieCue.CHARGE?"":"  ·  Sneak to skip")),w/2,15,tint);
+        g.drawCenteredString(mc.font,Component.literal(subtitle),w/2,grand?18:13,tint);
+        if(grand&&phase!=CrossReverieCue.CHARGE)g.drawCenteredString(mc.font,Component.literal("Sneak to skip"),w/2,height,white);
+        // Impact frames: dark matte corners, thin tinted speed accents, and no whiteout.
+        // A single continuously eased 10-tick impression (not alternating full-screen flashes).
+        double safety=mc.options.hideLightningFlash().get()?0:clamp(mc.options.screenEffectScale().get());
+        if(phase==CrossReverieCue.IMPACT&&safety>.02){
+            double punch=smooth(age/2.0)*smooth((12-age)/7.0)*safety;
+            int frameAlpha=(int)((grand?220:135)*punch);
+            int matte=(frameAlpha<<24)|0x070710;
+            int stroke=((int)(frameAlpha*.77)<<24)|style.core();
+            if(frameAlpha>0){
+                int strip=Math.max(2,(int)(h*(grand?.065:.035)));
+                // Keep bottom center clear for hotbar, and all center imagery uncovered.
+                g.fill(0,0,left,strip,matte);
+                g.fill(right,0,w,strip,matte);
+                g.fill(0,h-strip,w/4,h,matte);
+                g.fill(w*3/4,h-strip,w,h,matte);
+                // High-contrast manga-style edge strokes originate around the screen
+                // perimeter, with the central 58% completely readable. A single eased
+                // envelope avoids alternating flashes or a full-screen whiteout.
+                int edgeBlack=((int)(frameAlpha*.82)<<24)|0x05040A;
+                int edgeWhite=((int)(frameAlpha*.68)<<24)|0xF9F5FF;
+                int count= switch(v.cue().page()) {
+                    case WHITE_NOVA -> 14;
+                    case ANNIHILATION_SPHERE -> 9;
+                    case INFINITY_DETONATION -> 12;
+                    case APOCALYPSE_ABYSS -> 8;
+                    default -> 0;
+                };
+                for(int i=0;i<count;i++){
+                    double f=(i+.5)/count;
+                    int y=(int)(h*(.08+.84*f));
+                    int length=(int)(w*(.035+.115*Math.sin(Math.PI*f))*(.65+.35*punch));
+                    int lean=(int)(h*.07*(.5-f));
+                    int color=(i%3==0)?edgeWhite:stroke;
+                    if(v.cue().page()==Page.INFINITY_DETONATION&&i%4==0)length=(int)(length*1.35);
+                    if(v.cue().page()==Page.ANNIHILATION_SPHERE)lean=-lean;
+                    for(int k=0;k<9;k++){
+                        int x0=length*k/9,x1=length*(k+1)/9+1,yy=y+lean*k/9;
+                        int thick=Math.max(1,3-k/3);
+                        g.fill(x0,yy-1,x1,yy+thick+1,edgeBlack);
+                        g.fill(x0,yy,x1,yy+thick,color);
+                        g.fill(w-x1,h-yy-thick-1,w-x0,h-yy+1,edgeBlack);
+                        g.fill(w-x1,h-yy-thick,w-x0,h-yy,color);
+                    }
+                }
+                if(v.cue().page()==Page.APOCALYPSE_ABYSS){
+                    // Four angular corner brackets, echoed by the world-space rune seals.
+                    int l=(int)(w*.12*punch),hh=(int)(h*.16*punch);
+                    g.fill(0,strip,l,strip+3,stroke);g.fill(l,strip,l+3,strip+hh,stroke);
+                    g.fill(w-l,strip,w,strip+3,stroke);g.fill(w-l-3,strip,w-l,strip+hh,stroke);
+                    g.fill(0,h-strip-3,l,h-strip,stroke);g.fill(l,h-strip-hh,l+3,h-strip,stroke);
+                    g.fill(w-l,h-strip-3,w,h-strip,stroke);g.fill(w-l-3,h-strip-hh,w-l,h-strip,stroke);
+                }
+            }
+        }
     }
     /** Shared actual 3-D spell staging, visible to other players independently of local cutscene settings. */
     private static void render(RenderLevelStageEvent event) {
@@ -218,7 +279,7 @@ public final class CrossReverieCinematics {
         var left=event.getCamera().getLeftVector();var up=event.getCamera().getUpVector();
         Vec3 right=new Vec3(-left.x(),-left.y(),-left.z()),vertical=new Vec3(up.x(),up.y(),up.z());
         double strength=mc.options.hideLightningFlash().get()?.55:1;
-        int segments=mc.options.particles().get().getId()==2?16:32;
+        int segments=mc.options.particles().get().getId()==2?12:24;
         var buffers=mc.renderBuffers().bufferSource();VertexConsumer out=null;
         Matrix4f matrix=event.getPoseStack().last().pose();
         try {
@@ -226,12 +287,13 @@ public final class CrossReverieCinematics {
                 if(expired(v,time,partial))continue;
                 double age=v.age(time,partial),p=progress(age,v.cue().ticks()),e=envelope(age,v.cue().ticks(),4,6)*strength;
                 if(e<.01)continue;
-                int phase=v.cue().phase(); boolean white=nova(v),apocalypse=abyss(v);int color=white?NOVA_COLOR:apocalypse?ABYSS_COLOR:SPHERE_COLOR,core=white?NOVA_CORE:apocalypse?ABYSS_CORE:SPHERE_CORE;
+                int phase=v.cue().phase(); Page page=v.cue().page(); var style=CrossReverieCinematicStyle.of(page); boolean white=nova(v),apocalypse=abyss(v);int color=style.color(),core=style.core();
                 Vec3 target=v.target();
                 if(phase==CrossReverieCue.CHARGE) {
                     var caster=mc.level.getEntity(v.cue().caster());if(caster==null||!caster.isAlive())continue;
                     Vec3 ahead=caster.getLookAngle().multiply(1,0,1).normalize();
-                    target=caster.getPosition(partial).add(ahead.scale(1.55)).add(0,Math.max(.35,caster.getBbHeight()*.88),0);
+                    // Keep the caster silhouette and casting pose readable: stage geometry in a floating crown ahead/above the body.
+                    target=caster.getPosition(partial).add(ahead.scale(1.85)).add(0,Math.max(2.0,caster.getBbHeight()+1.2),0);
                 }
                 double far=cam.distanceTo(target);
                 if(far>112+(white?Math.min(64,Math.max(0,v.cue().radius())):0))continue;
@@ -240,6 +302,7 @@ public final class CrossReverieCinematics {
                     // Local first-person near clipping is never allowed to fill the screen.
                     if(far<.9)continue;
                     double charged=smooth(Math.min(1,age/Math.max(1,v.cue().page().chargeTicks)));
+                    chargeSpectacle(out,matrix,cam,target,right,vertical,style,page,age,charged,e,segments);
                     if(apocalypse){
                         // Four small geometrical inscriptions gather around the already-approved charge seal.
                         // Keep this away from the local camera, without a large central orb or screen flash.
@@ -249,7 +312,7 @@ public final class CrossReverieCinematics {
                             Vec3 point=target.add(right.scale(r*Math.cos(a))).add(vertical.scale(r*Math.sin(a)));
                             ring(out,matrix,cam,point,right,vertical,.10+.06*charged,.025,color,e*.7,a,4);
                         }
-                    }else{
+                    }else if(white||page==Page.ANNIHILATION_SPHERE){
                         double r=(white?.22:.34)+(white?.16:.48)*charged;
                         orb(out,matrix,cam,target,right,vertical,r,color,core,e,segments);
                         cage(out,matrix,cam,target,r*1.65,color,.65*e,age,segments);
@@ -282,8 +345,8 @@ public final class CrossReverieCinematics {
                         double linked=Math.min(active,abyssMarkerVisibility(age,v.cue().ticks(),next));
                         if(linked>0)link(out,matrix,cam,point,center.add(CARDINAL[next].scale(r)),.032,color,e*linked*.46);
                     }
-                } else if(phase==CrossReverieCue.DESCENT) {
-                    Vec3 center=target.add(0,1.35,0);double r=sphereRadius(age,v.cue().ticks());
+                } else if(phase==CrossReverieCue.DESCENT && page==Page.ANNIHILATION_SPHERE) {
+                    Vec3 center=target.add(0,.65+12*(1-p),0);double r=sphereRadius(age,v.cue().ticks());
                     if(cam.distanceToSqr(center)>1){
                         orb(out,matrix,cam,center,right,vertical,r*.43,color,core,e*.8,segments);
                         cage(out,matrix,cam,center,r,color,e,age,segments);
@@ -291,7 +354,7 @@ public final class CrossReverieCinematics {
                     ring(out,matrix,cam,target.add(0,.15,0),X,Z,r*1.22,.08,color,e*.72,-age*.035,segments);
                 } else if(phase==CrossReverieCue.IMPACT && white) {
                     // No full-field whiteout: widening rings and a small fading central core convey scale.
-                    double r=novaWave(age,v.cue().ticks(),v.cue().radius());
+                    double r=.6+(Math.min(64,Math.max(.6,v.cue().radius()))-.6)*progress(age,24);
                     Vec3 center=target.add(0,.24,0);
                     ring(out,matrix,cam,center,X,Z,r,.12+Math.min(.28,r*.008),color,e*.85,0,segments*2);
                     ring(out,matrix,cam,center.add(0,.22,0),X,Z,Math.max(.5,r*.82),.1,core,e*.56,0,segments*2);
@@ -308,13 +371,18 @@ public final class CrossReverieCinematics {
                     }
                     ring(out,matrix,cam,center,X,Z,r*.72,.055,color,e*.55,Math.PI*.25,4);
                     if(cam.distanceToSqr(center)>1)disk(out,matrix,cam,center.add(0,.38,0),right,vertical,.38+.34*(1-p),core,e*.45,segments);
-                } else if(phase==CrossReverieCue.IMPACT) {
+                } else if(phase==CrossReverieCue.IMPACT && page==Page.ANNIHILATION_SPHERE) {
                     // Focused collapse: limited to a few blocks even when the cue radius is zero.
                     Vec3 center=target.add(0,1.1,0);double r=.95+3.15*smooth(p);
                     cage(out,matrix,cam,center,Math.max(.45,r*(1-.68*p)),color,e,age*1.6,segments);
                     ring(out,matrix,cam,target.add(0,.18,0),X,Z,r,.10,color,.83*e,age*.08,segments);
                     ring(out,matrix,cam,target.add(0,.34,0),X,Z,r*.7,.08,core,.52*e,-age*.08,segments);
                     if(cam.distanceToSqr(center)>1)orb(out,matrix,cam,center,right,vertical,.22+.8*(1-p),color,core,e*.72,segments);
+                } else if(phase!=CrossReverieCue.CHARGE){
+                    otherSpell(out,matrix,cam,target,right,vertical,style,page,phase,age,p,v.cue().radius(),e,segments);
+                }
+                if(phase==CrossReverieCue.IMPACT && (white||apocalypse||page==Page.ANNIHILATION_SPHERE)){
+                    grandAftermath(out,matrix,cam,target,style,page,age,p,v.cue().radius(),e,segments);
                 }
             }
         } finally { if(out!=null)buffers.endBatch(LIGHT); }
@@ -335,10 +403,130 @@ public final class CrossReverieCinematics {
             }
         } finally { if(markers!=null)buffers.endBatch(ABYSS_MARKER); }
     }
+    /** Orbital shards and nested geometric halos communicate charge without replacing approved flat sigils. */
+    private static void chargeSpectacle(VertexConsumer out,Matrix4f m,Vec3 cam,Vec3 c,Vec3 right,Vec3 up,CrossReverieCinematicStyle style,Page page,double age,double charged,double e,int n){
+        double r=style.size()*(.30+.42*charged), spin=age*.045;
+        int col=style.color(),core=style.core(), count=style.glyphPoints();
+        ring(out,m,cam,c,right,up,r,.035,col,e*.56,spin,count);
+        for(int i=0;i<count;i++){
+            double a=spin+i*Math.PI*2/count;
+            Vec3 outer=point(c,right,up,r*1.23,a),inner=point(c,right,up,r*.65,a+.14);
+            link(out,m,cam,outer,inner,.04,core,e*.68);
+            disk(out,m,cam,outer,right,up,.105+.06*charged,col,e*.7,6);
+        }
+        if(page.grand){
+            ring(out,m,cam,c,right,up,r*1.45,.06,col,e*.65,-spin,Math.max(16,n));
+            cage(out,m,cam,c,r*.82,col,e*.52,age,n);
+            // Three soft trailing layers float upward, never projecting the full-screen matte.
+            for(int i=1;i<=3;i++)ring(out,m,cam,c.add(0,i*.37,0),X,Z,r*(1-i*.13),.027,core,e*(.42-i*.08),spin,n);
+        }
+    }
+    /** Shape families are intentionally different, never a new projectile trajectory or hit. */
+    private static void otherSpell(VertexConsumer out,Matrix4f m,Vec3 cam,Vec3 target,Vec3 right,Vec3 up,CrossReverieCinematicStyle style,Page page,int phase,double age,double p,double cueRadius,double e,int n){
+        Vec3 c=target.add(0,.25,0);double r=Math.max(1,Math.min(16,cueRadius));int col=style.color(),core=style.core();
+        boolean impact=phase==CrossReverieCue.IMPACT;
+        if(cam.distanceToSqr(c)<1)return;
+        switch(page){
+            case ABSOLUTE_ZERO -> {
+                double radius=.5+r*smooth(p);
+                ring(out,m,cam,c,X,Z,radius,.06,core,e*.74,0,n);
+                for(int i=0;i<12;i++){
+                    double a=i*Math.PI/6;Vec3 tip=point(c,X,Z,radius,a);
+                    link(out,m,cam,tip,tip.add(0,.2+.85*(1-p),0),.04,col,e*.67);
+                    link(out,m,cam,tip,point(c,X,Z,radius*.7,a+.16),.03,core,e*.45);
+                }
+            }
+            case FLARE_BURST -> {
+                double radius=.7+r*smooth(Math.min(1,p*1.8));
+                for(int i=0;i<3;i++)ring(out,m,cam,c.add(0,i*.5*(1-p),0),X,Z,radius*(1-i*.18),.11,col,e*(.8-i*.18),age*.09,n);
+                for(int i=0;i<10;i++){Vec3 foot=point(c,X,Z,radius*.78,i*Math.PI*.2+age*.05);
+                    link(out,m,cam,foot,foot.add(0,1.3*(1-p),0),.06,core,e*.65);}
+            }
+            case GRAVITY_ABYSS, BLACK_HOLE_ARROW -> {
+                double rr=page==Page.BLACK_HOLE_ARROW?Math.max(2,r):r;
+                double radius=impact?rr*(1-.78*smooth(p)):rr*(1-.84*smooth(p));
+                for(int j=0;j<3;j++)ring(out,m,cam,c.add(0,j*.55,0),X,Z,Math.max(.3,radius*(1-j*.20)),.07,col,e*(.8-j*.16),age*(j%2==0?.08:-.09),n);
+                // Purple core at actual aim or confirmed impact; no invented flight path.
+                orb(out,m,cam,c.add(0,.65,0),right,up,.28+.45*(1-p),col,core,e*.76,n);
+            }
+            case DARK_PRESS -> {
+                double height=impact?.16:4.2*(1-smooth(p))+.18;
+                for(int i=0;i<3;i++)ring(out,m,cam,c.add(0,height+i*.25,0),X,Z,Math.max(.4,r*(1-.75*p)),.085,col,e*.7,i*Math.PI*.25,4);
+                for(Vec3 d:CARDINAL)link(out,m,cam,c.add(d.scale(r*.72)),c.add(d.scale(r*.72)).add(0,height,0),.04,core,e*.55);
+            }
+            case NARAKU -> {
+                double rr=r*(impact?(1-.82*smooth(p)):(.75+.25*smooth(p)));
+                for(int i=0;i<8;i++){
+                    Vec3 foot=point(c,X,Z,rr,i*Math.PI*.25);
+                    Vec3 head=point(c.add(0,2.7*(impact?1-p:1),0),X,Z,rr*.72,i*Math.PI*.25);
+                    link(out,m,cam,foot,head,.09,col,e*.8);
+                    ring(out,m,cam,head,right,up,.25,.03,core,e*.55,age*.03,4);
+                }
+                ring(out,m,cam,c,X,Z,rr,.08,core,e*.75,Math.PI*.125,8);
+            }
+            case INFINITY_DETONATION -> {
+                if(!impact){
+                    double rr=Math.max(.7,r*(1-.83*smooth(p)));
+                    for(int i=0;i<3;i++)ring(out,m,cam,c.add(0,i*.65,0),X,Z,rr*(1-i*.2),.085,col,e*.8,age*.10*(i%2==0?1:-1),n);
+                    cage(out,m,cam,c.add(0,1.0,0),Math.min(3,rr*.35),core,e*.8,age,n);
+                }else{
+                    // Three visible shock fronts keyed to real wave stages (1, 9, 17).
+                    for(int i=0;i<3;i++){
+                        double local=(age-(1+8*i))/12;
+                        if(local<0||local>=1)continue;
+                        double wave=.7+r*(i+1)/3.0*smooth(local);
+                        ring(out,m,cam,c.add(0,i*.18,0),X,Z,wave,.12,col,e*.78*(1-local),0,n*2);
+                        ring(out,m,cam,c.add(0,.30+i*.18,0),X,Z,wave*.85,.065,core,e*.6*(1-local),0,n);
+                    }
+                }
+            }
+            case DARK_ARC_SEEK, SHINING_LANCE, DARKNESS_LANCE -> {
+                // Direction is server-owned. Here only a stationary target glyph and actual impact shards.
+                double rr=impact?.35+1.65*smooth(p):.55;
+                int points=page==Page.DARK_ARC_SEEK?3:4;
+                ring(out,m,cam,c,right,up,rr,.045,col,e*.7,age*.03,points);
+                if(impact)for(int i=0;i<points*2;i++){
+                    double a=i*Math.PI/points;
+                    Vec3 from=point(c,right,up,rr*.40,a),to=point(c,right,up,rr,a+(page==Page.DARK_ARC_SEEK?.3:0));
+                    link(out,m,cam,from,to,.055,core,e*.66*(1-p));
+                }
+            }
+            default -> {}
+        }
+    }
+    private static void grandAftermath(VertexConsumer out,Matrix4f m,Vec3 cam,Vec3 target,CrossReverieCinematicStyle style,Page page,double age,double p,double cueRadius,double e,int n){
+        Vec3 c=target.add(0,.5,0);if(cam.distanceToSqr(c)<4)return;
+        double radius=page==Page.WHITE_NOVA?Math.min(64,Math.max(.6,cueRadius)):page==Page.APOCALYPSE_ABYSS?4:3.2;
+        int col=style.color(),core=style.core();
+        for(int i=0;i<3;i++){
+            double q=CrossReverieCinematicStyle.delayedProgress(age,2+i*3,16);
+            if(q<=0||q>=1)continue;
+            double rr=page==Page.APOCALYPSE_ABYSS?radius*(1-.88*q):radius*(.05+.88*q);
+            ring(out,m,cam,c.add(0,.38*i,0),X,Z,rr,.065,col,e*(1-q)*.62,0,n*2);
+        }
+        // Sparse elevated glints, fading afterimages in the actual impact wake.
+        for(int i=0;i<8;i++){
+            double a=i*Math.PI*.25+age*.025;
+            double rr=page==Page.WHITE_NOVA?Math.min(10,radius):radius*.72;
+            Vec3 pos=point(c.add(0,.4+2.2*p,0),X,Z,rr*(.35+.65*p),a);
+            if(cam.distanceToSqr(pos)>4){
+                disk(out,m,cam,pos,X,Y,.20+.16*(1-p),core,e*(1-p)*.64,6);
+                if(page==Page.WHITE_NOVA&&p<.75){
+                    double length=Math.min(11,rr)*(.25+.7*p);
+                    Vec3 end=pos.add(Math.cos(a)*length,.4,Math.sin(a)*length);
+                    link(out,m,cam,pos,end,.085,core,e*(1-p)*.58);
+                }
+            }
+        }
+    }
     private static void link(VertexConsumer out,Matrix4f m,Vec3 cam,Vec3 from,Vec3 to,double width,int color,double a) {
         Vec3 d=to.subtract(from);if(d.lengthSqr()<.0001)return;
-        Vec3 side=new Vec3(-d.z,0,d.x).normalize().scale(width);
+        Vec3 side=new Vec3(-d.z,0,d.x).normalize();
+        if(side.lengthSqr()<.0001)side=X;
+        side=side.scale(width);
         quad(out,m,cam,color,a,from.subtract(side),from.add(side),to.add(side),to.subtract(side));
+        Vec3 cross=d.normalize().cross(side).normalize().scale(width);
+        quad(out,m,cam,color,a*.65,from.subtract(cross),from.add(cross),to.add(cross),to.subtract(cross));
     }
     private static void rune(VertexConsumer out,Matrix4f m,Vec3 cam,Vec3 center,double size,double alpha) {
         float[][] pts={{-1,-1,0,0},{-1,1,0,1},{1,1,1,1},{1,-1,1,0}};

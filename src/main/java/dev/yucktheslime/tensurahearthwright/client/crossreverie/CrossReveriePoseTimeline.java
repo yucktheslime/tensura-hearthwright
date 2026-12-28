@@ -1,162 +1,276 @@
 package dev.yucktheslime.tensurahearthwright.client.crossreverie;
 
+import java.util.List;
 import java.util.Map;
 
-/** Minecraft-sized casting gesture keyframes. Pure math; does not read or mutate a game object.
- * Canon-inspired silhouettes, not frame-for-frame reconstructions of any specific animation.
- * Angles are degrees in HumanoidModel local space. Dominant hand is right in the authored poses.
+/**
+ * Authored Minecraft-native character choreography. Angles are degrees in model-local space.
+ * Arms are authored destinations; body, head and leg angles are additive accents over native
+ * movement. All cast times are visual only: the server's validated spell cue/debit/hit remains
+ * authoritative. No renderer, camera, camera-facing angle, position or player input is modified.
  */
 public final class CrossReveriePoseTimeline {
     private CrossReveriePoseTimeline() {}
 
-    public record Arm(double pitch, double yaw, double roll) {
-        public Arm mirror() { return new Arm(pitch, -yaw, -roll); }
-        public Arm lerp(Arm to, double a) {
-            return new Arm(mix(pitch,to.pitch,a), mix(yaw,to.yaw,a), mix(roll,to.roll,a));
+    public record Arm(double pitch,double yaw,double roll) {
+        public Arm mirror(){return new Arm(pitch,-yaw,-roll);}
+        public Arm lerp(Arm to,double t){return new Arm(mix(pitch,to.pitch,t),mix(yaw,to.yaw,t),mix(roll,to.roll,t));}
+        public Arm withPitch(double delta){return new Arm(pitch+delta,yaw,roll);}
+    }
+    private static final Arm ZERO=new Arm(0,0,0);
+    public record Pose(Arm dominant,Arm support,Arm torso,Arm head,Arm dominantLeg,Arm supportLeg) {
+        public Pose(Arm dominant,Arm support){this(dominant,support,ZERO,ZERO,ZERO,ZERO);}
+        public Pose lerp(Pose to,double t){
+            return new Pose(dominant.lerp(to.dominant,t),support.lerp(to.support,t),torso.lerp(to.torso,t),
+                head.lerp(to.head,t),dominantLeg.lerp(to.dominantLeg,t),supportLeg.lerp(to.supportLeg,t));
+        }
+        /** Convert dominant/support to physical right/left order; center joints mirror too. */
+        public Pose forRightDominant(boolean right){
+            return right?this:new Pose(support.mirror(),dominant.mirror(),torso.mirror(),head.mirror(),
+                supportLeg.mirror(),dominantLeg.mirror());
         }
     }
-    public record Pose(Arm dominant, Arm support) {
-        public Pose lerp(Pose to, double a) {
-            return new Pose(dominant.lerp(to.dominant,a), support.lerp(to.support,a));
+    public record Frame(Pose pose,double weight){}
+    /** Weight per limb group, allowing native locomotion and flight poses to keep precedence. */
+    public record Influence(double arms,double torso,double head,double legs){}
+    private record Beat(int tick,Pose pose){}
+    private record Gesture(Pose chamber,Pose gather,Pose ready,List<Beat> release,int recovery){
+        int end(){return release.get(release.size()-1).tick();}
+        int duration(){return end()+recovery;}
+    }
+    private static Arm j(double p,double y,double r){return new Arm(p,y,r);}
+    // Each group of 3 degrees belongs to a named physical joint, not to a world transformation.
+    private static Pose p(double rx,double ry,double rz, double lx,double ly,double lz,
+                          double tx,double ty,double tz, double hx,double hy,double hz,
+                          double dx,double dy,double dz, double sx,double sy,double sz){
+        return new Pose(j(rx,ry,rz),j(lx,ly,lz),j(tx,ty,tz),j(hx,hy,hz),j(dx,dy,dz),j(sx,sy,sz));
+    }
+    private static Beat b(int t,Pose pose){return new Beat(t,pose);}
+    private static Gesture g(Pose chamber,Pose gather,Pose ready,int recovery,Beat... beats){
+        int previous=0;
+        for(Beat beat:beats){
+            if(beat.tick()<=previous)throw new IllegalArgumentException("unordered casting beats");
+            previous=beat.tick();
         }
-        /** Convert to physical right/left arm order while preserving handedness. */
-        public Pose forRightDominant(boolean right) {
-            return right ? this : new Pose(support.mirror(), dominant.mirror());
-        }
-    }
-    public record Frame(Pose pose, double weight) {}
-    private record Gesture(Pose chamber, Pose ready, Pose strike, int snap, int hold, int recover) {
-        int duration() { return snap + hold + recover; }
+        if(beats.length==0||recovery<1||previous+recovery>100)throw new IllegalArgumentException("unbounded casting gesture");
+        return new Gesture(chamber,gather,ready,List.of(beats),recovery);
     }
 
-    private static Pose pose(double rx,double ry,double rz,double lx,double ly,double lz) {
-        return new Pose(new Arm(rx,ry,rz), new Arm(lx,ly,lz));
-    }
-    private static Gesture gesture(Pose chamber,Pose ready,Pose strike,int snap,int hold,int recover) {
-        return new Gesture(chamber,ready,strike,snap,hold,recover);
-    }
+    // 1. DARK ARC SEEK: economical flick from the shoulder, lean from hip, point and recoil.
+    private static final Gesture ARC=g(
+        p(-12,18,26, -10,12,-10, -3,-8,3, 2,5,-2, -8,-5,6, 10,5,-5),
+        p(-60,26,38, -35,30,-17, -8,-15,5, -5,11,-3, -12,-5,8, 15,6,-7),
+        p(-96,-30,26, -42,22,-19, -6,-12,4, 0,8,-2, -14,-4,8, 14,5,-6),9,
+        b(3,p(-112,4,8, -18,15,-12, 10,10,-3, 5,-6,1, 12,-4,10, -16,6,-8)),
+        b(7,p(-76,16,24, -28,20,-17, -3,5,2, -2,-2,-1, 5,-3,6, -7,4,-5)),
+        b(11,p(-35,4,8, -18,8,-9, 1,1,0, 0,-1,0, 2,-1,3, -2,2,-2)));
 
-    private static final Map<String,Gesture> GESTURES = Map.ofEntries(
-        // Quick one-hand command, hand held low before a sudden forward extension.
-        Map.entry("dark_arc_seek",gesture(
-            pose(-24,-25,12,-12,8,-8),pose(-57,-30,8,-16,12,-10),
-            pose(-101,-5,6,-20,18,-12),3,3,7)),
-        // Dark Press: one high hand gathers weight, then emphatically drives it downward.
-        // The support hand stays low; deliberately distinct from two-handed Gravity Abyss.
-        Map.entry("dark_press",gesture(
-            pose(-36,18,24,-18,16,-12),pose(-148,15,28,-24,20,-14),
-            pose(-34,-16,7,-22,16,-14),5,5,9)),
-        // Draw an invisible bow, point the opposing hand toward the target and release.
-        Map.entry("black_hole_arrow",gesture(
-            pose(-60,-44,26,-55,32,-10),pose(-72,-52,40,-94,5,-6),
-            pose(-93,12,22,-94,5,-8),3,4,8)),
-        // Crossed gathering into a symmetrical ice-wall gesture.
-        Map.entry("absolute_zero",gesture(
-            pose(-62,-48,4,-62,48,-4),pose(-82,-28,14,-82,28,-14),
-            pose(-112,16,20,-112,-16,-20),4,5,8)),
-        // A pronounced dominant-arm sweep and an opposing guard.
-        Map.entry("flare_burst",gesture(
-            pose(-22,18,28,-45,24,-22),pose(-145,18,20,-47,26,-12),
-            pose(-100,18,35,-24,14,-14),5,4,8)),
-        // Lift both hands high, then visibly press inward and down.
-        Map.entry("gravity_abyss",gesture(
-            pose(-54,22,22,-54,-22,-22),pose(-137,18,36,-137,-18,-36),
-            pose(-52,-26,14,-52,26,-14),6,6,10)),
-        Map.entry("gravity_abyssal",gesture(
-            pose(-54,22,22,-54,-22,-22),pose(-137,18,36,-137,-18,-36),
-            pose(-52,-26,14,-52,26,-14),6,6,10)),
-        // A single decisive overhead summoning gesture; asymmetric and restrained.
-        Map.entry("white_nova",gesture(
-            pose(-45,-20,12,-26,15,-10),pose(-170,6,10,-65,24,-10),
-            pose(-102,-5,8,-35,14,-12),5,7,12)),
-        Map.entry("shining_lance",gesture(
-            pose(-38,-32,22,-53,28,-20),pose(-88,8,10,-48,28,-17),
-            pose(-112,5,4,-40,18,-20),3,5,8)),
-        Map.entry("darkness_lance",gesture(
-            pose(-42,22,20,-38,22,-18),pose(-116,30,28,-58,20,-12),
-            pose(-98,-12,8,-12,-12,-30),4,5,9)),
-        // Two-handed sphere compression followed by the dominant-hand launch.
-        Map.entry("annihilation_sphere",gesture(
-            pose(-60,-48,8,-60,48,-8),pose(-98,-32,8,-98,32,-8),
-            pose(-120,5,12,-40,12,-18),5,7,12)),
-        Map.entry("annihilation_spear",gesture(
-            pose(-64,-30,12,-55,32,-12),pose(-125,30,20,-57,23,-14),
-            pose(-119,-4,5,-28,15,-22),5,7,12)),
-        // Full-body silhouette from arms only: do not take over legs or flying transforms.
-        Map.entry("infinity_detonation",gesture(
-            pose(-66,-25,22,-66,25,-22),pose(-152,18,37,-152,-18,-37),
-            pose(-128,40,40,-128,-40,-40),6,8,14)),
-        // Apocalypse Abyss: ceremonial asymmetric cross-guard, then mark targets in
-        // succession before the closing two-handed seal. The held section is articulated below.
-        Map.entry("apocalypse_abyss",gesture(
-            pose(-67,-38,12,-45,32,-16),pose(-162,13,22,-105,33,-14),
-            pose(-100,-6,8,-142,-24,-32),8,36,12)),
-        // Naraku: frame the focused prison with a staggered pair of hands, then close inward.
-        // No broad outward push like Absolute Zero; the closing hands remain near its axis.
-        Map.entry("naraku",gesture(
-            pose(-44,28,22,-68,-25,-20),pose(-104,18,18,-69,-20,-18),
-            pose(-83,-33,4,-108,32,-6),5,21,11)),
-        Map.entry("magic_reflection",gesture(
-            pose(-48,-28,16,-52,32,-16),pose(-100,-20,10,-100,20,-10),
-            pose(-110,8,12,-110,-8,-12),3,4,8))
-    );
+    // 2. BLACK HOLE ARROW: deliberate archer stance, pull string, release, absorb recoil.
+    private static final Gesture ARROW=g(
+        p(-32,-16,12, -62,26,-18, -3,-11,3, 0,8,-1, -10,-5,9, 12,7,-7),
+        p(-96,-55,32, -108,2,-7, -6,-20,4, -2,14,-3, -16,-6,10, 18,9,-8),
+        p(-72,-61,46, -99,6,-8, -9,-20,6, -4,15,-2, -18,-8,11, 20,10,-9),10,
+        b(3,p(-95,22,30, -99,6,-8, 4,-4,-3, 3,3,1, -10,-5,10, 12,7,-8)),
+        b(9,p(-110,5,12, -78,19,-15, 1,1,0, 0,-1,-1, -9,-4,7, 10,5,-6)),
+        b(17,p(-57,-8,12, -43,10,-12, -2,0,0, 1,0,0, -3,-2,3, 4,3,-2)));
 
-    public static boolean supports(String page) { return page != null && GESTURES.containsKey(page); }
+    // 3. ABSOLUTE ZERO: crossed guard, slow crystallization, broad symmetrical freeze wall.
+    private static final Gesture ICE=g(
+        p(-40,-16,13, -40,16,-13, -4,0,0, 3,0,0, -7,-5,6, -7,5,-6),
+        p(-78,-54,3, -65,52,-3, -9,5,2, -4,-4,-1, -12,-6,10, 8,6,-10),
+        p(-108,-35,13, -105,35,-13, -7,0,0, -8,0,0, -13,-8,12, -13,8,-12),12,
+        b(3,p(-106,28,41, -106,-28,-41, 12,0,0, 5,0,0, 14,-8,12, -16,8,-12)),
+        b(12,p(-92,23,29, -92,-23,-29, 5,0,0, 0,0,0, 10,-6,10, -12,6,-10)),
+        b(16,p(-52,9,17, -52,-9,-17, -2,0,0, 1,0,0, 3,-3,4, -4,3,-4)));
 
-    public static int releaseLength(String page) {
-        return require(page).duration();
-    }
+    // 4. FLARE BURST: large rising sweep, crown the fire, release downward and away.
+    private static final Gesture FIRE=g(
+        p(-14,34,42, -55,28,-18, 1,13,5, 4,-10,-2, 6,-7,9, -10,6,-8),
+        p(-83,34,45, -95,19,-20, -8,17,6, -7,-12,-3, -10,-7,11, 14,8,-9),
+        p(-160,16,34, -61,21,-18, -12,13,6, -11,-9,-3, -18,-6,10, 20,9,-9),12,
+        b(4,p(-119,-15,37, -35,-17,-27, 14,-13,-4, 6,9,3, 18,-5,10, -20,8,-8)),
+        b(8,p(-95,18,42, -51,12,-15, 6,-4,3, 1,3,0, 10,-4,8, -12,6,-6)),
+        b(13,p(-46,5,16, -22,9,-10, -1,2,0, 1,-1,0, 3,-2,4, -3,3,-3)));
 
-    public static Frame charge(String page,double age,int chargeTicks) {
+    // 5. GRAVITY ABYSS: symmetrical lifted field, deliberate compress at 24-tick field end.
+    private static final Gesture GRAVITY=g(
+        p(-46,26,28, -46,-26,-28, -3,0,0, 0,0,0, -10,-5,9, -10,5,-9),
+        p(-110,32,42, -110,-32,-42, -10,0,0, -10,0,0, -14,-7,11, -14,7,-11),
+        p(-158,21,43, -158,-21,-43, -14,0,0, -13,0,0, -15,-8,12, -15,8,-12),12,
+        b(6,p(-126,8,29, -126,-8,-29, -5,0,0, -5,0,0, -8,-7,10, -8,7,-10)),
+        b(14,p(-89,-20,22, -89,20,-22, 8,0,0, 5,0,0, 8,-6,10, -8,6,-10)),
+        b(24,p(-44,-26,13, -44,26,-13, 15,0,0, 10,0,0, 17,-8,12, -16,8,-12)),
+        b(27,p(-63,-7,17, -63,7,-17, 4,0,0, 2,0,0, 7,-4,7, -8,4,-7)));
+
+    // 6. WHITE NOVA: authoritative overhead lift, sustained descent to 36, shockwave recoil.
+    private static final Gesture WHITE=g(
+        p(-24,-13,23, -57,27,-17, -3,-9,4, 3,6,-1, -10,-4,8, 12,6,-6),
+        p(-114,15,22, -85,32,-22, -12,-13,5, -13,10,-3, -18,-6,10, 20,8,-8),
+        p(-174,4,12, -84,26,-20, -15,-10,3, -17,7,0, -20,-6,11, 22,8,-9),14,
+        b(6,p(-169,-3,7, -64,21,-18, -10,-6,3, -17,4,0, -15,-6,10, 17,7,-8)),
+        b(20,p(-152,11,16, -76,25,-18, -5,-5,2, -10,4,-1, -10,-5,9, 12,6,-7)),
+        b(36,p(-103,-10,13, -94,14,-16, 10,0,0, 8,0,0, 14,-6,11, -15,6,-10)),
+        b(41,p(-125,24,36, -113,-24,-34, -11,0,0, -5,0,0, -12,-8,11, 13,8,-11)),
+        b(52,p(-66,12,22, -55,0,-16, -2,0,0, 1,0,0, 3,-4,6, -4,4,-6)));
+
+    // 7. SHINING LANCE: narrow sightline, almost instantaneous thrust, clear recoil.
+    private static final Gesture SHINING=g(
+        p(-30,-10,18, -59,31,-15, -4,-9,3, -3,7,-1, -10,-5,8, 11,5,-7),
+        p(-103,-25,19, -93,16,-12, -9,-14,2, -5,10,-1, -12,-7,10, 16,7,-8),
+        p(-104,2,4, -73,30,-13, -6,-10,2, -2,7,0, -15,-6,10, 16,5,-8),9,
+        b(2,p(-116,2,3, -48,22,-15, 13,9,-3, 3,-5,1, 15,-4,8, -19,7,-9)),
+        b(5,p(-92,9,10, -66,21,-12, -7,4,1, -3,-2,0, -7,-4,7, 8,5,-6)),
+        b(9,p(-61,3,12, -31,12,-9, 0,1,0, 1,-1,0, 2,-2,3, -3,2,-3)));
+
+    // 8. DARKNESS LANCE: load opposite shoulder, diagonal thrust, longer return to guard.
+    private static final Gesture DARK_LANCE=g(
+        p(-42,22,24, -37,26,-15, -4,12,5, 0,-9,-1, -12,-6,9, 14,7,-7),
+        p(-125,37,46, -85,31,-14, -12,20,6, -7,-13,-4, -17,-6,11, 20,8,-9),
+        p(-136,24,33, -66,23,-16, -9,18,5, -4,-12,-3, -15,-5,10, 18,7,-8),11,
+        b(4,p(-104,-23,9, -18,-20,-29, 16,-15,-5, 6,10,2, 19,-6,11, -20,8,-9)),
+        b(10,p(-110,6,20, -48,17,-16, -5,-4,3, -3,3,-1, -7,-3,7, 9,4,-6)),
+        b(16,p(-50,14,16, -29,12,-11, 1,1,0, 1,-1,0, 3,-2,4, -3,3,-3)));
+
+    // 9. ANNIHILATION SPHERE: gather massive sphere, targeted descent 24 ticks, snap at impact.
+    private static final Gesture SPHERE=g(
+        p(-39,22,23, -39,-22,-23, -6,0,0, -2,0,0, -12,-7,11, -12,7,-11),
+        p(-100,29,38, -100,-29,-38, -12,0,0, -10,0,0, -16,-8,12, -16,8,-12),
+        p(-145,-22,17, -139,22,-17, -15,0,0, -14,0,0, -20,-8,12, -20,8,-12),14,
+        b(5,p(-126,4,11, -111,13,-20, 8,4,-2, 4,-3,0, 12,-6,11, -14,7,-10)),
+        b(15,p(-104,0,12, -68,22,-19, 3,3,0, 5,-2,0, 7,-6,9, -9,7,-8)),
+        b(24,p(-116,-8,6, -45,-8,-17, 14,-5,-3, 9,4,1, 17,-6,11, -19,7,-10)),
+        b(29,p(-139,24,27, -69,-16,-27, -10,3,4, -8,-1,-2, -10,-7,11, 12,7,-9)),
+        b(34,p(-56,9,16, -36,12,-12, -1,1,1, 1,-1,0, 3,-3,5, -4,3,-4)));
+
+    // 10. INFINITY DETONATION: asymmetric pulse calls on native 19/27/35/42 release ticks.
+    private static final Gesture INFINITY=g(
+        p(-53,-43,15, -53,43,-15, -6,0,0, 4,0,0, -12,-5,10, -12,5,-10),
+        p(-110,-26,26, -110,26,-26, -10,0,0, -8,0,0, -15,-7,11, -15,7,-11),
+        p(-166,22,36, -166,-22,-36, -15,0,0, -16,0,0, -19,-8,12, -19,8,-12),14,
+        b(6,p(-146,23,37, -146,-23,-37, -8,0,0, -11,0,0, -13,-7,11, -13,7,-11)),
+        b(19,p(-109,35,44, -131,-10,-24, 9,9,-4, 6,-7,2, 12,-8,11, -14,6,-10)),
+        b(27,p(-131,10,24, -109,-35,-44, 9,-9,4, 6,7,-2, -14,-6,10, 12,8,-11)),
+        b(35,p(-105,45,42, -105,-45,-42, 11,0,0, 8,0,0, 17,-8,12, -16,8,-12)),
+        b(42,p(-136,36,38, -136,-36,-38, -12,0,0, -6,0,0, -12,-8,12, 13,8,-12)),
+        b(50,p(-67,17,23, -67,-17,-23, -2,0,0, 1,0,0, 4,-4,6, -4,4,-6)));
+
+    // 11. DARK PRESS: one elevated palm drives the pressure down at the 14-tick impact.
+    private static final Gesture PRESS=g(
+        p(-22,20,33, -32,20,-12, 0,9,4, 0,-7,-1, -8,-6,9, 10,7,-7),
+        p(-102,28,39, -54,32,-19, -8,14,6, -10,-10,-3, -12,-7,11, 14,8,-8),
+        p(-158,16,29, -38,28,-14, -13,12,4, -15,-9,-2, -18,-7,11, 19,8,-9),11,
+        b(5,p(-105,4,24, -34,26,-13, 4,2,2, 5,-1,0, 8,-6,10, -10,7,-8)),
+        b(14,p(-42,-17,10, -23,18,-16, 17,-8,-4, 12,5,1, 19,-6,11, -20,8,-9)),
+        b(18,p(-65,-3,19, -36,22,-12, -4,2,1, -2,-1,0, -7,-4,7, 8,5,-6)));
+
+    // 12. NARAKU: staggered enclosing frame, lock prison at 26, controlled withdrawal.
+    private static final Gesture PRISON=g(
+        p(-46,28,22, -70,-24,-22, -4,-9,3, -1,7,-1, -10,-5,10, 12,7,-8),
+        p(-125,24,32, -77,-28,-26, -9,-13,5, -7,10,-2, -15,-7,11, 18,8,-9),
+        p(-144,16,22, -99,24,-12, -11,-10,4, -9,7,-1, -19,-6,11, 20,7,-8),13,
+        b(5,p(-114,13,24, -86,-13,-18, -5,-4,3, -3,3,-1, -9,-5,9, 10,6,-8)),
+        b(18,p(-92,-27,7, -111,28,-8, 8,4,-2, 7,-3,0, 11,-6,11, -14,7,-9)),
+        b(26,p(-82,-37,5, -109,36,-5, 12,0,0, 10,0,0, 15,-7,11, -16,7,-10)),
+        b(31,p(-61,-15,16, -79,14,-17, -3,0,1, 0,0,0, 5,-4,6, -6,4,-6)));
+
+    // 13. APOCALYPSE ABYSS: four actual rune marker beats at ticks 8/16/24/32; close
+    // at 40, impact at 44. A monumental ritual silhouette; no artificial extra hits.
+    private static final Gesture APOCALYPSE=g(
+        p(-69,-43,12, -42,34,-17, -5,-11,4, 3,8,-1, -12,-7,11, 14,8,-9),
+        p(-103,-36,29, -140,34,-32, -11,-12,5, -10,9,-3, -18,-7,11, 20,8,-10),
+        p(-172,15,26, -139,-23,-32, -15,-14,5, -15,10,-3, -20,-8,12, 22,9,-11),14,
+        b(8,p(-111,-7,8, -149,-25,-35, -6,-14,3, -6,10,-2, -13,-7,10, 15,7,-9)),
+        b(16,p(-145,29,34, -106,14,-9, -5,14,-3, -5,-10,2, 15,-7,9, -13,7,-10)),
+        b(24,p(-89,46,34, -136,-30,-32, 6,16,-5, 5,-12,3, 14,-8,11, -12,8,-10)),
+        b(32,p(-141,25,31, -90,-46,-34, 6,-16,5, 5,12,-3, -12,-8,10, 14,8,-11)),
+        b(40,p(-72,-19,16, -72,19,-16, 13,0,0, 10,0,0, 17,-8,12, -18,8,-12)),
+        b(44,p(-120,32,41, -120,-32,-41, -11,0,0, -5,0,0, -12,-8,12, 13,8,-12)),
+        b(52,p(-68,9,20, -68,-9,-20, -2,0,0, 2,0,0, 4,-4,6, -5,4,-6)));
+
+    private static final Gesture REFLECT=g(
+        p(-40,-24,15,-40,24,-15,-4,0,0,2,0,0,-8,-5,8,-8,5,-8),
+        p(-80,-34,18,-80,34,-18,-7,0,0,-4,0,0,-12,-6,10,-12,6,-10),
+        p(-108,-12,12,-108,12,-12,-8,0,0,-8,0,0,-15,-7,11,-15,7,-11),10,
+        b(4,p(-112,6,15,-112,-6,-15,8,0,0,4,0,0,12,-6,10,-12,6,-10)),
+        b(10,p(-78,0,14,-78,0,-14,1,0,0,0,0,0,3,-3,5,-3,3,-5)));
+
+    private static final Map<String,Gesture> GESTURES=Map.ofEntries(
+        Map.entry("dark_arc_seek",ARC),Map.entry("black_hole_arrow",ARROW),
+        Map.entry("absolute_zero",ICE),Map.entry("flare_burst",FIRE),
+        Map.entry("gravity_abyss",GRAVITY),Map.entry("gravity_abyssal",GRAVITY),
+        Map.entry("white_nova",WHITE),Map.entry("shining_lance",SHINING),
+        Map.entry("darkness_lance",DARK_LANCE),Map.entry("annihilation_sphere",SPHERE),
+        Map.entry("annihilation_spear",SPHERE),Map.entry("infinity_detonation",INFINITY),
+        Map.entry("dark_press",PRESS),Map.entry("naraku",PRISON),
+        Map.entry("apocalypse_abyss",APOCALYPSE),Map.entry("magic_reflection",REFLECT));
+
+    public static boolean supports(String page){return page!=null&&GESTURES.containsKey(page);}
+    public static int releaseLength(String page){return require(page).duration();}
+
+    /** Chamber -> visible draw/wind-up -> fully held casting silhouette. */
+    public static Frame charge(String page,double age,int chargeTicks){
         Gesture g=require(page);
-        age=Math.max(0,age);
-        double chargeDuration=Math.max(1,chargeTicks);
-        double progress=ease(age/Math.max(3,chargeDuration*.72));
-        Pose base=g.chamber().lerp(g.ready(),progress);
-        // Small held-charge motion; fades in smoothly rather than jittering at the wind-up.
-        double pulse=ease(age/8)*Math.sin(age*.18)*1.6;
-        base=new Pose(new Arm(base.dominant().pitch()+pulse,base.dominant().yaw(),base.dominant().roll()),
-                      new Arm(base.support().pitch()-pulse*.55,base.support().yaw(),base.support().roll()));
-        return new Frame(base,ease(age/5));
+        age=nonnegative(age);
+        double duration=Math.max(1,chargeTicks);
+        double mid=Math.max(1,duration*.28), ready=Math.max(mid+1,duration*.87);
+        Pose base=age<mid?g.chamber().lerp(g.gather(),ease(age/mid)):
+            g.gather().lerp(g.ready(),ease((age-mid)/(ready-mid)));
+        // A subtle held breath is intentionally not the authored motion; each spell establishes
+        // a distinct stance and large gesture before it reaches its prepared hold.
+        double pulse=Math.sin(nonnegative(age-ready)*.13)*ease((age-ready)/8)*1.2;
+        base=new Pose(base.dominant().withPitch(pulse),base.support().withPitch(-pulse*.45),
+            base.torso().withPitch(pulse*.22),base.head().withPitch(-pulse*.16),
+            base.dominantLeg(),base.supportLeg());
+        return new Frame(base,ease(age/Math.min(5,Math.max(1,duration*.40))));
     }
 
-    public static Frame release(String page,double age,Frame from) {
+    /** Distinct multi-beat trajectory; transitions start from the actual most recent charged pose. */
+    public static Frame release(String page,double age,Frame from){
         Gesture g=require(page);
-        age=Math.max(0,age);
+        age=nonnegative(age);
         Frame start=from==null?new Frame(g.ready(),0):from;
-        double thrust=ease(age/g.snap());
-        Pose result=start.pose().lerp(g.strike(),thrust);
-        // The grand seal's three marker gestures occupy its own held window. No extra
-        // casting authority, no second release on impact, and no change to other pages.
-        if("apocalypse_abyss".equals(page)&&age>g.snap()){
-            double holdAge=age-g.snap();
-            // Server's four visual cardinal marks appear at descent ticks 8,16,24,32.
-            Pose secondMarker=pose(-138,26,30,-97,9,-8);
-            Pose thirdMarker=pose(-91,50,29,-130,-24,-24);
-            Pose fourthMarker=pose(-137,19,24,-91,-48,-29);
-            Pose closingSeal=pose(-75,15,27,-75,-15,-27);
-            if(holdAge<=8)result=g.strike().lerp(secondMarker,ease(holdAge/8));
-            else if(holdAge<=16)result=secondMarker.lerp(thirdMarker,ease((holdAge-8)/8));
-            else if(holdAge<=24)result=thirdMarker.lerp(fourthMarker,ease((holdAge-16)/8));
-            else if(holdAge<=32)result=fourthMarker.lerp(closingSeal,ease((holdAge-24)/8));
-            else result=closingSeal;
+        Beat first=g.release().get(0);
+        Pose result=start.pose();
+        double gain=mix(start.weight(),1,ease(age/first.tick()));
+        int previous=0;
+        for(Beat beat:g.release()){
+            if(age<=beat.tick()){
+                result=result.lerp(beat.pose(),ease((age-previous)/(beat.tick()-previous)));
+                return new Frame(result,clamp(gain));
+            }
+            result=beat.pose();previous=beat.tick();
         }
-        double gain=mix(start.weight(),1,thrust);
-        double recover=ease((age-g.snap()-g.hold())/g.recover());
-        return new Frame(result,clamp(gain*(1-recover)));
+        return new Frame(result,clamp(gain*(1-ease((age-g.end())/g.recovery()))));
+    }
+    /** A stopped or invalid cast lowers the silhouette without playing a successful strike. */
+    public static Frame cancel(double age,Frame from){
+        return new Frame(from.pose(),clamp(from.weight()*(1-ease(nonnegative(age)/6))));
     }
 
-    /** A cancelled/undercharged spell simply lowers the arms. It never plays a successful cast. */
-    public static Frame cancel(double age,Frame from) {
-        return new Frame(from.pose(),clamp(from.weight()*(1-ease(Math.max(0,age)/6))));
+    /** No movement mutation: stationary ground poses can brace, moving players keep native
+     * stride, mounted/airborne players keep native leg pose, gliding/swimming also reduce arms. */
+    public static Influence influence(boolean onGround,boolean gliding,boolean swimming,boolean riding,
+                                      boolean crouching,double horizontalSpeed){
+        if(gliding||swimming)return new Influence(.70,.18,.42,0);
+        if(riding)return new Influence(.88,.40,.65,0);
+        if(!onGround)return new Influence(1,.38,.70,0);
+        double steady=Double.isFinite(horizontalSpeed)?1-ease((nonnegative(horizontalSpeed)-.018)/.20):0;
+        return new Influence(1,.72+.28*steady,.82+.18*steady,steady*(crouching?.30:1));
     }
 
-    private static Gesture require(String page) {
+    /** Used by the native model hook to undo only its own last rotation write. Another mod
+     * may have changed a rotation in the meantime; in that case preserve that current value. */
+    static float restoreAxis(float baseline,float written,float current){
+        return Float.isFinite(written)&&Float.floatToRawIntBits(current)==Float.floatToRawIntBits(written)?baseline:current;
+    }
+
+    private static Gesture require(String page){
         Gesture g=GESTURES.get(page);
         if(g==null)throw new IllegalArgumentException("No casting pose for "+page);
         return g;
     }
-    private static double clamp(double a){return Math.max(0,Math.min(1,a));}
-    private static double ease(double a){a=clamp(a);return a*a*(3-2*a);}
+    private static double nonnegative(double v){return Double.isFinite(v)?Math.max(0,v):0;}
+    private static double clamp(double v){return Double.isFinite(v)?Math.max(0,Math.min(1,v)):0;}
+    private static double ease(double v){v=clamp(v);return v*v*(3-2*v);}
     private static double mix(double a,double b,double t){return a+(b-a)*t;}
 }

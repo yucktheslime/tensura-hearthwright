@@ -35,6 +35,8 @@ import static dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossRev
 public final class CrossReverieSpells {
     private CrossReverieSpells(){}
     private static final ResourceKey<DamageType> DAMAGE=ResourceKey.create(Registries.DAMAGE_TYPE,ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID,"cross_reverie_spell"));
+    // Grand attacks match Atomic's ordinary armor/resistance tags, not invulnerability/cooldown.
+    private static final ResourceKey<DamageType> ULTIMATE_DAMAGE=ResourceKey.create(Registries.DAMAGE_TYPE,ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID,"cross_reverie_ultimate"));
     private record Charge(Page page,ServerLevel level,long start,int nonce){}
     private record Ray(Vec3 point,LivingEntity victim,boolean wall,boolean unloaded){}
     private record Aim(Vec3 point,Vec3 center,UUID target){}
@@ -52,6 +54,7 @@ public final class CrossReverieSpells {
     }
     private static final Map<ServerPlayer,Charge> CHARGES=new WeakHashMap<>();
     private static final Map<ServerPlayer,Active> ACTIVE=new WeakHashMap<>();
+    static ResourceKey<DamageType> damageType(Page page){return page!=null&&page.grand?ULTIMATE_DAMAGE:DAMAGE;}
     static boolean implemented(Page page){return CrossReverieAttackProfiles.of(page)!=null;}
     private static long now(ServerPlayer p){return p.serverLevel().getServer().overworld().getGameTime();}
     private static boolean serverThread(ServerPlayer p){return p.serverLevel().getServer().isSameThread();}
@@ -379,7 +382,7 @@ public final class CrossReverieSpells {
             ||a.attempted.size()>=a.profile.targetBudget()||!a.attempted.add(e.getUUID()))return;
         // Mark the UUID before hurt even if native avoidance cancels it, so no pulse retries
         // or reentrant callbacks can artificially defeat a damage cap.
-        DamageSource source=new DamageSource(a.level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(DAMAGE),p,p);
+        DamageSource source=new DamageSource(a.level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(damageType(a.page)),p,p);
         if(!e.hurt(source,(float)Math.min(Float.MAX_VALUE,amount)))return;
         if(!enemy(p,e))return;
         switch(a.page){

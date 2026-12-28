@@ -24,7 +24,7 @@ import java.util.*;
 public final class CrossReverieCombatVfx {
     private CrossReverieCombatVfx(){}
     private record Key(int caster,int nonce){}
-    private record Active(CrossReverieCue cue,ClientLevel level,long start){}
+    private record Active(CrossReverieCue cue,ClientLevel level,long start,Vec3 origin,Vec3 direction){}
     private record Profile(float charge,float impact,float spin,float lift,boolean doubleSeal){}
     private static final Map<Key,Active> ACTIVE=new LinkedHashMap<>();
     private static final Map<Page,Profile> PROFILE=Map.ofEntries(
@@ -49,7 +49,10 @@ public final class CrossReverieCombatVfx {
         if(cue.phase()==CrossReverieCue.STOP){ACTIVE.remove(key);return;}
         if(!PROFILE.containsKey(cue.page()))return;
         ACTIVE.entrySet().removeIf(entry->entry.getKey().caster()==cue.caster()&&!entry.getKey().equals(key));
-        ACTIVE.put(key,new Active(cue,level,level.getGameTime()));
+        var actor=level.getEntity(cue.caster());
+        Vec3 origin=actor==null?new Vec3(cue.x(),cue.y(),cue.z()):actor.position().add(0,actor.getBbHeight()*.72,0);
+        Vec3 direction=actor==null?new Vec3(0,0,1):actor.getLookAngle();
+        ACTIVE.put(key,new Active(cue,level,level.getGameTime(),origin,direction));
         while(ACTIVE.size()>24)ACTIVE.remove(ACTIVE.keySet().iterator().next());
     }
     public static void render(RenderLevelStageEvent event){
@@ -75,6 +78,7 @@ public final class CrossReverieCombatVfx {
             if(alpha<=0)continue;
             Vec3 at=new Vec3(c.x(),c.y()+.20,c.z());
             float yaw=0;
+            Vec3 origin=active.origin(),direction=active.direction();
             boolean charge=c.phase()==CrossReverieCue.CHARGE;
             boolean descend=c.phase()==CrossReverieCue.DESCENT;
             if(charge){
@@ -82,7 +86,11 @@ public final class CrossReverieCombatVfx {
                 if(actor==null||!actor.isAlive()){it.remove();continue;}
                 Vec3 flat=actor.getLookAngle().multiply(1,0,1);
                 if(flat.lengthSqr()<.00001)flat=new Vec3(0,0,1);
-                at=actor.getPosition(partial).add(flat.normalize().scale(1.55)).add(0,actor.getBbHeight()*.73,0);
+                direction=flat.normalize();
+                origin=actor.getPosition(partial).add(0,actor.getBbHeight()*.72,0);
+                Vec3 right=new Vec3(-direction.z,0,direction.x);
+                // Offset the vertical seal behind the active casting hand; do not cover the torso.
+                at=origin.add(direction.scale(1.20)).add(right.scale(1.2));
                 yaw=actor.getYRot();
             }
             if(at.distanceToSqr(cam)>104*104)continue;
@@ -92,10 +100,10 @@ public final class CrossReverieCombatVfx {
             var out=buffers.getBuffer(type);
             float radius;
             if(charge){
-                radius=p.charge()*grow*(.94f+.06f*(float)Math.sin(age*.19f));
+                radius=Math.min(1.2f,p.charge()*.53f)*grow*(.94f+.06f*(float)Math.sin(age*.19f));
                 layer(pose,out,at,cam,yaw,true,age*p.spin(),radius,alpha);
                 if(p.doubleSeal()){
-                    Vec3 inner=at.add(0,.04,0);
+                    Vec3 inner=at.add(direction.scale(.25)).add(0,.13,0);
                     layer(pose,out,inner,cam,yaw,true,-age*p.spin()*.65f,radius*.66f,alpha/3);
                 }
             }else if(descend){
@@ -122,6 +130,12 @@ public final class CrossReverieCombatVfx {
                 }
             }
             buffers.endBatch(type);
+            // A separate emissive untextured mesh uses our own solid texel; bounded geometry,
+            // never mutates entities/blocks, and respects the same server cue lifecycle.
+            var meshType=RenderType.entityTranslucentEmissive(ResourceLocation.fromNamespaceAndPath(
+                TensuraHearthwrightMod.MOD_ID,"textures/vfx/cross_reverie/energy_mesh.png"));
+            CrossReverieSpellMeshes.render(pose,buffers.getBuffer(meshType),c,at,origin,direction,cam,age,t,alpha);
+            buffers.endBatch(meshType);
         }
     }
     private static float clamp(float x){return Math.max(0f,Math.min(1f,x));}

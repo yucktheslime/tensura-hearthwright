@@ -1,0 +1,49 @@
+package dev.yucktheslime.tensurahearthwright.client.crossreverie;
+
+import dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page;
+import static dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieCinematicTimeline.*;
+
+/** Per-page stage direction. The silhouettes are world-space visual cues, not extra attacks. */
+public record CrossReverieCinematicStyle(int color, int core, double size, int glyphPoints,
+                                         String title,String charge,String release,String aftermath) {
+    public static CrossReverieCinematicStyle of(Page p) {
+        if(p==null)return null;
+        return switch(p){
+            case FLIGHT -> null;
+            case DARK_ARC_SEEK -> new CrossReverieCinematicStyle(0x7335BD,0xD9B2FF,.85,3,"DARK ARC SEEK","Gather the seeking arc","Tracking spell","Arc dispersal");
+            case BLACK_HOLE_ARROW -> new CrossReverieCinematicStyle(0x482187,0xC5ABFF,1.3,6,"BLACK HOLE ARROW","Seal the singularity","Arrow released","Gravity collapse");
+            case ABSOLUTE_ZERO -> new CrossReverieCinematicStyle(0x48BFF1,0xD8FAFF,1.35,6,"ABSOLUTE ZERO","Cold crystallizes","Frozen frontier","Crystalline aftermath");
+            case FLARE_BURST -> new CrossReverieCinematicStyle(0xFF5420,0xFFCA63,1.2,8,"FLARE BURST","Concentrating fire","Flame released","Ember rain");
+            case GRAVITY_ABYSS -> new CrossReverieCinematicStyle(0x3827A7,0xB98EFF,1.7,5,"GRAVITY ABYSS","Bending the field","Gravity contraction","Abyssal collapse");
+            case WHITE_NOVA -> new CrossReverieCinematicStyle(0xB2DFFF,0xE9F5FF,2.2,8,"WHITE NOVA  /  BIOME-BUSTER","A star beyond the firmament","Starfall","The widening nova");
+            case SHINING_LANCE -> new CrossReverieCinematicStyle(0xF6BB48,0xFFF2B7,1.05,4,"SHINING LANCE","Forging the light","Lance released","Light fracture");
+            case DARKNESS_LANCE -> new CrossReverieCinematicStyle(0x83246E,0xEB81CB,1.1,4,"DARKNESS LANCE","Forging the dark","Lance released","Dark fracture");
+            case ANNIHILATION_SPHERE -> new CrossReverieCinematicStyle(0xB75BDA,0xF2A0FF,1.8,8,"ANNIHILATION SPHERE  /  BOSS-BUSTER","Condensing the abyss","Singularity descends","Focused annihilation");
+            case INFINITY_DETONATION -> new CrossReverieCinematicStyle(0xFF384F,0xFFD47B,2,8,"INFINITY DETONATION","Three detonations converge","Recursive compression","Successive detonations");
+            case DARK_PRESS -> new CrossReverieCinematicStyle(0x6944BD,0xB8A0FF,1.2,4,"DARK PRESS","Gathering pressure","Descending pressure","Pressure collapse");
+            case NARAKU -> new CrossReverieCinematicStyle(0x146D9B,0x87DDF9,1.5,4,"NARAKU","Opening the dark prison","Abyssal enclosure","Prison collapse");
+            case APOCALYPSE_ABYSS -> new CrossReverieCinematicStyle(0xFF831F,0xFFDB8A,2.1,4,"APOCALYPSE ABYSS  /  BOSS-BUSTER","Inscribing four runes","Fourfold convergence","Apocalypse seal");
+        };
+    }
+    /** Maximum motion stays modest and fades continuously to baseline. */
+    public double fov(Page p,boolean charge,boolean impact,double age,int ticks,double allowed){
+        if(!p.grand||!Double.isFinite(age)||age<0||age>=ticks)return 0;
+        // Distinct camera rhythms, all restoring vanilla FOV at phase boundaries.
+        double amplitude=switch(p){
+            case WHITE_NOVA -> charge?-2:impact?8:4;
+            case ANNIHILATION_SPHERE -> charge?-3:impact?5:-7;
+            case INFINITY_DETONATION -> charge?-2.5:impact?7:-4;
+            case APOCALYPSE_ABYSS -> charge?-3.5:impact?6:-6;
+            default -> 0;
+        };
+        double motion=envelope(age,ticks,impact?2:5,8);
+        if(impact&&p==Page.INFINITY_DETONATION)motion=Math.max(motion*.60,Math.max(echo(age,3,3),Math.max(echo(age,11,3),echo(age,19,3)))*.8);
+        return amplitude*motion*clamp(allowed);
+    }
+    public static double delayedProgress(double age, double offset,double duration){
+        return duration<=0?0:smooth((age-offset)/duration);
+    }
+    public static double echo(double age,int tick,double width){
+        return width<=0?0:smooth(1-Math.abs(age-tick)/width);
+    }
+}
