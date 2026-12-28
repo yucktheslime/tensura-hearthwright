@@ -1,0 +1,68 @@
+package dev.yucktheslime.tensurahearthwright.client.crossreverie;
+
+import com.mojang.logging.LogUtils;
+import dev.yucktheslime.tensurahearthwright.client.shadow.DiabloFluidRenderer;
+import dev.yucktheslime.tensurahearthwright.client.shadow.DiabloHitScenes;
+import dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieHitCue;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import java.util.*;
+
+/** Bounded, local-only observed target reactions. Native health/status/movement are never changed.
+ * Recent keys stop duplicate client cues. Entity UUID prevents attaching to recycled IDs. */
+public final class CrossReverieHitVfx {
+    private CrossReverieHitVfx(){}
+    private static final int MAX_ACTIVE=32,MAX_SEEN=128,MAX_DRAW=8;
+    private record Key(int caster,int nonce,UUID target){}
+    private static final class Active {
+        final CrossReverieHitCue cue;final long start;Vec3 last;boolean logged;
+        Active(CrossReverieHitCue cue,long start){this.cue=cue;this.start=start;last=new Vec3(cue.x(),cue.y(),cue.z());}
+    }
+    private static final Map<Key,Active> ACTIVE=new LinkedHashMap<>();
+    private static final Map<Key,Long> SEEN=new LinkedHashMap<>();
+    private static ClientLevel level;
+    private static long previousTime=Long.MIN_VALUE;
+    private static void reset(ClientLevel l){level=l;ACTIVE.clear();SEEN.clear();previousTime=Long.MIN_VALUE;}
+    private static void prune(ClientLevel l,long time){
+        if(l!=level||time<previousTime)reset(l);
+        previousTime=time;
+        SEEN.entrySet().removeIf(e->time-e.getValue()>160);
+        ACTIVE.entrySet().removeIf(e->time-e.getValue().start>=DiabloHitScenes.life(e.getValue().cue.page()));
+    }
+    public static void receive(CrossReverieHitCue cue){
+        var l=Minecraft.getInstance().level;if(l==null||cue==null)return;
+        long now=l.getGameTime();prune(l,now);
+        var key=new Key(cue.caster(),cue.nonce(),cue.uuid());
+        if(SEEN.containsKey(key))return;
+        SEEN.put(key,now);while(SEEN.size()>MAX_SEEN)SEEN.remove(SEEN.keySet().iterator().next());
+        ACTIVE.put(key,new Active(cue,now));while(ACTIVE.size()>MAX_ACTIVE)ACTIVE.remove(ACTIVE.keySet().iterator().next());
+    }
+    public static void render(RenderLevelStageEvent event){
+        if(event.getStage()!=RenderLevelStageEvent.Stage.AFTER_PARTICLES)return;
+        var mc=Minecraft.getInstance();var l=mc.level;if(l==null){reset(null);return;}
+        long now=l.getGameTime();prune(l,now);
+        if(ACTIVE.isEmpty())return;
+        float partial=event.getPartialTick().getGameTimeDeltaPartialTick(false);Vec3 cam=event.getCamera().getPosition();
+        ArrayList<Active> draw=new ArrayList<>();
+        for(Active a:ACTIVE.values()){
+            var e=l.getEntity(a.cue.target());
+            if(e instanceof LivingEntity victim&&a.cue.uuid().equals(victim.getUUID())&&victim.isAlive()){
+                Vec3 at=victim.getPosition(partial);
+                if(at.distanceToSqr(new Vec3(a.cue.x(),a.cue.y(),a.cue.z()))<32*32)a.last=at;
+            }
+            if(cam.distanceToSqr(a.last)<96*96)draw.add(a);
+        }
+        draw.sort(Comparator.comparingDouble(a->a.last.distanceToSqr(cam)));
+        for(int i=0;i<Math.min(MAX_DRAW,draw.size());i++){
+            Active a=draw.get(i);
+            int quads=DiabloFluidRenderer.drawHit(event,a.cue,now-a.start+partial,a.last);
+            if(quads>0&&!a.logged){
+                a.logged=true;
+                if(Boolean.getBoolean("hearthwright.diablo.hit.debug"))LogUtils.getLogger().info("diablo-hit {} rendered victim={} survived={} quads={}",a.cue.page().id(),a.cue.target(),a.cue.survived(),quads);
+            }
+        }
+    }
+}

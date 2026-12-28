@@ -323,15 +323,14 @@ public final class DiabloFluidScenes extends GlowPieces {
         if(phase==2){
             switch(page){
                 case WHITE_NOVA -> {
-                    // The star remains a small compressed point; its long, sweeping comet
-                    // tail provides scale and the real cue determines impact.
-                    double h=CrossReverieAttackProfiles.whiteNovaAltitude(age,ticks),r=.28+.08*Math.sin(q*Math.PI);
-                    ball(x,y+h,z,r,rgb,fade*.8,fade*.75,fade*.05,clock*.02);
-                    prismRing(x,y+h,z,r*1.24,.04,fade*.85);
-                    dot(x,y+h,z,r*.7,r*.7,bright,fade*.9);
-                    ribbons(x,y+h,z,.6+q*.45,Math.min(14,2+14*q*q),4,.82,fade*.7,rgb,bright);
-                    prismBeam(x,y+h,z,x,y+h+Math.min(16,2+16*q*q),z,.12+q*.15,fade*.72);
-                    pulse(x,y+.1,z,1+9*smooth(q),.13,fade*.4,rgb,bright);
+                    // Exact requested silhouette: one tiny, twinkling white orb.
+                    // Radius is fixed to a small fraction of a block. No tail, streak, column,
+                    // ribbons or floor rings during the fall; visual weight is reserved for impact.
+                    double h=CrossReverieAttackProfiles.whiteNovaAltitude(age,ticks),r=.18+.018*Math.sin(age*.38);
+                    double twinkle=.82+.18*Math.sin(age*.34);
+                    ball(x,y+h,z,r,0xF7FCFF,fade*.85,0,fade*.26,0);
+                    dot(x,y+h,z,r*.82,r*.82,0xFFFFFF,fade*twinkle);
+                    dot(x,y+h,z,r*2.1,r*2.1,0xD7ECFF,fade*.20);
                 }
                 case ANNIHILATION_SPHERE -> {
                     double h=.65+12*(1-q),r=focusedOrb(age,ticks);

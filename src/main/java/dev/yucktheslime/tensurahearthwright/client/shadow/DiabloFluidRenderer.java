@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.yucktheslime.tensurahearthwright.TensuraHearthwrightMod;
 import dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieCue;
+import dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieHitCue;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.RenderStateShard;
@@ -22,6 +23,8 @@ public final class DiabloFluidRenderer {
     private DiabloFluidRenderer(){}
     private static final GlowMesh MESH=new GlowMesh();
     private static final DiabloFluidScenes SCENE=new DiabloFluidScenes(MESH);
+    private static final GlowMesh HIT_MESH=new GlowMesh();
+    private static final DiabloHitScenes HIT_SCENE=new DiabloHitScenes(HIT_MESH);
     private static final class Types extends RenderStateShard {
         private Types(){super("hearthwright_diablo",()->{},()->{});}
         // Entity emissive pipeline is the one actually producing neutral white on the approved
@@ -63,5 +66,27 @@ public final class DiabloFluidRenderer {
                 }
             }finally{buffers.endBatch(type);}
         }
+    }
+    /** Additional short target effects; at most 8 nearby victims and 320 quads each.
+     * Uses the established atlas and no extra full-screen effects. */
+    public static int drawHit(RenderLevelStageEvent event,CrossReverieHitCue c,double age,Vec3 target){
+        Minecraft mc=Minecraft.getInstance();Vec3 cam=event.getCamera().getPosition();
+        var left=event.getCamera().getLeftVector();var up=event.getCamera().getUpVector();
+        HIT_MESH.clear();HIT_SCENE.camX=cam.x;HIT_SCENE.camY=cam.y;HIT_SCENE.camZ=cam.z;
+        HIT_SCENE.rx=-left.x();HIT_SCENE.ry=-left.y();HIT_SCENE.rz=-left.z();HIT_SCENE.ux=up.x();HIT_SCENE.uy=up.y();HIT_SCENE.uz=up.z();
+        int particles=mc.options.particles().get().getId();
+        HIT_SCENE.quality=(particles==0?.46:particles==1?.32:.18)*(cam.distanceTo(target)>32?.7:1);
+        HIT_SCENE.calm=mc.options.hideLightningFlash().get()||mc.options.screenEffectScale().get()<.35;
+        HIT_SCENE.draw(c.page(),c.nonce(),age,target.x,target.y,target.z,c.width(),c.height(),c.survived());
+        int quads=Math.min(HIT_MESH.quads[GlowMesh.LIGHT],320);if(quads<=0)return 0;
+        var buffers=mc.renderBuffers().bufferSource();VertexConsumer out=buffers.getBuffer(Types.LIGHT);
+        Matrix4f m=event.getPoseStack().last().pose();float[] data=HIT_MESH.at[GlowMesh.LIGHT];int[] argb=HIT_MESH.argb[GlowMesh.LIGHT];
+        try{
+          for(int i=0,v=0;v<quads*4;v++,i+=5){
+             int rgba=argb[v],a=rgba>>>24;if(HIT_SCENE.calm)a=(int)(a*.45);
+             out.addVertex(m,data[i],data[i+1],data[i+2]).setUv(data[i+3],data[i+4]).setColor((rgba>>16&255)*a/255,(rgba>>8&255)*a/255,(rgba&255)*a/255,255);
+          }
+        }finally{buffers.endBatch(Types.LIGHT);}
+        return quads;
     }
 }

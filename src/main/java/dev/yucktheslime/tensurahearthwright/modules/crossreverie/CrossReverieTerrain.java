@@ -78,9 +78,9 @@ final class CrossReverieTerrain {
             if(l.getChunkSource().getChunkNow(x>>4,z>>4)!=chunk||!l.getBlockState(at).equals(states.get(i)))return;
             BlockState to;
             if(i<depth)to=Blocks.AIR.defaultBlockState();
+            else if(CrossReverieTerrainPattern.magmaCrack(x-j.center.getX(),z-j.center.getZ(),j.radius,j.center.getX(),j.center.getZ()))to=Blocks.MAGMA_BLOCK.defaultBlockState();
             else if(far>.72)to=(states.get(i).is(Blocks.SAND)||states.get(i).is(Blocks.RED_SAND)?states.get(i).getBlock():((x+z)&1)==0?Blocks.COARSE_DIRT:Blocks.GRAVEL).defaultBlockState();
             else if(far<.2&&Math.floorMod(x*31+z*17,11)==0)to=Blocks.OBSIDIAN.defaultBlockState();
-            else if(far<.16&&Math.floorMod(x*37+z*19,17)==0)to=Blocks.MAGMA_BLOCK.defaultBlockState();
             else to=Blocks.BLACKSTONE.defaultBlockState();
             if(!l.setBlock(at,to,3))return;
         }

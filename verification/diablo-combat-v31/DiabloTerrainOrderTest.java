@@ -14,6 +14,9 @@ public final class DiabloTerrainOrderTest {
         double early=CrossReverieAttackProfiles.whiteNovaAltitude(0,36)-CrossReverieAttackProfiles.whiteNovaAltitude(12,36);
         double late=CrossReverieAttackProfiles.whiteNovaAltitude(24,36)-CrossReverieAttackProfiles.whiteNovaAltitude(36,36);
         if(!(late>early*3)||Math.abs(CrossReverieAttackProfiles.whiteNovaAltitude(36,36)-.55)>1e-6)throw new AssertionError("accelerating descent/bounded endpoint");
-        System.out.println("White Nova radial terrain ordering and acceleration pass");
+        int magma=0;for(int x=-64;x<=64;x++)for(int z=-64;z<=64;z++)if(CrossReverieTerrainPattern.magmaCrack(x,z,64,160,7)){if(Math.hypot(x,z)>64*.84)throw new AssertionError("fissure outside bounded radius");magma++;}
+        if(magma<250||magma>3000)throw new AssertionError("magma fissures count="+magma);
+        if(!CrossReverieTerrainPattern.magmaCrack(0,0,64,160,7))throw new AssertionError("crater center");
+        System.out.println("White Nova radial terrain ordering, acceleration, fissure pattern pass magma="+magma);
     }
 }

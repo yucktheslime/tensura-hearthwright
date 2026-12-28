@@ -44,7 +44,7 @@ public final class CrossReverieSpells {
     private static final class Active {
         final Page page; final Profile profile; final ServerLevel level; final UUID target;
         final double damage; final int nonce; final Set<UUID> attempted=new HashSet<>();
-        Stage stage; Vec3 at,pos,dir; int elapsed,life; double remaining;
+        Stage stage; Vec3 at,pos,dir; int elapsed,life,hitVisuals; double remaining;
         Active(ServerPlayer p,Page page,Aim aim,double damage,int nonce){
             this.page=page;profile=CrossReverieAttackProfiles.of(page);level=p.serverLevel();target=aim.target();
             this.damage=damage;this.nonce=nonce;at=aim.center();pos=p.getEyePosition();
@@ -335,9 +335,9 @@ public final class CrossReverieSpells {
             focusedRitual(p,a);return;
         }
         double fraction=Math.max(0,1-a.elapsed/(double)a.profile.delayTicks());
-        if(a.page==Page.WHITE_NOVA&&a.elapsed%3==0){
-            // White Nova keeps the approved tiny descending point, rather than a huge falling orb.
-            point(a,ParticleTypes.END_ROD,a.at.add(0,CrossReverieAttackProfiles.whiteNovaAltitude(a.elapsed,a.profile.delayTicks()),0),2,.04,.002);
+        if(a.page==Page.WHITE_NOVA){
+            // Cue-driven tiny star is drawn by clients. Do not spawn lingering END_ROD
+            // particles behind its path: the requested descent has no trail.
         }else if(a.page==Page.ANNIHILATION_SPHERE&&a.elapsed%2==0){
             Vec3 orb=a.at.add(0,.65+12*fraction,0);
             point(a,ParticleTypes.SOUL_FIRE_FLAME,orb,14,.26,.03);
@@ -384,6 +384,8 @@ public final class CrossReverieSpells {
         // or reentrant callbacks can artificially defeat a damage cap.
         DamageSource source=new DamageSource(a.level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(damageType(a.page)),p,p);
         if(!e.hurt(source,(float)Math.min(Float.MAX_VALUE,amount)))return;
+        // Visual only, after actual native hurt succeeds; target budgets/debits unchanged.
+        if(a.hitVisuals<CrossReverieHitCue.MAX_PER_CAST){a.hitVisuals++;CrossReverieHitCue.send(p,a.page,a.nonce,e);}
         if(!enemy(p,e))return;
         switch(a.page){
             case ABSOLUTE_ZERO -> {

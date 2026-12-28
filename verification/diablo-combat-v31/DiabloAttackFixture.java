@@ -18,6 +18,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -36,6 +37,8 @@ public final class DiabloAttackFixture {
     private static final String ENABLE="hearthwright.diablo.attack.fixture";
     private static final Map<UUID,Run> RUNS=new HashMap<>();
     private static final Map<UUID,String> LAST=new HashMap<>();
+    private record Aftermath(Run run,long expiry){}
+    private static final Map<UUID,Aftermath> AFTERMATH=new HashMap<>();
     private static boolean enabled(){return Boolean.getBoolean(ENABLE);}
     private static long now(ServerPlayer p){return p.serverLevel().getServer().overworld().getGameTime();}
     private static class Run {
@@ -77,8 +80,13 @@ public final class DiabloAttackFixture {
     private static Mob spawn(ServerPlayer p,EntityType<? extends Mob> type,Vec3 at){
         Mob mob=type.create(p.serverLevel());
         if(mob==null)return null;
-        mob.moveTo(at.x,at.y,at.z,0,0);mob.setNoAi(true);mob.setNoGravity(true);mob.setSilent(true);mob.setPersistenceRequired();
+        mob.moveTo(at.x,at.y,at.z,0,0);mob.setNoAi(true);mob.setNoGravity(type==EntityType.PIG);mob.setSilent(true);mob.setPersistenceRequired();
+        if(type==EntityType.ZOMBIE){
+            var health=mob.getAttribute(Attributes.MAX_HEALTH);if(health==null){mob.discard();return null;}health.setBaseValue(4096);mob.setHealth(mob.getMaxHealth());
+            mob.setCustomName(Component.literal("Elite test target"));mob.setCustomNameVisible(true);
+        }
         if(!p.serverLevel().addFreshEntity(mob)){mob.discard();return null;}
+        if(type==EntityType.ZOMBIE){mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(4096);mob.setHealth(mob.getMaxHealth());if(mob.getMaxHealth()<2000){mob.discard();return null;}}
         return mob;
     }
     private static String nativeState(ServerPlayer p){
@@ -135,6 +143,7 @@ public final class DiabloAttackFixture {
         if(!enabled()||!p.isAlive()||p.isCreative()||p.isSpectator()||p.isShiftKeyDown())
             return "FAIL use survival in disposable loaded test arena "+nativeState(p);
         if(RUNS.containsKey(p.getUUID()))return "FAIL fixture cast already running";
+        var previous=AFTERMATH.remove(p.getUUID());if(previous!=null)previous.run.cleanup();
         if(!CrossReverieSpells.implemented(page))return "FAIL page not implemented";
         String damageTagFailure=verifyDamageTags(p);
         if(damageTagFailure!=null)return damageTagFailure;
@@ -175,7 +184,8 @@ public final class DiabloAttackFixture {
         LAST.remove(p.getUUID());return null;
     }
     private static void finish(ServerPlayer p,Run r,String result){
-        RUNS.remove(p.getUUID(),r);LAST.put(p.getUUID(),result);r.cleanup();
+        RUNS.remove(p.getUUID(),r);LAST.put(p.getUUID(),result);
+        if(result.startsWith("PASS "))AFTERMATH.put(p.getUUID(),new Aftermath(r,now(p)+120));else r.cleanup();
         System.out.println("DIABLO_ATTACK_TEST "+result);
     }
     private static void fail(ServerPlayer p,Run r,String why){finish(p,r,"FAIL "+r.page+" "+why);}
@@ -196,6 +206,7 @@ public final class DiabloAttackFixture {
     }
     @SubscribeEvent public static void tick(PlayerTickEvent.Post event){
         if(!enabled()||!(event.getEntity() instanceof ServerPlayer p))return;
+        var aftermath=AFTERMATH.get(p.getUUID());if(aftermath!=null&&now(p)>=aftermath.expiry){AFTERMATH.remove(p.getUUID());aftermath.run.cleanup();}
         Run r=RUNS.get(p.getUUID());if(r==null)return;
         long age=now(p)-r.stageTick;
         if(!p.isAlive()||p.isCreative()||p.isSpectator()||r.hostile.level()!=p.level()){
@@ -246,6 +257,7 @@ public final class DiabloAttackFixture {
         int end=profile.flightTicks()+profile.delayTicks()+profile.waveTicks()+12;
         if(age<end)return;
         if(r.damageTick<0){fail(p,r,"no real hostile health loss "+nativeState(p));return;}
+        if(!r.hostile.isAlive()||!r.secondary.isAlive()){fail(p,r,"durable display victim died");return;}
         if(profile.targetBudget()>1&&!damaged(r.secondary,r.secondaryHealth)){
             fail(p,r,"area failed to hurt second hostile");return;
         }
@@ -254,6 +266,6 @@ public final class DiabloAttackFixture {
         }
         finish(p,r,"PASS "+r.page+" nativeDebit="+r.debit+" expected="+r.expected+" firstDamageTick="+r.damageTick
             +" neutralHealth="+r.neutral.getHealth()+" secondHostileHit="+damaged(r.secondary,r.secondaryHealth)
-            +" secondMinDistance="+r.minSecondDistance);
+            +" secondMinDistance="+r.minSecondDistance+" durableTargetsSurvived=true hostileHealth="+r.hostile.getHealth()+"/"+r.hostile.getMaxHealth());
     }
 }
