@@ -15,11 +15,11 @@ public final class DiabloFluidScenes extends GlowPieces {
     public static double whiteFront(double seconds,double radius){return Math.max(.6,Math.min(64,radius))*safe(seconds/24.0);}
     public static double focusedOrb(double time,double duration){return 3.7-2.8*smooth(time/Math.max(1,duration));}
     public static int visualLife(Page page,int phase,int ticks){
-        return phase==3&&page.grand?Math.max(ticks,page==Page.WHITE_NOVA?84:page==Page.ANNIHILATION_SPHERE?56:page==Page.APOCALYPSE_ABYSS?64:64):ticks;
+        return phase==3&&page.grand?Math.max(ticks,page==Page.WHITE_NOVA?84:page==Page.ANNIHILATION_SPHERE?56:page==Page.APOCALYPSE_ABYSS?64:64):phase==3&&page==Page.SHINING_LANCE?Math.max(ticks,32):ticks;
     }
-    private int hue(Page p){return switch(p){case WHITE_NOVA,SHINING_LANCE->0xE6F5FF;case DARK_ARC_SEEK->0xBA74FF;case BLACK_HOLE_ARROW,GRAVITY_ABYSS->0x8550DD;case ABSOLUTE_ZERO->0x8EDFFF;case FLARE_BURST,INFINITY_DETONATION->FIRE;case DARKNESS_LANCE->0xCE57B5;case ANNIHILATION_SPHERE->AMETHYST;case DARK_PRESS->0xAC75FF;case NARAKU->0x649FCB;case APOCALYPSE_ABYSS->GOLD;default->ICE;};}
+    private int hue(Page p){return switch(p){case WHITE_NOVA,SHINING_LANCE->0xC6E7FF;case DARK_ARC_SEEK->0xBA74FF;case BLACK_HOLE_ARROW,GRAVITY_ABYSS->0x8550DD;case ABSOLUTE_ZERO->0x8EDFFF;case FLARE_BURST,INFINITY_DETONATION->FIRE;case DARKNESS_LANCE->0xCE57B5;case ANNIHILATION_SPHERE->AMETHYST;case DARK_PRESS->0xAC75FF;case NARAKU->0x649FCB;case APOCALYPSE_ABYSS->GOLD;default->ICE;};}
     private int deep(Page p){return switch(p){case WHITE_NOVA,SHINING_LANCE->0x728EDC;case DARK_ARC_SEEK,BLACK_HOLE_ARROW,GRAVITY_ABYSS,ANNIHILATION_SPHERE,DARK_PRESS->VOID;case ABSOLUTE_ZERO->0x246FAA;case FLARE_BURST,INFINITY_DETONATION->CRIMSON;case DARKNESS_LANCE->0x420C54;case NARAKU->0x163C70;case APOCALYPSE_ABYSS->0xBB640E;default->COLD;};}
-    private int core(Page p){return switch(p){case WHITE_NOVA,SHINING_LANCE->0xFFFDF7;case ABSOLUTE_ZERO->0xEDFAFF;case DARK_ARC_SEEK,BLACK_HOLE_ARROW,GRAVITY_ABYSS,ANNIHILATION_SPHERE,DARK_PRESS->VIOLET_LIGHT;case NARAKU->0xBBF1F5;case DARKNESS_LANCE->0xF1AFE6;default->PALE;};}
+    private int core(Page p){return switch(p){case WHITE_NOVA,SHINING_LANCE->0xEDF8FF;case ABSOLUTE_ZERO->0xEDFAFF;case DARK_ARC_SEEK,BLACK_HOLE_ARROW,GRAVITY_ABYSS,ANNIHILATION_SPHERE,DARK_PRESS->VIOLET_LIGHT;case NARAKU->0xBBF1F5;case DARKNESS_LANCE->0xF1AFE6;default->PALE;};}
     private double alpha(double at,double duration,double in,double tail){return smooth(at/in)*smooth((duration-at)/tail);}
     /** Deterministic curved strands with tapered tips, moving pulse and broad source-specific palette. */
     private void ribbons(double x,double y,double z,double r,double height,int count,double shrink,double a,int rgb,int inner){
@@ -64,19 +64,41 @@ public final class DiabloFluidScenes extends GlowPieces {
     /** Restrained diffraction: mostly white core; pink/gold/cyan/lavender edges at very low opacity. */
     private void prismBeam(double x,double y,double z,double tx,double ty,double tz,double w,double a){
         double[] A=p(x,y,z),B=p(tx,ty,tz);
-        beam(LINE,A,B,w*2.0,0xB7D6FF,a*.28,a*.10);
+        // Real three-dimensional tapered light envelope. The former flat streak
+        // vanished when the camera looked straight down the beam axis.
+        double vx=tx-x,vy=ty-y,vz=tz-z,len=Math.sqrt(vx*vx+vy*vy+vz*vz);
+        if(len<.01||a<.005||w<.01)return;
+        vx/=len;vy/=len;vz/=len;
+        double sx=-vz,sy=0,sz=vx,sl=Math.hypot(sx,sz);
+        if(sl<.001){sx=1;sz=0;sl=1;} sx/=sl;sz/=sl;
+        double ux0=vy*sz-vz*sy,uy0=vz*sx-vx*sz,uz0=vx*sy-vy*sx;
+        int n=18;
+        for(int i=0;i<n;i++){
+            double f=i*Math.PI*2/n,g=(i+1)*Math.PI*2/n;
+            double x0=sx*Math.cos(f)+ux0*Math.sin(f),y0=sy*Math.cos(f)+uy0*Math.sin(f),z0=sz*Math.cos(f)+uz0*Math.sin(f);
+            double x1=sx*Math.cos(g)+ux0*Math.sin(g),y1=sy*Math.cos(g)+uy0*Math.sin(g),z1=sz*Math.cos(g)+uz0*Math.sin(g);
+            int hue=i%3==0?0xD7CFFF:i%3==1?0xB6F0FF:0xFFDFE8;
+            int col=color(hue,a*.29),tail=color(0xEDF8FF,a*.10);
+            double r=w*.92,tip=w*.25;
+            quad(GlowMesh.LIGHT,FULL,p(x+x0*r,y+y0*r,z+z0*r),p(tx+x0*tip,ty+y0*tip,tz+z0*tip),
+                p(tx+x1*tip,ty+y1*tip,tz+z1*tip),p(x+x1*r,y+y1*r,z+z1*r),0,1,col,tail,tail,col);
+        }
+        // The source and confirmed contact stay visible even viewed end-on.
+        dot(x,y,z,w*.85,w*.85,0xE5F4FF,a*.56);
+        dot(tx,ty,tz,w*.65,w*.65,0xFFFFFF,a*.76);
+        beam(LINE,A,B,w*2.0,0xACD8FF,a*.30,a*.10);
         double[] colors={0xF7BCEB,0xFDE9AB,0xB6F5F0,0xC9D6FF};
         for(int i=0;i<4;i++){
             double shift=(i-1.5)*w*.49,ox=rx*shift,oy=ry*shift,oz=rz*shift;
             beam(LINE,p(x+ox,y+oy,z+oz),p(tx+ox*.26,ty+oy*.26,tz+oz*.26),w*.55,(int)colors[i],a*.27,a*.06);
         }
-        beam(LINE,A,B,w*.94,0xFFFDF8,a*.89,a*.68);
+        beam(LINE,A,B,w*.94,0xEDF8FF,a*.95,a*.73);
         beam(LINE,A,B,w*.25,0xFFFFFF,a,a*.90);
     }
     private void prismRing(double x,double y,double z,double r,double w,double a){
         ring(x,y,z,r+w*.7,w*.58,0xF5C6E8,a*.32);
         ring(x,y+.025,z,Math.max(.05,r-w*.5),w*.55,0xB7E8FF,a*.35);
-        ring(x,y+.05,z,r,w*.35,0xFFFFF8,a*.84);
+        ring(x,y+.05,z,r,w*.35,0xEEF8FF,a*.84);
         ring(x,y+.08,z,Math.max(.05,r-w*.9),w*.22,0xFFF1CD,a*.26);
     }
     private void arc(double x,double y,double z,double tx,double ty,double tz,double width,double a,int rgb,int core,boolean curve){
@@ -96,7 +118,7 @@ public final class DiabloFluidScenes extends GlowPieces {
     }
     private void ordinary(Page page,int phase,double q,double fade,double ax,double ay,double az,double dx,double dz,double x,double y,double z,double radius){
         int rgb=hue(page),dark=deep(page),bright=core(page);
-        double hx=ax+dx*.82,hy=ay+1.36,hz=az+dz*.82,s=smooth(q);
+        double hx=ax+dx*.82-dz*.49,hy=ay+1.36,hz=az+dz*.82+dx*.49,s=smooth(q);
         if(phase==0){
             // Spell-specific hand anticipation, all driven by the same cue clock as the pose.
             double full=smooth(t/Math.max(1,page.chargeTicks));
@@ -211,10 +233,11 @@ public final class DiabloFluidScenes extends GlowPieces {
             }
             case SHINING_LANCE -> {
                 // Beam endpoint is the actual server contact, never a guessed extended range.
-                double envelope=smooth(t/1.2)*(1-smooth((t-4)/11));
-                prismBeam(hx,hy,hz,x,y,z,1.30*envelope+.08,a*envelope);
-                prismRing(x,y+.1,z,2.8*b,.13,a*.66);
-                dot(x,y,z,1.9*b,1.2*b,bright,a*.65*(1-s));
+                double envelope=smooth(t/1.0)*(1-smooth((t-9)/22));
+                prismBeam(hx,hy,hz,x,y,z,1.55*envelope+.12,a*envelope);
+                prismRing(x,y+.1,z,3.2*b,.17,a*.70);
+                flat(GlowMesh.LIGHT,DOT,x,y-.2,z,3.8*b,0xCEDFFF,a*.34*envelope);
+                dot(x,y,z,1.9*b,1.2*b,bright,a*.65*envelope);
             }
             case DARKNESS_LANCE -> {
                 double envelope=smooth(t/1.5)*(1-smooth((t-4)/11));
