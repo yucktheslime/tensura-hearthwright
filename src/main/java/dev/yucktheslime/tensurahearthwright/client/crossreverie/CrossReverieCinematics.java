@@ -302,57 +302,23 @@ public final class CrossReverieCinematics {
         };
         g.drawCenteredString(mc.font,Component.literal(subtitle),w/2,grand?18:13,tint);
         if(grand&&phase!=CrossReverieCue.CHARGE)g.drawCenteredString(mc.font,Component.literal("Sneak to skip"),w/2,height,white);
-        // Impact frames: dark matte corners, thin tinted speed accents, and no whiteout.
-        // A single continuously eased 10-tick impression (not alternating full-screen flashes).
+        // Single high-resolution ink overlay unique to each grand cast. Its
+        // transparent center preserves the real attack and a substantial clear field;
+        // envelope is a single eased burst, never alternating black/white strobing.
         double safety=mc.options.hideLightningFlash().get()?0:clamp(mc.options.screenEffectScale().get());
         if(phase==CrossReverieCue.IMPACT&&safety>.02){
-            double punch=smooth(age/2.0)*smooth((12-age)/7.0)*safety;
-            int frameAlpha=(int)((grand?220:135)*punch);
-            int matte=(frameAlpha<<24)|0x070710;
-            int stroke=((int)(frameAlpha*.77)<<24)|style.core();
-            if(frameAlpha>0){
-                int strip=Math.max(2,(int)(h*(grand?.065:.035)));
-                // Keep bottom center clear for hotbar, and all center imagery uncovered.
-                g.fill(0,0,left,strip,matte);
-                g.fill(right,0,w,strip,matte);
-                g.fill(0,h-strip,w/4,h,matte);
-                g.fill(w*3/4,h-strip,w,h,matte);
-                // High-contrast manga-style edge strokes originate around the screen
-                // perimeter, with the central 58% completely readable. A single eased
-                // envelope avoids alternating flashes or a full-screen whiteout.
-                int edgeBlack=((int)(frameAlpha*.82)<<24)|0x05040A;
-                int edgeWhite=((int)(frameAlpha*.68)<<24)|0xF9F5FF;
-                int count= switch(v.cue().page()) {
-                    case WHITE_NOVA -> 14;
-                    case ANNIHILATION_SPHERE -> 9;
-                    case INFINITY_DETONATION -> 12;
-                    case APOCALYPSE_ABYSS -> 8;
-                    default -> 0;
-                };
-                for(int i=0;i<count;i++){
-                    double f=(i+.5)/count;
-                    int y=(int)(h*(.08+.84*f));
-                    int length=(int)(w*(.035+.115*Math.sin(Math.PI*f))*(.65+.35*punch));
-                    int lean=(int)(h*.07*(.5-f));
-                    int color=(i%3==0)?edgeWhite:stroke;
-                    if(v.cue().page()==Page.INFINITY_DETONATION&&i%4==0)length=(int)(length*1.35);
-                    if(v.cue().page()==Page.ANNIHILATION_SPHERE)lean=-lean;
-                    for(int k=0;k<9;k++){
-                        int x0=length*k/9,x1=length*(k+1)/9+1,yy=y+lean*k/9;
-                        int thick=Math.max(1,3-k/3);
-                        g.fill(x0,yy-1,x1,yy+thick+1,edgeBlack);
-                        g.fill(x0,yy,x1,yy+thick,color);
-                        g.fill(w-x1,h-yy-thick-1,w-x0,h-yy+1,edgeBlack);
-                        g.fill(w-x1,h-yy-thick,w-x0,h-yy,color);
-                    }
-                }
-                if(v.cue().page()==Page.APOCALYPSE_ABYSS){
-                    // Four angular corner brackets, echoed by the world-space rune seals.
-                    int l=(int)(w*.12*punch),hh=(int)(h*.16*punch);
-                    g.fill(0,strip,l,strip+3,stroke);g.fill(l,strip,l+3,strip+hh,stroke);
-                    g.fill(w-l,strip,w,strip+3,stroke);g.fill(w-l-3,strip,w-l,strip+hh,stroke);
-                    g.fill(0,h-strip-3,l,h-strip,stroke);g.fill(l,h-strip-hh,l+3,h-strip,stroke);
-                    g.fill(w-l,h-strip-3,w,h-strip,stroke);g.fill(w-l-3,h-strip-hh,w-l,h-strip,stroke);
+            double punch=smooth(age/1.8)*smooth((14-age)/9.0)*safety;
+            if(punch>.025){
+                ResourceLocation frame=ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID,
+                    "textures/vfx/cross_reverie/hd_impact_"+v.cue().page().id()+".png");
+                com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+                try{
+                    g.setColor(1,1,1,(float)(punch*.9));
+                    g.blit(frame,0,0,w,h,0,0,1280,720,1280,720);
+                }finally{
+                    g.setColor(1,1,1,1);
+                    com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
+                    com.mojang.blaze3d.systems.RenderSystem.disableBlend();
                 }
             }
         }

@@ -21,6 +21,10 @@ final class CrossReverieAnimeVfx {
         MAGENTA=0xf67aff, DARK=0x210632, BLACK=0x090413, SMOKE=0x4a283e;
     private static final RenderType GLOW=type("anime_glow"), MIST=type("anime_smoke"),
         RIBBON=type("anime_ribbon"), STAR=type("anime_star");
+    private static final RenderType FLAME=type("anime_hd_flame"), LIGHTNING=type("anime_hd_lightning"),
+        CRYSTAL=type("anime_hd_ice"), VOID=type("anime_hd_void"), SPIRAL=type("anime_hd_spiral"),
+        CRATER=type("anime_hd_crater"), VAPOR=type("anime_hd_vapor"), LANCE=type("anime_hd_lance"),
+        NOVA=type("anime_hd_nova"), TALON=type("anime_hd_talon"), FURNACE=type("anime_hd_furnace");
     private CrossReverieAnimeVfx(){}
     private static RenderType type(String name){return RenderType.entityTranslucentEmissive(
         ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID,"textures/vfx/cross_reverie/"+name+".png"));}
@@ -38,6 +42,9 @@ final class CrossReverieAnimeVfx {
         Painter p=new Painter(pose,buffers,camera);
         double f=fast(t), fade=Math.pow(1-t,.58), pulse=.87+.13*Math.sin(age*.41), spin=age*.15;
         Vec3 g=target.add(0,.55,0),hand=origin.add(flat.scale(.7)).add(side.scale(.4));
+        // HD texture geometry is submitted first so the hard quad cap never removes signature effects.
+        hd(p,cue,g,origin,flat,side,hand,age,t);
+        p.legacy=true; // Original soft glows become supporting light, never the dominant silhouette.
         if(cue.phase()==CrossReverieCue.CHARGE){
             double charge=smooth(age/5)*Math.max(.25,fade);
             int color=switch(cue.page()){
@@ -206,12 +213,170 @@ final class CrossReverieAnimeVfx {
         }
         p.finish();
     }
+    /** Authored silhouettes and moving volumetric layers, built from seeded textures. */
+    private static void hd(Painter p,CrossReverieCue cue,Vec3 g,Vec3 origin,Vec3 flat,Vec3 side,Vec3 hand,double age,double t){
+        double fade=Math.pow(1-t,.68), f=fast(t), hit=Math.pow(1-t,1.6), spin=age*.13;
+        double radius=Math.max(1,Math.min(24,cue.radius())), r=Math.min(12,radius);
+        if(cue.phase()==CrossReverieCue.CHARGE){
+            double a=smooth(age/5)*Math.max(.26,fade), sz=.65+.3*smooth(t);
+            switch(cue.page()){
+                case FLARE_BURST,INFINITY_DETONATION -> {
+                    for(int i=0;i<5;i++){double q=spin+i*TAU/5;Vec3 at=hand.add(side.scale(.85*Math.cos(q))).add(0,.65*Math.sin(q),0);
+                        p.upright(FLAME,at,.36,.80+.23*Math.sin(spin+i),q,a);p.billboard(FURNACE,at,.37,WHITE,a);}
+                }
+                case ABSOLUTE_ZERO -> {
+                    for(int i=0;i<5;i++){double q=spin+i*TAU/5;Vec3 at=hand.add(side.scale(sz*Math.cos(q))).add(0,sz*Math.sin(q),0);
+                        p.upright(CRYSTAL,at,.22,.47,q,a);}
+                }
+                case SHINING_LANCE,APOCALYPSE_ABYSS -> {
+                    p.streak(LANCE,hand.subtract(flat.scale(.65)),hand.add(flat.scale(1.45)),.48,a);
+                    p.billboard(NOVA,hand,.56,WHITE,a*.85);
+                }
+                case WHITE_NOVA -> p.billboard(NOVA,hand,sz*.75,WHITE,a);
+                case DARK_ARC_SEEK -> p.rotated(TALON,hand,sz,spin,a);
+                case DARKNESS_LANCE -> p.streak(LIGHTNING,hand.subtract(flat.scale(.55)),hand.add(flat.scale(1.25)),.56,a);
+                case BLACK_HOLE_ARROW,GRAVITY_ABYSS,ANNIHILATION_SPHERE -> {
+                    p.billboard(VOID,hand,sz,WHITE,a);p.floor(SPIRAL,hand,sz*1.25,spin,a*.83);
+                }
+                case NARAKU,DARK_PRESS -> {
+                    p.billboard(VOID,hand,sz*.80,WHITE,a);
+                    for(int i=0;i<4;i++){double q=spin+i*TAU/4;p.streak(LIGHTNING,polar(hand,sz*1.45,q,.45),hand,.2,a);}
+                }
+                default -> {}
+            }
+            return;
+        }
+        if(cue.phase()==CrossReverieCue.DESCENT){
+            Vec3 destination=g.add(0,-.55,0), d=destination.subtract(origin), head=origin.add(d.scale(Math.min(1,t*1.08)));
+            switch(cue.page()){
+                case DARK_ARC_SEEK -> {
+                    Vec3 at=head.add(side.scale(Math.sin(t*Math.PI)*1.7)).add(0,.6*Math.sin(t*Math.PI),0);
+                    p.rotated(TALON,at,1.65,spin,1);p.streak(LIGHTNING,at.subtract(flat.scale(3)),at,.40,.85);
+                }
+                case BLACK_HOLE_ARROW -> {
+                    p.billboard(VOID,head,1.12,WHITE,.98);p.streak(LIGHTNING,head.subtract(flat.scale(3.8)),head,.69,.87);
+                    p.floor(SPIRAL,head,1.6,spin,.9);
+                }
+                case SHINING_LANCE -> {p.streak(LANCE,origin,head,1.45,1);p.billboard(NOVA,head,1.55,WHITE,.95);}
+                case DARKNESS_LANCE -> {p.streak(LIGHTNING,origin,head,1.5,1);p.billboard(VOID,head,1.05,WHITE,.94);}
+                case GRAVITY_ABYSS -> {p.floor(SPIRAL,g.add(0,.15,0),mix(8,1.8,f),-spin,1);p.billboard(VOID,g.add(0,1.35,0),2.25,WHITE,.92);}
+                case DARK_PRESS -> {
+                    Vec3 center=g.add(0,mix(5,.7,f),0);p.billboard(VOID,center,3.0,WHITE,.98);
+                    for(int i=0;i<6;i++)p.streak(LIGHTNING,polar(center,2.8,i*TAU/6,1.7),g,.64,.88);
+                }
+                case NARAKU -> {
+                    for(int i=0;i<8;i++){Vec3 at=polar(g,2.65,i*TAU/8,0);p.streak(LIGHTNING,at,at.add(0,3.8,0),.65,.92);}
+                    p.billboard(VOID,g.add(0,1.2,0),1.7,WHITE,.85);
+                }
+                case WHITE_NOVA -> {
+                    Vec3 star=g.add(0,18*(1-t),0);p.billboard(NOVA,star,1.0,WHITE,1);
+                    p.streak(LANCE,star.add(0,5.5,0),star,.55,.94);
+                }
+                case ANNIHILATION_SPHERE -> {
+                    Vec3 center=g.add(0,12*(1-t),0);p.billboard(VOID,center,mix(3.0,1.4,f),WHITE,1);
+                    p.floor(SPIRAL,center,3.2,spin,.9);p.streak(LIGHTNING,center.add(0,5,0),center,1.05,.82);
+                }
+                case INFINITY_DETONATION -> {
+                    for(int i=0;i<7;i++){Vec3 at=polar(g,mix(7,1.4,f),spin+i*TAU/7,.8+hash(i)*2);
+                        p.billboard(FURNACE,at,.82+.4*t,WHITE,.95);p.upright(FLAME,at.add(0,.6,0),.7,1.9,spin+i,.93);}
+                }
+                case APOCALYPSE_ABYSS -> {
+                    for(int i=0;i<4;i++)if(age>=8*(i+1)){Vec3 at=polar(g,7,i*TAU/4,0);
+                        p.streak(LANCE,at,at.add(0,8,0),1.3,1);p.billboard(NOVA,at.add(0,2.2,0),1.5,WHITE,.9);
+                        if(age>=32)p.streak(LANCE,at,g,.62,.95);}
+                }
+                default -> {}
+            }
+            return;
+        }
+        switch(cue.page()){
+            case FLARE_BURST -> {
+                p.floor(CRATER,g.add(0,-.48,0),mix(.8,r*1.2,f),spin*.05,fade*.88);
+                for(int i=0;i<10;i++){double q=i*TAU/10+hash(i)*.33;
+                    Vec3 at=polar(g,mix(.4,r*.70,f),q,.5+hash(i+13)*1.5+f*1.1);
+                    p.billboard(FURNACE,at,mix(2.05,1,t),WHITE,fade*.92);
+                    p.upright(FLAME,at.add(0,.72,0),.85,1.6+.5*hash(i),q,fade);
+                }
+                p.billboard(FURNACE,g.add(0,1.5,0),2.5+2.1*f,WHITE,hit);
+            }
+            case ABSOLUTE_ZERO -> {
+                for(int i=0;i<14;i++){double q=i*TAU/14+hash(i)*.39;
+                    Vec3 at=polar(g,mix(.4,r*.9,f),q,.5+hash(i)*.8);
+                    p.upright(CRYSTAL,at,.55+hash(i)*.5,1.05+1.7*hash(i+39),q,fade);
+                    p.billboard(VAPOR,at.add(0,-.2,0),1.15+f,ICE,fade*.62);
+                }
+                p.billboard(NOVA,g,2.7+f,ICE,hit);
+            }
+            case DARK_ARC_SEEK -> {p.rotated(TALON,g,2.1+f,spin*.60,fade);
+                p.rotated(TALON,g.add(side.scale(.5)),1.7+f,-spin*.46+1.3,fade*.76);
+                p.streak(LIGHTNING,g.subtract(side.scale(3.2)),g.add(side.scale(2.8)),.59,fade);}
+            case BLACK_HOLE_ARROW -> {p.billboard(VOID,g.add(0,1,0),mix(2.6,.3,f),WHITE,fade);
+                p.floor(SPIRAL,g.add(0,.35,0),mix(4.8,.2,f),spin,fade);p.billboard(VAPOR,g,2.4,0x9376d0,fade*.45);}
+            case GRAVITY_ABYSS -> {
+                p.billboard(VOID,g.add(0,1.5,0),mix(3.4,.4,t),WHITE,fade);
+                p.floor(SPIRAL,g.add(0,.2,0),mix(r+2,.65,f),-spin,fade);
+                p.floor(SPIRAL,g.add(0,1.1,0),mix(r*.8,.35,f),spin,fade*.7);
+                for(int i=0;i<8;i++){Vec3 at=polar(g,mix(r,.22,f),spin+i*TAU/8,.5+hash(i)*1.8);
+                    p.streak(LIGHTNING,at,g.add(0,1.0,0),.37,fade);}
+            }
+            case SHINING_LANCE -> {p.streak(LANCE,g.subtract(flat.scale(3.5)),g.add(flat.scale(4.5)),1.3,fade);
+                p.billboard(NOVA,g,3.0*hit+.4,WHITE,fade);}
+            case DARKNESS_LANCE -> {
+                p.streak(LIGHTNING,g.subtract(flat.scale(4)),g.add(flat.scale(4)),1.4,fade);
+                p.rotated(TALON,g,2.5+f,spin,fade);p.billboard(VOID,g,1.5,WHITE,fade*.85);
+            }
+            case DARK_PRESS -> {
+                Vec3 center=g.add(0,mix(4.7,.4,f),0);
+                p.billboard(VOID,center,mix(3.2,.7,f),WHITE,fade);
+                for(int i=0;i<7;i++)p.streak(LIGHTNING,polar(center,2.1,i*TAU/7,1.4),g,.75,fade);
+                p.floor(SPIRAL,g.add(0,.18,0),3.2,spin,fade);
+            }
+            case NARAKU -> {
+                double rr=mix(3.1,.4,f), h=mix(4,.8,f);
+                for(int i=0;i<8;i++){Vec3 at=polar(g,rr,spin*.15+i*TAU/8,0);
+                    p.streak(LIGHTNING,at,at.add(0,h,0),.72,fade);p.rotated(TALON,at.add(0,h*.45,0),.8,i*.8+spin,fade*.77);}
+                p.billboard(VOID,g.add(0,1,0),mix(2.3,.3,t),WHITE,fade);
+            }
+            case WHITE_NOVA -> {
+                p.streak(LANCE,g.add(0,mix(22,3,t),0),g,mix(2.9,.35,t),fade);
+                p.billboard(NOVA,g.add(0,1.25,0),5.5*hit+.65,WHITE,fade);
+                // Low-opacity white vapor blooms after the initial strike, not a permanent opaque screen.
+                for(int i=0;i<10;i++){Vec3 at=polar(g,mix(.8,r,f),i*TAU/10,.5+hash(i)*2*f);
+                    p.billboard(VAPOR,at,1.3+2.5*f,WHITE,fade*.63);}
+                p.floor(NOVA,g.add(0,.15,0),mix(1,r,f),spin*.09,hit*.57);
+            }
+            case ANNIHILATION_SPHERE -> {
+                p.billboard(VOID,g.add(0,1.5,0),mix(4.7,.15,f),WHITE,fade);
+                p.floor(SPIRAL,g.add(0,.3,0),mix(6,.25,f),spin,fade);
+                for(int i=0;i<8;i++){Vec3 at=polar(g,mix(.5,Math.max(4,r),f),i*TAU/8,.5+hash(i)*1.8);
+                    p.streak(LIGHTNING,g,at,.83,hit);p.billboard(VAPOR,at,1.5+f,0xcb8cff,fade*.48);}
+            }
+            case INFINITY_DETONATION -> {
+                p.floor(CRATER,g.add(0,-.46,0),mix(1,r*1.1,f),spin*.05,fade);
+                for(int j=0;j<3;j++){double tt=clamp((t-j*.18)*1.4);if(t<j*.18)continue;
+                    double a=Math.pow(1-tt,1.35);
+                    for(int i=0;i<7;i++){Vec3 at=polar(g,mix(.7,r*(j+1)/3,fast(tt)),i*TAU/7+j*.6,j*.7+hash(i)*2);
+                        p.billboard(FURNACE,at,1.75+2.1*tt,WHITE,a*.91);
+                        p.upright(FLAME,at.add(0,1.1,0),1.05,2.4,i*.8+spin,a);}
+                }
+            }
+            case APOCALYPSE_ABYSS -> {
+                for(int i=0;i<4;i++){Vec3 at=polar(g,mix(7,.45,f),i*TAU/4,0);
+                    p.streak(LANCE,at,g,1.35,fade);p.streak(LANCE,at.add(0,mix(6,.7,t),0),at,1.05,fade);}
+                p.streak(LANCE,g.add(0,mix(15,.7,t),0),g,2.5,fade);
+                p.billboard(NOVA,g,4.8*hit+.7,GOLD,fade);
+                p.floor(CRATER,g.add(0,-.46,0),mix(.7,r,f),0,fade*.68);
+            }
+            default -> {}
+        }
+    }
     private static final class Painter {
-        final PoseStack pose; final MultiBufferSource.BufferSource buffers; final Vec3 cam; int count;
+        final PoseStack pose; final MultiBufferSource.BufferSource buffers; final Vec3 cam; int count; boolean legacy;
         private final java.util.LinkedHashSet<RenderType> used=new java.util.LinkedHashSet<>();
         Painter(PoseStack pose,MultiBufferSource.BufferSource buffers,Vec3 cam){this.pose=pose;this.buffers=buffers;this.cam=cam;}
         void finish(){for(RenderType type:used)buffers.endBatch(type);}
         void quad(RenderType type,Vec3 a,Vec3 b,Vec3 c,Vec3 d,int rgb,double alpha){
+            if(legacy)alpha*=.51;
             if(count>=200||!Double.isFinite(alpha)||alpha<.025)return;count++;
             // Texture alpha handles the soft edge, vertex alpha the cue timing.
             int aa=(int)(255*clamp(alpha)); if(aa<7)return;used.add(type);
@@ -226,6 +391,29 @@ final class CrossReverieAnimeVfx {
         void billboard(RenderType ty,Vec3 at,double size,int rgb,double opacity){
             if(size<.02)return;Vec3 n=facing(at);Vec3 u=n.cross(Math.abs(n.y)>.96?X:UP).normalize().scale(size);
             Vec3 v=n.cross(u).normalize().scale(size);quad(ty,at.subtract(u).add(v),at.subtract(u).subtract(v),at.add(u).subtract(v),at.add(u).add(v),rgb,opacity);
+        }
+        void plane(RenderType ty,Vec3 at,Vec3 u,Vec3 v,double alpha){
+            quad(ty,at.subtract(u).add(v),at.subtract(u).subtract(v),at.add(u).subtract(v),at.add(u).add(v),WHITE,alpha);
+        }
+        void floor(RenderType ty,Vec3 at,double sz,double theta,double alpha){
+            if(sz<.02)return;Vec3 u=new Vec3(Math.cos(theta),0,Math.sin(theta)).scale(sz);
+            Vec3 v=UP.cross(u);plane(ty,at,u,v,alpha);
+        }
+        void rotated(RenderType ty,Vec3 at,double sz,double theta,double alpha){
+            Vec3 n=facing(at), u=n.cross(Math.abs(n.y)>.96?X:UP).normalize(),v=n.cross(u).normalize();
+            plane(ty,at,u.scale(Math.cos(theta)*sz).add(v.scale(Math.sin(theta)*sz)),v.scale(Math.cos(theta)*sz).subtract(u.scale(Math.sin(theta)*sz)),alpha);
+        }
+        void upright(RenderType ty,Vec3 at,double w,double h,double angle,double alpha){
+            Vec3 u=new Vec3(Math.cos(angle),0,Math.sin(angle)).scale(w), v=UP.scale(h);
+            plane(ty,at,u,v,alpha);plane(ty,at,UP.cross(u),v,alpha*.82);
+        }
+        void streak(RenderType ty,Vec3 a,Vec3 b,double w,double opacity){
+            Vec3 d=b.subtract(a);if(d.lengthSqr()<1e-6||w<.02)return;
+            Vec3 n=d.normalize(),c=a.add(b).scale(.5), u=n.cross(facing(c));
+            if(u.lengthSqr()<1e-6)u=n.cross(Math.abs(n.y)>.8?X:UP);
+            u=u.normalize().scale(w);Vec3 v=n.cross(u).normalize().scale(w*.73);
+            quad(ty,a.add(u),a.subtract(u),b.subtract(u),b.add(u),WHITE,opacity);
+            quad(ty,a.add(v),a.subtract(v),b.subtract(v),b.add(v),WHITE,opacity*.77);
         }
         void glow(Vec3 a,double sz,int rgb,double fade){billboard(GLOW,a,sz,rgb,fade);}
         void star(Vec3 a,double sz,int rgb,double fade){billboard(STAR,a,sz,rgb,fade);}
