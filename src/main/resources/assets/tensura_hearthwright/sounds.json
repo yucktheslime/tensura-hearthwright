@@ -777,6 +777,8 @@
       }
     ]
   },
+  "diablo_heavens_fall_release": {"sounds":[{"name":"minecraft:block.stone.place","type":"event","stream":false}]},
+  "diablo_heavens_fall_impact": {"sounds":[{"name":"minecraft:block.stone.break","type":"event","stream":false}]},
   "diablo_dark_bullet_release": {
     "sounds": [
       {"name": "tensura_hearthwright:cross_reverie/dark_arc_seek_release", "stream": false}

@@ -20,7 +20,7 @@ public final class AttackProfilesProbe {
             check(profile.targetBudget()>0&&profile.targetBudget()<=128,"per-cast victim budget");
             check(profile.flightTicks()+profile.delayTicks()+profile.waveTicks()<=100,"bounded active ticks");
             check(profile.cueImpactTicks()>=16&&profile.cueImpactTicks()<=200,"valid unchanged packet bounds");
-            check(!profile.projectile()||profile.focused()||p==Page.DARK_BULLET,"projectiles have native target authority");
+            check(!profile.projectile()||profile.focused()||p.rapid(),"projectiles have native target authority");
             check(!profile.projectile()||profile.speed()<=8,"bounded segment speed");
             check(profile.waveTicks()<=0||wavePulse(p,profile.waveTicks()),"last wave reaches max radius");
             double old=0;
@@ -31,7 +31,9 @@ public final class AttackProfilesProbe {
             }
             if(profile.waveTicks()>0)check(Math.abs(old-profile.radius())<1e-9,"reaches full radius");
         }
-        check(count==14,"Fourteen native combat pages");
+        check(count==15,"Fifteen native combat pages");
+        var stone=of(Page.HEAVENS_FALL);
+        check(Page.HEAVENS_FALL.ordinal()==15&&Page.HEAVENS_FALL.rapid()&&Page.HEAVENS_FALL.cooldownTicks()==7&&stone.delayTicks()==2&&stone.targetBudget()==1,"Bounded rising stone volley appended");
         check(Page.DARK_BULLET.ordinal()==14&&Page.DARK_BULLET.cooldownTicks()==5&&Page.DARK_BULLET.chargeTicks==0,"Append rapid basic page with native tick cadence");
         var bullet=of(Page.DARK_BULLET);
         check(!bullet.focused()&&bullet.projectile()&&bullet.flightTicks()<=5&&bullet.targetBudget()==1,"Straight unrestricted aim, bounded projectile");

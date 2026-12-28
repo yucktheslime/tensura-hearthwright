@@ -260,7 +260,7 @@ jobs:
           command('gamemode survival @a')
           results=[]
           native_audio_log_offset=pathlib.Path('client.log').stat().st_size
-          native_pages=['DARK_ARC_SEEK','BLACK_HOLE_ARROW','ABSOLUTE_ZERO','FREEZIA','FLARE_BURST','GRAVITY_ABYSS','SHINING_LANCE','DARKNESS_LANCE','DARK_PRESS','GREATER_DARK_PRESS','NARAKU','ANNIHILATION_SPHERE','INFINITY_DETONATION','APOCALYPSE_ABYSS','DARK_BULLET','WHITE_NOVA']
+          native_pages=['DARK_ARC_SEEK','BLACK_HOLE_ARROW','ABSOLUTE_ZERO','FREEZIA','FLARE_BURST','GRAVITY_ABYSS','SHINING_LANCE','DARKNESS_LANCE','DARK_PRESS','GREATER_DARK_PRESS','NARAKU','ANNIHILATION_SPHERE','INFINITY_DETONATION','APOCALYPSE_ABYSS','DARK_BULLET','HEAVENS_FALL','WHITE_NOVA']
           for page in native_pages:
               flag=pathlib.Path('graphics-client/cinematic-observer.flag')
               if page in ('DARK_ARC_SEEK','BLACK_HOLE_ARROW','SHINING_LANCE','DARKNESS_LANCE'): flag.touch()

@@ -132,6 +132,20 @@ public final class DiabloFluidScenes extends GlowPieces {
             quad(GlowMesh.SOLID,FULL,vertices[0],vertices[1],vertices[2],vertices[3],0,1,colors[0],colors[1],colors[2],colors[3]);
         }
     }
+    /** Irregular, opaque, faceted gray-brown stone. Two rings plus pole caps; not a light sprite. */
+    private void boulder(double x,double y,double z,double r,double rotation,double alpha){
+        double[][][] points=new double[4][8][];
+        for(int j=0;j<4;j++)for(int i=0;i<8;i++){
+            double f=-Math.PI/2+j*Math.PI/3,g=i*Math.PI/4+rotation;
+            double d=r*(.84+.29*rnd(i+j*8,41));
+            points[j][i]=p(x+d*Math.cos(f)*Math.cos(g),y+d*Math.sin(f),z+d*Math.cos(f)*Math.sin(g));
+        }
+        for(int j=0;j<3;j++)for(int i=0;i<8;i++){
+            int k=(i+1)%8;
+            int c=color(mix(0x423E39,0xA79B84,.22+.58*rnd(i+j*8,68)),alpha);
+            quad(GlowMesh.SOLID,FULL,points[j][i],points[j][k],points[j+1][k],points[j+1][i],0,1,c,c,c,c);
+        }
+    }
     private void paleRing(double x,double y,double z,double r,double w,double a){
         for(int i=0;i<5;i++)ring(x,y+i*.008,z,Math.max(.05,r+(i-2)*w*.45),w*.26,i%2==0?0xFFF0C1:0xFFFDF3,a*(.25+.13*i));
     }
@@ -423,7 +437,23 @@ public final class DiabloFluidScenes extends GlowPieces {
         t=age;clock=age;life=duration;seed=nonce;
         int rgb=hue(page),dark=deep(page),bright=core(page);
         double q=safe(age/ticks),fade=alpha(age,duration,phase==3?1.5:4,phase==3?20:5);
-        if(fade<=.003&&page!=Page.DARK_BULLET)return;
+        if(fade<=.003&&!page.rapid())return;
+        if(page==Page.HEAVENS_FALL){
+            if(phase==2){
+                double rise=safe(age/2),u=safe((age-2)/Math.max(1,ticks-2));
+                double side=radius>0?((nonce&1)==0?1.15:-1.15):0;
+                double sx=ax-fz0*side,sy=ay+1.62,sz=az+fx0*side;
+                double px=sx+(x-sx)*u,py=sy+(y-sy)*u-(1-rise)*1.2,pz=sz+(z-sz)*u;
+                boulder(px,py,pz,.48+.08*rnd(0,17),age*.53,1);
+            }else if(phase==3){
+                double end=1-safe(age/duration);
+                for(int i=0;i<7;i++){
+                    double g=i*2.399963+rnd(i,60),d=(1-end)*(.8+rnd(i,30));
+                    boulder(x+Math.cos(g)*d,y+Math.sin(age*.38)*(.4+rnd(i,9)),z+Math.sin(g)*d,.06+.10*rnd(i,20),age*.42+i,end);
+                }
+            }
+            return;
+        }
         if(page==Page.DARK_BULLET){
             // Fast independent pellet, deliberately not a big black hole or a cinematic.
             // The aim target and phase time came from the native server trace.

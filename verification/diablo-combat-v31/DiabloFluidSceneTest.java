@@ -22,7 +22,7 @@ public final class DiabloFluidSceneTest {
           if(solid==0)throw new AssertionError("Opaque Nova missing");
           boolean opaque=false;for(int i=0;i<solid*4;i++)if((m.argb[GlowMesh.SOLID][i]>>>24)==255)opaque=true;
           if(!opaque)throw new AssertionError("White Nova must obscure its interior");
-        }else if(page!=Page.WHITE_NOVA&&page!=Page.DARK_PRESS&&page!=Page.NARAKU&&!(page==Page.ABSOLUTE_ZERO&&phase==3)&&!(page==Page.DARK_BULLET&&phase==2)&&solid!=0)throw new AssertionError("Unrelated opaque mesh");
+        }else if(page!=Page.WHITE_NOVA&&page!=Page.DARK_PRESS&&page!=Page.NARAKU&&!(page==Page.ABSOLUTE_ZERO&&phase==3)&&!(page==Page.DARK_BULLET&&phase==2)&&!(page==Page.HEAVENS_FALL&&(phase==2||phase==3))&&solid!=0)throw new AssertionError("Unrelated opaque mesh");
         if(n>5200)throw new AssertionError("Over budget: "+page+" "+phase+" "+t+" "+n);
         for(int i=0;i<n*20;i++)if(!Float.isFinite(m.at[GlowMesh.LIGHT][i]))throw new AssertionError("Nonfinite vertex");
         if(t>=life&&n!=0)throw new AssertionError("Expired spell not empty");

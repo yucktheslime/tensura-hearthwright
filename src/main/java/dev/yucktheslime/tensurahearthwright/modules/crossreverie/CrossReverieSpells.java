@@ -42,14 +42,14 @@ public final class CrossReverieSpells {
     // One server-owned burst session. No client projectile/position/attack data.
     // The native Manas held callback advances it; PlayerTick only expires abandoned sessions.
     private static final class BulletBurst {
-        final ServerLevel level;final long started;long lastHeld,lastAttempt=Long.MIN_VALUE;boolean fired;
-        BulletBurst(ServerPlayer p,long tick){level=p.serverLevel();started=tick;lastHeld=tick;}
+        final Page page;final ServerLevel level;final long started;long lastHeld,lastAttempt=Long.MIN_VALUE;boolean fired;
+        BulletBurst(ServerPlayer p,Page page,long tick){this.page=page;level=p.serverLevel();started=tick;lastHeld=tick;}
     }
     private static final int BULLET_HOLD_LIMIT=1200,BULLET_HEARTBEAT=5;
     private static final Map<ServerPlayer,BulletBurst> BULLETS=new WeakHashMap<>();
     private record Ray(Vec3 point,LivingEntity victim,boolean wall,boolean unloaded){}
     private record Aim(Vec3 point,Vec3 center,UUID target){}
-    private enum Stage { PROJECTILE, FIELD, DESCENT, WAVE }
+    private enum Stage { RISE, PROJECTILE, FIELD, DESCENT, WAVE }
     private static final class Active {
         final Page page; final Profile profile; final ServerLevel level; final UUID target;
         final double damage; final int nonce; final Set<UUID> attempted=new HashSet<>();
@@ -73,7 +73,7 @@ public final class CrossReverieSpells {
     }
     static void press(ServerPlayer p,Page page){
         if(!serverThread(p))return;
-        if(page==Page.DARK_BULLET){beginBullet(p);return;}
+        if(page!=null&&page.rapid()){beginBullet(p,page);return;}
         // Pressing a different page stops automatic fire even if a release was interrupted.
         BULLETS.remove(p);
         if(!serverThread(p)||!available(p,page)||CrossReverieSavedData.get(p).remaining(p.getUUID(),page,now(p))>0
@@ -83,9 +83,10 @@ public final class CrossReverieSpells {
         CrossReverieCue.send(p,page,c.nonce(),CrossReverieCue.CHARGE,p.position(),Math.min(200,page.chargeTicks+100),0);
     }
     static boolean held(ServerPlayer p,Page page){
-        if(page==Page.DARK_BULLET){
+        if(page!=null&&page.rapid()){
             if(!serverThread(p))return false;
             BulletBurst burst=BULLETS.get(p);
+            if(burst!=null&&burst.page!=page)return false;
             if(!validBurst(p,burst)){BULLETS.remove(p);return false;}
             burst.lastHeld=now(p);
             if(!fireBullet(p,burst)){BULLETS.remove(p);return false;}
@@ -98,7 +99,7 @@ public final class CrossReverieSpells {
     static boolean release(ServerPlayer p,Page page){
         if(!serverThread(p))return false;
         BulletBurst burst=BULLETS.remove(p);
-        if(page==Page.DARK_BULLET)return burst!=null&&burst.fired;
+        if(page!=null&&page.rapid())return burst!=null&&burst.page==page&&burst.fired;
         Charge c=CHARGES.remove(p);
         if(c==null)return false;
         CrossReverieCue.send(p,c.page(),c.nonce(),CrossReverieCue.STOP,p.position(),0,0);
@@ -137,13 +138,13 @@ public final class CrossReverieSpells {
 
     private static boolean validBurst(ServerPlayer p,BulletBurst burst){
         long time=now(p);
-        return burst!=null&&burst.level==p.serverLevel()&&!p.isShiftKeyDown()&&available(p,Page.DARK_BULLET)
+        return burst!=null&&burst.level==p.serverLevel()&&!p.isShiftKeyDown()&&available(p,burst.page)
             &&time>=burst.started&&time-burst.started<BULLET_HOLD_LIMIT&&time-burst.lastHeld<=BULLET_HEARTBEAT;
     }
-    private static void beginBullet(ServerPlayer p){
-        if(!available(p,Page.DARK_BULLET)||p.isShiftKeyDown()||CHARGES.containsKey(p)||BULLETS.containsKey(p))return;
-        Active old=ACTIVE.get(p);if(old!=null&&old.page!=Page.DARK_BULLET)return;
-        BulletBurst burst=new BulletBurst(p,now(p));BULLETS.put(p,burst);
+    private static void beginBullet(ServerPlayer p,Page page){
+        if(!available(p,page)||p.isShiftKeyDown()||CHARGES.containsKey(p)||BULLETS.containsKey(p))return;
+        Active old=ACTIVE.get(p);if(old!=null&&old.page!=page)return;
+        BulletBurst burst=new BulletBurst(p,page,now(p));BULLETS.put(p,burst);
         if(!fireBullet(p,burst))BULLETS.remove(p);
     }
     /** True means continue the authenticated hold, false means stop (invalid cost/insufficient mana).
@@ -153,21 +154,31 @@ public final class CrossReverieSpells {
         long time=now(p);
         if(ACTIVE.containsKey(p)||burst.lastAttempt==time)return true;
         var data=CrossReverieSavedData.get(p);
-        if(data.remaining(p.getUUID(),Page.DARK_BULLET,time)>0)return true;
+        if(data.remaining(p.getUUID(),burst.page,time)>0)return true;
         burst.lastAttempt=time;
         var progress=data.progress(p.getUUID()).orElse(null);if(progress==null)return false;
-        Profile profile=CrossReverieAttackProfiles.of(Page.DARK_BULLET);
+        Profile profile=CrossReverieAttackProfiles.of(burst.page);
         // No target lock, no teleport to pre-aimed target. Trace again on every server flight tick.
         Aim destination=aim(p,profile);if(destination==null)return true;
         double ep=TensuraBridge.getEp(p).orElse(Double.NaN);
-        double cost=magiculeCost(Page.DARK_BULLET,TensuraBridge.getMaxMagicules(p).orElse(Double.NaN));
-        double amount=damage(Page.DARK_BULLET,progress.route(),progress.tier(),ep);
+        double cost=magiculeCost(burst.page,TensuraBridge.getMaxMagicules(p).orElse(Double.NaN));
+        double amount=damage(burst.page,progress.route(),progress.tier(),ep);
         if(!Double.isFinite(cost)||cost<=0||!Double.isFinite(amount)||amount<=0)return false;
-        if(!TensuraBridge.spendMagicules(p,cost)||!data.commitCast(p.getUUID(),Page.DARK_BULLET,time))return false;
-        Active shot=new Active(p,Page.DARK_BULLET,profile,destination,amount,p.getRandom().nextInt());
-        shot.begin(Stage.PROJECTILE);ACTIVE.put(p,shot);burst.fired=true;
+        if(!TensuraBridge.spendMagicules(p,cost)||!data.commitCast(p.getUUID(),burst.page,time))return false;
+        Active shot=new Active(p,burst.page,profile,destination,amount,p.getRandom().nextInt());
+        float visualOffset=0;
+        if(burst.page==Page.HEAVENS_FALL){
+            Vec3 flat=p.getLookAngle().multiply(1,0,1).normalize();
+            double side=(shot.nonce&1)==0?1.15:-1.15;
+            Vec3 offset=new Vec3(-flat.z*side,0,flat.x*side);
+            Vec3 from=shot.pos.add(offset);
+            if(flat.lengthSqr()>.1&&loaded(shot.level,from)&&shot.level.noCollision(p,new AABB(from,from).inflate(.42))){
+                shot.pos=from;shot.dir=destination.point().subtract(from).normalize();visualOffset=1;
+            }
+        }
+        shot.begin(burst.page==Page.HEAVENS_FALL?Stage.RISE:Stage.PROJECTILE);ACTIVE.put(p,shot);burst.fired=true;
         int visualTicks=Math.max(1,Math.min(profile.flightTicks(),(int)Math.ceil(shot.pos.distanceTo(destination.point())/profile.speed())));
-        CrossReverieCue.send(p,shot.page,shot.nonce,CrossReverieCue.DESCENT,destination.point(),visualTicks,0);
+        CrossReverieCue.send(p,shot.page,shot.nonce,CrossReverieCue.DESCENT,destination.point(),visualTicks+profile.delayTicks(),visualOffset);
         return true;
     }
     private static boolean enemy(ServerPlayer p,LivingEntity e){
@@ -208,7 +219,8 @@ public final class CrossReverieSpells {
     }
     /** Entity hit cutoff is the actual nearest intersecting hitbox, not the previous 0.4-distance
      * ProjectileUtil overload argument. Wall distance is computed first, preventing through-wall aim. */
-    private static Ray trace(ServerPlayer p,Vec3 from,Vec3 desired){
+    private static Ray trace(ServerPlayer p,Vec3 from,Vec3 desired){return trace(p,from,desired,.25);}
+    private static Ray trace(ServerPlayer p,Vec3 from,Vec3 desired,double hitPadding){
         ServerLevel level=p.serverLevel();
         Vec3 safe=loadedEnd(level,from,desired);
         boolean unloaded=safe.distanceToSqr(desired)>1e-6;
@@ -220,7 +232,7 @@ public final class CrossReverieSpells {
         LivingEntity found=null;
         for(Entity e:level.getEntities(p,new AABB(from,end).inflate(1),candidate->victim(p,candidate)!=null)){
             LivingEntity candidate=victim(p,e);if(candidate==null)continue;
-            AABB box=e.getBoundingBox().inflate(.25);
+            AABB box=e.getBoundingBox().inflate(hitPadding);
             Vec3 contact=box.contains(from)?from:box.clip(from,end).orElse(null);
             if(contact==null)continue;
             double distance=from.distanceToSqr(contact);
@@ -246,6 +258,7 @@ public final class CrossReverieSpells {
     }
     private static SimpleParticleType particle(Page page){
         return switch(page){
+            case HEAVENS_FALL -> ParticleTypes.ASH;
             case ABSOLUTE_ZERO -> ParticleTypes.SNOWFLAKE;
             case FLARE_BURST -> ParticleTypes.FLAME;
             case INFINITY_DETONATION -> ParticleTypes.FLAME;
@@ -259,7 +272,7 @@ public final class CrossReverieSpells {
         a.level.sendParticles(type,at.x,at.y,at.z,Math.min(24,count),spread,spread,spread,speed);
     }
     private static void trail(Active a,Vec3 from,Vec3 to){
-        int count=a.page==Page.DARK_BULLET?3:Math.min(12,Math.max(2,(int)Math.ceil(from.distanceTo(to)*2)));
+        int count=a.page.rapid()?3:Math.min(12,Math.max(2,(int)Math.ceil(from.distanceTo(to)*2)));
         Vec3 segment=to.subtract(from);
         for(int i=1;i<=count;i++){
             Vec3 point=from.add(segment.scale(i/(double)count));
@@ -301,8 +314,9 @@ public final class CrossReverieSpells {
             point(a,ParticleTypes.REVERSE_PORTAL,a.at,18,.35,.08);
             return;
         }
-        point(a,particle(a.page),a.at,a.page==Page.DARK_BULLET?5:20,a.page==Page.DARK_BULLET?.12:.2,.07);
-        CrossReverieCue.send(p,a.page,a.nonce,CrossReverieCue.IMPACT,a.at,a.page==Page.DARK_BULLET?8:16,0);
+        point(a,particle(a.page),a.at,a.page==Page.DARK_BULLET?5:a.page==Page.HEAVENS_FALL?10:20,a.page==Page.DARK_BULLET?.12:.2,.07);
+        if(a.page==Page.HEAVENS_FALL) a.level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK,net.minecraft.world.level.block.Blocks.STONE.defaultBlockState()),a.at.x,a.at.y,a.at.z,12,.45,.45,.45,.14);
+        CrossReverieCue.send(p,a.page,a.nonce,CrossReverieCue.IMPACT,a.at,a.page.rapid()?8:16,0);
         if(hit.victim()!=null)apply(p,a,hit.victim(),a.damage);
         finish(p,a);
     }
@@ -318,7 +332,7 @@ public final class CrossReverieSpells {
         }
         double step=Math.min(a.remaining,a.profile.speed());
         if(step<=0||a.elapsed>a.profile.flightTicks()){cancelActive(p,a);return;}
-        Ray ray=trace(p,a.pos,a.pos.add(a.dir.scale(step)));
+        Ray ray=trace(p,a.pos,a.pos.add(a.dir.scale(step)),a.page==Page.HEAVENS_FALL?.48:.25);
         trail(a,a.pos,ray.point());
         if(ray.unloaded()){cancelActive(p,a);return;}
         a.remaining-=a.pos.distanceTo(ray.point());a.pos=ray.point();
@@ -534,11 +548,15 @@ public final class CrossReverieSpells {
         Charge c=CHARGES.get(p);if(c!=null&&!held(p,c.page()))cancel(p);
         Active a=ACTIVE.get(p);
         if(a!=null){
-            if(!available(p,a.page)||p.serverLevel()!=a.level||!loaded(a.level,a.stage==Stage.PROJECTILE?a.pos:a.at)
+            if(!available(p,a.page)||p.serverLevel()!=a.level||!loaded(a.level,(a.stage==Stage.PROJECTILE||a.stage==Stage.RISE)?a.pos:a.at)
                 ||++a.life>100){cancelActive(p,a);}
             else{
                 a.elapsed++;
                 switch(a.stage){
+                    case RISE -> {
+                        // Stone materializes from below eye height; no real blocks are spawned.
+                        if(a.elapsed>=a.profile.delayTicks())a.begin(Stage.PROJECTILE);
+                    }
                     case PROJECTILE -> projectile(p,a);
                     case FIELD -> field(p,a);
                     case DESCENT -> descent(p,a);

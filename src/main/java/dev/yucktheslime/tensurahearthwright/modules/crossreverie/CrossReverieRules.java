@@ -41,7 +41,8 @@ public final class CrossReverieRules {
         DARK_PRESS(2,false,.16,26,24,.65),
         NARAKU(4,false,.28,42,45,1.05),
         APOCALYPSE_ABYSS(5,true,.65,90,180,4.5),
-        DARK_BULLET(1,false,.003,0,0,.035); // appended; ordinary, repeated native projectile
+        DARK_BULLET(1,false,.003,0,0,.035), // appended; ordinary, repeated native projectile
+        HEAVENS_FALL(2,false,.008,0,0,.075); // rapid summoned stone
         public final int tier,chargeTicks,cooldownSeconds;
         public final boolean grand;
         public final double magiculeFraction,damageFactor;
@@ -49,7 +50,8 @@ public final class CrossReverieRules {
             this.tier=tier;this.grand=grand;magiculeFraction=fraction;chargeTicks=ticks;cooldownSeconds=seconds;damageFactor=factor;
         }
         public String id(){return name().toLowerCase(Locale.ROOT);}
-        public long cooldownTicks(){return this==DARK_BULLET?5:20L*cooldownSeconds;}
+        public boolean rapid(){return this==DARK_BULLET||this==HEAVENS_FALL;}
+        public long cooldownTicks(){return this==DARK_BULLET?5:this==HEAVENS_FALL?7:20L*cooldownSeconds;}
     }
     public enum UltimateCategory { ORDINARY, BIOME_BUSTER, BOSS_BUSTER }
     public static UltimateCategory category(Page page) {

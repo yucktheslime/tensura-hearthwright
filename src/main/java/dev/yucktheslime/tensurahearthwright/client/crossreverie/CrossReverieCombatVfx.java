@@ -31,6 +31,7 @@ public final class CrossReverieCombatVfx {
     private record Profile(float charge,float impact,float spin,float lift,boolean doubleSeal){}
     private static final Map<Key,Active> ACTIVE=new LinkedHashMap<>();
     private static final Map<Page,Profile> PROFILE=Map.ofEntries(
+        Map.entry(Page.HEAVENS_FALL,       new Profile(.48f,.56f, 0f,.0f,false)),
         Map.entry(Page.DARK_BULLET,         new Profile(.35f,.42f, 0f,.0f,false)),
         Map.entry(Page.DARK_ARC_SEEK,       new Profile(1.10f,1.5f, 6.0f,.0f,false)),
         Map.entry(Page.BLACK_HOLE_ARROW,    new Profile(1.45f,3.0f,-5.5f,.2f,true)),
@@ -84,7 +85,7 @@ public final class CrossReverieCombatVfx {
             }
             if(age>=c.ticks()||c.page()==Page.WHITE_NOVA&&c.phase()==CrossReverieCue.DESCENT)continue;
             // Rapid fire uses its own small moving orb, never a repeated ground seal/texture.
-            if(c.page()==Page.DARK_BULLET)continue;
+            if(c.page().rapid())continue;
             Profile p=PROFILE.get(c.page());
             if(p==null){it.remove();continue;}
             float t=clamp(age/Math.max(1f,c.ticks()));

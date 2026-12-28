@@ -277,21 +277,21 @@ public final class DiabloAttackFixture {
     private static void bulletTick(ServerPlayer p,Run r,long age){
         var storage=io.github.manasmods.manascore.skill.api.SkillAPI.getSkillsFrom(p);
         var id=ResourceLocation.fromNamespaceAndPath("tensura_hearthwright","sovereigns_facade");
-        int mode=Page.DARK_BULLET.ordinal()+1,key=0;
+        int mode=r.page.ordinal()+1,key=0;
         long time=now(p);
         var data=CrossReverieSavedData.get(p);
         if(!r.started){
             if(age<3)return;
             double before=TensuraBridge.getMagicules(p).orElse(Double.NaN);
-            double cost=magiculeCost(Page.DARK_BULLET,TensuraBridge.getMaxMagicules(p).orElse(Double.NaN));
+            double cost=magiculeCost(r.page,TensuraBridge.getMaxMagicules(p).orElse(Double.NaN));
             if(!storage.startHoldSkill(id,key,mode)){fail(p,r,"native bullet press rejected");return;}
             double after=TensuraBridge.getMagicules(p).orElse(Double.NaN);
             if(!near(before-after,cost,Math.max(.0001,cost*1e-8))){fail(p,r,"first bullet must debit exactly once");return;}
-            long remaining=data.remaining(p.getUUID(),Page.DARK_BULLET,time);
-            if(remaining!=Page.DARK_BULLET.cooldownTicks()){fail(p,r,"persisted bullet cadence missing");return;}
+            long remaining=data.remaining(p.getUUID(),r.page,time);
+            if(remaining!=r.page.cooldownTicks()){fail(p,r,"persisted bullet cadence missing");return;}
             // Simulated duplicate native press must never debit or start another shot this tick.
             storage.startHoldSkill(id,key,mode);
-            if(!near(after,TensuraBridge.getMagicules(p).orElse(Double.NaN),.0001)||data.remaining(p.getUUID(),Page.DARK_BULLET,time)!=remaining){
+            if(!near(after,TensuraBridge.getMagicules(p).orElse(Double.NaN),.0001)||data.remaining(p.getUUID(),r.page,time)!=remaining){
                 fail(p,r,"duplicate bullet press debited or reset deadline");return;
             }
             if(damaged(r.hostile,r.hostileHealth)){fail(p,r,"bullet hit before native flight tick");return;}
@@ -299,30 +299,30 @@ public final class DiabloAttackFixture {
         }
         if(damaged(r.hostile,r.hostileHealth)&&r.damageTick<0)r.damageTick=(int)age;
         if(damaged(r.neutral,r.neutralHealth)||damaged(r.secondary,r.secondaryHealth)){fail(p,r,"bullet hurt another fixture target");return;}
-        long remaining=data.remaining(p.getUUID(),Page.DARK_BULLET,time),deadline=time+remaining;
+        long remaining=data.remaining(p.getUUID(),r.page,time),deadline=time+remaining;
         if(!r.release){
             if(remaining>0&&deadline>r.bulletDeadline){
-                if(deadline-r.bulletDeadline<Page.DARK_BULLET.cooldownTicks()){fail(p,r,"bullet cadence accelerated");return;}
+                if(deadline-r.bulletDeadline<r.page.cooldownTicks()){fail(p,r,"bullet cadence accelerated");return;}
                 r.bulletDeadline=deadline;r.bulletShots++;
             }
-            if(age<18)return;
+            if(age<(r.page==Page.HEAVENS_FALL?25:18))return;
             if(r.bulletShots!=4){fail(p,r,"native hold emitted "+r.bulletShots+" shots instead of four");return;}
             var instance=storage.getSkill(id).orElse(null);
             if(instance==null){fail(p,r,"native bullet skill vanished");return;}
             double before=TensuraBridge.getMagicules(p).orElse(Double.NaN);
             storage.handleSkillRelease(instance,key,mode,false);
             if(!near(before,TensuraBridge.getMagicules(p).orElse(Double.NaN),.0001)
-                ||CrossReverieSpells.held(p,Page.DARK_BULLET)){fail(p,r,"native bullet release did not stop fire");return;}
+                ||CrossReverieSpells.held(p,r.page)){fail(p,r,"native bullet release did not stop fire");return;}
             r.stageTick=time;r.release=true;return;
         }
-        if(remaining>0&&deadline>r.bulletDeadline||CrossReverieSpells.held(p,Page.DARK_BULLET)){
+        if(remaining>0&&deadline>r.bulletDeadline||CrossReverieSpells.held(p,r.page)){
             fail(p,r,"bullet fired after native release");return;
         }
         if(age<10)return;
         if(r.damageTick<0||!r.hostile.isAlive()||!r.secondary.isAlive()){
             fail(p,r,"missing genuine bullet contact or durable fixture victim died");return;
         }
-        finish(p,r,"PASS DARK_BULLET nativeShots="+r.bulletShots+" firstDebit="+r.debit+" expectedPerShot="+r.expected
+        finish(p,r,"PASS "+r.page+" nativeShots="+r.bulletShots+" firstDebit="+r.debit+" expectedPerShot="+r.expected
             +" firstDamageTick="+r.damageTick+" neutralHealth="+r.neutral.getHealth()+" secondHostileHit=false durableTargetsSurvived=true nativeReleaseStopped=true");
     }
     @SubscribeEvent public static void tick(PlayerTickEvent.Post event){
@@ -333,7 +333,7 @@ public final class DiabloAttackFixture {
         if(!p.isAlive()||p.isCreative()||p.isSpectator()||r.hostile.level()!=p.level()){
             fail(p,r,"actor state changed "+nativeState(p));return;
         }
-        if(r.page==Page.DARK_BULLET){bulletTick(p,r,age);return;}
+        if(r.page.rapid()){bulletTick(p,r,age);return;}
         if(!r.started){
             if(age<3)return;
             if(damaged(r.hostile,r.hostileHealth)||damaged(r.neutral,r.neutralHealth)){

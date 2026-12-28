@@ -137,7 +137,7 @@ public final class CrossReverieSpellAudio {
             to=new Vec3(cue.x(),cue.y(),cue.z());
             var caster=level.getEntity(token.caster());
             boolean projectile=switch(token.page()){
-                case DARK_BULLET, DARK_ARC_SEEK, BLACK_HOLE_ARROW, SHINING_LANCE, DARKNESS_LANCE->true;
+                case HEAVENS_FALL, DARK_BULLET, DARK_ARC_SEEK, BLACK_HOLE_ARROW, SHINING_LANCE, DARKNESS_LANCE->true;
                 default->false;
             };
             boolean falling=token.page()==Page.WHITE_NOVA||token.page()==Page.ANNIHILATION_SPHERE;
@@ -146,16 +146,16 @@ public final class CrossReverieSpellAudio {
             lifetime=switch(phase){
                 case "charge"->Math.max(1,cue.ticks());
                 case "release"->Math.max(1,Math.min(cue.ticks(),42));
-                default->token.page()==Page.DARK_BULLET?8:85;
+                default->token.page().rapid()?8:85;
             };
             Vec3 start=phase.equals("impact")||phase.equals("release")&&travel<=1?to:from;
             x=start.x;y=start.y;z=start.z;
             relative=false;attenuation=SoundInstance.Attenuation.LINEAR;
-            looping=false;delay=0;pitch=token.page()==Page.DARK_BULLET?1.35f:1f;
+            looping=false;delay=0;pitch=token.page()==Page.HEAVENS_FALL?.70f:token.page()==Page.DARK_BULLET?1.35f:1f;
             volume=switch(phase){
                 case "charge"->token.page().grand?.78f:.68f;
-                case "release"->token.page()==Page.DARK_BULLET?.36f:token.page()==Page.WHITE_NOVA?.28f:token.page().grand?.95f:.86f;
-                default->token.page()==Page.DARK_BULLET?.50f:token.page().grand?1.08f:.96f;
+                case "release"->token.page()==Page.HEAVENS_FALL?.45f:token.page()==Page.DARK_BULLET?.36f:token.page()==Page.WHITE_NOVA?.28f:token.page().grand?.95f:.86f;
+                default->token.page()==Page.HEAVENS_FALL?.62f:token.page()==Page.DARK_BULLET?.50f:token.page().grand?1.08f:.96f;
             };
         }
         void finish(){stop();}

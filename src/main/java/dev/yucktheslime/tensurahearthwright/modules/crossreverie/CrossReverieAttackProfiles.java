@@ -6,7 +6,7 @@ import static dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossRev
  * The original Page IDs, tiers, costs and cooldowns remain stable. */
 public final class CrossReverieAttackProfiles {
     private CrossReverieAttackProfiles() {}
-    public enum Motion { GUIDED, ARROW, LIGHT_LANCE, DARK_LANCE, FIELD, WAVE, WHITE_DESCENT, FOCUSED_DESCENT, INFINITY_CHARGE, COMPRESSION, DARK_PRISON, RUNE_FIELD, STRAIGHT_BULLET }
+    public enum Motion { GUIDED, ARROW, LIGHT_LANCE, DARK_LANCE, FIELD, WAVE, WHITE_DESCENT, FOCUSED_DESCENT, INFINITY_CHARGE, COMPRESSION, DARK_PRISON, RUNE_FIELD, STRAIGHT_BULLET, STONE_BARRAGE }
 
     public record Profile(Motion motion, double range, double radius, double speed,
                           int delayTicks, int waveTicks, int targetBudget, boolean focused) {
@@ -19,6 +19,7 @@ public final class CrossReverieAttackProfiles {
         return switch(page){
             case DARK_ARC_SEEK -> new Profile(Motion.GUIDED,28,0,1.55,0,0,1,true);
             case DARK_BULLET -> new Profile(Motion.STRAIGHT_BULLET,26,0,8,0,0,1,false);
+            case HEAVENS_FALL -> new Profile(Motion.STONE_BARRAGE,24,0,8,2,0,1,false);
             case BLACK_HOLE_ARROW -> new Profile(Motion.ARROW,28,4,2.35,15,0,48,true);
             case ABSOLUTE_ZERO -> new Profile(Motion.WAVE,8,3,0,0,12,48,false);
             case FLARE_BURST -> new Profile(Motion.WAVE,28,7,0,0,8,48,false);
