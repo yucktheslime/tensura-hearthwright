@@ -78,7 +78,9 @@ final class CrossReverieSkill extends Skill {
         if(!facade||mode==0||!(e instanceof ServerPlayer p)||!executable(mode))return;
         var selected=page(mode);
         if(CrossReverieSpells.release(p,selected)){
-            skill.setCoolDown(selected.cooldownSeconds,mode);
+            // Dark Bullet cadence is persisted per shot in server ticks. A native whole-second
+            // cooldown here would interrupt held firing and its corresponding release callback.
+            if(selected!=CrossReverieRules.Page.DARK_BULLET)skill.setCoolDown(selected.cooldownSeconds,mode);
             addMasteryPoint(skill,e);
         }
     }

@@ -31,14 +31,14 @@ public final class CrossReverieChoice {
         if(current.isEmpty()||!current.get().ownsFacade()||p.isCreative()||p.isSpectator())return;
         var state=current.get();
         if(!state.canChoose()){
-            p.displayClientMessage(Component.literal("Sovereign's Facade: "+state.route()+"; tier "+state.tier()+". Archive inventory is not connected yet."),true);
+            p.displayClientMessage(Component.literal("Demon Lord from Another World: "+state.route()+"; tier "+state.tier()+". Archive inventory is not connected yet."),true);
             return;
         }
         Session old=OPEN.get(p);
         long now=p.level().getGameTime();
         Session session=old!=null&&old.level()==p.serverLevel()&&old.expiry()>=now?old:new Session(PREFIX+UUID.randomUUID(),now+600,data.reserveChoiceProtection(p.getUUID()),p.serverLevel());
         OPEN.put(p,session);
-        PacketDistributor.sendToPlayer(p,new StoryTalkPayload(session.token(),"choose",-1,Component.literal("Sovereign's Facade"),
+        PacketDistributor.sendToPlayer(p,new StoryTalkPayload(session.token(),"choose",-1,Component.literal("Demon Lord from Another World"),
             Component.literal("One permanent path. Crown unlocks common equipment and anime pages at once; Reclaim earns them through EP, genuine bosses and exploration, and reserves two later verified manga abilities. Your first skill remains yours. Archive item retrieval is not connected in this candidate."),
             List.of(new StoryTalkPayload.Answer("instant",Component.literal("Crown of the False King"),Component.literal("Immediate common entitlements. No later exclusive pages.")),
                 new StoryTalkPayload.Answer("earned",Component.literal("Reclaim the Throne"),Component.literal("Five earned tiers; two later reserved manga pages.")))));

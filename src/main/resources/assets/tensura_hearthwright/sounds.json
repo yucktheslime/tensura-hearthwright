@@ -777,6 +777,16 @@
       }
     ]
   },
+  "diablo_dark_bullet_release": {
+    "sounds": [
+      {"name": "tensura_hearthwright:cross_reverie/dark_arc_seek_release", "stream": false}
+    ]
+  },
+  "diablo_dark_bullet_impact": {
+    "sounds": [
+      {"name": "tensura_hearthwright:cross_reverie/dark_arc_seek_impact", "stream": false}
+    ]
+  },
   "diablo_apocalypse_abyss_charge": {
     "sounds": [
       {

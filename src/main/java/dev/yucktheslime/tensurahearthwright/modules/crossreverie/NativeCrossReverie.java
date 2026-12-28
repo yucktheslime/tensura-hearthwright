@@ -34,6 +34,8 @@ public final class NativeCrossReverie {
         NeoForge.EVENT_BUS.register(CrossReverieEarly.class);
         NeoForge.EVENT_BUS.register(CrossReverieChoice.class);
         NeoForge.EVENT_BUS.register(CrossReverieSpells.class);
+        NeoForge.EVENT_BUS.register(CrossReverieReflection.class);
+        CrossReverieArsAdapter.registerOptional();
         NeoForge.EVENT_BUS.register(CrossReverieEarned.class);
     }
     static boolean entitled(ServerPlayer p,boolean facade){

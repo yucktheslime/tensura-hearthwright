@@ -22,7 +22,7 @@ public final class DiabloFluidSceneTest {
           if(solid==0)throw new AssertionError("Opaque Nova missing");
           boolean opaque=false;for(int i=0;i<solid*4;i++)if((m.argb[GlowMesh.SOLID][i]>>>24)==255)opaque=true;
           if(!opaque)throw new AssertionError("White Nova must obscure its interior");
-        }else if(page!=Page.WHITE_NOVA&&solid!=0)throw new AssertionError("Unrelated opaque mesh");
+        }else if(page!=Page.WHITE_NOVA&&page!=Page.DARK_PRESS&&page!=Page.NARAKU&&!(page==Page.ABSOLUTE_ZERO&&phase==3)&&!(page==Page.DARK_BULLET&&phase==2)&&solid!=0)throw new AssertionError("Unrelated opaque mesh");
         if(n>5200)throw new AssertionError("Over budget: "+page+" "+phase+" "+t+" "+n);
         for(int i=0;i<n*20;i++)if(!Float.isFinite(m.at[GlowMesh.LIGHT][i]))throw new AssertionError("Nonfinite vertex");
         if(t>=life&&n!=0)throw new AssertionError("Expired spell not empty");
@@ -31,6 +31,13 @@ public final class DiabloFluidSceneTest {
       }
      }
     }
+    // Exact wide-zone and tier-three geometry samples, separate from ordinary pages.
+    for(double q:new double[]{.28,.42,.55}){s.quality=q;for(int i=1;i<75;i++){
+       m.clear();s.draw(Page.DARK_PRESS,2,314,i,72,12,0,0,0,0,1,0,0,13);
+       if(i<72&&m.quads[GlowMesh.SOLID]>2200)throw new AssertionError("Naraku mesh bound");
+       m.clear();s.draw(Page.ABSOLUTE_ZERO,3,516,i,44,16,0,0,0,0,1,0,0,0);
+       if(m.quads[GlowMesh.SOLID]>2200)throw new AssertionError("Freezia mesh bound");
+    }}
     s.calm=true;m.clear();s.draw(Page.WHITE_NOVA,3,99,12,36,64,0,0,0,0,1,0,0,13);if(m.quads[GlowMesh.SOLID]!=0)throw new AssertionError("Reduced flash mode draws opaque blast");
     if(DiabloFluidScenes.whiteFront(24,64)!=64||DiabloFluidScenes.whiteFront(48,64)!=64)throw new AssertionError("White Nova native radius");
     if(DiabloFluidScenes.focusedOrb(0,24)<3||DiabloFluidScenes.focusedOrb(24,24)>1)throw new AssertionError("Boss orb compression");

@@ -6,6 +6,7 @@ import com.mojang.math.Axis;
 import dev.yucktheslime.tensurahearthwright.TensuraHearthwrightMod;
 import dev.yucktheslime.tensurahearthwright.client.shadow.DiabloFluidScenes;
 import dev.yucktheslime.tensurahearthwright.client.shadow.DiabloFluidRenderer;
+import dev.yucktheslime.tensurahearthwright.client.shadow.FreeziaFrostSurface;
 import dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieCue;
 import dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page;
 import net.minecraft.client.Minecraft;
@@ -26,10 +27,11 @@ import java.util.*;
 public final class CrossReverieCombatVfx {
     private CrossReverieCombatVfx(){}
     private record Key(int caster,int nonce){}
-    private record Active(CrossReverieCue cue,ClientLevel level,long start,Vec3 origin,Vec3 direction){}
+    private record Active(CrossReverieCue cue,ClientLevel level,long start,Vec3 origin,Vec3 direction,List<FreeziaFrostSurface.Face> frost){}
     private record Profile(float charge,float impact,float spin,float lift,boolean doubleSeal){}
     private static final Map<Key,Active> ACTIVE=new LinkedHashMap<>();
     private static final Map<Page,Profile> PROFILE=Map.ofEntries(
+        Map.entry(Page.DARK_BULLET,         new Profile(.35f,.42f, 0f,.0f,false)),
         Map.entry(Page.DARK_ARC_SEEK,       new Profile(1.10f,1.5f, 6.0f,.0f,false)),
         Map.entry(Page.BLACK_HOLE_ARROW,    new Profile(1.45f,3.0f,-5.5f,.2f,true)),
         Map.entry(Page.ABSOLUTE_ZERO,       new Profile(1.80f,5.5f, .55f,.0f,true)),
@@ -54,7 +56,8 @@ public final class CrossReverieCombatVfx {
         var actor=level.getEntity(cue.caster());
         Vec3 origin=actor==null?new Vec3(cue.x(),cue.y(),cue.z()):actor.position().add(0,actor.getBbHeight()*.72,0);
         Vec3 direction=actor==null?new Vec3(0,0,1):actor.getLookAngle();
-        ACTIVE.put(key,new Active(cue,level,level.getGameTime(),origin,direction));
+        List<FreeziaFrostSurface.Face> frost=cue.page()==Page.ABSOLUTE_ZERO&&cue.phase()==CrossReverieCue.IMPACT&&cue.radius()>=16?FreeziaFrostSurface.capture(level,new Vec3(cue.x(),cue.y(),cue.z())):List.of();
+        ACTIVE.put(key,new Active(cue,level,level.getGameTime(),origin,direction,frost));
         while(ACTIVE.size()>24)ACTIVE.remove(ACTIVE.keySet().iterator().next());
     }
     public static void render(RenderLevelStageEvent event){
@@ -77,9 +80,11 @@ public final class CrossReverieCombatVfx {
             {
                 var actor=mc.level.getEntity(c.caster());
                 if(actor==null||!actor.isAlive()){it.remove();continue;}
-                if(grandDraws<6){DiabloFluidRenderer.draw(event,c,age,c.phase()==CrossReverieCue.CHARGE?actor.getPosition(partial):active.origin().subtract(0,actor.getBbHeight()*.72,0),active.direction());grandDraws++;}
+                if(grandDraws<6){DiabloFluidRenderer.draw(event,c,age,c.phase()==CrossReverieCue.CHARGE?actor.getPosition(partial):active.origin().subtract(0,actor.getBbHeight()*.72,0),active.direction(),active.frost());grandDraws++;}
             }
             if(age>=c.ticks()||c.page()==Page.WHITE_NOVA&&c.phase()==CrossReverieCue.DESCENT)continue;
+            // Rapid fire uses its own small moving orb, never a repeated ground seal/texture.
+            if(c.page()==Page.DARK_BULLET)continue;
             Profile p=PROFILE.get(c.page());
             if(p==null){it.remove();continue;}
             float t=clamp(age/Math.max(1f,c.ticks()));
@@ -116,12 +121,27 @@ public final class CrossReverieCombatVfx {
                     Vec3 inner=at.add(direction.scale(.25)).add(0,.13,0);
                     layer(pose,out,inner,cam,yaw,true,-age*p.spin()*.65f,radius*.66f,alpha/3);
                 }
+                // Only a held ice cast summons these overhead sigils.
+                if(c.page()==Page.ABSOLUTE_ZERO&&age>=30){
+                    float merge=ease(clamp((age-48)/17f));
+                    Vec3 sky=actor.getPosition(partial).add(0,8,0);
+                    for(int i=0;i<6;i++){
+                        float show=ease(clamp((age-30-i*2)/7f))*(1-merge);
+                        double g=i*Math.PI/3+age*.025,dist=6*(1-merge);
+                        layer(pose,out,sky.add(Math.cos(g)*dist,0,Math.sin(g)*dist),cam,0,false,age*2+i*60,2.1f+merge,Math.round(220*show));
+                    }
+                    if(merge>0)layer(pose,out,sky,cam,0,false,-age*.7f,2+10*merge,Math.round(240*merge));
+                }
             }else if(descend){
                 // The target seal anticipates the actual server impact. Moving spell particles
                 // are sent by the server, so no visually invented projectile path/teleport.
                 // White Nova retains its tiny server-side descending orb above this seal.
-                radius=Math.max(.55f,p.impact()*.38f)*(.60f+.40f*ease(t));
-                layer(pose,out,at,cam,0,false,-age*p.spin()*.55f,radius,alpha/2);
+                if(c.page()==Page.ABSOLUTE_ZERO&&c.radius()>=16){
+                    layer(pose,out,at.add(0,7.8,0),cam,0,false,-age*.9f,12,Math.round(235*fade));
+                }else{
+                    radius=Math.max(.55f,p.impact()*.38f)*(.60f+.40f*ease(t));
+                    layer(pose,out,at,cam,0,false,-age*p.spin()*.55f,radius,alpha/2);
+                }
             }else{
                 // Per-page expansion/collapse: gravity contracts; cold grows slowly;
                 // detonations expand quickly. A hard client cap limits rendering to 12 blocks.

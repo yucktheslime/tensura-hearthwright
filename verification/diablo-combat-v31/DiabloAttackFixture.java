@@ -42,15 +42,16 @@ public final class DiabloAttackFixture {
     private static boolean enabled(){return Boolean.getBoolean(ENABLE);}
     private static long now(ServerPlayer p){return p.serverLevel().getServer().overworld().getGameTime();}
     private static class Run {
-        final Page page; final Mob hostile,secondary,neutral; final float hostileHealth,secondaryHealth,neutralHealth;
+        final Page page; final String label; final int hold; final Mob hostile,secondary,neutral; final float hostileHealth,secondaryHealth,neutralHealth;
         final Vec3 secondStart,center;
         long stageTick; boolean started,release; int damageTick=-1; double expected,debit,minSecondDistance;
-        Run(Page page,Mob hostile,Mob secondary,Mob neutral,long tick){
-            this.page=page;this.hostile=hostile;this.secondary=secondary;this.neutral=neutral;
+        Run(Page page,String label,int hold,Mob hostile,Mob secondary,Mob neutral,long tick){
+            this.page=page;this.label=label;this.hold=hold;this.hostile=hostile;this.secondary=secondary;this.neutral=neutral;
             hostileHealth=hostile.getHealth();secondaryHealth=secondary.getHealth();neutralHealth=neutral.getHealth();
             secondStart=secondary.position();center=hostile.position();minSecondDistance=secondStart.distanceTo(center);
             stageTick=tick;
         }
+        int bulletShots;long bulletDeadline;
         void cleanup(){hostile.discard();secondary.discard();neutral.discard();}
     }
     @SubscribeEvent public static void register(RegisterCommandsEvent event){
@@ -59,6 +60,11 @@ public final class DiabloAttackFixture {
             .then(Commands.literal("terrain_on").executes(ctx->{
                 dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.CROSS_REVERIE_TERRAIN.set(true);
                 ctx.getSource().sendSuccess(()->Component.literal("White Nova terrain mode: "+dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.CROSS_REVERIE_TERRAIN.get()),false);return 1;
+            }))
+            .then(Commands.literal("reflection_and_return").executes(ctx->{
+                ServerPlayer p=ctx.getSource().getPlayerOrException();
+                String result=verifyReflectionAndReturn(p);
+                ctx.getSource().sendSuccess(()->Component.literal(result),false);return result.startsWith("PASS")?1:0;
             }))
             .then(Commands.literal("status").executes(ctx->{
                 ServerPlayer p=ctx.getSource().getPlayerOrException();
@@ -69,13 +75,70 @@ public final class DiabloAttackFixture {
             }))
             .then(Commands.argument("page",StringArgumentType.word()).executes(ctx->{
                 ServerPlayer p=ctx.getSource().getPlayerOrException();
-                Page page;
-                try{page=Page.valueOf(StringArgumentType.getString(ctx,"page").toUpperCase(Locale.ROOT));}
+                Page page;String label=StringArgumentType.getString(ctx,"page").toUpperCase(Locale.ROOT);
+                try{page=switch(label){case "FREEZIA"->Page.ABSOLUTE_ZERO;case "GREATER_DARK_PRESS","HELD_NARAKU"->Page.DARK_PRESS;default->Page.valueOf(label);};}
                 catch(IllegalArgumentException bad){ctx.getSource().sendFailure(Component.literal("Unknown combat page"));return 0;}
-                String error=start(p,page);
+                String error=start(p,page,label);
                 if(error!=null){ctx.getSource().sendFailure(Component.literal(error));return 0;}
-                ctx.getSource().sendSuccess(()->Component.literal("STARTED "+page+"; poll diabloattackfixture status"),false);return 1;
+                ctx.getSource().sendSuccess(()->Component.literal("STARTED "+label+"; poll diabloattackfixture status"),false);return 1;
             })));
+    }
+    private static String verifyReflectionAndReturn(ServerPlayer p){
+        String pools=prepareNativePools(p);if(pools!=null)return pools;
+        var oldMain=p.getMainHandItem().copy();var oldOff=p.getOffhandItem().copy();
+        var origin=p.position();var level=p.serverLevel();
+        var caster=spawn(p,EntityType.ZOMBIE,origin.add(0,0,4));
+        if(caster==null)return "FAIL reflection caster spawn";
+        try{
+            var ring=new net.minecraft.world.item.ItemStack(dev.yucktheslime.tensurahearthwright.registry.ModItems.DEMON_LORDS_RING.get());
+            p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND,ring);
+            var registry=level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE);
+            if(!CrossReverieReflection.equipped(p))return "FAIL entitled ring offhand";
+            for(String id:List.of("minecraft:magic","tensura:magic","irons_spellbooks:fire_magic")){
+                var key=net.minecraft.resources.ResourceKey.create(Registries.DAMAGE_TYPE,ResourceLocation.parse(id));
+                var source=new DamageSource(registry.getHolderOrThrow(key),caster,caster);
+                if(!CrossReverieReflection.magic(source))return "FAIL native magic tag "+id;
+                float before=p.getHealth(),enemy=caster.getHealth();p.invulnerableTime=0;caster.invulnerableTime=0;
+                p.hurt(source,20);
+                if(p.getHealth()!=before||caster.getHealth()>=enemy)return "FAIL damage not returned "+id+" player="+p.getHealth()+" caster="+caster.getHealth();
+            }
+            var physical=new DamageSource(registry.getHolderOrThrow(net.minecraft.world.damagesource.DamageTypes.MOB_ATTACK),caster,caster);
+            if(CrossReverieReflection.magic(physical))return "FAIL physical attack misclassified";
+            // Mowzie's exact Ice Crystal entity uses a source-less freeze call. Exercise its
+            // actual hitEntities bytecode and native FrozenData, not the compatibility helper alone.
+            try{
+                var mm=Class.forName("com.bobmowzie.mowziesmobs.server.entity.effects.EntityIceBreath");
+                var type=net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse("mowziesmobs:ice_breath"));
+                var breath=(net.minecraft.world.entity.Entity)mm.getConstructor(EntityType.class,net.minecraft.world.level.Level.class,LivingEntity.class).newInstance(type,level,caster);
+                breath.setPos(caster.getX(),p.getY()+p.getBbHeight()*.5,caster.getZ());breath.setYRot(180);breath.setXRot(0);
+                var data=Class.forName("com.bobmowzie.mowziesmobs.server.capability.DataHandler");
+                var getter=data.getMethod("getData",net.minecraft.world.entity.Entity.class,net.neoforged.neoforge.registries.DeferredHolder.class);
+                var attachment=data.getField("FROZEN_DATA").get(null);var frozen=getter.invoke(null,caster,attachment);var playerFrozen=getter.invoke(null,p,attachment);
+                var progress=frozen.getClass().getMethod("getFreezeProgress");float f=((Number)progress.invoke(frozen)).floatValue(),pf=((Number)progress.invoke(playerFrozen)).floatValue(),hp=p.getHealth();
+                p.invulnerableTime=0;caster.invulnerableTime=0;mm.getMethod("hitEntities").invoke(breath);
+                if(p.getHealth()!=hp||((Number)progress.invoke(playerFrozen)).floatValue()!=pf||((Number)progress.invoke(frozen)).floatValue()<=f)return "FAIL Mowzie native ice/freeze reflection";
+                breath.discard();
+            }catch(ReflectiveOperationException ex){return "FAIL Mowzie pinned native test "+ex;}
+            p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND,oldOff);
+            var staff=new net.minecraft.world.item.ItemStack(dev.yucktheslime.tensurahearthwright.registry.ModItems.CROSS_REVERIE_STAFF.get());
+            p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND,staff);
+            var item=(CrossReverieStaffItem)staff.getItem();p.setShiftKeyDown(true);item.use(level,p,net.minecraft.world.InteractionHand.MAIN_HAND);p.setShiftKeyDown(false);
+            p.connection.teleport(origin.x+3,origin.y,origin.z,p.getYRot(),p.getXRot());
+            double before=TensuraBridge.getMagicules(p).orElse(Double.NaN),expected=TensuraBridge.getMaxMagicules(p).orElse(Double.NaN)*.04;
+            item.use(level,p,net.minecraft.world.InteractionHand.MAIN_HAND);
+            double after=TensuraBridge.getMagicules(p).orElse(Double.NaN);
+            if(p.position().distanceToSqr(origin)>.02||!near(before-after,expected,.001)||!p.getCooldowns().isOnCooldown(item))return "FAIL Return Magic location or debit";
+            if(CrossReverieStaffItem.safe(p,origin.add(0,-1,0)))return "FAIL unsafe teleport destination accepted";
+            p.getCooldowns().removeCooldown(item);
+            p.setShiftKeyDown(true);item.interactLivingEntity(staff,p,caster,net.minecraft.world.InteractionHand.MAIN_HAND);p.setShiftKeyDown(false);
+            caster.setPos(origin.x+6,origin.y,origin.z);Vec3 target=caster.position();
+            item.use(level,p,net.minecraft.world.InteractionHand.MAIN_HAND);
+            if(p.position().distanceTo(target)>4||!caster.position().equals(target))return "FAIL moving entity anchor";
+            return "PASS reflection native vanilla/Tensura/Iron damage, Mowzie Ice Crystal freeze, physical exclusion, Return Magic location/entity";
+        }finally{
+            p.setShiftKeyDown(false);p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND,oldMain);p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND,oldOff);
+            p.connection.teleport(origin.x,origin.y,origin.z,p.getYRot(),p.getXRot());caster.discard();
+        }
     }
     private static Mob spawn(ServerPlayer p,EntityType<? extends Mob> type,Vec3 at){
         Mob mob=type.create(p.serverLevel());
@@ -139,7 +202,7 @@ public final class DiabloAttackFixture {
         System.out.println("DIABLO_ATTACK_TEST PASS native ordinary/grand damage registry tags; invulnerability/cooldown unchanged");
         return null;
     }
-    private static String start(ServerPlayer p,Page page){
+    private static String start(ServerPlayer p,Page page,String label){
         if(!enabled()||!p.isAlive()||p.isCreative()||p.isSpectator()||p.isShiftKeyDown())
             return "FAIL use survival in disposable loaded test arena "+nativeState(p);
         if(RUNS.containsKey(p.getUUID()))return "FAIL fixture cast already running";
@@ -166,10 +229,11 @@ public final class DiabloAttackFixture {
         Vec3 forward=p.getLookAngle().multiply(1,0,1).normalize();
         if(forward.lengthSqr()<.5)return "FAIL horizontal aim";
         Vec3 side=new Vec3(-forward.z,0,forward.x);
+        int hold=switch(label){case "FREEZIA"->65;case "GREATER_DARK_PRESS"->55;case "HELD_NARAKU"->95;default->page.chargeTicks;};
         Vec3 center=p.position().add(forward.scale(7));
         // Separate hostile and neutral targets both within all area-effect radii.
         Mob hostile=spawn(p,EntityType.ZOMBIE,center);
-        Mob secondary=spawn(p,EntityType.ZOMBIE,center.add(side.scale(2.8)));
+        Mob secondary=spawn(p,EntityType.ZOMBIE,label.equals("FREEZIA")?center.add(forward.scale(5)):center.add(side.scale(2.8)));
         Mob neutral=spawn(p,EntityType.PIG,center.add(side.scale(-1.8)));
         if(hostile==null||secondary==null||neutral==null){
             if(hostile!=null)hostile.discard();
@@ -180,7 +244,7 @@ public final class DiabloAttackFixture {
         if(!WeaponTraitHandler.eligibleEnemy(p,hostile)||!WeaponTraitHandler.eligibleEnemy(p,secondary)||WeaponTraitHandler.eligibleEnemy(p,neutral)){
             hostile.discard();secondary.discard();neutral.discard();return "FAIL native hostile/neutral guards";
         }
-        RUNS.put(p.getUUID(),new Run(page,hostile,secondary,neutral,now(p)));
+        RUNS.put(p.getUUID(),new Run(page,label,hold,hostile,secondary,neutral,now(p)));
         LAST.remove(p.getUUID());return null;
     }
     private static void finish(ServerPlayer p,Run r,String result){
@@ -198,11 +262,64 @@ public final class DiabloAttackFixture {
             case GRAVITY_ABYSS,ANNIHILATION_SPHERE -> 23;
             case WHITE_NOVA -> 63;
             case INFINITY_DETONATION -> 17;
-            case DARK_PRESS -> 13;
-            case NARAKU -> 25;
+            case DARK_PRESS -> 11;
+            case NARAKU -> 11;
             case APOCALYPSE_ABYSS -> 43;
             default -> 1;
         };
+    }
+    /** Special fixture uses the exact Manas ability activation/release commands and native
+     * TickingSkill hold path, rather than simulating rapid shots via direct cast calls. */
+    private static void bulletTick(ServerPlayer p,Run r,long age){
+        var storage=io.github.manasmods.manascore.skill.api.SkillAPI.getSkillsFrom(p);
+        var id=ResourceLocation.fromNamespaceAndPath("tensura_hearthwright","sovereigns_facade");
+        int mode=Page.DARK_BULLET.ordinal()+1,key=0;
+        long time=now(p);
+        var data=CrossReverieSavedData.get(p);
+        if(!r.started){
+            if(age<3)return;
+            double before=TensuraBridge.getMagicules(p).orElse(Double.NaN);
+            double cost=magiculeCost(Page.DARK_BULLET,TensuraBridge.getMaxMagicules(p).orElse(Double.NaN));
+            if(!storage.startHoldSkill(id,key,mode)){fail(p,r,"native bullet press rejected");return;}
+            double after=TensuraBridge.getMagicules(p).orElse(Double.NaN);
+            if(!near(before-after,cost,Math.max(.0001,cost*1e-8))){fail(p,r,"first bullet must debit exactly once");return;}
+            long remaining=data.remaining(p.getUUID(),Page.DARK_BULLET,time);
+            if(remaining!=Page.DARK_BULLET.cooldownTicks()){fail(p,r,"persisted bullet cadence missing");return;}
+            // Simulated duplicate native press must never debit or start another shot this tick.
+            storage.startHoldSkill(id,key,mode);
+            if(!near(after,TensuraBridge.getMagicules(p).orElse(Double.NaN),.0001)||data.remaining(p.getUUID(),Page.DARK_BULLET,time)!=remaining){
+                fail(p,r,"duplicate bullet press debited or reset deadline");return;
+            }
+            if(damaged(r.hostile,r.hostileHealth)){fail(p,r,"bullet hit before native flight tick");return;}
+            r.expected=cost;r.debit=before-after;r.bulletShots=1;r.bulletDeadline=time+remaining;r.started=true;r.stageTick=time;return;
+        }
+        if(damaged(r.hostile,r.hostileHealth)&&r.damageTick<0)r.damageTick=(int)age;
+        if(damaged(r.neutral,r.neutralHealth)||damaged(r.secondary,r.secondaryHealth)){fail(p,r,"bullet hurt another fixture target");return;}
+        long remaining=data.remaining(p.getUUID(),Page.DARK_BULLET,time),deadline=time+remaining;
+        if(!r.release){
+            if(remaining>0&&deadline>r.bulletDeadline){
+                if(deadline-r.bulletDeadline<Page.DARK_BULLET.cooldownTicks()){fail(p,r,"bullet cadence accelerated");return;}
+                r.bulletDeadline=deadline;r.bulletShots++;
+            }
+            if(age<18)return;
+            if(r.bulletShots!=4){fail(p,r,"native hold emitted "+r.bulletShots+" shots instead of four");return;}
+            var instance=storage.getSkill(id).orElse(null);
+            if(instance==null){fail(p,r,"native bullet skill vanished");return;}
+            double before=TensuraBridge.getMagicules(p).orElse(Double.NaN);
+            storage.handleSkillRelease(instance,key,mode,false);
+            if(!near(before,TensuraBridge.getMagicules(p).orElse(Double.NaN),.0001)
+                ||CrossReverieSpells.held(p,Page.DARK_BULLET)){fail(p,r,"native bullet release did not stop fire");return;}
+            r.stageTick=time;r.release=true;return;
+        }
+        if(remaining>0&&deadline>r.bulletDeadline||CrossReverieSpells.held(p,Page.DARK_BULLET)){
+            fail(p,r,"bullet fired after native release");return;
+        }
+        if(age<10)return;
+        if(r.damageTick<0||!r.hostile.isAlive()||!r.secondary.isAlive()){
+            fail(p,r,"missing genuine bullet contact or durable fixture victim died");return;
+        }
+        finish(p,r,"PASS DARK_BULLET nativeShots="+r.bulletShots+" firstDebit="+r.debit+" expectedPerShot="+r.expected
+            +" firstDamageTick="+r.damageTick+" neutralHealth="+r.neutral.getHealth()+" secondHostileHit=false durableTargetsSurvived=true nativeReleaseStopped=true");
     }
     @SubscribeEvent public static void tick(PlayerTickEvent.Post event){
         if(!enabled()||!(event.getEntity() instanceof ServerPlayer p))return;
@@ -212,6 +329,7 @@ public final class DiabloAttackFixture {
         if(!p.isAlive()||p.isCreative()||p.isSpectator()||r.hostile.level()!=p.level()){
             fail(p,r,"actor state changed "+nativeState(p));return;
         }
+        if(r.page==Page.DARK_BULLET){bulletTick(p,r,age);return;}
         if(!r.started){
             if(age<3)return;
             if(damaged(r.hostile,r.hostileHealth)||damaged(r.neutral,r.neutralHealth)){
@@ -226,12 +344,12 @@ public final class DiabloAttackFixture {
             r.started=true;r.stageTick=now(p);return;
         }
         if(!r.release){
-            if(age<r.page.chargeTicks)return;
+            if(age<r.hold)return;
             if(damaged(r.hostile,r.hostileHealth)||damaged(r.neutral,r.neutralHealth)){
                 fail(p,r,"damage during charge");return;
             }
             double before=TensuraBridge.getMagicules(p).orElse(Double.NaN);
-            r.expected=magiculeCost(r.page,TensuraBridge.getMaxMagicules(p).orElse(Double.NaN));
+            r.expected=CrossReverieAttackProfiles.castCost(r.page,age,TensuraBridge.getMaxMagicules(p).orElse(Double.NaN));
             boolean ok=CrossReverieSpells.release(p,r.page);
             double after=TensuraBridge.getMagicules(p).orElse(Double.NaN);
             r.debit=before-after;
@@ -253,7 +371,7 @@ public final class DiabloAttackFixture {
         if(r.damageTick>=0&&r.damageTick<minDelay(r.page)){
             fail(p,r,"premature native damage at "+r.damageTick);return;
         }
-        var profile=CrossReverieAttackProfiles.of(r.page);
+        var profile=CrossReverieAttackProfiles.forCast(r.page,r.hold);
         int end=profile.flightTicks()+profile.delayTicks()+profile.waveTicks()+12;
         if(age<end)return;
         if(r.damageTick<0){fail(p,r,"no real hostile health loss "+nativeState(p));return;}
@@ -264,7 +382,7 @@ public final class DiabloAttackFixture {
         if(profile.targetBudget()==1&&damaged(r.secondary,r.secondaryHealth)){
             fail(p,r,"focused attack hit second hostile");return;
         }
-        finish(p,r,"PASS "+r.page+" nativeDebit="+r.debit+" expected="+r.expected+" firstDamageTick="+r.damageTick
+        finish(p,r,"PASS "+r.label+" nativeDebit="+r.debit+" expected="+r.expected+" firstDamageTick="+r.damageTick
             +" neutralHealth="+r.neutral.getHealth()+" secondHostileHit="+damaged(r.secondary,r.secondaryHealth)
             +" secondMinDistance="+r.minSecondDistance+" durableTargetsSurvived=true hostileHealth="+r.hostile.getHealth()+"/"+r.hostile.getMaxHealth());
     }

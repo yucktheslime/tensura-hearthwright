@@ -1,0 +1,187 @@
+package dev.yucktheslime.tensurahearthwright.modules.crossreverie;
+
+import dev.yucktheslime.tensurahearthwright.registry.ModItems;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.AreaEffectCloud;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.entity.projectile.ThrownPotion;
+import io.github.manasmods.tensura.damage.TensuraDamageSource;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
+import java.util.*;
+
+/** Ring reflects only attributed magic; use the original damage holder and native hurt pipeline.
+ * No replacement projectile, repeated mana payment, changed health caps or forced damage. */
+public final class CrossReverieReflection {
+    private CrossReverieReflection(){}
+    private static final TagKey<DamageType> MAGIC=TagKey.create(Registries.DAMAGE_TYPE,ResourceLocation.fromNamespaceAndPath("tensura_hearthwright","reflectable_magic"));
+    private static final TagKey<DamageType> PHYSICAL=TagKey.create(Registries.DAMAGE_TYPE,ResourceLocation.fromNamespaceAndPath("tensura","is_physical"));
+    private static final TagKey<DamageType> RETURNED=TagKey.create(Registries.DAMAGE_TYPE,ResourceLocation.fromNamespaceAndPath("tensura_hearthwright","non_reflectable_returns"));
+    private static final ThreadLocal<Boolean> RETURNING=ThreadLocal.withInitial(()->false);
+    private static final Map<ServerPlayer,Map<UUID,Long>> RECENT=new WeakHashMap<>();
+    private static final Map<ServerPlayer,Long> LAST_WARD=new WeakHashMap<>();
+    static boolean equipped(ServerPlayer p){
+        if(p==null||!p.isAlive()||p.isCreative()||p.isSpectator()||CrossReverieChoice.protectedNow(p)
+            ||!p.serverLevel().getServer().isSameThread()
+            ||CrossReverieAuthority.current(p).filter(s->s.hasRelic(CrossReverieRules.Relic.DEMON_LORD_RING)).isEmpty())return false;
+        return p.getMainHandItem().is(ModItems.DEMON_LORDS_RING.get())||p.getOffhandItem().is(ModItems.DEMON_LORDS_RING.get())
+            ||ModList.get().isLoaded("curios")&&CuriosRing.equipped(p);
+    }
+    private static final class CuriosRing {
+        static boolean equipped(ServerPlayer p){
+            return top.theillusivec4.curios.api.CuriosApi.getCuriosInventory(p)
+                .flatMap(inv->inv.findFirstCurio(ModItems.DEMON_LORDS_RING.get())).isPresent();
+        }
+    }
+    public static boolean magic(DamageSource s){
+        if(s.is(RETURNED)||s.is(PHYSICAL))return false;
+        if(s.is(MAGIC))return true;
+        if(s instanceof TensuraDamageSource ts&&ts.tensura$getMagicType()!=null&&!ts.tensura$isPhysicalConverted())return true;
+        return ModList.get().isLoaded("irons_spellbooks")&&IronAdapter.isSpell(s);
+    }
+    private static LivingEntity originalCaster(Entity source){
+        if(source instanceof Projectile projectile)source=projectile.getOwner();
+        else if(source instanceof AreaEffectCloud cloud)source=cloud.getOwner();
+        return source instanceof LivingEntity living?living:null;
+    }
+    private static boolean canReturn(ServerPlayer holder,LivingEntity caster){
+        return caster!=null&&caster!=holder&&caster.isAlive()&&!caster.isRemoved()&&caster.level()==holder.level()
+            &&equipped(holder);
+    }
+    private static void remember(ServerPlayer holder,LivingEntity caster){
+        var map=RECENT.computeIfAbsent(holder,k->new HashMap<>());long now=holder.level().getGameTime();
+        map.values().removeIf(until->until<now);
+        if(map.size()<64||map.containsKey(caster.getUUID()))map.put(caster.getUUID(),now+3);
+    }
+    private static void show(ServerPlayer holder,LivingEntity caster){
+        long now=holder.level().getGameTime(),last=LAST_WARD.getOrDefault(holder,Long.MIN_VALUE/2);
+        if(now-last>=4){LAST_WARD.put(holder,now);CrossReverieReflectionCue.send(holder,caster);}
+
+    }
+    private static boolean returnDamage(ServerPlayer holder,LivingEntity caster,DamageSource source,float amount,java.util.function.Consumer<LivingEntity> onAccepted){
+        return returnDamage(holder,caster,source,amount,onAccepted,false);
+    }
+    private static boolean returnDamage(ServerPlayer holder,LivingEntity caster,DamageSource source,float amount,java.util.function.Consumer<LivingEntity> onAccepted,boolean explicitMagic){
+        if(RETURNING.get()||!canReturn(holder,caster)||!explicitMagic&&!magic(source)||!Float.isFinite(amount)||amount<=0)return false;
+        remember(holder,caster);
+        RETURNING.set(true);
+        try {
+            // Preserve spell element, damage type tags and native defenses. The holder is now the attacker.
+            var returned=returnedSource(source,holder);
+            if(caster.hurt(returned,amount)&&caster.isAlive()){
+                if(onAccepted!=null)onAccepted.accept(caster);
+                if(ModList.get().isLoaded("irons_spellbooks"))IronAdapter.status(source,caster);
+            }
+            show(holder,caster);
+        }finally{RETURNING.remove();}
+        return true;
+    }
+    private static DamageSource returnedSource(DamageSource source,ServerPlayer holder){
+        if(ModList.get().isLoaded("irons_spellbooks")){
+            DamageSource typed=IronAdapter.source(source,holder);
+            if(typed!=null)return typed;
+        }
+        DamageSource returned=new DamageSource(source.typeHolder(),holder,holder);
+        if(source instanceof TensuraDamageSource from&&returned instanceof TensuraDamageSource to){
+            if(from.tensura$getMagicType()!=null)to.tensura$setMagicType(from.tensura$getMagicType());
+            if(from.tensura$getElement()!=null)to.tensura$setElement(from.tensura$getElement());
+        }
+        return returned;
+    }
+    private static final class IronAdapter {
+        static boolean isSpell(DamageSource source){return source instanceof io.redspace.ironsspellbooks.damage.SpellDamageSource;}
+        static DamageSource source(DamageSource source,ServerPlayer holder){
+            if(!(source instanceof io.redspace.ironsspellbooks.damage.SpellDamageSource spell))return null;
+            // Match the installed native spell class and school; keep ordinary i-frame and lifesteal policy.
+            return io.redspace.ironsspellbooks.damage.SpellDamageSource.source(holder,holder,spell.spell());
+        }
+        static void status(DamageSource source,LivingEntity target){
+            if(source instanceof io.redspace.ironsspellbooks.damage.SpellDamageSource spell){
+                int cold=spell.getFreezeTicks(),fire=spell.getFireTime();
+                if(cold>0)target.setTicksFrozen(Math.max(target.getTicksFrozen(),cold));
+                if(fire>0)target.setRemainingFireTicks(Math.max(target.getRemainingFireTicks(),fire));
+            }
+        }
+    }
+    static boolean explicitMagicDamage(ServerPlayer holder,LivingEntity caster,DamageSource source,float amount){return returnDamage(holder,caster,source,amount,null,true);}
+    /** Mowzie 1.8.2 uses vanilla source-less freeze damage followed by native FrozenData.
+     * Only the exact Ice Breath / Ice Ball invocation supplies original caster provenance. */
+    public static boolean mowzieIce(Entity effect,Entity target,DamageSource source,float amount,float freeze){
+        if(!(target instanceof ServerPlayer holder)||!equipped(holder))return false;
+        LivingEntity caster=MowzieAccess.caster(effect);
+        return returnDamage(holder,caster,source,amount,e->MowzieAccess.freeze(e,freeze),true);
+    }
+    private static final class MowzieAccess {
+        private static java.lang.reflect.Method caster,getData,addFreeze;
+        private static Object frozenHolder;
+        private static synchronized boolean init(){
+            if(caster!=null&&getData!=null&&addFreeze!=null)return true;
+            try{
+                var magic=Class.forName("com.bobmowzie.mowziesmobs.server.entity.effects.EntityMagicEffect");
+                var data=Class.forName("com.bobmowzie.mowziesmobs.server.capability.DataHandler");
+                var frozen=Class.forName("com.bobmowzie.mowziesmobs.server.capability.FrozenData");
+                caster=magic.getMethod("getCaster");
+                getData=data.getMethod("getData",Entity.class,net.neoforged.neoforge.registries.DeferredHolder.class);
+                frozenHolder=data.getField("FROZEN_DATA").get(null);
+                addFreeze=frozen.getMethod("addFreezeProgress",LivingEntity.class,float.class);
+                return true;
+            }catch(ReflectiveOperationException|LinkageError ex){return false;}
+        }
+        static LivingEntity caster(Entity effect){
+            if(!init())return null;
+            try{return caster.invoke(effect) instanceof LivingEntity l?l:null;}catch(ReflectiveOperationException|IllegalArgumentException ex){return null;}
+        }
+        static void freeze(LivingEntity target,float amount){
+            if(!init())return;
+            try{addFreeze.invoke(getData.invoke(null,target,frozenHolder),target,amount);}catch(ReflectiveOperationException|IllegalArgumentException ignored){}
+        }
+    }
+    /** Our own spells can additionally reflect their full accepted-hit status behavior. */
+    static boolean nativeSpell(ServerPlayer caster,LivingEntity target,DamageSource source,float amount,java.util.function.Consumer<LivingEntity> onAccepted){
+        return target instanceof ServerPlayer holder&&returnDamage(holder,caster,source,amount,onAccepted);
+    }
+    @SubscribeEvent(priority=EventPriority.LOWEST)
+    public static void onMagicDamage(LivingIncomingDamageEvent event){
+        if(event.isCanceled()||!(event.getEntity() instanceof ServerPlayer holder)||RETURNING.get())return;
+        var source=event.getSource();
+        LivingEntity caster=originalCaster(source.getEntity());
+        if(caster==null)caster=originalCaster(source.getDirectEntity());
+        if(returnDamage(holder,caster,source,event.getAmount(),null))event.setCanceled(true);
+    }
+    /** Reflect source-attributed harmful spell effects. Do not guess the source of potions,
+     * food, environmental or unrelated physical-effect applications. Pure magic mods must
+     * expose the originating entity or a native adapter to participate. */
+    @SubscribeEvent(priority=EventPriority.LOWEST)
+    public static void onMagicEffect(MobEffectEvent.Applicable event){
+        if(event.getResult()==MobEffectEvent.Applicable.Result.DO_NOT_APPLY||RETURNING.get()
+            ||!(event.getEntity() instanceof ServerPlayer holder)||event.getEffectInstance()==null
+            ||event.getEffectInstance().getEffect().value().isBeneficial())return;
+        Entity origin=event.getEffectSource();LivingEntity caster=originalCaster(origin);
+        boolean nativeMagic=false;
+        if(event.getEffectInstance() instanceof io.github.manasmods.tensura.effect.template.TensuraMobEffectInstance ts
+            &&ts.tensura$getSource()!=null&&ts.tensura$getSourceAbility()!=null
+            &&ts.tensura$getSourceAbility().getSkill() instanceof io.github.manasmods.tensura.ability.magic.Magic){
+            if(holder.serverLevel().getEntity(ts.tensura$getSource()) instanceof LivingEntity l){caster=l;nativeMagic=true;}
+        }
+        if(!canReturn(holder,caster))return;
+        boolean attributed=nativeMagic||origin instanceof ThrownPotion||origin instanceof AreaEffectCloud
+            ||origin instanceof Projectile&&Set.of("irons_spellbooks","ars_nouveau").contains(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(origin.getType()).getNamespace())
+            ||RECENT.getOrDefault(holder,Map.of()).getOrDefault(caster.getUUID(),-1L)>=holder.level().getGameTime();
+        if(!attributed)return;
+        event.setResult(MobEffectEvent.Applicable.Result.DO_NOT_APPLY);
+        RETURNING.set(true);
+        try{caster.addEffect(new MobEffectInstance(event.getEffectInstance()),holder);show(holder,caster);}
+        finally{RETURNING.remove();}
+    }
+}

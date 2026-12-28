@@ -20,7 +20,7 @@ public final class ModItems {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(TensuraHearthwrightMod.MOD_ID);
 
     // ---- Cross Reverie recovered physical items; Archive retrieval is server-authorized separately ----
-    public static final DeferredItem<Item> CROSS_REVERIE_STAFF = ITEMS.register("cross_reverie_staff", () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<Item> CROSS_REVERIE_STAFF = ITEMS.register("cross_reverie_staff", dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieStaffItem::new);
     public static final DeferredItem<Item> ABYSSAL_SINGULARITY_HORN = ITEMS.register("abyssal_singularity_horn", () -> new Item(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<Item> DEMON_LORDS_RING = ITEMS.register("demon_lords_ring", () -> new Item(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<Item> ASTROLABE_GEAR_CIRCLET = ITEMS.register("astrolabe_gear_circlet", () -> new Item(new Item.Properties().stacksTo(1)));

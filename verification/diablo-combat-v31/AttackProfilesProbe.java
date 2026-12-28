@@ -20,7 +20,7 @@ public final class AttackProfilesProbe {
             check(profile.targetBudget()>0&&profile.targetBudget()<=128,"per-cast victim budget");
             check(profile.flightTicks()+profile.delayTicks()+profile.waveTicks()<=100,"bounded active ticks");
             check(profile.cueImpactTicks()>=16&&profile.cueImpactTicks()<=200,"valid unchanged packet bounds");
-            check(!profile.projectile()||profile.focused(),"projectiles have native target authority");
+            check(!profile.projectile()||profile.focused()||p==Page.DARK_BULLET,"projectiles have native target authority");
             check(!profile.projectile()||profile.speed()<=8,"bounded segment speed");
             check(profile.waveTicks()<=0||wavePulse(p,profile.waveTicks()),"last wave reaches max radius");
             double old=0;
@@ -31,10 +31,18 @@ public final class AttackProfilesProbe {
             }
             if(profile.waveTicks()>0)check(Math.abs(old-profile.radius())<1e-9,"reaches full radius");
         }
-        check(count==13,"Thirteen native combat pages");
+        check(count==14,"Fourteen native combat pages");
+        check(Page.DARK_BULLET.ordinal()==14&&Page.DARK_BULLET.cooldownTicks()==5&&Page.DARK_BULLET.chargeTicks==0,"Append rapid basic page with native tick cadence");
+        var bullet=of(Page.DARK_BULLET);
+        check(!bullet.focused()&&bullet.projectile()&&bullet.flightTicks()<=5&&bullet.targetBudget()==1,"Straight unrestricted aim, bounded projectile");
+        var cooldown=new CrossReverieCooldowns();
+        check(cooldown.commit(Page.DARK_BULLET,100)&&!cooldown.commit(Page.DARK_BULLET,100)&&!cooldown.commit(Page.DARK_BULLET,104)&&cooldown.commit(Page.DARK_BULLET,105),"Persistent five-tick cadence");
+        var restored=new CrossReverieCooldowns(cooldown.snapshot());check(!restored.ready(Page.DARK_BULLET,109)&&restored.ready(Page.DARK_BULLET,110),"Saved rapid cadence restored");
         check(Page.INFINITY_DETONATION.ordinal()==10&&Page.DARK_PRESS.ordinal()==11&&Page.NARAKU.ordinal()==12&&Page.APOCALYPSE_ABYSS.ordinal()==13,"append-only native mode and packet identifiers");
         check(of(Page.DARK_PRESS).motion()==Motion.COMPRESSION&&of(Page.DARK_PRESS).targetBudget()==1,"focused compression");
-        check(of(Page.NARAKU).motion()==Motion.DARK_PRISON&&of(Page.NARAKU).targetBudget()==1,"single prison target");
+        check(of(Page.NARAKU).motion()==Motion.FIELD&&of(Page.NARAKU).targetBudget()==64,"sustained bounded Naraku field");
+        check(forCast(Page.DARK_PRESS,26).radius()==1.6&&forCast(Page.DARK_PRESS,55).radius()==3&&forCast(Page.DARK_PRESS,95).radius()==12,"three Dark Press holds");
+        check(forCast(Page.ABSOLUTE_ZERO,25).radius()==3&&forCast(Page.ABSOLUTE_ZERO,65).radius()==16,"short ice vs Freezia");
         check(of(Page.APOCALYPSE_ABYSS).motion()==Motion.RUNE_FIELD&&of(Page.APOCALYPSE_ABYSS).targetBudget()==1&&category(Page.APOCALYPSE_ABYSS)==UltimateCategory.BOSS_BUSTER,"focused ritual boss buster");
         for(int t=-5;t<=100;t++)check(runeMarkers(t)>=0&&runeMarkers(t)<=4,"bounded rune marker count");
         check(runeMarkers(7)==0&&runeMarkers(8)==1&&runeMarkers(16)==2&&runeMarkers(24)==3&&runeMarkers(32)==4,"staggered markers");

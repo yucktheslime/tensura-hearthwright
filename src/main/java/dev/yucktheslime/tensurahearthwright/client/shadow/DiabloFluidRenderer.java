@@ -38,7 +38,7 @@ public final class DiabloFluidRenderer {
             .setTransparencyState(additive?LIGHTNING_TRANSPARENCY:TRANSLUCENT_TRANSPARENCY).setDepthTestState(LEQUAL_DEPTH_TEST)
             .setWriteMaskState(COLOR_WRITE).setCullState(NO_CULL).createCompositeState(false));}
     }
-    public static void draw(RenderLevelStageEvent event,CrossReverieCue c,double age,Vec3 actor,Vec3 direction){
+    public static void draw(RenderLevelStageEvent event,CrossReverieCue c,double age,Vec3 actor,Vec3 direction,java.util.List<FreeziaFrostSurface.Face> frost){
         Minecraft mc=Minecraft.getInstance();Vec3 cam=event.getCamera().getPosition();
         if(cam.distanceTo(new Vec3(c.x(),c.y(),c.z()))>160+c.radius()&&cam.distanceTo(actor)>64)return;
         var left=event.getCamera().getLeftVector();var up=event.getCamera().getUpVector();
@@ -49,6 +49,15 @@ public final class DiabloFluidRenderer {
         SCENE.calm=mc.options.hideLightningFlash().get()||mc.options.screenEffectScale().get()<.35;
         Vec3 flat=direction.multiply(1,0,1);flat=flat.lengthSqr()<1e-5?new Vec3(0,0,1):flat.normalize();
         SCENE.draw(c.page(),c.phase(),c.nonce(),age,c.ticks(),c.radius(),actor.x,actor.y,actor.z,flat.x,flat.z,c.x(),c.y(),c.z());
+        if(!frost.isEmpty()){
+            double front=16*Math.min(1,age/32),fade=Math.min(1,Math.max(0,(100-age)/20.0));
+            int max=particles==2?700:particles==1?1100:1600,n=0;
+            for(var face:frost){
+                if(face.distance()>front||n++>=max)break;
+                double opacity=Math.min(1,Math.max(0,(front-face.distance())*.7))*fade;
+                SCENE.frostFace(face.x(),face.y(),face.z(),face.face(),opacity);
+            }
+        }
         var buffers=mc.renderBuffers().bufferSource(); Matrix4f m=event.getPoseStack().last().pose();
         for(int list: new int[]{GlowMesh.SOLID,GlowMesh.LIGHT}){
             int count=Math.min(MESH.quads[list],list==GlowMesh.SOLID?2200:5200)*4;

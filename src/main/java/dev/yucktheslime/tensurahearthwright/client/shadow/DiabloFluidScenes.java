@@ -16,7 +16,7 @@ public final class DiabloFluidScenes extends GlowPieces {
     public static double whiteFront(double seconds,double radius){return Math.max(.6,Math.min(64,radius))*safe(seconds/24.0);}
     public static double focusedOrb(double time,double duration){return 3.7-2.8*smooth(time/Math.max(1,duration));}
     public static int visualLife(Page page,int phase,int ticks){
-        return phase==3&&page.grand?Math.max(ticks,page==Page.WHITE_NOVA?84:page==Page.ANNIHILATION_SPHERE?56:page==Page.APOCALYPSE_ABYSS?64:64):phase==3&&page==Page.SHINING_LANCE?Math.max(ticks,32):ticks;
+        return phase==3&&page.grand?Math.max(ticks,page==Page.WHITE_NOVA?84:page==Page.ANNIHILATION_SPHERE?56:page==Page.APOCALYPSE_ABYSS?64:64):phase==3&&page==Page.SHINING_LANCE?Math.max(ticks,32):phase==3&&page==Page.ABSOLUTE_ZERO?Math.max(ticks,100):ticks;
     }
     private int hue(Page p){return switch(p){case WHITE_NOVA,SHINING_LANCE->0xC6E7FF;case DARK_ARC_SEEK->0xBA74FF;case BLACK_HOLE_ARROW,GRAVITY_ABYSS->0x8550DD;case ABSOLUTE_ZERO->0x8EDFFF;case FLARE_BURST,INFINITY_DETONATION->FIRE;case DARKNESS_LANCE->0xCE57B5;case ANNIHILATION_SPHERE->AMETHYST;case DARK_PRESS->0xAC75FF;case NARAKU->0x649FCB;case APOCALYPSE_ABYSS->GOLD;default->ICE;};}
     private int deep(Page p){return switch(p){case WHITE_NOVA,SHINING_LANCE->0x728EDC;case DARK_ARC_SEEK,BLACK_HOLE_ARROW,GRAVITY_ABYSS,ANNIHILATION_SPHERE,DARK_PRESS->VOID;case ABSOLUTE_ZERO->0x246FAA;case FLARE_BURST,INFINITY_DETONATION->CRIMSON;case DARKNESS_LANCE->0x420C54;case NARAKU->0x163C70;case APOCALYPSE_ABYSS->0xBB640E;default->COLD;};}
@@ -117,6 +117,95 @@ public final class DiabloFluidScenes extends GlowPieces {
         dot(x,y+.5,z,r*.3,r*.3,dark,a*.58);
         dot(x,y+.6,z,r*.08,r*.08,core,a*.77);
     }
+    /** Rounded obsidian-black spheres with a restrained glossy highlight, not flat disks. */
+    private void blackSphere(double x,double y,double z,double r,double a,int n,int rows){
+        if(r<.025||a<.01)return;
+        double vx=camX-x,vy=camY-y,vz=camZ-z,vl=Math.max(.001,Math.sqrt(vx*vx+vy*vy+vz*vz));
+        vx/=vl;vy=(vy/vl+.45);vz/=vl;double hl=Math.max(.001,Math.sqrt(vx*vx+vy*vy+vz*vz));vx/=hl;vy/=hl;vz/=hl;
+        for(int j=0;j<rows;j++)for(int i=0;i<n;i++){
+            double f=Math.PI*(j/(double)rows-.5),g=Math.PI*((j+1)/(double)rows-.5),u=i*Math.PI*2/n,v=(i+1)*Math.PI*2/n;
+            double[] n0=p(Math.cos(f)*Math.cos(u),Math.sin(f),Math.cos(f)*Math.sin(u)),n1=p(Math.cos(g)*Math.cos(u),Math.sin(g),Math.cos(g)*Math.sin(u)),
+                n2=p(Math.cos(g)*Math.cos(v),Math.sin(g),Math.cos(g)*Math.sin(v)),n3=p(Math.cos(f)*Math.cos(v),Math.sin(f),Math.cos(f)*Math.sin(v));
+            double[][] normals={n0,n1,n2,n3}; int[] colors=new int[4];double[][] vertices=new double[4][];
+            for(int k=0;k<4;k++){var d=normals[k];double h=Math.pow(Math.max(0,d[0]*vx+d[1]*vy+d[2]*vz),36);
+                colors[k]=color(mix(0x05050A,0xE7E1DC,h*.85),Math.min(1,a*1.6));vertices[k]=p(x+r*d[0],y+r*d[1],z+r*d[2]);}
+            quad(GlowMesh.SOLID,FULL,vertices[0],vertices[1],vertices[2],vertices[3],0,1,colors[0],colors[1],colors[2],colors[3]);
+        }
+    }
+    private void paleRing(double x,double y,double z,double r,double w,double a){
+        for(int i=0;i<5;i++)ring(x,y+i*.008,z,Math.max(.05,r+(i-2)*w*.45),w*.26,i%2==0?0xFFF0C1:0xFFFDF3,a*(.25+.13*i));
+    }
+    private void darkPressArray(double x,double y,double z,double height,double r,double phase,double a,boolean greater){
+        int n=greater?18:20;
+        blackSphere(x,y+height,z,r,a,n,n/2);
+        paleRing(x,y+height,z,r*1.55,r*.15,a);
+        if(!greater)return;
+        for(int i=0;i<4;i++){
+            double g=i*Math.PI/2+phase,dist=r*1.48;
+            blackSphere(x+Math.cos(g)*dist,y+height+.03,z+Math.sin(g)*dist,Math.max(.12,r*.47),a,14,7);
+        }
+        paleRing(x,y+height,z,r*2.15,r*.18,a);
+        paleRing(x,y+height+r*.80,z,r*1.17,r*.12,a*.78);
+        paleRing(x,y+height-r*.80,z,r*1.17,r*.12,a*.78);
+    }
+    private void dimensionRing(double x,double y,double z,double r,double rotation,boolean vertical,double a){
+        int n=40,c=color(0x100B1C,a),edge=color(0x3F344B,a*.86);
+        for(int i=0;i<n;i++){
+            double g=i*Math.PI*2/n,q=(i+1)*Math.PI*2/n,w=r*.075;
+            double[] A=dimensionPoint(x,y,z,r-w,g,rotation,vertical),B=dimensionPoint(x,y,z,r+w,g,rotation,vertical);
+            double[] C=dimensionPoint(x,y,z,r+w,q,rotation,vertical),D=dimensionPoint(x,y,z,r-w,q,rotation,vertical);
+            quad(GlowMesh.SOLID,FULL,A,B,C,D,0,1,c,edge,edge,c);
+        }
+    }
+    private static double[] dimensionPoint(double x,double y,double z,double r,double g,double rotation,boolean vertical){
+        double u=r*Math.cos(g),v=r*Math.sin(g);
+        return vertical?p(x+Math.cos(rotation)*u,y+v,z+Math.sin(rotation)*u):p(x+u*Math.cos(rotation)-v*Math.sin(rotation),y+u*.12,z+u*Math.sin(rotation)+v*Math.cos(rotation));
+    }
+    private void dimensionVoid(double x,double y,double z,double radius,double a){
+        int n=18,rows=9,c=color(0x07050D,a);
+        for(int j=0;j<rows;j++){
+            double f=Math.PI*(j/(double)rows-.5),g=Math.PI*((j+1)/(double)rows-.5);
+            for(int i=0;i<n;i++){double u=i*Math.PI*2/n,v=(i+1)*Math.PI*2/n;
+                quad(GlowMesh.SOLID,FULL,p(x+radius*Math.cos(f)*Math.cos(u),y+radius*Math.sin(f),z+radius*Math.cos(f)*Math.sin(u)),
+                    p(x+radius*Math.cos(g)*Math.cos(u),y+radius*Math.sin(g),z+radius*Math.cos(g)*Math.sin(u)),
+                    p(x+radius*Math.cos(g)*Math.cos(v),y+radius*Math.sin(g),z+radius*Math.cos(g)*Math.sin(v)),
+                    p(x+radius*Math.cos(f)*Math.cos(v),y+radius*Math.sin(f),z+radius*Math.cos(f)*Math.sin(v)),0,1,c,c,c,c);
+            }
+        }
+        dimensionRing(x,y,z,radius*3.8,clock*.10,false,a);
+        dimensionRing(x,y,z,radius*3.8,-clock*.085,true,a);
+    }
+    private void frostSpire(double x,double y,double z,double width,double height,double a,int n){
+        if(height<.025||a<.01)return;
+        double[][] base=new double[6][],mid=new double[6][];
+        double turn=rnd(n,51)*6.283;
+        for(int i=0;i<6;i++){
+            double g=turn+i*Math.PI/3;
+            base[i]=p(x+Math.cos(g)*width*.72,y,z+Math.sin(g)*width*.72);
+            mid[i]=p(x+Math.cos(g)*width,y+height*.55,z+Math.sin(g)*width);
+        }
+        double[] tip=p(x+Math.cos(turn)*width*.38,y+height,z+Math.sin(turn)*width*.38);
+        int[] rgb={0x75B9DE,0xC5EEFF,0x5A94BC,0x9CD7EC,0x6EABD1,0xE5F6FF};
+        for(int i=0;i<6;i++){int j=(i+1)%6,c=color(rgb[i],a),b=color(mix(rgb[i],0xFFFFFF,.23),a),white=color(0xE9F9FF,a);
+            quad(GlowMesh.SOLID,FULL,base[i],mid[i],mid[j],base[j],0,1,c,b,b,c);
+            quad(GlowMesh.SOLID,FULL,mid[i],tip,tip,mid[j],0,1,b,white,white,b);
+        }
+    }
+    /** Frozen surfaces are positioned from a bounded client-world snapshot, never real block edits. */
+    public void frostFace(double x,double y,double z,int face,double a){
+        if(a<=.01)return;
+        double e=.012,lo=-e,hi=1+e;
+        int c=color(0xA3D9ED,a*.86),b=color(0xE1F4FF,a*.86);
+        double[] p0,p1,p2,p3;
+        switch(face){
+            case 0->{p0=p(x+lo,y+hi,z+lo);p1=p(x+lo,y+hi,z+hi);p2=p(x+hi,y+hi,z+hi);p3=p(x+hi,y+hi,z+lo);}
+            case 1->{p0=p(x+lo,y,z+lo);p1=p(x+lo,y+hi,z+lo);p2=p(x+lo,y+hi,z+hi);p3=p(x+lo,y,z+hi);}
+            case 2->{p0=p(x+hi,y,z+hi);p1=p(x+hi,y+hi,z+hi);p2=p(x+hi,y+hi,z+lo);p3=p(x+hi,y,z+lo);}
+            case 3->{p0=p(x+hi,y,z+lo);p1=p(x+hi,y+hi,z+lo);p2=p(x+lo,y+hi,z+lo);p3=p(x+lo,y,z+lo);}
+            default->{p0=p(x+lo,y,z+hi);p1=p(x+lo,y+hi,z+hi);p2=p(x+hi,y+hi,z+hi);p3=p(x+hi,y,z+hi);}
+        }
+        quad(GlowMesh.SOLID,FULL,p0,p1,p2,p3,0,1,c,b,b,c);
+    }
     private void ordinary(Page page,int phase,double q,double fade,double ax,double ay,double az,double dx,double dz,double x,double y,double z,double radius){
         int rgb=hue(page),dark=deep(page),bright=core(page);
         double hx=ax+dx*.82-dz*.49,hy=ay+1.36,hz=az+dz*.82+dx*.49,s=smooth(q);
@@ -156,13 +245,10 @@ public final class DiabloFluidScenes extends GlowPieces {
                     ribbons(hx,hy-.4,hz,.65,1.5,4,.7,a,rgb,bright);
                 }
                 case DARK_PRESS -> {
-                    ball(hx,hy+.6,hz,.25+full*.65,rgb,a*.6,a*.52,a*.015,-clock*.04);
-                    vortices(ax,ay+.08,az,.8+1.2*full,1.5,a*.65,rgb,dark,bright,true);
+                    if(t>=CrossReverieAttackProfiles.NARAKU_HOLD)dimensionVoid(hx,hy+.6,hz,.68,a);
+                    else darkPressArray(hx,hy,hz,1.2,.38+full*.17,clock*.045,a,t>=CrossReverieAttackProfiles.DARK_PRESS_GREATER_HOLD);
                 }
-                case NARAKU -> {
-                    tube(ax,ay,az,.8+.65*full,2.8,dark,PLASMA,a*.55,a*.60,a*.025,clock*.04,-clock*.02);
-                    ribbons(ax,ay+.04,az,1.1,2.8,4,.25,a*.83,rgb,bright);
-                }
+                case NARAKU -> dimensionVoid(hx,hy+.35,hz,.24+.38*full,a);
                 default -> {}
             }
             return;
@@ -184,19 +270,39 @@ public final class DiabloFluidScenes extends GlowPieces {
                     arc(hx,hy,hz,x,y,z,.48,fade,rgb,bright,false);
                     arc(hx,hy,hz,x,y,z,.19,fade,dark,bright,true);
                 }
+                case ABSOLUTE_ZERO -> {
+                    if(radius>=16){
+                        for(int i=0;i<many(110);i++){
+                            double g=i*2.399963,d=radius*Math.sqrt(rnd(i,77)),drop=(q*1.65+rnd(i,79))%1;
+                            double sx=x+Math.cos(g)*d,sz=z+Math.sin(g)*d,sy=y+8*(1-drop);
+                            dot(sx,sy,sz,.095,.20,0xDFFFFF,fade*.80);
+                            beam(STREAK,p(sx,sy+.8,sz),p(sx,sy,sz),.055,0xD0F5FF,fade*.12,fade*.70);
+                        }
+                    }
+                }
                 case GRAVITY_ABYSS -> {
                     double r=Math.max(.8,10*(1-.72*s));
                     vortices(x,y+.03,z,r,3.8,fade,rgb,dark,bright,true);
                     ball(x,y+1,z,.65+1.3*s,dark,fade*.74,fade*.56,fade*.035,clock*.04);
                 }
                 case DARK_PRESS -> {
-                    double h=5.8*(1-s)+.45;
-                    ball(x,y+h,z,2.2-1.35*s,rgb,fade*.78,fade*.65,fade*.018,-clock*.035);
-                    vortices(x,y,z,3.4*(1-.7*s),h*.85,fade*.85,rgb,dark,bright,true);
+                    if(radius>=12){
+                        double r=.16+1.15*smooth(q*2);
+                        dimensionVoid(x,y+1.3,z,r,fade);
+                        vortices(x,y+.08,z,Math.max(1,12*(1-.75*s)),2.2,fade*.55,0x79638C,0x251831,0xAEA0C4,true);
+                        break;
+                    }
+                    double h=5.8*(1-s)+.45,r=(radius>=3?1.45:.65)-.14*s;
+                    darkPressArray(x,y,z,h,r,clock*.055,fade,radius>=3);
+                    for(int i=0;i<(radius>=3?4:1);i++){
+                        double g=i*Math.PI/2+clock*.055,d=r*1.7;
+                        beam(STREAK,p(x+Math.cos(g)*d,y+h,z+Math.sin(g)*d),p(x+Math.cos(g)*d*.70,y+.07,z+Math.sin(g)*d*.70),.06,0xE2CFB0,fade*.45,fade*.12);
+                    }
                 }
                 case NARAKU -> {
-                    tube(x,y,z,4.0,3.8+1.7*s,dark,PLASMA,fade*.63,fade*.72,fade*.025,clock*.035,clock*.02);
-                    ribbons(x,y+.1,z,4.0,4.9,5,.10,fade*.8,rgb,bright);
+                    double r=.16+1.15*smooth(q*2);
+                    dimensionVoid(x,y+1.3,z,r,fade);
+                    vortices(x,y+.08,z,Math.max(1,12*(1-.75*s)),2.2,fade*.55,0x79638C,0x251831,0xAEA0C4,true);
                 }
                 default -> {}
             }
@@ -215,12 +321,20 @@ public final class DiabloFluidScenes extends GlowPieces {
                 pulse(x,y+.08,z,4*b*(1-.45*s),.12,a*.57,rgb,bright);
             }
             case ABSOLUTE_ZERO -> {
-                double rr=7*safe(t/12);
-                for(int j=0;j<many(28);j++){double angle=j*2.3999632,dist=rr*(.4+.6*rnd(j,81)),h=(1.5+3*rnd(j,82))*b;
-                    double bx=x+Math.cos(angle)*dist,bz=z+Math.sin(angle)*dist;
-                    beam(STREAK,p(bx,y-.1,bz),p(bx+Math.cos(angle)*.26,y+h,bz+Math.sin(angle)*.26),.38,rgb,a*.65,a*.35);
-                    beam(LINE,p(bx,y,bz),p(bx,y+h,bz),.12,bright,a*.8,a*.25);}
-                pulse(x,y+.1,z,rr,.14,a*.8,rgb,bright);embers(x,y,z,7,4,a*.6,rgb,bright);
+                boolean wide=radius>=16;
+                double max=wide?16:Math.max(3,radius),rr=max*safe(t/(wide?32:12));
+                double frozen=fade*ease(t/7),spikeGrowth=out3(t/10);
+                for(int j=0;j<many(wide?42:12);j++){
+                    double angle=j*2.3999632,dist=max*(.22+.72*rnd(j,81));
+                    if(dist>rr)continue;
+                    double h=(wide?.9:1.1)+(wide?3.8:1.4)*rnd(j,82);
+                    frostSpire(x+Math.cos(angle)*dist,y-.05,z+Math.sin(angle)*dist,.22+.47*rnd(j,83),h*spikeGrowth,frozen*.89,j);
+                }
+                if(wide&&t<42)for(int i=0;i<many(100);i++){
+                    double g=i*2.399963,d=max*Math.sqrt(rnd(i,77)),drop=(t*.07+rnd(i,79))%1;
+                    dot(x+Math.cos(g)*d,y+8*(1-drop),z+Math.sin(g)*d,.095,.16,0xDFFBFF,a*.85);
+                }
+                if(t<22)flat(GlowMesh.LIGHT,DOT,x,y+.025,z,rr,0x99DFFF,a*.20);
             }
             case FLARE_BURST -> {
                 double rr=7*safe(t/8);plume(x,y,z,rr,2.7+rr*.35,42,a,rgb,dark,bright);
@@ -247,16 +361,12 @@ public final class DiabloFluidScenes extends GlowPieces {
                 plume(x,y-.15,z,1.5*b,2.3*b,19,a*.68,rgb,dark,bright);
             }
             case DARK_PRESS -> {
-                double rr=3*(1-.67*s);ball(x,y+.65,z,rr,rgb,a*.85,a*.67,a*.012,-clock*.05);
-                vortices(x,y+.05,z,3.4*(1-.81*s),1.8,a,rgb,dark,bright,true);
-                pulse(x,y+.05,z,3.8*b,.16,a*.52,rgb,bright);
+                if(radius>=12){dimensionVoid(x,y+1.1,z,Math.max(.08,1.3*(1-s)),a);break;}
+                double r=Math.max(.10,(radius>=3?1.2:.65)*(1-s));
+                darkPressArray(x,y,z,.19,r,clock*.045,a,radius>=3);
+                ring(x,y+.035,z,3.0*b,.08,0xF2E0AE,a*.40);
             }
-            case NARAKU -> {
-                double r=4*(1-.7*s);
-                tube(x,y,z,r,4*(1-.65*s),rgb,PLASMA,a*.72,a*.53,a*.018,clock*.05,-clock*.025);
-                ribbons(x,y+.04,z,r,3.8*(1-s),5,.84,a,rgb,bright);
-                dot(x,y+.8,z,.65*(1-s),.8*(1-s),bright,a*.74);
-            }
+            case NARAKU -> dimensionVoid(x,y+1.1,z,Math.max(.08,1.3*(1-s)),a);
             default -> {}
         }
     }
@@ -304,7 +414,29 @@ public final class DiabloFluidScenes extends GlowPieces {
         t=age;clock=age;life=duration;seed=nonce;
         int rgb=hue(page),dark=deep(page),bright=core(page);
         double q=safe(age/ticks),fade=alpha(age,duration,phase==3?1.5:4,phase==3?20:5);
-        if(fade<=.003)return;
+        if(fade<=.003&&page!=Page.DARK_BULLET)return;
+        if(page==Page.DARK_BULLET){
+            // Fast independent pellet, deliberately not a big black hole or a cinematic.
+            // The aim target and phase time came from the native server trace.
+            if(phase==2){
+                double sx=ax+fx0*.82-fz0*.49,sy=ay+1.36,sz=az+fz0*.82+fx0*.49;
+                double u=safe(q),px=sx+(x-sx)*u,py=sy+(y-sy)*u,pz=sz+(z-sz)*u;
+                double dx=x-sx,dy=y-sy,dz=z-sz,len=Math.max(.01,Math.sqrt(dx*dx+dy*dy+dz*dz));
+                double tail=Math.min(.8,len*u);
+                if(u<.45){double flash=1-u/.45;dot(sx,sy,sz,.24,.24,0xFF477D,flash*.95);dot(sx,sy,sz,.10,.10,0xFFF2F4,flash);}
+                blackSphere(px,py,pz,.085,1,8,4);
+                dot(px,py,pz,.15,.15,0x7A1849,.35);
+                if(tail>.02)beam(STREAK,p(px-dx/len*tail,py-dy/len*tail,pz-dz/len*tail),p(px,py,pz),.065,0x6F254F,.08,.55);
+            }else if(phase==3){
+                double end=1-safe(age/duration),r=.12+.30*out3(age/4);
+                dot(x,y,z,r,r,0xDB4876,end*.65);
+                for(int i=0;i<5;i++){
+                    double angle=i*2.399963+rnd(i,54),dist=.14+.42*(1-end);
+                    dot(x+Math.cos(angle)*dist,y+(.2-rnd(i,14))*.45,z+Math.sin(angle)*dist,.045,.06,0xFF9AB2,end*.7);
+                }
+            }
+            return;
+        }
         if(!page.grand){ordinary(page,phase,q,fade,ax,ay,az,fx0,fz0,x,y,z,radius);return;}
         if(phase==0){
             if(page==Page.WHITE_NOVA){

@@ -194,8 +194,15 @@ public final class CrossReveriePoseTimeline {
         b(4,p(-112,6,15,-112,-6,-15,8,0,0,4,0,0,12,-6,10,-12,6,-10)),
         b(10,p(-78,0,14,-78,0,-14,1,0,0,0,0,0,3,-3,5,-3,3,-5)));
 
+    // Rapid, short upper-body recoil only. Repeats without a grand-motion windup.
+    private static final Gesture BULLET=g(
+        new Pose(j(-72,-8,8),j(-15,8,-4)),
+        new Pose(j(-82,-6,8),j(-17,8,-5)),
+        new Pose(j(-90,-3,7),j(-16,8,-4)),2,
+        b(1,new Pose(j(-101,2,8),j(-17,8,-5))),
+        b(3,new Pose(j(-85,-3,8),j(-16,8,-4))));
     private static final Map<String,Gesture> GESTURES=Map.ofEntries(
-        Map.entry("dark_arc_seek",ARC),Map.entry("black_hole_arrow",ARROW),
+        Map.entry("dark_bullet",BULLET),Map.entry("dark_arc_seek",ARC),Map.entry("black_hole_arrow",ARROW),
         Map.entry("absolute_zero",ICE),Map.entry("flare_burst",FIRE),
         Map.entry("gravity_abyss",GRAVITY),Map.entry("gravity_abyssal",GRAVITY),
         Map.entry("white_nova",WHITE),Map.entry("shining_lance",SHINING),

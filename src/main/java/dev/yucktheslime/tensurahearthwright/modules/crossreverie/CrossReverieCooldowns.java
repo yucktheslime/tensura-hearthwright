@@ -22,7 +22,7 @@ public final class CrossReverieCooldowns {
     /** Commit exactly once after the caller's actual native resource debit; old active grant blocks repeats. */
     public synchronized boolean commit(Page page,long now){
         if(!ready(page,now))return false;
-        long delta=20L*page.cooldownSeconds,until=now>Long.MAX_VALUE-delta?Long.MAX_VALUE:now+delta;
+        long delta=page.cooldownTicks(),until=now>Long.MAX_VALUE-delta?Long.MAX_VALUE:now+delta;
         pages.put(page,until);
         if(page.grand)grandUntil=Math.max(grandUntil,until);
         return true;

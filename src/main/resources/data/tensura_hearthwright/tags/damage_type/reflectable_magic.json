@@ -1,0 +1,337 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "minecraft:magic",
+      "required": false
+    },
+    {
+      "id": "minecraft:indirect_magic",
+      "required": false
+    },
+    {
+      "id": "#neoforge:is_magic",
+      "required": false
+    },
+    {
+      "id": "#c:is_magic",
+      "required": false
+    },
+    {
+      "id": "ars_nouveau:spell",
+      "required": false
+    },
+    {
+      "id": "tensura_hearthwright:cross_reverie_spell",
+      "required": false
+    },
+    {
+      "id": "tensura_hearthwright:cross_reverie_ultimate",
+      "required": false
+    },
+    {
+      "id": "tensura:black_flame",
+      "required": false
+    },
+    {
+      "id": "tensura:black_lightning",
+      "required": false
+    },
+    {
+      "id": "tensura:blood_ray",
+      "required": false
+    },
+    {
+      "id": "tensura:bullet_magic",
+      "required": false
+    },
+    {
+      "id": "tensura:burn",
+      "required": false
+    },
+    {
+      "id": "tensura:corrosion",
+      "required": false
+    },
+    {
+      "id": "tensura:curse",
+      "required": false
+    },
+    {
+      "id": "tensura:darkness_elemental",
+      "required": false
+    },
+    {
+      "id": "tensura:death_bless",
+      "required": false
+    },
+    {
+      "id": "tensura:dimension_ray",
+      "required": false
+    },
+    {
+      "id": "tensura:disintegration",
+      "required": false
+    },
+    {
+      "id": "tensura:earth_elemental",
+      "required": false
+    },
+    {
+      "id": "tensura:energy_drain",
+      "required": false
+    },
+    {
+      "id": "tensura:fire_elemental",
+      "required": false
+    },
+    {
+      "id": "tensura:flame_breath",
+      "required": false
+    },
+    {
+      "id": "tensura:gravity_elemental",
+      "required": false
+    },
+    {
+      "id": "tensura:gravity_explode",
+      "required": false
+    },
+    {
+      "id": "tensura:gravity_press",
+      "required": false
+    },
+    {
+      "id": "tensura:heat_wave",
+      "required": false
+    },
+    {
+      "id": "tensura:holy_damage",
+      "required": false
+    },
+    {
+      "id": "tensura:ice_breath",
+      "required": false
+    },
+    {
+      "id": "tensura:ice_elemental",
+      "required": false
+    },
+    {
+      "id": "tensura:light_elemental",
+      "required": false
+    },
+    {
+      "id": "tensura:lightning",
+      "required": false
+    },
+    {
+      "id": "tensura:lightning_elemental",
+      "required": false
+    },
+    {
+      "id": "tensura:magic",
+      "required": false
+    },
+    {
+      "id": "tensura:magicule_poison",
+      "required": false
+    },
+    {
+      "id": "tensura:megiddo",
+      "required": false
+    },
+    {
+      "id": "tensura:mind_crush",
+      "required": false
+    },
+    {
+      "id": "tensura:mind_requiem",
+      "required": false
+    },
+    {
+      "id": "tensura:paralyzing",
+      "required": false
+    },
+    {
+      "id": "tensura:petrification",
+      "required": false
+    },
+    {
+      "id": "tensura:poisonous_breath",
+      "required": false
+    },
+    {
+      "id": "tensura:soul_scatter",
+      "required": false
+    },
+    {
+      "id": "tensura:sound_blast",
+      "required": false
+    },
+    {
+      "id": "tensura:space_elemental",
+      "required": false
+    },
+    {
+      "id": "tensura:thunder_breath",
+      "required": false
+    },
+    {
+      "id": "tensura:tornado",
+      "required": false
+    },
+    {
+      "id": "tensura:water_blade",
+      "required": false
+    },
+    {
+      "id": "tensura:water_breath",
+      "required": false
+    },
+    {
+      "id": "tensura:water_elemental",
+      "required": false
+    },
+    {
+      "id": "tensura:wicked_light_ray",
+      "required": false
+    },
+    {
+      "id": "tensura:wind_breath",
+      "required": false
+    },
+    {
+      "id": "tensura:wind_elemental",
+      "required": false
+    },
+    {
+      "id": "irons_spellbooks:blood_magic",
+      "required": false
+    },
+    {
+      "id": "irons_spellbooks:dragon_breath_pool",
+      "required": false
+    },
+    {
+      "id": "irons_spellbooks:eldritch_magic",
+      "required": false
+    },
+    {
+      "id": "irons_spellbooks:ender_magic",
+      "required": false
+    },
+    {
+      "id": "irons_spellbooks:evocation_magic",
+      "required": false
+    },
+    {
+      "id": "irons_spellbooks:fire_field",
+      "required": false
+    },
+    {
+      "id": "irons_spellbooks:fire_magic",
+      "required": false
+    },
+    {
+      "id": "irons_spellbooks:holy_magic",
+      "required": false
+    },
+    {
+      "id": "irons_spellbooks:ice_magic",
+      "required": false
+    },
+    {
+      "id": "irons_spellbooks:lightning_magic",
+      "required": false
+    },
+    {
+      "id": "irons_spellbooks:nature_magic",
+      "required": false
+    },
+    {
+      "id": "irons_spellbooks:poison_cloud",
+      "required": false
+    },
+    {
+      "id": "aces_spell_utils:hydro_magic",
+      "required": false
+    },
+    {
+      "id": "aces_spell_utils:ritual_magic",
+      "required": false
+    },
+    {
+      "id": "aces_spell_utils:technomancy_magic",
+      "required": false
+    },
+    {
+      "id": "cursespells:curse_magic",
+      "required": false
+    },
+    {
+      "id": "cataclysm_spellbooks:abyssal_magic",
+      "required": false
+    },
+    {
+      "id": "twilight_spellbooks:exanimated_magic",
+      "required": false
+    },
+    {
+      "id": "umbral_echoes:mirror_magic",
+      "required": false
+    },
+    {
+      "id": "trorigins:abyss_darkness_space_elemental",
+      "required": false
+    },
+    {
+      "id": "trorigins:frost_ice_cold_water_elemental",
+      "required": false
+    },
+    {
+      "id": "trorigins:scorch_flames_heat_light_elemental",
+      "required": false
+    },
+    {
+      "id": "trorigins:storm_wind_water_space_elemental",
+      "required": false
+    },
+    {
+      "id": "mysticism:void",
+      "required": false
+    },
+    {
+      "id": "mysticism:dream_eater",
+      "required": false
+    },
+    {
+      "id": "mysticism:brimstone_flames",
+      "required": false
+    },
+    {
+      "id": "starguardian:stellar",
+      "required": false
+    },
+    {
+      "id": "starguardian:divine_arrow",
+      "required": false
+    },
+    {
+      "id": "starguardian:dark_tide",
+      "required": false
+    },
+    {
+      "id": "mysticism:dragon_ember",
+      "required": false
+    },
+    {
+      "id": "tensuraxzs:frost",
+      "required": false
+    },
+    {
+      "id": "tensuraxzs:flame",
+      "required": false
+    }
+  ]
+}

@@ -12,6 +12,7 @@ public final class DiabloHitScenes extends GlowPieces {
         case BLACK_HOLE_ARROW,GRAVITY_ABYSS,DARKNESS_LANCE,NARAKU->44;
         case DARK_PRESS,APOCALYPSE_ABYSS,SHINING_LANCE,ANNIHILATION_SPHERE->36;
         case WHITE_NOVA,DARK_ARC_SEEK->28;
+        case DARK_BULLET->10;
         default->0;
     };}
     private static double bound(double x,double lo,double hi){return Double.isFinite(x)?Math.max(lo,Math.min(hi,x)):lo;}
@@ -69,6 +70,14 @@ public final class DiabloHitScenes extends GlowPieces {
         double pulse=1-ease(age/16),opening=out(0,12);
         double cy=y+h*.52;
         switch(page){
+            case DARK_BULLET -> {
+                double end=1-ease(age/10);
+                dot(x,cy,z,r*.45,h*.16,0xAB294D,end*.73);
+                for(int i=0;i<5;i++){
+                    double g=i*2.399963+rnd(i,4),d=r*(.25+.65*(1-end));
+                    dot(x+Math.cos(g)*d,cy+(rnd(i,12)-.5)*h*.55,z+Math.sin(g)*d,.065,.065,0xFFC0D0,end*.75);
+                }
+            }
             case DARK_ARC_SEEK -> {
                 slash(x,y,z,r*(.85+.3*opening),h,a*1.0,0xC065FF,1);
                 slash(x,y,z,r*1.2,h,a*.64,0xF0B5FF,-1);
