@@ -92,7 +92,7 @@ jobs:
               @SubscribeEvent
               public static void tick(ClientTickEvent.Post event) {
                   var mc=Minecraft.getInstance();
-                  if (mc.player!=null && mc.level!=null && mc.screen!=null) mc.setScreen(null);
+                  if (mc.player!=null && mc.level!=null) { if(mc.screen!=null) mc.setScreen(null); mc.options.hideGui=true; }
               }
           }
           EOF
@@ -188,11 +188,15 @@ jobs:
           capture('world-baseline')
           for item in ['abyssal_singularity_horn','demon_lords_ring','astrolabe_gear_circlet','obsidian_star_sigil_crest','prismatic_rune_band','cross_reverie_staff']:
               command('kill @e[type=minecraft:item_display,tag=diablo_fixture]')
-              size=2.3 if item=='cross_reverie_staff' else 4.8
+              size=3.2 if item=='cross_reverie_staff' else 4.8
               nbt='{Tags:["diablo_fixture"],item:{id:"tensura_hearthwright:'+item+'",count:1},item_display:"gui",transformation:{translation:[0f,0f,0f],left_rotation:[0f,0f,0f,1f],scale:['+str(size)+'f,'+str(size)+'f,'+str(size)+'f],right_rotation:[0f,0f,0f,1f]},brightness:{block:15,sky:15}}'
               command('summon minecraft:item_display 0.5 102 5.5 '+nbt)
-              time.sleep(3)
-              capture('relic-'+item)
+              command('tp @a 0.5 100.35 2.6 facing 0.5 102 5.5')
+              time.sleep(2)
+              capture('relic-'+item+'-north')
+              command('tp @a 0.5 100.35 8.4 facing 0.5 102 5.5')
+              time.sleep(2)
+              capture('relic-'+item+'-south')
           command('kill @e[type=minecraft:item_display,tag=diablo_fixture]')
           command('tp @a 0.5 105.5 0.5 facing 0.5 100.2 8')
           time.sleep(3)
@@ -213,7 +217,7 @@ jobs:
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: diablo-live-minecraft-graphics
+          name: diablo-live-minecraft-closeups
           path: screenshots/
           retention-days: 1
           if-no-files-found: warn
