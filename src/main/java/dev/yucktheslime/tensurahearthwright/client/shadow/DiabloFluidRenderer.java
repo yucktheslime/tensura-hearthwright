@@ -9,6 +9,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
@@ -22,7 +24,9 @@ public final class DiabloFluidRenderer {
     private static final DiabloFluidScenes SCENE=new DiabloFluidScenes(MESH);
     private static final class Types extends RenderStateShard {
         private Types(){super("hearthwright_diablo",()->{},()->{});}
-        static final RenderType SOLID=make("hearthwright_diablo_nova_solid",false);
+        // Entity emissive pipeline is the one actually producing neutral white on the approved
+        // sigils under Iris. PositionTexColor inherits the warm ambient palette in MakeUp.
+        static final RenderType SOLID=RenderType.entityTranslucentEmissive(ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID,"textures/vfx/glow.png"));
         static final RenderType LIGHT=make("hearthwright_diablo_plasma",true);
         private static RenderType make(String name,boolean additive){return RenderType.create(name,DefaultVertexFormat.POSITION_TEX_COLOR,
             VertexFormat.Mode.QUADS,65536,false,false,RenderType.CompositeState.builder()
@@ -53,8 +57,9 @@ public final class DiabloFluidRenderer {
                 for(int i=0,v=0;v<count;v++,i+=5){
                     int rgba=argb[v],a=rgba>>>24;if(SCENE.calm)a=(int)(a*.55);
                     int k=additive?a:255;
-                    out.addVertex(m,data[i],data[i+1],data[i+2]).setUv(data[i+3],data[i+4])
+                    var vertex=out.addVertex(m,data[i],data[i+1],data[i+2]).setUv(data[i+3],data[i+4])
                         .setColor((rgba>>16&255)*k/255,(rgba>>8&255)*k/255,(rgba&255)*k/255,additive?255:a);
+                    if(!additive)vertex.setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0,1,0);
                 }
             }finally{buffers.endBatch(type);}
         }

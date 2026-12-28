@@ -1,0 +1,380 @@
+name: V40 White Nova neutral emissive and daytime crater (isolated Minecraft)
+on:
+  push:
+    branches: [rodwave/v40-diablo-white-nova-emissive]
+permissions:
+  contents: read
+concurrency:
+  group: v40-diablo-white-nova-emissive
+  cancel-in-progress: true
+jobs:
+  graphical-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+      DISPLAY: ':99'
+      ALSOFT_DRIVERS: 'pulse'
+      LP_NUM_THREADS: '4'
+    steps:
+      - uses: actions/checkout@v5
+      - name: Set up virtual graphical display
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb xdotool imagemagick libgl1-mesa-dri ffmpeg pulseaudio pulseaudio-utils
+          Xvfb :99 -screen 0 1280x720x24 -nolisten tcp > "$RUNNER_TEMP/xvfb.log" 2>&1 &
+          sleep 3
+          mkdir -p screenshots
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/hearthwright-audio"
+          mkdir -p "$XDG_RUNTIME_DIR"; chmod 700 "$XDG_RUNTIME_DIR"
+          echo "XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR" >> "$GITHUB_ENV"
+          pulseaudio --start --exit-idle-time=-1
+          for i in $(seq 1 10); do pactl info && break; sleep 1; done
+          pactl load-module module-null-sink sink_name=hearthwright rate=48000 channels=2
+          pactl set-default-sink hearthwright
+          pactl set-default-source hearthwright.monitor
+          pactl list short sources | grep hearthwright.monitor
+          echo PULSE_SINK=hearthwright >> "$GITHUB_ENV"
+      - name: Fetch pinned public mods for compile and runtime
+        run: |
+          HEARTHWRIGHT_STAGED_MODS=.github/v29-compile-mods.json python3 .github/scripts/fetch_mods.py "$RUNNER_TEMP/hearthwright-deps" all
+          python3 .github/scripts/fetch_mods.py "$RUNNER_TEMP/hearthwright-runtime" all
+          mkdir -p ../jars
+          cp "$RUNNER_TEMP/hearthwright-deps/"*.jar ../jars/
+          unzip -qo "$RUNNER_TEMP/hearthwright-deps"/manascore*.jar 'META-INF/jars/*' -d "$RUNNER_TEMP/manascore"
+          cp "$RUNNER_TEMP/manascore/META-INF/jars/"*.jar ../jars/
+          cat >> build.gradle <<'EOF'
+          dependencies {
+              runtimeOnly fileTree(dir: System.getenv('RUNNER_TEMP') + '/hearthwright-runtime', include: ['*.jar'])
+          }
+          neoForge {
+              runs {
+                  client {
+                      gameDirectory = project.file('graphics-client')
+                      programArgument '--quickPlayMultiplayer'
+                      programArgument '127.0.0.1:25565'
+                      programArgument '--width'
+                      programArgument '1280'
+                      programArgument '--height'
+                      programArgument '720'
+                      jvmArgument '-Xmx4G'
+                      jvmArgument '-Dhearthwright.diablo.audio.debug=true'
+                  }
+                  server {
+                      gameDirectory = project.file('graphics-server')
+                      jvmArgument '-Xmx3G'
+                      jvmArgument '-Dhearthwright.diablo.attack.fixture=true'
+                  }
+              }
+          }
+          EOF
+      - name: Pure timelines and attack-rule tests
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          mkdir -p "$RUNNER_TEMP/diablo-rules"
+          "$JAVA_HOME/bin/javac" -d "$RUNNER_TEMP/diablo-rules" \
+            src/main/java/dev/yucktheslime/tensurahearthwright/modules/crossreverie/CrossReverieRules.java \
+            src/main/java/dev/yucktheslime/tensurahearthwright/modules/shadow/ShadowRules.java \
+            src/main/java/dev/yucktheslime/tensurahearthwright/modules/crossreverie/CrossReverieAttackProfiles.java \
+            src/main/java/dev/yucktheslime/tensurahearthwright/client/crossreverie/CrossReverieCinematicTimeline.java \
+            src/main/java/dev/yucktheslime/tensurahearthwright/client/crossreverie/CrossReverieCinematicStyle.java \
+            src/main/java/dev/yucktheslime/tensurahearthwright/client/crossreverie/CrossReveriePoseTimeline.java \
+            verification/diablo-combat-v31/{AttackProfilesProbe,CinematicTimelineTest,DiabloPoseTimelineTest,DiabloExtraPoseTimelineTest,CinematicStyleTest,DiabloPoseRestorationTest,DiabloParityProbe}.java
+          for cls in dev.yucktheslime.tensurahearthwright.modules.crossreverie.AttackProfilesProbe CinematicTimelineTest CinematicStyleTest DiabloPoseTimelineTest DiabloExtraPoseTimelineTest dev.yucktheslime.tensurahearthwright.client.crossreverie.DiabloPoseRestorationTest dev.yucktheslime.tensurahearthwright.modules.crossreverie.DiabloParityProbe; do "$JAVA_HOME/bin/java" -cp "$RUNNER_TEMP/diablo-rules" "$cls"; done
+      - name: Test exact fluid geometry mesh and bounded animation
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          d=src/main/java/dev/yucktheslime/tensurahearthwright
+          "$JAVA_HOME/bin/javac" -d "$RUNNER_TEMP/diablo-rules" -cp "$RUNNER_TEMP/diablo-rules"             "$d/modules/shadow/Circuit.java" "$d/modules/crossreverie/CrossReverieTerrainOrder.java" verification/diablo-combat-v31/DiabloTerrainOrderTest.java "$d/client/shadow/GlowMesh.java" "$d/client/shadow/GlowPieces.java" "$d/client/shadow/DiabloFluidScenes.java" verification/diablo-combat-v31/DiabloFluidSceneTest.java
+          "$JAVA_HOME/bin/java" -cp "$RUNNER_TEMP/diablo-rules" dev.yucktheslime.tensurahearthwright.client.shadow.DiabloFluidSceneTest
+          "$JAVA_HOME/bin/java" -cp "$RUNNER_TEMP/diablo-rules" dev.yucktheslime.tensurahearthwright.modules.crossreverie.DiabloTerrainOrderTest
+      - name: Compile clean candidate without test fixtures
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          chmod +x gradlew
+          ./gradlew build -Pneo_version=21.1.268 --max-workers=3 --no-daemon --console=plain > clean-build.log 2>&1 || { tail -160 clean-build.log; exit 1; }
+          mkdir -p candidate
+          cp build/libs/*.jar candidate/
+          sha256sum candidate/*.jar
+      - uses: actions/upload-artifact@v6
+        with:
+          name: hearthwright-v40-diablo-development-candidate-NOT-release
+          path: candidate/*.jar
+          retention-days: 1
+      - name: Install disposable graphical and native attack fixtures
+        run: |
+          cp verification/diablo-combat-v31/DiabloGraphicsFixture.java src/main/java/dev/yucktheslime/tensurahearthwright/modules/crossreverie/
+          cp verification/diablo-combat-v31/DiabloGraphicsClientFixture.java src/main/java/dev/yucktheslime/tensurahearthwright/client/crossreverie/
+          cp verification/diablo-combat-v31/DiabloAttackFixture.java src/main/java/dev/yucktheslime/tensurahearthwright/modules/crossreverie/
+          sed -i '/if (v == null) v = CrossReverieCinematics.view/a\        if (v == null) v = dev.yucktheslime.tensurahearthwright.client.crossreverie.DiabloGraphicsClientFixture.view(partial);' src/main/java/dev/yucktheslime/tensurahearthwright/mixin/client/TalkCameraMixin.java
+      - name: Build disposable graphics fixture
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          chmod +x gradlew
+          ./gradlew build -Pneo_version=21.1.268 --max-workers=3 --no-daemon --console=plain > build.log 2>&1 || { tail -100 build.log; exit 1; }
+      - name: Launch local test server and Minecraft renderer
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          mkdir -p graphics-server graphics-client screenshots
+          printf 'eula=true\n' > graphics-server/eula.txt
+          cat > graphics-server/server.properties <<'EOF'
+          server-ip=127.0.0.1
+          server-port=25565
+          online-mode=false
+          enable-rcon=true
+          rcon.port=25575
+          rcon.password=ephemeral-local-fixture
+          gamemode=creative
+          force-gamemode=true
+          difficulty=normal
+          max-players=1
+          view-distance=7
+          simulation-distance=4
+          level-type=minecraft\:flat
+          spawn-protection=0
+          EOF
+          cat > graphics-client/options.txt <<'EOF'
+          renderDistance:7
+          simulationDistance:5
+          graphicsMode:1
+          enableVsync:false
+          maxFps:24
+          guiScale:2
+          soundCategory_master:1.0
+          soundCategory_music:0.0
+          soundCategory_records:0.0
+          soundCategory_players:1.0
+          soundCategory_ambient:0.0
+          soundCategory_weather:0.0
+          tutorialStep:none
+          gamma:1.0
+          chatVisibility:2
+          hideLightningFlashes:false
+          fullscreen:false
+          skipMultiplayerWarning:true
+          onboardAccessibility:false
+          EOF
+          ./gradlew runServer -Pneo_version=21.1.268 --max-workers=2 --no-daemon --console=plain > server.log 2>&1 &
+          for i in $(seq 1 150); do
+            if grep -q 'Done (' server.log; then break; fi
+            if grep -q 'BUILD FAILED' server.log; then tail -100 server.log; exit 1; fi
+            sleep 3
+          done
+          grep -q 'Done (' server.log || { tail -100 server.log; exit 1; }
+          python3 .github/scripts/fetch_cinematic_shaders.py graphics-client
+          ./gradlew runClient -Pneo_version=21.1.268 --max-workers=2 --no-daemon --console=plain > client.log 2>&1 &
+          python3 - <<'PY'
+          import socket,struct,time,subprocess,pathlib,sys,signal
+          out=pathlib.Path("screenshots")
+          def recvn(s,n):
+              b=b''
+              while len(b)<n:
+                  chunk=s.recv(n-len(b))
+                  if not chunk: raise OSError("RCON closed")
+                  b+=chunk
+              return b
+          def packet(s,typ,id,body):
+              p=struct.pack('<ii',id,typ)+body.encode()+b'\0\0'
+              s.sendall(struct.pack('<i',len(p))+p)
+              n=struct.unpack('<i',recvn(s,4))[0]
+              b=recvn(s,n)
+              if struct.unpack('<i',b[:4])[0]==-1: raise RuntimeError("RCON auth failed")
+              return b[8:-2].decode(errors='replace')
+          def command(body):
+              with socket.create_connection(('127.0.0.1',25575),10) as s:
+                  packet(s,3,1,'ephemeral-local-fixture')
+                  r=packet(s,2,2,body)
+                  print(body, '=>',r,flush=True)
+                  return r
+          def capture(name):
+              subprocess.run(['import','-window','root',str(out/(name+'.png'))],check=True,timeout=20)
+          for i in range(180):
+              try:
+                  res=command('list')
+                  if 'There are 1 of a max' in res or 'There are 1 of' in res: break
+              except Exception as e: print(str(e),flush=True)
+              if 'BUILD FAILED' in pathlib.Path('client.log').read_text(errors='replace'): raise SystemExit('Client launch failed')
+              time.sleep(3)
+          else:
+              capture('client-diagnostic')
+              raise SystemExit('No verified player joined')
+          command('gamerule doMobSpawning false')
+          command('gamerule announceAdvancements false')
+          command('gamerule doImmediateRespawn true')
+          command('gamerule doDaylightCycle false')
+          command('gamerule doWeatherCycle false')
+          command('time set 11000')
+          command('weather clear')
+          # Build an open ruined temple with reflective side pools and warm lanterns.
+          command('fill -73 99 -49 73 99 85 minecraft:stone_bricks')
+          command('fill -33 96 -28 33 96 46 minecraft:polished_blackstone_bricks')
+          command('fill -32 97 -27 32 99 45 minecraft:stone_bricks')
+          command('fill -20 99 -25 20 99 41 minecraft:polished_blackstone_bricks')
+          command('fill -18 99 -24 18 99 40 minecraft:deepslate_tiles')
+          for x0,x1 in [(-30,-22),(22,30)]:
+              command(f'fill {x0} 98 -15 {x1} 99 40 minecraft:water')
+              command(f'fill {x0} 97 -15 {x1} 97 40 minecraft:prismarine_bricks')
+          for x in (-20,20):
+              for z in (-12,2,16,30,41):
+                  command(f'fill {x-2} 100 {z-2} {x+2} 100 {z+2} minecraft:polished_blackstone')
+                  command(f'fill {x-1} 101 {z-1} {x+1} 107 {z+1} minecraft:chiseled_stone_bricks')
+                  command(f'fill {x-2} 108 {z-2} {x+2} 108 {z+2} minecraft:stone_bricks')
+                  command(f'setblock {x} 109 {z} minecraft:soul_campfire')
+          # Stepped open arch at the far end; broken walls instead of a box.
+          for x in (-12,12):
+              command(f'fill {x-2} 100 36 {x+2} 113 40 minecraft:stone_bricks')
+              command(f'fill {x-1} 101 35 {x+1} 110 35 minecraft:polished_blackstone')
+              command(f'setblock {x} 111 35 minecraft:lantern')
+          command('fill -12 113 36 12 115 40 minecraft:stone_bricks')
+          command('fill -8 116 36 8 116 40 minecraft:cracked_stone_bricks')
+          command('fill -4 117 36 4 117 40 minecraft:polished_blackstone_bricks')
+          for z in range(-6,25,5):
+              for x in (-6,6): command(f'setblock {x} 99 {z} minecraft:ochre_froglight')
+          for x in (-11,11):
+              for z in (-5,5,15,25):
+                  command(f'setblock {x} 100 {z} minecraft:stone_brick_wall')
+                  command(f'setblock {x} 101 {z} minecraft:lantern')
+          for x in (-9,9):
+              command(f'fill {x} 99 -10 {x} 99 31 minecraft:quartz_bricks')
+          # Verify the shader is loaded, not silently falling back to vanilla.
+          for _ in range(30):
+              if 'Using shaderpack: MakeUp-UltraFast-9.6b-Hearthwright-Cinematic.zip' in pathlib.Path('client.log').read_text(errors='replace'): break
+              time.sleep(2)
+          else: raise RuntimeError('Iris did not report the selected shader pack')
+          (out/'shader-config.txt').write_text((pathlib.Path('graphics-client/config/iris.properties').read_text())+'\n'+pathlib.Path('graphics-client/shaderpacks/MakeUp-UltraFast-9.6b-Hearthwright-Cinematic.zip.txt').read_text())
+          command('gamemode creative @a')
+          command('tp @a 0.5 100.1 0.5 facing 0.5 101.5 8')
+          time.sleep(3)
+          capture('world-baseline')
+          # Show a native stage baseline, with the same grand-only cinematic camera.
+          subprocess.run(['xdotool','key','F5'],check=False)
+          time.sleep(.5)
+          subprocess.run(['xdotool','key','F5'],check=False)
+          time.sleep(.5)
+          command('time set 12500')
+          command('gamemode survival @a')
+          results=[]
+          native_audio_log_offset=pathlib.Path('client.log').stat().st_size
+          native_pages=['DARK_ARC_SEEK','BLACK_HOLE_ARROW','ABSOLUTE_ZERO','FLARE_BURST','GRAVITY_ABYSS','SHINING_LANCE','DARKNESS_LANCE','DARK_PRESS','NARAKU','ANNIHILATION_SPHERE','INFINITY_DETONATION','APOCALYPSE_ABYSS','WHITE_NOVA']
+          for page in native_pages:
+              flag=pathlib.Path('graphics-client/cinematic-observer.flag')
+              if page in ('DARK_ARC_SEEK','BLACK_HOLE_ARROW','SHINING_LANCE','DARKNESS_LANCE'): flag.touch()
+              else: flag.unlink(missing_ok=True)
+              command('gamemode survival @a')
+              command('time set 13500') # prevent sunlight damage on undead fixture targets
+              if page=='WHITE_NOVA':
+                  # Separate natural-land test world stage. No live save and terrain config
+                  # stays opt-in for the clean distributed candidate. Same native actual cast.
+                  command('gamemode creative @a')
+                  command('tp @a 160.5 100.1 0.5 facing 160.5 101.7 20')
+                  time.sleep(5)
+                  for h in (95,96,97,98): command(f'fill 90 {h} -70 230 {h} 80 minecraft:stone')
+                  command('fill 90 99 -70 230 99 80 minecraft:grass_block')
+                  command('setblock 188 100 30 minecraft:chest')
+                  command('tp @a 160.5 100.1 0.5 facing 160.5 101.7 20')
+                  command('gamemode survival @a')
+                  time.sleep(2)
+                  mode=command('diabloattackfixture terrain_on')
+                  if 'true' not in mode.lower(): raise RuntimeError('White Nova terrain config did not enable')
+                  before=command('execute if block 160 99 7 minecraft:grass_block')
+                  if 'passed' not in before.lower(): raise RuntimeError('No natural ground at expected target')
+                  capture('white-nova-natural-before')
+              else:
+                  command('tp @a 0.5 100.1 0.5 facing 0.5 101.7 20')
+              time.sleep(2.5)
+              video=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-thread_queue_size','512','-video_size','1280x720','-framerate','24','-f','x11grab','-i',':99','-thread_queue_size','512','-f','pulse','-i','hearthwright.monitor','-c:v','libx264','-threads','3','-pix_fmt','yuv420p','-preset','veryfast','-crf','24','-c:a','aac','-b:a','160k','-ar','48000',str(out/('native-'+page.lower()+'.mp4'))])
+              try:
+                  start=command('execute as @a at @s run diabloattackfixture '+page)
+                  if 'STARTED' not in start:
+                      results.append(page+' START_FAIL '+start)
+                      continue
+                  time.sleep(.7)
+                  capture('native-charge-'+page.lower())
+                  status='RUNNING'
+                  for step in range(60):
+                      status=command('execute as @a at @s run diabloattackfixture status')
+                      if 'PASS ' in status or 'FAIL ' in status: break
+                      time.sleep(.5)
+                  results.append(status)
+                  time.sleep(7.0 if page=="WHITE_NOVA" else 4.0 if page in ("ANNIHILATION_SPHERE","APOCALYPSE_ABYSS","INFINITY_DETONATION") else 1.5)
+                  if page=="WHITE_NOVA":
+                      center=command('execute if block 160 99 7 minecraft:air')
+                      if 'passed' not in center.lower(): raise RuntimeError('Native crater center did not clear, see diagnostics: '+center)
+                      pathlib.Path('graphics-client/novacrater.flag').touch()
+                      time.sleep(1.5)
+                      capture('white-nova-native-crater')
+                      command('tick sprint 850t')
+                      time.sleep(10)
+                      for n in range(20):
+                          if 'sprint' not in command('tick query').lower(): break
+                          time.sleep(2)
+                      command('tick sprint stop')
+                      command('time set 6000') # daylight after the combat, to reveal the actual crater
+                      time.sleep(3)
+                      middle=command('execute if block 140 99 7 minecraft:air')
+                      protected=command('execute if block 188 100 30 minecraft:chest')
+                      outside=command('execute if block 90 99 7 minecraft:grass_block')
+                      (out/'white-nova-terrain-test.txt').write_text("opt-in enabled; radial center, protected chest, outside-radius ground\n"+center+"\n"+middle+"\n"+protected+"\n"+outside)
+                      if not all('passed' in val.lower() for val in (center,protected,outside)):raise RuntimeError("Terrain test failed")
+                      capture('white-nova-terrain-after')
+              finally:
+                  if video.poll() is None:
+                      video.send_signal(signal.SIGINT)
+                      try: video.wait(timeout=10)
+                      except subprocess.TimeoutExpired: video.kill(); video.wait()
+              if page in ['ANNIHILATION_SPHERE','INFINITY_DETONATION','APOCALYPSE_ABYSS']:
+                  # Real persisted shared cooldown remains intact in the isolated test world.
+                  command('tick sprint 3500t')
+                  time.sleep(18)
+                  for n in range(15):
+                      query=command('tick query')
+                      if 'sprint' not in query.lower(): break
+                      time.sleep(2)
+                  command('tick sprint stop')
+                  time.sleep(1)
+          (out/'native-attack-results.txt').write_text('\n'.join(results)+'\n')
+          print('NATIVE ATTACK RESULTS', results,flush=True)
+          (out/'client-shader-diagnostics.txt').write_text('\n'.join(line for line in pathlib.Path('client.log').read_text(errors='replace').splitlines() if 'shaderpack' in line.lower() or 'shader' in line.lower() and ('failed' in line.lower() or 'error' in line.lower())))
+          imports = __import__('re')
+          passes = [imports.search(r'\bPASS ([A-Z_]+)\b', row) for row in results]
+          if len(results)!=len(native_pages) or any(m is None for m in passes) or {m.group(1) for m in passes}!=set(native_pages):
+              raise RuntimeError('Native attack outcomes were incomplete or failed; see preserved diagnostics')
+          with pathlib.Path('client.log').open('rb') as log:
+              log.seek(native_audio_log_offset)
+              native_log=log.read().decode(errors='replace')
+          audio_events=[line for line in native_log.splitlines() if 'diablo-audio ' in line]
+          (out/'native-audio-event-log.txt').write_text('\n'.join(audio_events)+'\n')
+          audio_report=[]
+          for page in native_pages:
+              key=page.lower()
+              if not any(f'diablo-audio {key} submitted impact' in line for line in audio_events):
+                  raise RuntimeError(f'Custom impact sound was not submitted for {page}')
+              if not any(f'diablo-audio {key} active impact' in line for line in audio_events):
+                  raise RuntimeError(f'Custom impact sound was not active for {page}')
+              clip=out/('native-'+page.lower()+'.mp4')
+              streams=subprocess.check_output(['ffprobe','-v','error','-select_streams','a:0','-show_entries','stream=codec_name,sample_rate','-of','csv=p=0',str(clip)],text=True).strip()
+              if not streams: raise RuntimeError(f'No recorded game audio for {page}')
+              meter=subprocess.run(['ffmpeg','-v','info','-i',str(clip),'-vn','-af','volumedetect','-f','null','-'],capture_output=True,text=True,check=True)
+              peak=imports.search(r'max_volume: ([\-\d.]+) dB',meter.stderr)
+              audio_report.append(f'{page}: {streams}; peak={peak.group(1) if peak else "unknown"} dBFS')
+              if not peak or float(peak.group(1))< -45: raise RuntimeError(f'Game audio is silent for {page}')
+          (out/'native-audio-results.txt').write_text('\n'.join(audio_report)+'\n')
+          shader_log=[line for line in pathlib.Path('client.log').read_text(errors='replace').splitlines() if 'shaderpack' in line.lower() or 'shader' in line.lower() and ('failed' in line.lower() or 'error' in line.lower())]
+          (out/'shader-log.txt').write_text('\n'.join(shader_log)+'\n')
+          if any('falling back to normal rendering' in line.lower() or 'failed to compile shaders' in line.lower() for line in shader_log): raise RuntimeError('Shader fallback/compile error detected')
+          (out/'verification.txt').write_text('White Nova terrain mode enabled in disposable world only; footage shows actual accelerated terrain cleanup (tick sprint) and switches to daylight only after combat for crater inspection. Actual Minecraft 1.21.1 NeoForge client, Iris/Sodium and verified MakeUp Ultra Fast shader pack. Native video and PulseAudio game sound captured together, music disabled. Native clips are actual fluid casts with seeded disposable progression. Four ordinary projectiles use a disposable side observer camera only for recording; the gameplay camera remains unchanged. Graphics fixtures are not shipped. Inspect audio and images before claims.\n')
+          PY
+      - name: Show bounded diagnostics
+        if: always()
+        run: |
+          for f in server.log client.log; do
+            if test -f "$f"; then echo "=== $f ==="; tail -75 "$f"; fi
+          done
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: diablo-v40-white-nova-emissive-footage
+          path: screenshots/
+          retention-days: 1
+          if-no-files-found: warn
+

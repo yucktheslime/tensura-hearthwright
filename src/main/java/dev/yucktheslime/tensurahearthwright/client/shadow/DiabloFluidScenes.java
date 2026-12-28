@@ -279,6 +279,23 @@ public final class DiabloFluidScenes extends GlowPieces {
             }
         }
     }
+    /** Subtle diffraction around the outside of the opaque mass using the same
+     * full-bright emissive pipeline. Sparse, pastel bands, not a rainbow ball. */
+    private void novaCorona(double x,double y,double z,double r,double h,double w,double a){
+        if(a<.01)return;
+        int n=Math.max(24,many(70));
+        for(int row=0;row<3;row++){
+            double lat=.08+row*.36,rr=r*Math.cos(lat),yy=y+h*Math.sin(lat);
+            int tint=row==0?0xD5ECFF:row==1?0xF4CEF3:0xFFF2D5;
+            int c=color(tint,a*(1-row*.12)),edge=color(tint,0);
+            for(int i=0;i<n;i++){
+                double q=i*6.2831853/n,g=(i+1)*6.2831853/n;
+                quad(GlowMesh.SOLID,FULL,p(x+Math.cos(q)*(rr+w),yy+w,z+Math.sin(q)*(rr+w)),
+                    p(x+Math.cos(q)*rr,yy,z+Math.sin(q)*rr),p(x+Math.cos(g)*rr,yy,z+Math.sin(g)*rr),
+                    p(x+Math.cos(g)*(rr+w),yy+w,z+Math.sin(g)*(rr+w)),0,1,edge,c,c,edge);
+            }
+        }
+    }
     public void draw(Page page,int phase,int nonce,double age,int ticks,double radius,
                      double ax,double ay,double az,double fx0,double fz0,double x,double y,double z){
         if(page==null||page==Page.FLIGHT||phase==1||!Double.isFinite(age)||age<0||ticks<=0)return;
@@ -355,6 +372,7 @@ public final class DiabloFluidScenes extends GlowPieces {
                 double strength=fade*(1-.78*gone),dome=front*.95;
                 double solidAlpha=smooth(age/5)*smooth((duration-age)/24);
                 if(!calm&&dome>.1)solidNovaDome(x,y+.09,z,dome,dome*.79,solidAlpha);
+                if(!calm&&dome>.3)novaCorona(x,y+.1,z,dome*1.018,dome*.79,Math.max(.06,dome*.025),strength*.22);
                 // The edge is translucent and spectral while the interior is solid white.
                 if(dome>.1)ball(x,y+.4,z,dome*1.025,0xC8E8FF,strength*.35,strength*.15,0,age*.008);
                 prismRing(x,y+.24,z,front,Math.max(.20,front*.023),strength);
