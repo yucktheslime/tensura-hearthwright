@@ -1,0 +1,37 @@
+name: V44.2 fast clean compile
+on:
+  push:
+    branches: [rodwave/v44-headless-compile]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: Fetch pinned compile dependencies
+        run: |
+          HEARTHWRIGHT_STAGED_MODS=.github/v29-compile-mods.json python3 .github/scripts/fetch_mods.py "$RUNNER_TEMP/hearthwright-deps" all
+          mkdir -p ../jars
+          cp "$RUNNER_TEMP/hearthwright-deps/"*.jar ../jars/
+          unzip -qo "$RUNNER_TEMP/hearthwright-deps"/manascore*.jar 'META-INF/jars/*' -d "$RUNNER_TEMP/manascore"
+          cp "$RUNNER_TEMP/manascore/META-INF/jars/"*.jar ../jars/
+      - name: Build exact V44.2 source without fixtures
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          chmod +x gradlew
+          ./gradlew build -Pneo_version=21.1.268 --max-workers=3 --no-daemon --console=plain > clean-build.log 2>&1 || { tail -180 clean-build.log; exit 1; }
+          mkdir -p candidate
+          cp build/libs/*.jar candidate/
+          sha256sum candidate/*.jar
+      - uses: actions/upload-artifact@v6
+        with:
+          name: v44-2-clean-candidate-compile-only
+          path: candidate/*.jar
+          retention-days: 1
+      - name: Compile exact disposable fixture separately
+        run: |
+          cp verification/diablo-combat-v31/DiabloAttackFixture.java src/main/java/dev/yucktheslime/tensurahearthwright/modules/crossreverie/
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          ./gradlew compileJava -Pneo_version=21.1.268 --max-workers=3 --no-daemon --console=plain > fixture-build.log 2>&1 || { tail -180 fixture-build.log; exit 1; }
