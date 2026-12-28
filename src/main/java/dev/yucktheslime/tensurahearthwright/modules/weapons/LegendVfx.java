@@ -75,7 +75,7 @@ final class LegendVfx {
         LivingEntity victim = event.getEntity();
         if (victim.level().isClientSide || !enabled() || !WeaponTraitHandler.majorEnabled() || WeaponTraitHandler.chaining() || !(event.getNewDamage() > 0)
             || !(event.getSource().getEntity() instanceof LivingEntity holder)) return;
-        var traits = WeaponTraitHandler.active(WeaponTraitHandler.weaponOf(event.getSource(), holder));
+        var traits = WeaponTraitHandler.active(WeaponTraitHandler.weaponOf(event.getSource(), holder), holder);
         if (traits == null || !WeaponTraitHandler.eligibleEnemy(holder, victim)) return;
         if (traits.level("absolute_severance") > 0) play(holder, victim, "absolute_severance", LegendVfxCue.HIT);
         else if (traits.level("true_edge") > 0) play(holder, victim, "true_edge", LegendVfxCue.HIT);
