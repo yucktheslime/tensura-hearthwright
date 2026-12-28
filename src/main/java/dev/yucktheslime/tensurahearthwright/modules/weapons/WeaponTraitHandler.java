@@ -60,7 +60,7 @@ public final class WeaponTraitHandler {
     private static final ThreadLocal<CriticalProof> LAST_CRIT = new ThreadLocal<>();
     private static final ThreadLocal<Boolean> CHAINING = ThreadLocal.withInitial(() -> false);
     // Server-thread-only, drained at the end of each tick, after every LivingDeathEvent subscriber has run.
-    private record PendingGenocide(ServerLevel level, LivingEntity holder, LivingDeathEvent death) {}
+    private record PendingGenocide(ServerLevel level, LivingEntity holder, LivingDeathEvent death,UUID id,UUID generation) {}
     private static final ArrayDeque<PendingGenocide> PENDING_GENOCIDE = new ArrayDeque<>();
     private record EdgeDebit(LivingEntity holder,ItemStack weapon,UUID legendId,double cost,boolean stored) {}
     // The synchronous damage call owns these references; no static cross-tick entity/stack cache.
@@ -170,7 +170,7 @@ public final class WeaponTraitHandler {
             // not only when the subsequent kill or inventory tick is processed.
             if(dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowArms.isBlade(held)
                 &&(!(attacker instanceof ServerPlayer owner)||!dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowArms.activeOwnerBlade(held,owner)))return ItemStack.EMPTY;
-            return held.getCount()==1&&LegendWeapons.isWeapon(held)?held:ItemStack.EMPTY;
+            return held.getCount()==1&&LegendWeapons.isWeapon(held)&&WeaponLegendHandler.current(attacker,held)?held:ItemStack.EMPTY;
         }
         if(!(source.getDirectEntity() instanceof net.minecraft.world.entity.projectile.Projectile projectile)
                 ||projectile.getOwner()!=attacker||!attacker.isAlive()||!(attacker.level() instanceof ServerLevel level)
@@ -179,7 +179,7 @@ public final class WeaponTraitHandler {
         if(proof==null||proof.projectile()!=projectile||proof.owner()!=attacker||proof.level()!=level
                 ||projectile.level()!=level||now<proof.tick()||now-proof.tick()>LAUNCH_TTL)return ItemStack.EMPTY;
         ItemStack fired=source.getWeaponItem(),origin=proof.origin();
-        if(fired==null||fired.getCount()!=1)return ItemStack.EMPTY;
+        if(fired==null||fired.getCount()!=1||!WeaponLegendHandler.current(attacker,fired)||!WeaponLegendHandler.current(attacker,origin))return ItemStack.EMPTY;
         var shot=fired.get(ModDataComponents.WEAPON_LEGEND.get());
         if(shot==null||!proof.legendId().equals(shot.legendId()))return ItemStack.EMPTY;
         if(proof.carried())return fired==origin&&WeaponLegendComponent.isEligibleNamedWeapon(fired)?fired:ItemStack.EMPTY;
@@ -211,9 +211,9 @@ public final class WeaponTraitHandler {
     public static void onClearRangedProofs(net.neoforged.neoforge.event.server.ServerStoppedEvent event){
         RANGED_USES.clear(); LAUNCH_PROOFS.clear();
     }
-    static WeaponTraitsComponent active(ItemStack stack){
+    static WeaponTraitsComponent active(ItemStack stack,LivingEntity holder){
         WeaponLegendComponent l=stack.get(ModDataComponents.WEAPON_LEGEND.get());
-        return l!=null&&l.awakened()&&stack.getCount()==1?stack.get(ModDataComponents.WEAPON_TRAITS.get()):null;
+        return l!=null&&l.awakened()&&stack.getCount()==1&&WeaponLegendHandler.current(holder,stack)?stack.get(ModDataComponents.WEAPON_TRAITS.get()):null;
     }
     static boolean chaining() { return CHAINING.get(); }
     static void withChain(Runnable task) {
@@ -292,7 +292,7 @@ public final class WeaponTraitHandler {
             String power=LegacyWeaponRules.selectNext(legend.legendId(),LegacyWeaponRules.majorCount(next.traits())+1,next.traits(),
                 WeaponTraitConfig.get(WeaponTraitConfig.EXPANDED_POWERS));
             if(!grantAdditionalMajor(weapon,power))break; // legacy full: do not delete anything
-            next=active(weapon);
+            next=active(weapon,holder);
             if(holder instanceof ServerPlayer player)player.sendSystemMessage(Component.literal(
                 weapon.getHoverName().getString()+" has reached "+LegacyWeaponRules.tier(next.traits())+
                 ": "+LegacyWeaponRules.displayName(power)).withStyle(ChatFormatting.GOLD));
@@ -309,7 +309,7 @@ public final class WeaponTraitHandler {
         if (!(event.getEntity() instanceof ServerPlayer player) || event.isCriticalHit()
                 || !majorEnabled() || !(event.getTarget() instanceof PartEntity<?> part)
                 || !(part.getParent() instanceof LivingEntity parent) || !dragon(parent)) return;
-        var traits=active(player.getMainHandItem());
+        var traits=active(player.getMainHandItem(),player);
         if (traits==null || traits.level("genocide")==0&&traits.level("law_of_collapse")==0 || !eligibleEnemy(player,parent)) return;
         if (player.getAttackStrengthScale(.5f)>.9f && player.fallDistance>0f && !player.onGround()
                 && !player.onClimbable() && !player.isInWater() && !player.hasEffect(MobEffects.BLINDNESS)
@@ -328,7 +328,7 @@ public final class WeaponTraitHandler {
         if (!majorEnabled() || chaining() || !event.isCriticalHit()) return;
         var stack = player.getMainHandItem();
         var legend = stack.get(ModDataComponents.WEAPON_LEGEND.get());
-        var traits = active(stack);
+        var traits = active(stack,player);
         if (legend == null || traits == null || traits.level("genocide")==0) return;
         Entity target = event.getTarget();
         if (target instanceof PartEntity<?> part) target = part.getParent();
@@ -338,7 +338,7 @@ public final class WeaponTraitHandler {
     static boolean consumeCriticalKill(LivingEntity holder, LivingEntity victim, ItemStack weapon, DamageSource source) {
         if (!majorEnabled() || chaining()) return false;
         if (!directMelee(source,holder)) {
-            var shotTraits=active(weapon);
+            var shotTraits=active(weapon,holder);
             return weaponOf(source,holder)==weapon&&shotTraits!=null&&shotTraits.level("genocide")>0
                 &&eligibleEnemy(holder,victim)&&criticalShot(source,holder);
         }
@@ -346,13 +346,15 @@ public final class WeaponTraitHandler {
         if (proof == null || !holder.getUUID().equals(proof.attacker()) || !victim.getUUID().equals(proof.victim())) return false;
         LAST_CRIT.remove();
         var legend=weapon.get(ModDataComponents.WEAPON_LEGEND.get());
-        var traits=active(weapon);
+        var traits=active(weapon,holder);
         return legend!=null&&traits!=null&&traits.level("genocide")>0
             &&legend.legendId().equals(proof.legendId())&&proof.tick()==holder.level().getGameTime()&&eligibleEnemy(holder,victim);
     }
 
     static void queueGenocide(ServerLevel level, LivingEntity holder, LivingDeathEvent death) {
-        PENDING_GENOCIDE.addLast(new PendingGenocide(level,holder,death));
+        ItemStack weapon=weaponOf(death.getSource(),holder);
+        var c=weapon.get(ModDataComponents.WEAPON_LEGEND.get());
+        if(c!=null&&c.awakened())PENDING_GENOCIDE.addLast(new PendingGenocide(level,holder,death,c.legendId(),WeaponLegendRegistry.token(weapon)));
     }
     @SubscribeEvent
     public static void onConfirmedKills(ServerTickEvent.Post event) {
@@ -364,7 +366,7 @@ public final class WeaponTraitHandler {
             LivingEntity victim=pending.death().getEntity();
             // A subsequent death event listener can cancel or resurrect the primary target.
             if (!majorEnabled() || pending.level().getServer()!=event.getServer() || pending.death().isCanceled()
-                    || victim.isAlive() || pending.holder().level()!=pending.level()) continue;
+                    || victim.isAlive() || pending.holder().level()!=pending.level() || !WeaponLegendRegistry.get(pending.level()).current(pending.id(),pending.generation())) continue;
             executeGenocide(pending.level(),pending.holder(),victim);
         }
         pruneRangedProofs(event.getServer());
@@ -418,7 +420,7 @@ public final class WeaponTraitHandler {
     public static void onHeldPower(EntityTickEvent.Post event) {
         if (!(event.getEntity() instanceof LivingEntity holder)
                 || holder.level().isClientSide || !holder.isAlive() || holder.tickCount%4!=0 || !majorEnabled()) return;
-        var traits=active(holder.getMainHandItem());
+        var traits=active(holder.getMainHandItem(),holder);
         if (traits==null) return;
         if (traits.level("sovereign_vitality")>0) {
             pulseEffect(holder,MobEffects.DAMAGE_BOOST,9);
@@ -436,7 +438,7 @@ public final class WeaponTraitHandler {
     public static void onTrueEdge(LivingIncomingDamageEvent event) {
         LivingEntity victim=event.getEntity();
         if (!majorEnabled() || victim.level().isClientSide || !(event.getSource().getEntity() instanceof LivingEntity holder)) return;
-        var traits=active(weaponOf(event.getSource(),holder));
+        var traits=active(weaponOf(event.getSource(),holder),holder);
         if(traits==null)return;
         boolean sever=traits.level("absolute_severance")>0,shatter=traits.level("aegis_shatter")>0,
             edge=traits.level("true_edge")>0,spirit=traits.level("spirit_bane")>0&&LegendarySignaturePowers.spirit(victim);
@@ -506,7 +508,7 @@ public final class WeaponTraitHandler {
         if(!enabled()||!(event.getSource().getEntity() instanceof LivingEntity holder)
             ||weaponOf(event.getSource(),holder)!=holder.getMainHandItem()||holder==victim||holder.isAlliedTo(victim)
             ||!ElementalEdgeSettlement.finitePositive(event.getNewDamage()))return;
-        ItemStack weapon=holder.getMainHandItem();WeaponTraitsComponent c=active(weapon);if(c==null)return;
+        ItemStack weapon=holder.getMainHandItem();WeaponTraitsComponent c=active(weapon,holder);if(c==null)return;
         boolean ally=c.level("oathbound")>0&&namedAlly(holder,victim);
         int elemental=c.level("elemental_edge");
         double cost=25d*elemental;
@@ -549,7 +551,7 @@ public final class WeaponTraitHandler {
     private static EdgeDebit reserveEdge(LivingEntity holder,ItemStack weapon,UUID legendId,int level,double cost){
         if(holder.getMainHandItem()!=weapon)return null;
         var l=weapon.get(ModDataComponents.WEAPON_LEGEND.get());
-        var current=active(weapon);
+        var current=active(weapon,holder);
         if(l==null||!legendId.equals(l.legendId())||current==null||current.level("elemental_edge")!=level)return null;
         if(ElementalEdgeSettlement.canAfford(current.magicules(),cost)){
             weapon.set(ModDataComponents.WEAPON_TRAITS.get(),current.store(current.magicules()-cost));
@@ -564,7 +566,7 @@ public final class WeaponTraitHandler {
             // still-valid legendary stack may receive the escrow, never a replacement item.
             ItemStack weapon=escrow.weapon();
             var l=weapon.get(ModDataComponents.WEAPON_LEGEND.get());
-            var current=active(weapon);
+            var current=active(weapon,escrow.holder());
             if(l!=null&&escrow.legendId().equals(l.legendId())&&current!=null){
                 double amount=Math.min(escrow.cost(),Math.max(0,current.capacity()-current.magicules()));
                 weapon.set(ModDataComponents.WEAPON_TRAITS.get(),current.store(current.magicules()+amount));
@@ -601,7 +603,7 @@ public final class WeaponTraitHandler {
         if(!enabled()||defender.level().isClientSide||!event.getBlocked()
             ||!(event.getDamageSource().getEntity() instanceof LivingEntity holder)||!directMelee(event.getDamageSource(),holder)
             ||holder.isAlliedTo(defender)||event.getBlockedDamage()<=0)return;
-        WeaponTraitsComponent c=active(holder.getMainHandItem());if(c==null)return;
+        WeaponTraitsComponent c=active(holder.getMainHandItem(),holder);if(c==null)return;
         if(majorEnabled()&&c.level("aegis_shatter")>0&&!chaining()&&eligibleEnemy(holder,defender)){
             event.setBlocked(false);defender.stopUsingItem();return;
         }
@@ -616,7 +618,7 @@ public final class WeaponTraitHandler {
         if(!enabled()||!WeaponTraitConfig.get(WeaponTraitConfig.INFUSION)||event.getHand()!=InteractionHand.MAIN_HAND
             ||!(event.getEntity() instanceof ServerPlayer player)||!player.isShiftKeyDown()
             ||!player.getOffhandItem().isEmpty())return;
-        ItemStack weapon=event.getItemStack();WeaponTraitsComponent c=active(weapon);
+        ItemStack weapon=event.getItemStack();WeaponTraitsComponent c=active(weapon,player);
         if(c==null||c.level("elemental_edge")==0||player.getCooldowns().isOnCooldown(weapon.getItem()))return;
         double amount=WeaponTraitRules.chargeAmount(c.magicules(),c.capacity(),
             TensuraBridge.getMagicules(player).orElse(0),WeaponTraitConfig.TRANSFER.get());

@@ -24,13 +24,18 @@ public final class LegendWeapons {
     public static final TagKey<Item> WEAPONS = tag("legend_weapons");
     /** Bows, guns, staves: what they shoot or cast counts as a hit with the weapon. */
     public static final TagKey<Item> SHOOTERS = tag("legend_shooters");
+    /** Explicit opt-in for genuine summoned weapon items, not all unnamed weapons. */
+    public static final TagKey<Item> SUMMONABLE = tag("legend_summonable_weapons");
+    public static boolean summonable(ItemStack stack) {
+        return stack != null && !stack.isEmpty() && !(stack.getItem() instanceof ArmorItem) && stack.is(SUMMONABLE);
+    }
     private static TagKey<Item> tag(String path) { return TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("tensura_hearthwright", path)); }
 
     public static boolean isWeapon(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return false;
         Item item = stack.getItem();
         if(item instanceof ArmorItem)return false;
-        if(stack.is(WEAPONS))return true; // explicit compatible pack tag, including intentional stackable weapons
+        if(stack.is(WEAPONS)||summonable(stack))return true; // explicit compatible pack tag, including intentional stackable weapons
         if(stack.getMaxStackSize()>1)return false;
         return item instanceof SwordItem||item instanceof AxeItem||item instanceof DiggerItem
             ||item instanceof TridentItem||item instanceof ProjectileWeaponItem||shoots(stack)||addsDamage(stack);
@@ -53,3 +58,4 @@ public final class LegendWeapons {
         return false;
     }
 }
+

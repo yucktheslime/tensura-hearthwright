@@ -1,0 +1,104 @@
+package dev.yucktheslime.tensurahearthwright.modules.crossreverie;
+
+import java.util.Locale;
+
+/** Source-only policy. All numbers are provisional playtest defaults, not claims of canon damage. */
+public final class CrossReverieRules {
+    private CrossReverieRules() {}
+    public static final String FRAUD_ID="tensura_hearthwright:totally_not_a_fraud";
+    public static final String FACADE_ID="tensura_hearthwright:sovereigns_facade";
+    public enum Origin {
+        HUMAN("tensura:human"), LESSER_DAEMON("tensura:lesser_daemon");
+        public final String raceId;
+        Origin(String id){raceId=id;}
+        public static Origin fromRace(String id) {
+            for (Origin o:values()) if(o.raceId.equals(id)) return o;
+            return null;
+        }
+    }
+    public enum Route { UNCHOSEN, INSTANT, EARNED }
+    public enum Relic {
+        DEMON_LORD_RING(1), ABYSSAL_SINGULARITY_HORN(1), ASTROLABE_GEAR_CIRCLET(2),
+        OBSIDIAN_STAR_SIGIL_CREST(3), PRISMATIC_RUNE_BAND(4), STAFF_OF_CROSS_REVERIE(5);
+        public final int tier;
+        Relic(int tier){this.tier=tier;}
+    }
+    /** Named common roster from the design's anime audit, not a verified exhaustive list. Magic Reflection
+     * is ring equipment, not a spell page. The additional two slots intentionally have no spell IDs. */
+    public enum Page {
+        FLIGHT(1, false, .04, 4, 4,0),
+        DARK_ARC_SEEK(1,false,.06,12,8,.15),
+        BLACK_HOLE_ARROW(1,false,.12,18,15,.3),
+        ABSOLUTE_ZERO(2,false,.15,25,20,.45),
+        FLARE_BURST(2,false,.15,25,20,.45),
+        GRAVITY_ABYSS(3,false,.20,35,30,.6),
+        WHITE_NOVA(3,true,.45,60,90,1),
+        SHINING_LANCE(3,false,.20,30,30,.55),
+        DARKNESS_LANCE(4,false,.20,30,30,.55),
+        ANNIHILATION_SPHERE(5,true,.55,70,120,3.25),
+        INFINITY_DETONATION(5,true,.60,90,150,1.25);
+        public final int tier,chargeTicks,cooldownSeconds;
+        public final boolean grand;
+        public final double magiculeFraction,damageFactor;
+        Page(int tier,boolean grand,double fraction,int ticks,int seconds,double factor) {
+            this.tier=tier;this.grand=grand;magiculeFraction=fraction;chargeTicks=ticks;cooldownSeconds=seconds;damageFactor=factor;
+        }
+        public String id(){return name().toLowerCase(Locale.ROOT);}
+    }
+    public enum UltimateCategory { ORDINARY, BIOME_BUSTER, BOSS_BUSTER }
+    public static UltimateCategory category(Page page) {
+        if(page==Page.WHITE_NOVA)return UltimateCategory.BIOME_BUSTER;
+        if(page==Page.ANNIHILATION_SPHERE)return UltimateCategory.BOSS_BUSTER;
+        return UltimateCategory.ORDINARY;
+    }
+    public enum EarlyMove { FALSE_PRESENCE, PANIC_BLUFF, NERVOUS_SIDESTEP, MUMBLED_INCANTATION, DESPERATE_WARD }
+    /** Reserved until exact manga appearance and character own-use are verified. Never castable yet. */
+    public enum MangaSlot { LATER_MANGA_ONE, LATER_MANGA_TWO }
+    public static final int MAX_TIER=5;
+    private static final double[] EP={100_000,250_000,500_000,1_000_000,2_000_000};
+    private static final int[] BOSSES={1,2,3,5,7}, SITES={1,2,3,4,5};
+    /** Proposed early threshold needs actual gameplay balance. No route-choice via unverified PvP/civilian damage. */
+    public static final double FACADE_EP=50_000;
+    public static final int FACADE_CASTS=3, FACADE_SURVIVALS=1;
+    public static final int MAX_PROOF_CASTS=2_048, MAX_PROOF_RECORDS=2_048;
+    public static boolean finiteNonnegative(double ep){return Double.isFinite(ep)&&ep>=0;}
+    /** The special Daemon adapter may draw only after verified native physical-body and spawn proof. */
+    public static boolean nativeStartReady(Origin origin,boolean verifiedDaemonPhysicalOverworld) {
+        return origin==Origin.HUMAN || origin==Origin.LESSER_DAEMON && verifiedDaemonPhysicalOverworld;
+    }
+    public static boolean canClaim(Origin origin,boolean overworld,boolean genuineFirstStart,boolean creative,boolean spectator){
+        return origin!=null&&overworld&&genuineFirstStart&&!creative&&!spectator;
+    }
+    public static boolean winsRoll(double chance,double draw) {
+        return Double.isFinite(chance)&&chance>0&&chance<=1 && Double.isFinite(draw)&&draw>=0&&draw<1 && draw<chance;
+    }
+    public static boolean unlockFacade(double bareEp,int casts,int survivals){
+        return finiteNonnegative(bareEp)&&bareEp>=FACADE_EP&&casts>=FACADE_CASTS&&survivals>=FACADE_SURVIVALS;
+    }
+    public static int earnedTier(double bareEp,int bosses,int sites) {
+        if(!finiteNonnegative(bareEp)||bosses<0||sites<0)return 0;
+        int tier=0;
+        for(int i=0;i<MAX_TIER;i++){
+            if(bareEp<EP[i]||bosses<BOSSES[i]||sites<SITES[i])break;
+            tier=i+1;
+        }
+        return tier;
+    }
+    public static double requiredEp(int tier){return EP[checkedIndex(tier)];}
+    public static int requiredBosses(int tier){return BOSSES[checkedIndex(tier)];}
+    public static int requiredSites(int tier){return SITES[checkedIndex(tier)];}
+    private static int checkedIndex(int tier){if(tier<1||tier>MAX_TIER)throw new IllegalArgumentException("tier");return tier-1;}
+    public static double damage(Page page,Route route,int tier,double bareEp) {
+        if(page==null||route==null||route==Route.UNCHOSEN||tier<page.tier||tier>MAX_TIER
+            ||!finiteNonnegative(bareEp)||bareEp==0)return 0;
+        // EP-only curve, no equipped or consumed mana to create accessory feedback. Finite saturation
+        // at 100 million for extreme data corruption or balancing beyond target test range.
+        double basis=200+4*Math.sqrt(Math.min(bareEp,100_000_000));
+        return basis*page.damageFactor*(route==Route.EARNED&&tier==MAX_TIER?1.25:1);
+    }
+    public static double magiculeCost(Page page,double nativeMaxMagicules){
+        if(page==null||!finiteNonnegative(nativeMaxMagicules)||nativeMaxMagicules<=0)return Double.NaN;
+        double cost=page.magiculeFraction*nativeMaxMagicules;
+        return Double.isFinite(cost)&&cost>0?cost:Double.NaN;
+    }
+}

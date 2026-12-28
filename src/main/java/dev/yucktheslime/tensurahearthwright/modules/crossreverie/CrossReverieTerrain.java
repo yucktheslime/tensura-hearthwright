@@ -1,0 +1,88 @@
+package dev.yucktheslime.tensurahearthwright.modules.crossreverie;
+
+import dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.EventHooks;
+import java.util.*;
+
+/** White Nova's separate, default-OFF terrain mode. Conservative natural ground only;
+ * never direct section-palette writes, containers, chunk generation, unsafe async callbacks.
+ */
+final class CrossReverieTerrain {
+    private CrossReverieTerrain(){}
+    private static final Map<ServerPlayer,Job> JOBS=new WeakHashMap<>();
+    private static final int COLUMN_BUDGET=24,HOME=9;
+    private static final Set<Block> EARTH=Set.of(Blocks.GRASS_BLOCK,Blocks.DIRT,Blocks.COARSE_DIRT,Blocks.GRAVEL,Blocks.SAND,Blocks.RED_SAND,Blocks.STONE,Blocks.ANDESITE,Blocks.GRANITE,Blocks.DIORITE,Blocks.TUFF);
+    private static final class Job {
+        final ServerLevel level;final BlockPos center;final int radius,side;int cursor;
+        Job(ServerPlayer p,Vec3 at,int radius){level=p.serverLevel();center=BlockPos.containing(at.x,at.y,at.z);this.radius=radius;side=radius*2+1;}
+    }
+    static void start(ServerPlayer p,Vec3 at,int radius){
+        if(!SuperPatchConfig.CROSS_REVERIE_TERRAIN.get()||radius<1||radius>64||JOBS.containsKey(p))return;
+        JOBS.put(p,new Job(p,at,radius));
+    }
+    static void clear(ServerPlayer p){JOBS.remove(p);}
+    static void tick(ServerPlayer p){
+        Job j=JOBS.get(p);
+        if(j==null)return;
+        if(!SuperPatchConfig.CROSS_REVERIE_TERRAIN.get()||!p.isAlive()||p.isCreative()||p.isSpectator()||p.serverLevel()!=j.level){clear(p);return;}
+        int budget=COLUMN_BUDGET;
+        while(j.cursor<j.side*j.side&&budget-->0){
+            int n=j.cursor++,dx=n/j.side-j.radius,dz=n%j.side-j.radius;
+            double far=Math.hypot(dx,dz)/j.radius;if(far>1)continue;
+            convert(p,j,j.center.getX()+dx,j.center.getZ()+dz,far);
+        }
+        if(j.cursor>=j.side*j.side)clear(p);
+    }
+    private static boolean protectedColumn(ServerLevel level,int x,int y,int z,LevelChunk chunk){
+        if(chunk==null||!chunk.getAllReferences().isEmpty()||level.isCloseToVillage(new BlockPos(x,y,z),2))return true;
+        // Fail closed near untracked chunk boundaries and any loaded container/block entity.
+        for(int cx=(x-HOME)>>4;cx<=(x+HOME)>>4;cx++)for(int cz=(z-HOME)>>4;cz<=(z+HOME)>>4;cz++){
+            LevelChunk other=level.getChunkSource().getChunkNow(cx,cz);if(other==null)return true;
+            for(BlockPos pos:other.getBlockEntities().keySet()){
+                int dx=pos.getX()-x,dz=pos.getZ()-z;
+                if(dx*dx+dz*dz<=HOME*HOME&&Math.abs(pos.getY()-y)<24)return true;
+            }
+        }
+        return false;
+    }
+    private static void convert(ServerPlayer p,Job j,int x,int z,double far){
+        ServerLevel l=j.level;
+        LevelChunk chunk=l.getChunkSource().getChunkNow(x>>4,z>>4);
+        if(chunk==null)return;
+        int y=chunk.getHeight(Heightmap.Types.WORLD_SURFACE,x&15,z&15);
+        if(y<l.getMinBuildHeight()+5||Math.abs(y-j.center.getY())>18||protectedColumn(l,x,y,z,chunk))return;
+        int depth=(int)Math.floor(4*(1-far)*(1-far)); // shallow outer ring, deeper but bounded center
+        List<BlockPos> positions=new ArrayList<>();List<BlockState> states=new ArrayList<>();
+        for(int k=0;k<=depth;k++){
+            BlockPos at=new BlockPos(x,y-k,z);BlockState old=l.getBlockState(at);
+            if(!l.getWorldBorder().isWithinBounds(at)||!l.mayInteract(p,at)||old.hasBlockEntity()||!old.getFluidState().isEmpty()||!EARTH.contains(old.getBlock()))return;
+            var breakEvent=new BlockEvent.BreakEvent(l,at,old,p);
+            if(NeoForge.EVENT_BUS.post(breakEvent).isCanceled()||!EventHooks.onEntityDestroyBlock(p,at,old)
+                ||l.getChunkSource().getChunkNow(x>>4,z>>4)!=chunk||!l.getBlockState(at).equals(old))return;
+            positions.add(at);states.add(old);
+        }
+        // Standard loaded block updates only; no direct asynchronous chunk changes.
+        for(int i=0;i<positions.size();i++){
+            BlockPos at=positions.get(i);
+            if(l.getChunkSource().getChunkNow(x>>4,z>>4)!=chunk||!l.getBlockState(at).equals(states.get(i)))return;
+            BlockState to;
+            if(i<depth)to=Blocks.AIR.defaultBlockState();
+            else if(far>.72)to=(states.get(i).is(Blocks.SAND)||states.get(i).is(Blocks.RED_SAND)?states.get(i).getBlock():((x+z)&1)==0?Blocks.COARSE_DIRT:Blocks.GRAVEL).defaultBlockState();
+            else if(far<.2&&Math.floorMod(x*31+z*17,11)==0)to=Blocks.OBSIDIAN.defaultBlockState();
+            else if(far<.16&&Math.floorMod(x*37+z*19,17)==0)to=Blocks.MAGMA_BLOCK.defaultBlockState();
+            else to=Blocks.BLACKSTONE.defaultBlockState();
+            if(!l.setBlock(at,to,3))return;
+        }
+    }
+}

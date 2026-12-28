@@ -66,6 +66,102 @@ public final class WeaponLegendHandler {
     private static final java.util.ArrayDeque<PendingExpiry> PENDING_EXPIRY=new java.util.ArrayDeque<>();
 
     private WeaponLegendHandler() {}
+    private static boolean ordinary(ItemStack stack){
+        var c=stack.get(ModDataComponents.WEAPON_LEGEND.get());
+        return c==null||!c.awakened()||dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowArms.isBlade(stack);
+    }
+    static boolean current(LivingEntity holder,ItemStack stack){
+        if(ordinary(stack))return true;
+        if(stack.getCount()!=1)return false;
+        if(!(holder.level() instanceof ServerLevel level))return false;
+        var reg=WeaponLegendRegistry.get(level);
+        var id=stack.get(ModDataComponents.WEAPON_LEGEND.get()).legendId();
+        return reg.current(stack)&&!priorPlayerHasCopy(level,reg,id,holder.getUUID());
+    }
+    static boolean stale(ServerLevel level,ItemStack stack){return !ordinary(stack)&&!WeaponLegendRegistry.get(level).current(stack);}
+    private static boolean priorPlayerHasCopy(ServerLevel level,WeaponLegendRegistry reg,UUID id,UUID claimant){
+        UUID previous=reg.custodian(id);
+        if(previous==null||previous.equals(claimant))return false;
+        ServerPlayer p=level.getServer().getPlayerList().getPlayer(previous);
+        if(p==null)return false;
+        var inv=p.getInventory();
+        for(int i=0;i<inv.getContainerSize();i++)if(sameCurrent(reg,inv.getItem(i),id))return true;
+        return sameCurrent(reg,p.containerMenu.getCarried(),id);
+    }
+    /** Establish new custody only from an actual current item. Revoke inaccessible earlier copies,
+     * but reject a newcomer if the previous online player still holds the live generation. */
+    private static boolean bindCustody(ServerLevel level,WeaponLegendRegistry reg,LivingEntity holder,ItemStack stack,UUID id){
+        var previous=reg.custodian(id);
+        if(holder.getUUID().equals(previous))return true;
+        var rec=reg.get(id).orElse(null);
+        if(rec==null||ordinary(stack))return true;
+        if(priorPlayerHasCopy(level,reg,id,holder.getUUID()))return false;
+        var prior=stack.get(DataComponents.CUSTOM_DATA);
+        UUID next=UUID.randomUUID();
+        WeaponLegendRegistry.stamp(stack,next);
+        var snapshot=NemesisHandler.TagHelper.saveStack(level,stack);
+        if(snapshot.isPresent()&&reg.reissue(rec,snapshot.get(),next,holder.getUUID()))return true;
+        if(prior==null)stack.remove(DataComponents.CUSTOM_DATA);else stack.set(DataComponents.CUSTOM_DATA,prior);
+        return false;
+    }
+    /** Confirmed recall is explicit, never inferred from empty hand, ordinary storage or logout. */
+    private static int commandRecall(CommandSourceStack src,String prefix,boolean confirm,boolean migration){
+        if(!(src.getEntity() instanceof ServerPlayer p)||p.isSpectator()||!SuperPatchConfig.WEAPON_LEGENDS_ENABLED.get())return 0;
+        if(migration&&!src.hasPermission(2))return 0;
+        String key=prefix.replace("-","").toLowerCase(java.util.Locale.ROOT);
+        if(key.length()<8||!key.matches("[0-9a-f]{8,32}")){src.sendFailure(Component.literal("Use at least eight hexadecimal characters of the legend UUID."));return 0;}
+        var level=p.serverLevel();var reg=WeaponLegendRegistry.get(level);
+        var matches=reg.getAll().stream().filter(r->r.legendId().toString().replace("-","").startsWith(key)).limit(2).toList();
+        if(matches.size()!=1){src.sendFailure(Component.literal("No unique legend ID found."));return 0;}
+        var r=matches.getFirst();var id=r.legendId();
+        ItemStack restored=ItemStack.parseOptional(level.registryAccess(),r.itemSnapshot());
+        var legend=restored.get(ModDataComponents.WEAPON_LEGEND.get());
+        if(restored.getCount()!=1||legend==null||!legend.awakened()||!id.equals(legend.legendId())
+            ||!reg.generation(id).equals(WeaponLegendRegistry.token(restored))){
+            src.sendFailure(Component.literal("Recovery snapshot is not valid; nothing changed."));return 0;
+        }
+        UUID custody=reg.custodian(id);
+        boolean legacy=LegendRecoveryPolicy.nameMatch(p.getGameProfile().getName(),r.ownerName(),legend.lastHolderName());
+        if(migration&&custody!=null || !LegendRecoveryPolicy.mayRecall(custody,p.getUUID(),legacy,migration,r.state()==LegendState.HELD,
+            WeaponLegendRegistry.ownerBoundBlade(r.itemSnapshot()))){
+            src.sendFailure(Component.literal("Not authorized to recall this legend. LOST/NEMESIS and owner-bound blades follow their normal progression."));return 0;
+        }
+        var bag=p.getInventory();
+        // Do not revoke an item the claimant is already carrying. Only inspect the actual local inventory and cursor.
+        for(int i=0;i<bag.getContainerSize();i++)if(sameCurrent(reg,bag.getItem(i),id)){
+            src.sendFailure(Component.literal("The current legend is already in your inventory."));return 0;
+        }
+        if(sameCurrent(reg,p.containerMenu.getCarried(),id)){src.sendFailure(Component.literal("The current legend is already on your cursor."));return 0;}
+        // Only exact ID, only current online player carry slots, never their storage/contents on disk.
+        // This refuses a recall if a real trade was observed before the recipient's first normal tick.
+        for(ServerPlayer other:level.getServer().getPlayerList().getPlayers()){
+            if(other==p)continue;
+            var inv=other.getInventory();
+            for(int i=0;i<inv.getContainerSize();i++)if(sameCurrent(reg,inv.getItem(i),id)){
+                src.sendFailure(Component.literal("This generation is already carried by another online player; recall refused."));return 0;
+            }
+            if(sameCurrent(reg,other.containerMenu.getCarried(),id)){
+                src.sendFailure(Component.literal("This generation is already carried by another online player; recall refused."));return 0;
+            }
+        }
+        if(!confirm){src.sendSuccess(()->Component.literal("Recall "+restored.getHoverName().getString()+" ("+id+"). This will revoke every older copy, even in offline storage; it does not prove deletion. Run /hearthwright legend "+(migration?"recover_legacy ":"recover ")+id+" confirm"),false);return 1;}
+        int slot=bag.getFreeSlot();
+        if(slot<0){src.sendFailure(Component.literal("Make one empty inventory slot before recall."));return 0;}
+        UUID next=UUID.randomUUID();
+        WeaponLegendRegistry.stamp(restored,next);
+        var snapshot=NemesisHandler.TagHelper.saveStack(level,restored);
+        if(snapshot.isEmpty()||!reg.reissue(r,snapshot.get(),next,p.getUUID())){
+            src.sendFailure(Component.literal("Recall could not be committed; original recovery record unchanged."));return 0;
+        }
+        bag.setItem(slot,restored);
+        TensuraHearthwrightMod.LOGGER.info("[WeaponLegends] Confirmed recall {} by {} legacy migration={}",id,p.getUUID(),migration);
+        src.sendSuccess(()->Component.literal("Recovered "+restored.getHoverName().getString()+" with its original legend ID, kills, components and traits. Older copies are revoked."),false);return 1;
+    }
+    private static boolean sameCurrent(WeaponLegendRegistry reg,ItemStack stack,UUID id){
+        var c=stack.get(ModDataComponents.WEAPON_LEGEND.get());
+        return c!=null&&c.awakened()&&c.legendId().equals(id)&&reg.current(stack);
+    }
+
 
     /**
      * Give eligible named ranged weapons a stable zero-kill identity BEFORE the game copies
@@ -130,6 +226,7 @@ public final class WeaponLegendHandler {
         boolean isBoss,boolean killedInnocent,LivingEntity victim,boolean directMelee) {
         String holderName = ReawakeningHandler.stripTitlePrefix(holder.getDisplayName().getString());
         WeaponLegendComponent current = weapon.get(ModDataComponents.WEAPON_LEGEND.get());
+        if(!WeaponLegendRegistry.get(level).current(weapon))return current;
         if (current == null) {
             current = WeaponLegendComponent.fresh(holderName);
         }
@@ -194,6 +291,8 @@ public final class WeaponLegendHandler {
     }
 
     static boolean persistLegend(ServerLevel level, LivingEntity holder, ItemStack weapon, WeaponLegendComponent legend) {
+        var registry=WeaponLegendRegistry.get(level);
+        if(weapon.getCount()!=1||!registry.current(weapon)||!bindCustody(level,registry,holder,weapon,legend.legendId()))return false;
         boolean heldByNemesis = !(holder instanceof ServerPlayer) && holder.getData(ModAttachments.NEMESIS_DATA.get()).isBetrayed();
         Optional<CompoundTag> snap = NemesisHandler.TagHelper.saveStack(level, weapon);
         if (snap.isEmpty()) {
@@ -201,9 +300,11 @@ public final class WeaponLegendHandler {
             TensuraHearthwrightMod.LOGGER.warn("[WeaponLegends] Could not serialize active legend {}; kept existing registry record",legend.legendId());
             return false;
         }
-        WeaponLegendRegistry.get(level).upsert(new WeaponLegendRegistry.LegendRecord(
+        registry.upsert(new WeaponLegendRegistry.LegendRecord(
             legend.legendId(),snap.get(),legend.kills(),legend.legendTitle(),legend.alignment(),legend.originalOwnerName(),
             heldByNemesis?LegendState.NEMESIS:LegendState.HELD,0L));
+        if(!dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowArms.isBlade(weapon))
+            registry.observeCustody(legend.legendId(),holder.getUUID());
         return true;
     }
 
@@ -212,6 +313,17 @@ public final class WeaponLegendHandler {
         if (!dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowArms.isBlade(blade)) return;
         var legend=blade.get(ModDataComponents.WEAPON_LEGEND.get());
         if(legend!=null&&legend.awakened())persistLegend(owner.serverLevel(),owner,blade,legend);
+    }
+
+    private static boolean eligibleHeldWeapon(ServerPlayer player,ItemStack weapon) {
+        if (weapon == null || weapon.getCount()!=1 || !WeaponLegendComponent.isEligibleNamedWeapon(weapon) || !current(player,weapon)) return false;
+        if (dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowArms.isBlade(weapon))
+            return dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowArms.activeOwnerBlade(weapon,player);
+        return true;
+    }
+    private static void checkpointSummon(ServerPlayer player,ItemStack weapon) {
+        if (dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowArms.isBlade(weapon))
+            dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowArms.checkpoint(player,weapon);
     }
 
     /** Registered by the already registered WeaponLegendHandler, so no shared dragon/MCA command file edits are needed. */
@@ -234,6 +346,12 @@ public final class WeaponLegendHandler {
                         .suggests((ctx,builder)->SharedSuggestionProvider.suggest(java.util.stream.Stream.concat(
                             java.util.stream.Stream.of("all","stop"),LegacyWeaponRules.MAJOR_IDS.stream()),builder))
                         .executes(ctx->commandVfx(ctx.getSource(),StringArgumentType.getString(ctx,"power")))))
+                .then(Commands.literal("recover").then(Commands.argument("id",StringArgumentType.word())
+                    .executes(ctx->commandRecall(ctx.getSource(),StringArgumentType.getString(ctx,"id"),false,false))
+                    .then(Commands.literal("confirm").executes(ctx->commandRecall(ctx.getSource(),StringArgumentType.getString(ctx,"id"),true,false)))))
+                .then(Commands.literal("recover_legacy").requires(src->src.hasPermission(2)).then(Commands.argument("id",StringArgumentType.word())
+                    .executes(ctx->commandRecall(ctx.getSource(),StringArgumentType.getString(ctx,"id"),false,true))
+                    .then(Commands.literal("confirm").executes(ctx->commandRecall(ctx.getSource(),StringArgumentType.getString(ctx,"id"),true,true)))))
                 .then(Commands.literal("forge")
                     .executes(ctx->commandForge(ctx.getSource(),false))
                     .then(Commands.literal("confirm").executes(ctx->commandForge(ctx.getSource(),true))))));
@@ -268,8 +386,7 @@ public final class WeaponLegendHandler {
             return 1;
         }
         ItemStack weapon=player.getMainHandItem();
-        if (weapon.getCount()!=1 || !WeaponLegendComponent.isEligibleNamedWeapon(weapon)
-                || weapon.getItem() instanceof net.minecraft.world.item.ArmorItem) {
+        if (!eligibleHeldWeapon(player,weapon)) {
             source.sendFailure(Component.literal("Hold one eligible custom-named weapon.")); return 0;
         }
         WeaponLegendComponent current=weapon.get(ModDataComponents.WEAPON_LEGEND.get());
@@ -313,6 +430,7 @@ public final class WeaponLegendHandler {
             return 0;
         }
         player.setItemSlot(EquipmentSlot.MAINHAND,candidate);
+        checkpointSummon(player,candidate);
         announceAwakening(level,player,candidate,result);
         source.sendSuccess(()->Component.literal("Forge succeeded; "+(long)cost+" native magicules sacrificed. Real kills: "+result.kills()),false);
         return 1;
@@ -326,8 +444,8 @@ public final class WeaponLegendHandler {
         }
         ItemStack held=player.getMainHandItem();
         var legend=held.get(ModDataComponents.WEAPON_LEGEND.get());
-        var traits=WeaponTraitHandler.active(held);
-        if(legend==null||traits==null){
+        var traits=WeaponTraitHandler.active(held,player);
+        if(!eligibleHeldWeapon(player,held)||legend==null||traits==null){
             source.sendFailure(Component.literal("Hold a single awakened legendary weapon."));return 0;
         }
         String power=requested.isEmpty()?LegacyWeaponRules.selectNext(legend.legendId(),LegacyWeaponRules.majorCount(traits.traits())+1,
@@ -340,6 +458,7 @@ public final class WeaponLegendHandler {
             source.sendFailure(Component.literal("Could not save the new tier. Existing weapon unchanged."));return 0;
         }
         player.setItemSlot(EquipmentSlot.MAINHAND,candidate);
+        checkpointSummon(player,candidate);
         var updated=candidate.get(ModDataComponents.WEAPON_TRAITS.get());
         source.sendSuccess(()->Component.literal("Added "+LegacyWeaponRules.displayName(power)+". "+LegacyWeaponRules.tier(updated.traits())
             +" tier; real kills/bosses "+legend.kills()+"/"+legend.bossKills()+". Original title and UUID preserved."),true);
@@ -356,7 +475,7 @@ public final class WeaponLegendHandler {
             return 0;
         }
         ItemStack weapon=player.getMainHandItem();
-        if(weapon.getCount()!=1 || !WeaponLegendComponent.isEligibleNamedWeapon(weapon) || weapon.getItem() instanceof net.minecraft.world.item.ArmorItem) {
+        if(!eligibleHeldWeapon(player,weapon)) {
             source.sendFailure(Component.literal("Hold one eligible custom-named weapon in your main hand."));
             return 0;
         }
@@ -389,6 +508,7 @@ public final class WeaponLegendHandler {
             return 0;
         }
         player.setItemSlot(EquipmentSlot.MAINHAND,candidate);
+        checkpointSummon(player,candidate);
         announceAwakening(player.serverLevel(),player,candidate,result);
         source.sendSuccess(()->Component.literal("Awakened held weapon. Real kill count: "+result.kills()+". Legacy: "+result.legendTitle()),true);
         return 1;
@@ -399,7 +519,7 @@ public final class WeaponLegendHandler {
         if (!(event.getItemEntity().level() instanceof ServerLevel level)) return;
         ItemStack stack = event.getOriginalStack();
         WeaponLegendComponent comp = stack.get(ModDataComponents.WEAPON_LEGEND.get());
-        if (comp != null && comp.awakened()) {
+        if (comp != null && comp.awakened() && WeaponLegendRegistry.get(level).current(stack)) {
             long now = level.getServer().overworld().getGameTime();
             RECENT_PICKUPS.put(comp.legendId(), now);
             WeaponLegendRegistry.get(level).markHeld(comp.legendId());
@@ -518,6 +638,7 @@ public final class WeaponLegendHandler {
 
         long now = level.getServer().overworld().getGameTime();
         WeaponLegendRegistry reg = WeaponLegendRegistry.get(level);
+        if(!reg.current(stack)||priorPlayerHasCopy(level,reg,comp.legendId(),LegendRecoveryPolicy.LEGACY))return false;
         // Resurface the actual final stack, including spent/stored magicules and any latest native affixes.
         // Never revive an older snapshot when serialization fails.
         Optional<CompoundTag> snap = NemesisHandler.TagHelper.saveStack(level, stack);
@@ -534,6 +655,7 @@ public final class WeaponLegendHandler {
         if (comp == null || !comp.awakened()) return false;
 
         WeaponLegendRegistry reg = WeaponLegendRegistry.get(level);
+        if(!reg.current(stack))return false;
         Optional<CompoundTag> snap = NemesisHandler.TagHelper.saveStack(level, stack);
         if (snap.isEmpty()) return false;
         reg.upsert(new WeaponLegendRegistry.LegendRecord(
@@ -566,6 +688,15 @@ public final class WeaponLegendHandler {
             return Optional.empty();
         }
 
+        // Rotate the canonical lease at every actual resurfacing; old physical copies may have survived in inaccessible storage.
+        if(!reg.generation(rec.legendId()).equals(WeaponLegendRegistry.token(stack))){
+            reg.markLost(rec.legendId(),level.getServer().overworld().getGameTime());return Optional.empty();
+        }
+        WeaponLegendRegistry.stamp(stack,UUID.randomUUID());
+        var snapshot=NemesisHandler.TagHelper.saveStack(level,stack);
+        if(snapshot.isEmpty()||!reg.reissue(rec,snapshot.get(),WeaponLegendRegistry.token(stack),npc.getUUID())){
+            reg.markLost(rec.legendId(),level.getServer().overworld().getGameTime());return Optional.empty();
+        }
         npc.setItemSlot(EquipmentSlot.MAINHAND, stack);
         String npcName = ReawakeningHandler.stripTitlePrefix(npc.getDisplayName().getString());
         String wName = stack.getHoverName().getString();
@@ -595,6 +726,76 @@ public final class WeaponLegendHandler {
         if(mob.getRandom().nextDouble()>=WeaponTraitConfig.LOST_ENEMY_CHANCE.get())return;
         // Already spawned on the authoritative server, and no occupied hand to overwrite.
         tryResurfaceOnNpc(level,mob,true).ifPresent(rec->mob.setDropChance(EquipmentSlot.MAINHAND,2f));
+    }
+
+    /** Guard actual player use before vanilla applies ordinary weapon attributes. */
+    @SubscribeEvent(priority=EventPriority.HIGHEST)
+    public static void onStaleAttack(net.neoforged.neoforge.event.entity.player.AttackEntityEvent event){
+        if(event.getEntity() instanceof ServerPlayer p&&(!current(p,p.getMainHandItem())||!current(p,p.getOffhandItem())))event.setCanceled(true);
+    }
+    @SubscribeEvent(priority=EventPriority.HIGHEST)
+    public static void onStaleUse(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickItem event){
+        if(event.getEntity() instanceof ServerPlayer p&&!current(p,event.getItemStack()))event.setCanceled(true);
+    }
+    @SubscribeEvent(priority=EventPriority.HIGHEST)
+    public static void onStaleDamage(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent event){
+        if(!(event.getEntity().level() instanceof ServerLevel level)||!(event.getSource().getEntity() instanceof LivingEntity a))return;
+        ItemStack actual=event.getSource().getWeaponItem();
+        if(WeaponTraitHandler.isDirectMelee(event.getSource(),a)){
+            actual=a.getMainHandItem();
+            if(!current(a,a.getOffhandItem())){event.setCanceled(true);return;}
+        }
+        if(actual!=null&&!current(a,actual))event.setCanceled(true);
+    }
+    /** Bounded observation of real, present stacks. No container/chunk/world scans; revoke only a proven old generation. */
+    @SubscribeEvent(priority=EventPriority.HIGHEST)
+    public static void onObservedLegend(net.neoforged.neoforge.event.tick.EntityTickEvent.Pre event){
+        if(!(event.getEntity().level() instanceof ServerLevel level))return;
+        if(event.getEntity() instanceof ItemEntity item){
+            if(stale(level,item.getItem()))item.discard();
+            return;
+        }
+        if(!(event.getEntity() instanceof LivingEntity holder)||!holder.isAlive())return;
+        if(holder instanceof ServerPlayer p){
+            var bag=p.getInventory();java.util.Set<UUID> seen=null;
+            for(int n=0;n<bag.getContainerSize();n++){
+                int i=(n+bag.selected)%bag.getContainerSize();
+                ItemStack stack=bag.getItem(i);if(ordinary(stack))continue;
+                if(seen==null)seen=new java.util.HashSet<>();
+                var id=stack.get(ModDataComponents.WEAPON_LEGEND.get()).legendId();
+                if(!current(p,stack)||!seen.add(id))bag.setItem(i,ItemStack.EMPTY);
+                else observeIfDue(level,p,stack);
+            }
+            ItemStack cursor=p.containerMenu.getCarried();
+            if(!ordinary(cursor)){
+                var id=cursor.get(ModDataComponents.WEAPON_LEGEND.get()).legendId();
+                if(!current(p,cursor)||seen!=null&&seen.contains(id))p.containerMenu.setCarried(ItemStack.EMPTY);
+                else observeIfDue(level,p,cursor);
+            }
+        }else{
+            ItemStack main=holder.getMainHandItem();
+            if(!ordinary(main)){
+                if(!current(holder,main))holder.setItemSlot(EquipmentSlot.MAINHAND,ItemStack.EMPTY);
+                else observeIfDue(level,holder,main);
+            }
+            ItemStack off=holder.getOffhandItem();
+            if(!ordinary(off)){
+                var id=off.get(ModDataComponents.WEAPON_LEGEND.get()).legendId();
+                if(!current(holder,off)||!ordinary(main)&&sameCurrent(WeaponLegendRegistry.get(level),main,id))
+                    holder.setItemSlot(EquipmentSlot.OFFHAND,ItemStack.EMPTY);
+                else observeIfDue(level,holder,off);
+            }
+        }
+    }
+    private static void observeIfDue(ServerLevel level,LivingEntity holder,ItemStack stack){
+        var c=stack.get(ModDataComponents.WEAPON_LEGEND.get());
+        var reg=WeaponLegendRegistry.get(level);
+        if(c!=null&&(holder.tickCount%20==0||!holder.getUUID().equals(reg.custodian(c.legendId()))))observe(level,holder,stack);
+    }
+    private static void observe(ServerLevel level,LivingEntity holder,ItemStack stack){
+        var c=stack.get(ModDataComponents.WEAPON_LEGEND.get());
+        if(c!=null&&c.awakened()&&!dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowArms.isBlade(stack))
+            persistLegend(level,holder,stack,c);
     }
 
     @SubscribeEvent
@@ -627,7 +828,7 @@ public final class WeaponLegendHandler {
     public static int checkVillagerRecognition(ServerPlayer player, long gameTime, long cooldownTicks) {
         ItemStack held = player.getMainHandItem();
         WeaponLegendComponent comp = held.get(ModDataComponents.WEAPON_LEGEND.get());
-        if (comp == null || !comp.awakened()) return 0;
+        if (comp == null || !comp.awakened() || !current(player,held)) return 0;
 
         ServerLevel level = player.serverLevel();
         AABB box = player.getBoundingBox().inflate(10.0);

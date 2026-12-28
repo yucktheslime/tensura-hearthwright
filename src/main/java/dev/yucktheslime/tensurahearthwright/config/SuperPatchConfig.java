@@ -912,12 +912,16 @@ public final class SuperPatchConfig {
         DragonHumanizationConfig.define(b);
         HumanoidSocialConfig.define(b);
         shadow(b);
+        b.push("crossReverie");
+        CROSS_REVERIE_TERRAIN=b.comment("White Nova terrain conversion of eligible loaded natural ground only. Default off until explicitly enabled.").define("whiteNovaTerrain",false);
+        b.pop();
         SPEC = b.build();
     }
 
     // The Shadow Slime
     /** What the Atomics may break. */
     public enum ShadowDestruction { OFF, LAND, EVERYTHING }
+    public static ModConfigSpec.BooleanValue CROSS_REVERIE_TERRAIN;
     public static ModConfigSpec.BooleanValue SHADOW_SLIME;
     public static ModConfigSpec.DoubleValue SHADOW_OWNER_CHANCE, SHADOW_CHANCE, SHADOW_POWER, SHADOW_VOICE_VOLUME, SHADOW_CHARGE_VOLUME, SHADOW_RELEASE_VOLUME, SHADOW_BLAST_VOLUME;
     public static ModConfigSpec.IntValue SHADOW_ATOMIC_SIZE, SHADOW_BOX, SHADOW_BIOME_SIZE, SHADOW_BUDGET, SHADOW_RECOVERY_RING_COLOR;

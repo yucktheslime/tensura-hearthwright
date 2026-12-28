@@ -46,12 +46,24 @@ public final class McaSlimeEntry {
         try{var data=TensuraStorages.getPlayerDataFrom(p);return data!=null&&data.getInResetProgress()==0;}
         catch(RuntimeException|LinkageError unavailable){return false;}
     }
+    /** Narrow proof: first untouched MCA Destiny launch while native reincarnation is still pending.
+     * The play-time guard rejects veterans whose MCA editor is new or reset. Never guess from a
+     * temporary Human race before Great Sage's final selection.
+     */
+    private static void recordCrossReverieStart(ServerPlayer p) {
+        if(p.isCreative()||p.isSpectator()||p.getStats().getValue(net.minecraft.stats.Stats.CUSTOM.get(net.minecraft.stats.Stats.PLAY_TIME))>1200)return;
+        try {
+            var data=TensuraStorages.getPlayerDataFrom(p);
+            if(data!=null&&data.getInResetProgress()>0){var saved=record(p);saved.putBoolean("cross_reverie_first_start",true);save(p,saved);}
+        } catch(RuntimeException|LinkageError unavailable){/* fail closed */}
+    }
     /** Native MCA launch HEAD: postpone only this player's initial Destiny, not ordinary edit commands. */
     public static boolean deferDestiny(ServerPlayer p){
         if(!available()||p.isSpectator())return false;
         int at=stage(p);
         if(at==DONE||at==COMMITTED||ShadowSlime.of(p).color()>=0)return false;
         if(at==NONE&&PlayerSaveData.get(p).isEntityDataSet())return false;
+        if(at==NONE)recordCrossReverieStart(p);
         if(!ready(p)){stage(p,DEFERRED,McaSlimeColor.PICKER);return true;}
         stage(p,EDITING,McaSlimeColor.PICKER);ACTIVE.add(p);return false;
     }
@@ -86,6 +98,13 @@ public final class McaSlimeEntry {
         if(tick-prior.start()<MAX_WAIT && (tick-prior.lastChange()<STABLE || candidate<0)) return;
         CLOSED.remove(p);
         stage(p,DONE,candidate);
+        // Actual native ready stage was observed above, and only genuine first-entry proof is
+        // consumed. Commit the mark first, so editor reopening/relog cannot repeat the roll.
+        var entry=record(p);
+        if(entry.getBoolean("cross_reverie_first_start")&&!entry.getBoolean("cross_reverie_checked")){
+            entry.putBoolean("cross_reverie_checked",true);save(p,entry);
+            dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAuthority.finalizedFirstStart(p,true);
+        }
         if(!TensuraBridge.isSlimeRace(p)||ShadowSlime.of(p).color()>=0)return;
         if(seedCommitted(p))return;
         // Vanilla/Player/unavailable stable hair: existing picker after native screen. Its pick

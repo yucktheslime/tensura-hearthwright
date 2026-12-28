@@ -50,6 +50,8 @@ public final class HearthwrightClientInit {
         modEventBus.addListener(HearthwrightClientInit::onRegisterEntityRenderers);
         SyncSpellCirclePayload.setClientCueReceiver(SpellCircleClientRenderer::acceptCue);
         NeoForge.EVENT_BUS.addListener(SpellCircleClientRenderer::onRenderLevelStage);
+        dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieCue.setReceiver(dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieCombatVfx::receive);
+        NeoForge.EVENT_BUS.addListener(dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieCombatVfx::render);
         NeoForge.EVENT_BUS.addListener(BossVfxClientRenderer::onRenderLevelStage);
         dev.yucktheslime.tensurahearthwright.network.LegendVfxPayload.setClientReceiver(dev.yucktheslime.tensurahearthwright.client.weapon.LegendVfxRenderer::accept);
         NeoForge.EVENT_BUS.addListener(dev.yucktheslime.tensurahearthwright.client.weapon.LegendVfxRenderer::onRenderLevelStage);

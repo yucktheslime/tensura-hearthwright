@@ -1,0 +1,70 @@
+package dev.yucktheslime.tensurahearthwright.modules.crossreverie;
+
+import dev.architectury.event.EventResult;
+import dev.architectury.registry.registries.RegistrySupplier;
+import dev.yucktheslime.tensurahearthwright.TensuraHearthwrightMod;
+import dev.yucktheslime.tensurahearthwright.compat.TensuraBridge;
+import io.github.manasmods.manascore.skill.api.ManasSkill;
+import io.github.manasmods.manascore.skill.api.SkillAPI;
+import io.github.manasmods.manascore.skill.api.SkillEvents;
+import io.github.manasmods.tensura.ability.SkillHelper;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+
+/** Real optional Manas/Tensura registry linkage, following NativeShadow's exact installed API calls. */
+public final class NativeCrossReverie {
+    private NativeCrossReverie(){}
+    private static RegistrySupplier<ManasSkill> FRAUD,FACADE;
+    public static void register(){
+        FRAUD=SkillAPI.getSkillRegistry().register(ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID,"totally_not_a_fraud"),()->new CrossReverieSkill(false));
+        FACADE=SkillAPI.getSkillRegistry().register(ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID,"sovereigns_facade"),()->new CrossReverieSkill(true));
+        SkillEvents.UNLOCK_SKILL.register((instance,who,message)->{
+            if(!(instance.getSkill() instanceof CrossReverieSkill skill))return EventResult.pass();
+            return who instanceof ServerPlayer p&&entitled(p,skill.facade())?EventResult.pass():EventResult.interruptFalse();
+        });
+        SkillEvents.ACTIVATE_SKILL.register((skill,who,key,mode)->{
+            // The onPressed handler independently checks entitlement and selected mode server-side.
+            return who instanceof ServerPlayer p&&CrossReverieChoice.protectedNow(p)?EventResult.interruptFalse():EventResult.pass();
+        });
+        NeoForge.EVENT_BUS.register(NativeCrossReverie.class);
+        NeoForge.EVENT_BUS.register(CrossReverieEarly.class);
+        NeoForge.EVENT_BUS.register(CrossReverieChoice.class);
+        NeoForge.EVENT_BUS.register(CrossReverieSpells.class);
+        NeoForge.EVENT_BUS.register(CrossReverieEarned.class);
+    }
+    static boolean entitled(ServerPlayer p,boolean facade){
+        return CrossReverieAuthority.current(p).filter(s->facade?s.ownsFacade():s.ownsFraud()).isPresent();
+    }
+    private static void give(ServerPlayer p,ManasSkill skill) {
+        if(SkillAPI.getSkillsFrom(p).getSkill(skill).isPresent())return;
+        var gift=skill.createDefaultInstance();gift.getOrCreateTag().putBoolean("NoMagiculeCost",true);
+        SkillHelper.learnSkill(p,gift);
+    }
+    /** Reconcile both independent native skills; do not remove or evolve the first. A copied skill
+     * on another actor cannot activate, and the unlock gate blocks acquisition.
+     */
+    public static void reconcile(ServerPlayer p){
+        if(FRAUD==null||FACADE==null||!p.serverLevel().getServer().isSameThread()||!entitled(p,false))return;
+        give(p,FRAUD.get());
+        if(entitled(p,true))give(p,FACADE.get());
+    }
+    @SubscribeEvent public static void tick(PlayerTickEvent.Post event){
+        if(!(event.getEntity() instanceof ServerPlayer p)||p.tickCount%20!=0||!p.isAlive())return;
+        var state=CrossReverieAuthority.current(p);
+        if(state.isEmpty())return;
+        // No Cross Reverie gear or EP-granting effect exists at the first-kit stage. Once
+        // Facade unlocks, progression waits for the actual equipment-free native EP adapter.
+        if(!state.get().ownsFacade()&&!p.isCreative()&&!p.isSpectator()){
+            double ep=TensuraBridge.getEp(p).orElse(Double.NaN);
+            CrossReverieSavedData.get(p).update(p.getUUID(),s->s.measureBareEp(ep));
+        }
+        reconcile(p);
+    }
+    @SubscribeEvent public static void login(PlayerEvent.PlayerLoggedInEvent event){
+        if(event.getEntity() instanceof ServerPlayer p)reconcile(p);
+    }
+}

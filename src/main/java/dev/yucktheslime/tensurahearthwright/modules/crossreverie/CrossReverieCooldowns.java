@@ -1,0 +1,30 @@
+package dev.yucktheslime.tensurahearthwright.modules.crossreverie;
+
+import java.util.*;
+import static dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.*;
+
+/** Actual per-page and shared grand-mode cooldowns, persisted world tick deadlines, no fake mana. */
+public final class CrossReverieCooldowns {
+    public record Snapshot(Map<Page,Long> pages,long grandUntil){
+        public Snapshot { pages=Map.copyOf(pages);if(grandUntil<0||pages.values().stream().anyMatch(v->v<0))throw new IllegalArgumentException("negative deadline"); }
+    }
+    private final EnumMap<Page,Long> pages=new EnumMap<>(Page.class);
+    private long grandUntil;
+    public CrossReverieCooldowns(){}
+    public CrossReverieCooldowns(Snapshot state){pages.putAll(state.pages());grandUntil=state.grandUntil();}
+    public synchronized Snapshot snapshot(){return new Snapshot(pages,grandUntil);}
+    public synchronized long remaining(Page page,long now){
+        if(page==null||now<0)return Long.MAX_VALUE;
+        long expiry=Math.max(pages.getOrDefault(page,0L),page.grand?grandUntil:0L);
+        return Math.max(0,expiry-now);
+    }
+    public synchronized boolean ready(Page page,long now){return remaining(page,now)==0;}
+    /** Commit exactly once after the caller's actual native resource debit; old active grant blocks repeats. */
+    public synchronized boolean commit(Page page,long now){
+        if(!ready(page,now))return false;
+        long delta=20L*page.cooldownSeconds,until=now>Long.MAX_VALUE-delta?Long.MAX_VALUE:now+delta;
+        pages.put(page,until);
+        if(page.grand)grandUntil=Math.max(grandUntil,until);
+        return true;
+    }
+}

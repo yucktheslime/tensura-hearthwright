@@ -55,6 +55,7 @@ public final class TensuraHearthwrightMod {
         dev.yucktheslime.tensurahearthwright.modules.goblin.GoblinKingEffects.register(modEventBus);
         dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowGift.register(modEventBus);
         if (ModCompat.isTensuraLoaded()) dev.yucktheslime.tensurahearthwright.modules.shadow.tensura.NativeShadow.register(); // its skills belong to Tensura's own registries
+        if (ModCompat.isTensuraLoaded()) dev.yucktheslime.tensurahearthwright.modules.crossreverie.NativeCrossReverie.register();
 
         modContainer.registerConfig(ModConfig.Type.SERVER, SuperPatchConfig.SPEC, "tensura_hearthwright-server.toml");
         modContainer.registerConfig(ModConfig.Type.SERVER, dev.yucktheslime.tensurahearthwright.compat.learned.SpellLearningConfig.SPEC, "tensura_hearthwright-spell-learning.toml");
@@ -88,7 +89,8 @@ public final class TensuraHearthwrightMod {
         dev.yucktheslime.tensurahearthwright.network.StoryAnswerPayload.alsoFor((player, story, choice) -> dev.yucktheslime.tensurahearthwright.modules.dragon.DragonTalk.answer(player, story, choice)
             || dev.yucktheslime.tensurahearthwright.modules.luminous.LuminousTalk.answer(player, story, choice)
             || dev.yucktheslime.tensurahearthwright.modules.boss.mercy.YieldTalk.answer(player, story, choice)
-            || dev.yucktheslime.tensurahearthwright.modules.roleplay.story.StoryBoard.answer(player, story, choice));
+            || dev.yucktheslime.tensurahearthwright.modules.roleplay.story.StoryBoard.answer(player, story, choice)
+            || ModCompat.isTensuraLoaded() && dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieChoice.answer(player, story, choice));
         // Phase 7 (v0.5.0) Reputation Reactions & Add-on Coexistence (zero entity replacement)
         NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.reputation.ReputationReactionHandler.class);
         // Phase 8 (v0.6.0) Dragon Humanization, Empty Soul Vessel, Ice & Fire Stage-5 Ascension & Humanoid Social Gate
