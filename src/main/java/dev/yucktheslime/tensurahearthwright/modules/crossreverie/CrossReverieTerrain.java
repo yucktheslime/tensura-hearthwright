@@ -25,6 +25,7 @@ final class CrossReverieTerrain {
     private static final Set<Block> EARTH=Set.of(Blocks.GRASS_BLOCK,Blocks.DIRT,Blocks.COARSE_DIRT,Blocks.GRAVEL,Blocks.SAND,Blocks.RED_SAND,Blocks.STONE,Blocks.ANDESITE,Blocks.GRANITE,Blocks.DIORITE,Blocks.TUFF);
     private static final class Job {
         final ServerLevel level;final BlockPos center;final int radius;final int[] ordered;int cursor;
+        final Map<BlockPos,BlockState> basinFloors=new HashMap<>();boolean basinChecked;
         Job(ServerPlayer p,Vec3 at,int radius){level=p.serverLevel();center=BlockPos.containing(at.x,at.y,at.z);this.radius=radius;ordered=CrossReverieTerrainOrder.disc(radius);}
     }
     static void start(ServerPlayer p,Vec3 at,int radius){
@@ -41,6 +42,10 @@ final class CrossReverieTerrain {
             int n=j.ordered[j.cursor++],dx=CrossReverieTerrainOrder.x(n,j.radius),dz=CrossReverieTerrainOrder.z(n,j.radius);
             double far=Math.hypot(dx,dz)/j.radius;if(far>1)continue;
             convert(p,j,j.center.getX()+dx,j.center.getZ()+dz,far);
+        }
+        if(!j.basinChecked&&j.basinFloors.size()==25){
+            j.basinChecked=true;
+            finishLavaBasin(p,j);
         }
         if(j.cursor>=j.ordered.length)clear(p);
     }
@@ -62,7 +67,10 @@ final class CrossReverieTerrain {
         if(chunk==null)return;
         int y=chunk.getHeight(Heightmap.Types.WORLD_SURFACE,x&15,z&15);
         if(y<l.getMinBuildHeight()+5||Math.abs(y-j.center.getY())>18||protectedColumn(l,x,y,z,chunk))return;
+        int dx=x-j.center.getX(),dz=z-j.center.getZ();
         int depth=(int)Math.floor(4*(1-far)*(1-far)); // shallow outer ring, deeper but bounded center
+        // A small level pocket at the impact center; the surrounding scar forms its rim.
+        if(j.radius>=8&&Math.max(Math.abs(dx),Math.abs(dz))<=1)depth=4;
         List<BlockPos> positions=new ArrayList<>();List<BlockState> states=new ArrayList<>();
         for(int k=0;k<=depth;k++){
             BlockPos at=new BlockPos(x,y-k,z);BlockState old=l.getBlockState(at);
@@ -83,6 +91,40 @@ final class CrossReverieTerrain {
             else if(far<.2&&Math.floorMod(x*31+z*17,11)==0)to=Blocks.OBSIDIAN.defaultBlockState();
             else to=Blocks.BLACKSTONE.defaultBlockState();
             if(!l.setBlock(at,to,3))return;
+            if(i==depth&&Math.max(Math.abs(dx),Math.abs(dz))<=2)j.basinFloors.put(at,to);
         }
     }
+    /**
+     * Add exactly one vanilla lava source as soon as the pocket is excavated, only if every block of
+     * a small enclosed basin was successfully converted. Uneven or protected land
+     * can prevent the source without affecting the rest of the approved crater.
+     */
+    private static void finishLavaBasin(ServerPlayer p,Job j){
+        if(j.radius<8||j.basinFloors.size()!=25)return;
+        ServerLevel l=j.level;
+        BlockPos floor=j.basinFloors.keySet().stream()
+            .filter(pos->pos.getX()==j.center.getX()&&pos.getZ()==j.center.getZ()).findFirst().orElse(null);
+        if(floor==null)return;
+        BlockPos source=floor.above();
+        // Require an intact 3x3 floor and solid five-by-five rim. No underground
+        // escape or new source into a protected/unloaded column.
+        for(int dx=-2;dx<=2;dx++)for(int dz=-2;dz<=2;dz++){
+            boolean inner=Math.max(Math.abs(dx),Math.abs(dz))<=1;
+            BlockPos barrier=(inner?floor:source).offset(dx,0,dz);
+            LevelChunk chunk=l.getChunkSource().getChunkNow(barrier.getX()>>4,barrier.getZ()>>4);
+            BlockState expected=j.basinFloors.get(barrier);
+            if(chunk==null||expected==null||!l.getBlockState(barrier).equals(expected)
+                ||!l.getWorldBorder().isWithinBounds(barrier)||!l.mayInteract(p,barrier)
+                ||protectedColumn(l,barrier.getX(),barrier.getY(),barrier.getZ(),chunk))return;
+            if(inner){
+                BlockPos above=barrier.above();
+                if(!l.getWorldBorder().isWithinBounds(above)||!l.mayInteract(p,above)||!l.getBlockState(above).isAir())return;
+            }
+        }
+        // The underlying source block and its spill basin passed the same native
+        // block-break/claim hooks as the crater; only the previously cleared air
+        // becomes lava. Standard block updates schedule ordinary vanilla fluid ticks.
+        l.setBlock(source,Blocks.LAVA.defaultBlockState(),3);
+    }
+
 }
