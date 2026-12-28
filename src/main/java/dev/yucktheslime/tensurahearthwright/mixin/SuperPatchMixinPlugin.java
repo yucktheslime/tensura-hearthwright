@@ -56,12 +56,28 @@ public final class SuperPatchMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+        if (targetClassName.startsWith("dev.yucktheslime.tradeofimmersion.")) {
+            return mcaPresent && FMLLoader.getLoadingModList() != null
+                && FMLLoader.getLoadingModList().getModFileById("tradeofimmersion") != null;
+        }
+        if (targetClassName.startsWith("dev.yucktheslime.mcabodyshapes.")) {
+            return mcaPresent && FMLLoader.getLoadingModList() != null
+                && FMLLoader.getLoadingModList().getModFileById("mcabodyshapes") != null;
+        }
+        if(mixinClassName.endsWith(".DeathKnightRaceMixin")||mixinClassName.endsWith(".DeathKnightRaceStorageMixin"))
+            return FMLLoader.getLoadingModList()!=null && FMLLoader.getLoadingModList().getModFileById("ascension")!=null;
+        if (targetClassName.startsWith("com.minecolonies.")) return mcaPresent && FMLLoader.getLoadingModList() != null && FMLLoader.getLoadingModList().getModFileById("minecolonies") != null;
+        if (targetClassName.startsWith("com.jaden.mcacolonycompat.")) {
+            return mcaPresent && FMLLoader.getLoadingModList() != null
+                && FMLLoader.getLoadingModList().getModFileById("mca_colony_compat") != null;
+        }
         if (targetClassName.startsWith("com.iafenvoy.iceandfire.") || mixinClassName.endsWith(".WyvernDisplayNameMixin") || mixinClassName.endsWith(".IafWyvernGeometryMixin")) {
             return FMLLoader.getLoadingModList() != null
                 && FMLLoader.getLoadingModList().getModFileById("iceandfire") != null;
         }
         if (targetClassName.startsWith("dev.otectus.mcaconversations.")) return FMLLoader.getLoadingModList() != null && FMLLoader.getLoadingModList().getModFileById("mcaconversations") != null;
         if (targetClassName.startsWith("dev.otectus.mcaquests.")) return FMLLoader.getLoadingModList() != null && FMLLoader.getLoadingModList().getModFileById("mcaquests") != null && FMLLoader.getLoadingModList().getModFileById("xaerominimap") != null;
+        if (targetClassName.startsWith("com.joelj.mcasocial.") || mixinClassName.endsWith(".HeardMessageMixin")) return FMLLoader.getLoadingModList() != null && FMLLoader.getLoadingModList().getModFileById("mcasocial") != null;
         if (targetClassName.startsWith("dev.tensurablade.")) return FMLLoader.getLoadingModList() != null && FMLLoader.getLoadingModList().getModFileById("tensura_blade") != null;
         if (targetClassName.startsWith("dev.otectus.mcakingdoms.")) return FMLLoader.getLoadingModList() != null && FMLLoader.getLoadingModList().getModFileById("mcakingdoms") != null;
         if (mixinClassName.endsWith("." + McaEditorMixinGate.MIXIN_NAME)) {

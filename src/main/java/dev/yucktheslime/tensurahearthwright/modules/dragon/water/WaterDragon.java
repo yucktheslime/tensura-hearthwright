@@ -84,6 +84,7 @@ public final class WaterDragon {
     public static void onTick(EntityTickEvent.Post event) {
         if (!(event.getEntity() instanceof TrueDragonEntity dragon) || !(dragon.level() instanceof ServerLevel level) || !is(dragon)) return;
         dragon.setAirSupply(dragon.getMaxAirSupply()); // breathes underwater, in both forms
+        if(OceanGuardian.managed(dragon)){Hunt old=HUNTS.remove(dragon);if(old!=null)old.plan=null;return;}
         Hunt h = HUNTS.computeIfAbsent(dragon, d -> new Hunt());
         if (!mayHunt(level, dragon)) { stop(dragon, h); return; }
         if (h.plan != null && !stillThere(dragon, h.prey)) stop(dragon, h);

@@ -1,0 +1,35 @@
+name: V29 stability candidate (compile only)
+on:
+  push:
+    branches: [rodwave/v29-render-stability-ci]
+concurrency:
+  group: v29-stability-ci
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - name: Fetch exact authorized public dependencies
+        env:
+          HEARTHWRIGHT_STAGED_MODS: .github/v29-compile-mods.json
+        run: |
+          python3 .github/scripts/fetch_mods.py "$RUNNER_TEMP/hearthwright-deps" all
+          mkdir -p ../jars
+          cp "$RUNNER_TEMP/hearthwright-deps/"*.jar ../jars/
+          unzip -qo "$RUNNER_TEMP/hearthwright-deps"/manascore*.jar 'META-INF/jars/*' -d "$RUNNER_TEMP/manascore"
+          cp "$RUNNER_TEMP/manascore/META-INF/jars/"*.jar ../jars/
+      - name: Compile NeoForge 21.1.268 / Java 21
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          chmod +x gradlew
+          ./gradlew build -Pneo_version=21.1.268 --max-workers=3 --no-daemon --console=plain > build.log 2>&1 || { tail -180 build.log; exit 1; }
+          sha256sum build/libs/*.jar
+      - uses: actions/upload-artifact@v6
+        with:
+          name: hearthwright-v29-stability-candidate
+          path: build/libs/*.jar
+          retention-days: 1

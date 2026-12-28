@@ -60,11 +60,14 @@ public final class HumanoidSocialGate {
     /** An exact, side-effect-free decision; usable by regression tests. */
     public static PromotionStage evaluate(Evidence e, Policy p) {
         if (!p.enabled()) return PromotionStage.DISABLED;
+        // Exact optional registrar profile wins over generic humanoid skin/keyword hints.
+        if(dev.yucktheslime.tensurahearthwright.data.AddonRaceAppearance.beast(e.race()))return e.evolved()?PromotionStage.EVOLVED_BEAST:PromotionStage.NOT_ELIGIBLE;
+        if(dev.yucktheslime.tensurahearthwright.data.AddonRaceAppearance.needsBody(e.race())&&(!e.humanoidForm()||e.explicitNonHumanoid()))return e.evolved()?PromotionStage.EVOLVED_BEAST:PromotionStage.NOT_ELIGIBLE;
         boolean knownMonster = isKnownMonster(e, p);
         // Beast/monster lineage takes precedence over a human_like tag or an MCA skin.
         if (!knownMonster) {
             if (e.explicitNonHumanoid()) return PromotionStage.NOT_ELIGIBLE;
-            if (p.naturalRaces().contains(e.race())) return PromotionStage.NATURAL_HUMANOID;
+            if (p.naturalRaces().contains(e.race())||dev.yucktheslime.tensurahearthwright.data.AddonRaceAppearance.natural(e.race())) return PromotionStage.NATURAL_HUMANOID;
             if (e.race().isEmpty() && p.allowNativeHumanoids() && p.naturalEntities().contains(e.entityType()))
                 return PromotionStage.NATURAL_HUMANOID;
             if (p.trustUnknownHumanLike() && !e.race().isEmpty()
@@ -90,7 +93,7 @@ public final class HumanoidSocialGate {
     }
 
     private static boolean isKnownMonster(Evidence e, Policy p) {
-        return e.monsterOrigin() || p.monsterRaces().contains(e.race())
+        return e.monsterOrigin() || (dev.yucktheslime.tensurahearthwright.data.AddonRaceAppearance.get(e.race())!=null&&!dev.yucktheslime.tensurahearthwright.data.AddonRaceAppearance.natural(e.race())) || p.monsterRaces().contains(e.race())
             || p.monsterEntities().contains(e.entityType())
             || (e.entityType().startsWith("tensura:") && p.monsterRaces().contains(e.entityType()))
             || Set.of("iceandfire:fire_dragon", "iceandfire:ice_dragon", "iceandfire:lightning_dragon").contains(e.entityType())

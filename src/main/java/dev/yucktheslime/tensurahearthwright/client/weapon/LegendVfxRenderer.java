@@ -113,6 +113,7 @@ public final class LegendVfxRenderer {
     public static void accept(LegendVfxCue cue) {
         ClientLevel level = Minecraft.getInstance().level;
         if (cue == null || level == null || cue.power().isEmpty()) return;
+        if (LegendVfxCue.SHADOW.contains(cue.power())) { dev.yucktheslime.tensurahearthwright.client.shadow.ShadowGlow.accept(level, cue); return; }
         long now = level.getGameTime();
         LegendVfxNative.spawn(level, cue);
         int again = LegendVfxCue.again(cue.power(), cue.phase());

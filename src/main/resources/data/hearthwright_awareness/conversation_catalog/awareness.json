@@ -1,0 +1,11 @@
+{
+  "topics": {
+    "hearthwright_local_awareness": {
+      "entry": {"question":"conversations.cat.events","answer":"hearthwright_local_awareness"},
+      "depth":"quick",
+      "return_question":"conversations.cat.events",
+      "ages":["child","teen","adult"],
+      "repeatable":true
+    }
+  }
+}

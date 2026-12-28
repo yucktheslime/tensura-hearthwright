@@ -191,6 +191,7 @@ public final class SuperPatchConfig {
     public static final ModConfigSpec.DoubleValue TRUE_DRAGON_HEALTH;
     public static final ModConfigSpec.BooleanValue TRUE_DRAGON_RIVALRY;
     public static final ModConfigSpec.BooleanValue ONE_DRAGON_PER_LINEAGE;
+    public static final ModConfigSpec.IntValue OCEAN_GUARDIAN_DOMAIN_RADIUS;
     public static final ModConfigSpec.DoubleValue DRAGON_FORM_DAYS;
     public static final ModConfigSpec.DoubleValue PERSON_FORM_DAYS;
     public static final ModConfigSpec.BooleanValue TRUE_DRAGON_TRUE_DAMAGE;
@@ -246,6 +247,7 @@ public final class SuperPatchConfig {
 
     // Phase 7 (v0.5.0): Reputation Reactions & Add-on Coexistence
     public static final ModConfigSpec.BooleanValue REPUTATION_REACTIONS_ENABLED;
+    public static final ModConfigSpec.BooleanValue DEMI_HUMAN_REACTION_ATTITUDES;
     public static final ModConfigSpec.BooleanValue REPUTATION_REACTION_CHAT_ENABLED;
     public static final ModConfigSpec.DoubleValue REPUTATION_REACTION_RADIUS;
     public static final ModConfigSpec.IntValue REPUTATION_REACTION_SCAN_INTERVAL_TICKS;
@@ -567,6 +569,7 @@ public final class SuperPatchConfig {
         ONE_DRAGON_PER_LINEAGE = b
             .comment("Only one living True Dragon of each kind in the whole world. Commands can still make more, for testing.")
             .define("oneTrueDragonPerLineage", true);
+        OCEAN_GUARDIAN_DOMAIN_RADIUS = b.comment("Water guardian safety distance from another True Dragon roost and last observed position.").defineInRange("oceanGuardianDomainRadius", 128, 64, 512);
         DRAGON_FORM_DAYS = b
             .comment("Minecraft days a True Dragon that can take human form spends as a dragon before it changes by itself. 0 = never changes by itself.")
             .defineInRange("daysInDragonForm", 3.0, 0.0, 1000.0);
@@ -731,6 +734,7 @@ public final class SuperPatchConfig {
         b.pop();
 
         b.push("reputationReactions");
+        DEMI_HUMAN_REACTION_ATTITUDES=b.comment("Individual fictional demi-human first-impression attitudes; never modifies MCA relationships or makes races hostile.").define("demiHumanReactionAttitudes",true);
         REPUTATION_REACTIONS_ENABLED = b
             .comment("Enable v0.5.0 Reputation Reactions (kneel, deep bow, guard salute, cower, legendary weapon presentation).")
             .define("enabled", true);
@@ -907,7 +911,46 @@ public final class SuperPatchConfig {
 
         DragonHumanizationConfig.define(b);
         HumanoidSocialConfig.define(b);
+        shadow(b);
         SPEC = b.build();
+    }
+
+    // The Shadow Slime
+    /** What the Atomics may break. */
+    public enum ShadowDestruction { OFF, LAND, EVERYTHING }
+    public static ModConfigSpec.BooleanValue SHADOW_SLIME;
+    public static ModConfigSpec.DoubleValue SHADOW_OWNER_CHANCE, SHADOW_CHANCE, SHADOW_POWER, SHADOW_VOICE_VOLUME, SHADOW_CHARGE_VOLUME, SHADOW_RELEASE_VOLUME, SHADOW_BLAST_VOLUME;
+    public static ModConfigSpec.IntValue SHADOW_ATOMIC_SIZE, SHADOW_BOX, SHADOW_BIOME_SIZE, SHADOW_BUDGET, SHADOW_RECOVERY_RING_COLOR;
+    public static ModConfigSpec.EnumValue<ShadowDestruction> SHADOW_DESTRUCTION, SHADOW_RELEASE_DESTRUCTION;
+    public static ModConfigSpec.BooleanValue SHADOW_WORDS, SHADOW_CINEMA, SHADOW_DEBRIS;
+
+    private static void shadow(ModConfigSpec.Builder b) {
+        b.push("shadowSlime");
+        SHADOW_SLIME = b.comment("Slime players pick their color and can change between slime and human form, and black slimes may awaken the shadow in them.").define("enabled", true);
+        SHADOW_OWNER_CHANCE = b.comment("One-time chance at first black slime color selection to reserve the sole hidden trait in this world. Failed rolls cannot be retried by reset.").defineInRange("ownerChance", 0.20, 0.0, 1.0);
+        SHADOW_CHANCE = b.comment("Chance that the dark answers a black slime who was nearly killed by something stronger, asked once per Minecraft day. It grows by 0.15 every time it stays silent. 1 = always.")
+            .defineInRange("awakeningChance", 0.35, 0.0, 1.0);
+        SHADOW_POWER = b.comment("How hard every Atomic hits. 2 = twice as hard.").defineInRange("blastPower", 1.0, 0.1, 100.0);
+        SHADOW_DESTRUCTION = b.comment("What Atomic may destroy.",
+            "OFF: it only hurts enemies, no block breaks.",
+            "LAND: a crater in wild land. Villages, buildings and the ground they stand on, and everything within nine blocks of a chest, bed, furnace or sign stay.",
+            "EVERYTHING: the crater takes every block a pickaxe can break, houses too. Chests with something in them only fall to the bottom, with all they hold.",
+            "Only enemies are ever hurt, by any of the Atomics: never players, villagers, family, companions, pets or animals.").defineEnum("atomicDestruction", ShadowDestruction.LAND);
+        SHADOW_RELEASE_DESTRUCTION = b.comment("What All-Range Atomic (Full Release) may destroy: OFF, LAND or EVERYTHING, the same as above. All-Range Atomic (Controlled) never breaks anything.")
+            .defineEnum("fullReleaseDestruction", ShadowDestruction.EVERYTHING);
+        SHADOW_ATOMIC_SIZE = b.comment("How far the crater of Atomic reaches, in blocks.").defineInRange("atomicCrater", 10, 3, 32);
+        SHADOW_BOX = b.comment("All-Range Atomic (Controlled): from the middle of its box to a wall, in blocks.").defineInRange("boxSize", 16, 8, 32);
+        SHADOW_BIOME_SIZE = b.comment("All-Range Atomic (Full Release): how far it reaches, in blocks. 96 is about the size of a small biome.").defineInRange("fullReleaseRadius", 96, 24, 256);
+        SHADOW_BUDGET = b.comment("Milliseconds per tick the server may spend on a crater. More: it is done sooner. Less: other things run smoother meanwhile.").defineInRange("craterMillisecondsPerTick", 10, 1, 45);
+        SHADOW_WORDS = b.comment("Before an Atomic opens its words are spoken and written on the screen, and enemies near it stand still until then. Off: it opens at once.").define("words", true);
+        SHADOW_VOICE_VOLUME = b.comment("Atomic dialogue volume. 0 = mute; does not change attack timing.").defineInRange("voiceVolume", 1.0, 0.0, 1.0);
+        SHADOW_CHARGE_VOLUME = b.comment("Continuous charging and incantation energy volume.").defineInRange("chargeVolume", 1.0, 0.0, 1.0);
+        SHADOW_RELEASE_VOLUME = b.comment("Pre-release compression whoosh volume.").defineInRange("releaseVolume", 1.0, 0.0, 1.0);
+        SHADOW_BLAST_VOLUME = b.comment("Impact and pressure-wave or healing sound volume.").defineInRange("blastVolume", 1.0, 0.0, 1.0);
+        SHADOW_RECOVERY_RING_COLOR = b.comment("Recovery Atomic overhead halo RGB; default green, aura remains purple.").defineInRange("recoveryRingColor", 0x42FF86, 0, 0xFFFFFF);
+        SHADOW_DEBRIS = b.comment("Visual flying energy-carried fragments in Full Release. Off disables only cosmetic cubes; the terrain changes directly and never spawns block drops in either mode.").define("cosmeticDebris", true);
+        SHADOW_CINEMA = b.comment("All-Range Atomic (Full Release): whoever lets it go sees it like in a film. Sneaking ends that at any time.").define("cinematic", true);
+        b.pop();
     }
 
     private SuperPatchConfig() {}

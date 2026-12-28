@@ -39,7 +39,9 @@ public final class WeaponLegendRegistry extends SavedData {
             title = title == null ? "" : title;
             alignment = alignment == null ? WeaponAlignment.NEUTRAL : alignment;
             ownerName = ownerName == null ? "" : ownerName;
-            state = state == null ? LegendState.HELD : state;
+            // An internal owner-bound slime blade never enters the world relic circulation,
+            // including legacy records already saved as LOST/NEMESIS.
+            state = ownerBoundBlade(itemSnapshot) || state == null ? LegendState.HELD : state;
             lostTick = state == LegendState.LOST ? Math.max(0L, lostTick) : 0L;
         }
 
@@ -104,6 +106,10 @@ public final class WeaponLegendRegistry extends SavedData {
         }
     }
 
+    private static boolean ownerBoundBlade(CompoundTag snapshot) {
+        return "tensura_hearthwright:shadow_slime_blade".equals(snapshot.getString("id"));
+    }
+
     private final Map<UUID, LegendRecord> legends = new LinkedHashMap<>();
 
     public static WeaponLegendRegistry get(ServerLevel level) {
@@ -135,7 +141,7 @@ public final class WeaponLegendRegistry extends SavedData {
     public boolean markState(UUID legendId, LegendState newState, long gameTime) {
         if (legendId == null || newState == null) return false;
         LegendRecord rec = legends.get(legendId);
-        if (rec == null) return false;
+        if (rec == null || ownerBoundBlade(rec.itemSnapshot()) && newState!=LegendState.HELD) return false;
         legends.put(legendId, rec.withState(newState, gameTime));
         setDirty();
         return true;

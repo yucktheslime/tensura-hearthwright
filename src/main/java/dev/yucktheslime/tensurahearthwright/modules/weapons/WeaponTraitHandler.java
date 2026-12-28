@@ -82,7 +82,8 @@ public final class WeaponTraitHandler {
             ||IafWyvernAscension.isIafWyvern(victim);
     }
     private static boolean directMelee(DamageSource source,LivingEntity attacker){
-        return source.getDirectEntity()==attacker&&(source.is(DamageTypes.PLAYER_ATTACK)||source.is(DamageTypes.MOB_ATTACK)||source.is(DamageTypes.MOB_ATTACK_NO_AGGRO));
+        return source.getDirectEntity()==attacker&&(source.is(DamageTypes.PLAYER_ATTACK)||source.is(DamageTypes.MOB_ATTACK)||source.is(DamageTypes.MOB_ATTACK_NO_AGGRO)
+            ||dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowBladeDamage.isDirect(source,attacker));
     }
     // Server-thread launch identity, not a guessed weapon at impact. Bounded references are
     // cleared after deferred strike effects, on timeout or shutdown; no physical items are copied
@@ -163,7 +164,14 @@ public final class WeaponTraitHandler {
     static ItemStack weaponOf(DamageSource source,LivingEntity attacker){
         ItemStack held=attacker.getMainHandItem();
         if(source.getEntity()!=attacker)return ItemStack.EMPTY;
-        if(directMelee(source,attacker))return held.getCount()==1&&LegendWeapons.isWeapon(held)?held:ItemStack.EMPTY;
+        if(directMelee(source,attacker)){
+            // Native/direct ability damage can arrive without a vanilla AttackEntityEvent.
+            // A stale owner-blade lease must fail at the central weapon provenance boundary,
+            // not only when the subsequent kill or inventory tick is processed.
+            if(dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowArms.isBlade(held)
+                &&(!(attacker instanceof ServerPlayer owner)||!dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowArms.activeOwnerBlade(held,owner)))return ItemStack.EMPTY;
+            return held.getCount()==1&&LegendWeapons.isWeapon(held)?held:ItemStack.EMPTY;
+        }
         if(!(source.getDirectEntity() instanceof net.minecraft.world.entity.projectile.Projectile projectile)
                 ||projectile.getOwner()!=attacker||!attacker.isAlive()||!(attacker.level() instanceof ServerLevel level)
                 ||!level.getServer().isSameThread())return ItemStack.EMPTY;
@@ -244,7 +252,7 @@ public final class WeaponTraitHandler {
         }
         return victim.getType().getDescription().getString();
     }
-    static boolean eligibleEnemy(LivingEntity holder, LivingEntity enemy) {
+    public static boolean eligibleEnemy(LivingEntity holder, LivingEntity enemy) {
         if (enemy == holder || enemy instanceof Player || McaBridge.isMcaVillager(enemy)
                 || holder.isAlliedTo(enemy) || enemy.isAlliedTo(holder)
                 || TensuraBridge.isNamedBy(enemy, holder.getUUID())) return false;

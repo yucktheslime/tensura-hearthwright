@@ -28,5 +28,9 @@ public abstract class HumanoidModelReputationMixin<T extends LivingEntity> {
         if (entity != null && ReputationReactionClientAdapter.hasActiveReaction(entity.getId())) {
             ReputationReactionClientAdapter.applyToHumanoidModel(entity, (HumanoidModel<?>) (Object) this, ageInTicks);
         }
+        // NeoForge 21.1 has no ArmPose.create. MCA has its own setupAnim hook.
+        if ((Object) this instanceof net.minecraft.client.model.PlayerModel<?> playerModel) {
+            dev.yucktheslime.tensurahearthwright.client.shadow.ShadowChargePose.applyModel(playerModel, entity);
+        }
     }
 }

@@ -10,6 +10,7 @@ import dev.yucktheslime.tensurahearthwright.modules.race.RaceCompatibilityServic
 import dev.yucktheslime.tensurahearthwright.registry.ModDataComponents;
 import it.unimi.dsi.fastutil.objects.Object2LongArrayMap;
 import net.conczin.mca.entity.VillagerEntityMCA;
+import dev.yucktheslime.tensurahearthwright.modules.family.BossFamily;
 import net.conczin.mca.item.BabyItem;
 import net.conczin.mca.item.components.BabyParentsComponent;
 import net.conczin.mca.registry.DataComponentsMCA;
@@ -324,8 +325,27 @@ public final class ProcreationHookHandler {
         return tagged;
     }
 
+    /** Only the explicit Luminous adult family route; never converts a boss to an MCA actor. */
+    public static ItemStack createLuminousFamilyBaby(ServerPlayer player, Entity mother) {
+        if (!BossFamily.naturalBirthAllowed(mother) || !BossFamily.allowed(player,mother)
+            || !hasInventorySpace(player)) return ItemStack.EMPTY;
+        FamilyTree t=FamilyTree.get(player.serverLevel());
+        FamilyTreeNode a=t.getOrCreate(player),b=t.getOrEmpty(mother.getUUID()).orElse(null);
+        if(b==null||!a.getRelationshipState().isMarried()||!b.getRelationshipState().isMarried()
+            ||!a.partner().equals(b.id())||!b.partner().equals(a.id())) return ItemStack.EMPTY;
+        RaceCompatibilityService.ProcreationOutcome outcome=evaluatePair(mother,player);
+        if(outcome==RaceCompatibilityService.ProcreationOutcome.ADOPTION_ONLY)return ItemStack.EMPTY;
+        ItemStack stack=LuminousBabyTemplate.create(mother,player);
+        return tagBaby(stack,mother,player,outcome.name());
+    }
+
     private static ItemStack createTaggedBaby(Entity mother, Entity father, String outcome) {
         ItemStack stack = BabyItem.createItem(mother, father, mother.level().getRandom().nextLong());
+        return tagBaby(stack,mother,father,outcome);
+    }
+
+    private static ItemStack tagBaby(ItemStack stack,Entity mother,Entity father,String outcome) {
+        if(stack.isEmpty()) return ItemStack.EMPTY;
         ResourceLocation motherRace = mother instanceof LivingEntity le ? TensuraBridge.getRaceId(le).orElse(null) : null;
         ResourceLocation fatherRace = father instanceof LivingEntity le ? TensuraBridge.getRaceId(le).orElse(null) : null;
         PendingInheritanceData pending = MagicInheritanceService.buildPendingData(

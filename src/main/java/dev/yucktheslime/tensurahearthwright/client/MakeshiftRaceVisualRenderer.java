@@ -143,7 +143,7 @@ public final class MakeshiftRaceVisualRenderer
                        float netHeadYaw, float headPitch) {
         if (!RaceVisualHooks.isMakeshiftDefaultActive()) return;
         if (!RaceVisualHooks.isVisualsEnabled()) return;
-        if (player.isInvisible() || player.isSpectator()) return;
+        if (player.isInvisible() || player.isSpectator() || !McaPlayerAppearanceGate.villagerMode(player)) return;
 
         RaceVisualState state = RaceVisualState.resolveForPlayer(player);
         PlayerModel<AbstractClientPlayer> model = getParentModel();

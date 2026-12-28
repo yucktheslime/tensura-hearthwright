@@ -62,6 +62,8 @@ public final class HearthwrightCommands {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("hearthwright")
+            .then(dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowCommands.slime())
+            .then(dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowCommands.shadow())
             .then(Commands.literal("refresh-visuals")
                 .requires(src -> src.hasPermission(2))
                 .executes(ctx -> refreshVisuals(ctx.getSource())))

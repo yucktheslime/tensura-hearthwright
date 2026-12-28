@@ -66,7 +66,8 @@ public final class RaceHeightLockHandler {
         DescendantTensuraData desc = living.hasData(ModAttachments.DESCENDANT_TENSURA.get())
                 ? living.getData(ModAttachments.DESCENDANT_TENSURA.get()) : null;
         AppearanceGenetics app = desc == null ? null : desc.appearance();
-        boolean raced = desc != null && desc.seeded() && app != null;
+        boolean raced = desc != null && desc.seeded() && app != null
+                && dev.yucktheslime.tensurahearthwright.data.AddonRaceAppearance.acceptsForm(app.raceId(),app.humanoidForm());
         if (!raced) {
             if (scale.getModifier(MODIFIER_ID) != null) {
                 scale.removeModifier(MODIFIER_ID);

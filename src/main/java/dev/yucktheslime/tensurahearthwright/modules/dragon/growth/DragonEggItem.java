@@ -17,7 +17,6 @@ import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.context.UseOnContext;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.RegisterEvent;
 
 import java.util.LinkedHashMap;
@@ -47,12 +46,6 @@ public final class DragonEggItem extends Item {
 
     /** The egg item for this element, or null when it has none. */
     static DragonEggItem of(String element) { return ITEMS.get(element); }
-
-    @SubscribeEvent
-    public static void onCreativeTab(BuildCreativeModeTabContentsEvent event) {
-        // our own tab, whatever it is called
-        if (event.getTabKey().location().getNamespace().equals(TensuraHearthwrightMod.MOD_ID)) ITEMS.values().forEach(event::accept);
-    }
 
     @Override
     public Component getName(ItemStack stack) { return Component.literal(DragonElements.title(element) + " Dragon Egg"); }

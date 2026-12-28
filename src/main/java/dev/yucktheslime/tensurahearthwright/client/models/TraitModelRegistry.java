@@ -27,6 +27,7 @@ public final class TraitModelRegistry {
     }
     public static List<String> allowedSubtypes(String race) { return RACES.getOrDefault(race,List.of("human:standard")); }
     public static List<Spec> resolve(String race, String primary, String secondary, boolean humanoid, String hairStyle) {
+        if(!dev.yucktheslime.tensurahearthwright.data.AddonRaceAppearance.acceptsForm(race,humanoid))return List.of();
         if (!humanoid && primary.startsWith("slime:")) return get(SUBTYPES.get("slime:blob"));
         Map<String,Spec> slots = new LinkedHashMap<>();
         for (String id: SUBTYPES.getOrDefault(primary,List.of())) { Spec s=SPECS.get(id); slots.putIfAbsent(s.slot(),s); }
@@ -46,18 +47,22 @@ public final class TraitModelRegistry {
         return 0xFF000000 | (rgb & 0xFFFFFF);
     }
     public static void animate(Spec spec, ModelPart root,float ticks,boolean gliding) {
+        animate(spec,root,ticks,gliding,gliding?dev.yucktheslime.tensurahearthwright.modules.race.flight.RacialFlightPolicy.Pose.GLIDE:dev.yucktheslime.tensurahearthwright.modules.race.flight.RacialFlightPolicy.Pose.GROUND);
+    }
+    public static void animate(Spec spec, ModelPart root,float ticks,boolean gliding,dev.yucktheslime.tensurahearthwright.modules.race.flight.RacialFlightPolicy.Pose flight) {
         root.getAllParts().forEach(ModelPart::resetPose);
         if(spec.slot().startsWith("tail")) {
             ModelPart p=root; for(int i=0;i<5;i++) {
                 String key="tail_"+i; if(!p.hasChild(key)) break; p=p.getChild(key); p.yRot += (float)Math.sin(ticks*0.10-i*0.52)*0.22f;
             }
         }
-        if(spec.slot().equals("wings") && gliding) {
-            for(String side: List.of("r","l")) {
-                String key="wing_"+side+"_0"; if(!root.hasChild(key))continue;
-                ModelPart w=root.getChild(key); float sign=side.equals("l")?1f:-1f;
-                w.zRot=-sign*0.12f; w.yRot=-sign*0.30f; w.xRot=0f;
-                for(int i=1;i<=2;i++) {String k="wing_"+side+"_"+i;if(!w.hasChild(k))break;w=w.getChild(k);w.zRot=sign*0.12f;}
+        if(spec.slot().equals("wings") && flight!=dev.yucktheslime.tensurahearthwright.modules.race.flight.RacialFlightPolicy.Pose.GROUND) {
+            var pose=dev.yucktheslime.tensurahearthwright.modules.race.flight.RacialFlightPolicy.wing(flight,ticks);
+            for(String side:List.of("r","l")) {
+                String key="wing_"+side+"_0";if(!root.hasChild(key))continue;
+                ModelPart w=root.getChild(key);float sign=side.equals("l")?1f:-1f;
+                w.zRot=-sign*pose.rootRoll();w.yRot=-sign*pose.rootYaw();w.xRot=pose.rootPitch();
+                for(int i=1;i<=2;i++){String k="wing_"+side+"_"+i;if(!w.hasChild(k))break;w=w.getChild(k);w.zRot=sign*pose.outerRoll();w.yRot+=sign*pose.outerYaw();}
             }
         }
         if(spec.slot().equals("ears")) {
@@ -117,6 +122,10 @@ public final class TraitModelRegistry {
         add("shoulders_giant_wraps", "body", "accent", "shoulders", "cutout", "textures/entity/races/traits/shoulders_giant_wraps.png", shoulders_giant_wraps());
         add("limbs_merfolk_fin_ridges", "limbs", "accent", "limb_fin", "cutout", "textures/entity/races/traits/limbs_merfolk_fin_ridges.png", limbs_merfolk_fin_ridges());
         add("halo_saint_radiance", "head", "neutral", "halo", "cutout", "textures/entity/races/traits/halo_saint_radiance.png", halo_saint_radiance());
+        add("beard_dwarf_split_braid","head","hair","beard","cutout","textures/entity/races/reptile/beard_grain.png",dwarfBeard(0));
+        add("beard_dwarf_forked","head","hair","beard","cutout","textures/entity/races/reptile/beard_grain.png",dwarfBeard(1));
+        add("beard_dwarf_heavy_fan","head","hair","beard","cutout","textures/entity/races/reptile/beard_grain.png",dwarfBeard(2));
+        add("beard_dwarf_royal_braid","head","hair","beard","cutout","textures/entity/races/reptile/beard_grain.png",dwarfBeard(3));
         add("beard_dwarf_braided", "head", "hair", "beard", "cutout", "textures/entity/races/traits/beard_dwarf_braided.png", beard_dwarf_braided());
         add("aura_wight_wisps", "body", "accent", "aura", "translucent", "textures/entity/races/traits/aura_wight_wisps.png", aura_wight_wisps());
         add("mantle_wight_ornamental", "body", "neutral", "mantle", "cutout", "textures/entity/races/traits/mantle_wight_ornamental.png", mantle_wight_ornamental());
@@ -297,6 +306,7 @@ public final class TraitModelRegistry {
         SUBTYPES.put("beastfolk:lion", List.of("ears_lion_rounded", "mane_lion_layered", "tail_lion_tufted", "tail_lion_tufted_tip"));
         SUBTYPES.put("beastfolk:tiger", List.of("ears_tiger_rounded", "tail_tiger_striped", "face_tiger_stripes"));
         SUBTYPES.put("beastfolk:panther", List.of("ears_panther_sleek", "tail_panther_whip"));
+        SUBTYPES.put("beastfolk:cat", List.of("ears_panther_sleek", "tail_panther_whip"));
         SUBTYPES.put("beastfolk:fox", List.of("ears_fox_tall", "tail_fox_flared", "tail_fox_flared_tip"));
         SUBTYPES.put("beastfolk:snake", List.of("crest_snake_temple", "tail_snake_scaled"));
         SUBTYPES.put("beastfolk:bear", List.of("ears_bear_rounded", "tail_bear_bobtail"));
@@ -311,7 +321,7 @@ public final class TraitModelRegistry {
         SUBTYPES.put("orc:boar_humanoid", List.of("ears_orc_pointed", "face_orc_boar_snout"));
         SUBTYPES.put("lizardman:scaled", List.of("crest_lizard_ridges", "face_lizard_eyes", "tail_dragon_scaled", "feet_lizard_webbed"));
         SUBTYPES.put("dragonewt:winged", List.of("horns_dragon_swept", "wings_dragon_leathery", "tail_dragon_scaled", "face_dragon_scales"));
-        SUBTYPES.put("dragonewt:humanoid", List.of("horns_dragon_swept", "tail_dragon_scaled", "face_dragon_scales"));
+        SUBTYPES.put("dragonewt:humanoid", List.of("horns_dragon_swept", "wings_dragon_leathery", "tail_dragon_scaled", "face_dragon_scales"));
         SUBTYPES.put("merfolk:fin_humanoid", List.of("ears_merfolk_fins", "limbs_merfolk_fin_ridges"));
         SUBTYPES.put("elf:high_humanoid", List.of("ears_elf_tapered"));
         SUBTYPES.put("human:standard", List.of());
@@ -1746,6 +1756,42 @@ public final class TraitModelRegistry {
         PartDefinition part7 = root.addOrReplaceChild("ring_7", CubeListBuilder.create()
             .texOffs(11, 9).addBox(-2.05f, -0.28f, -0.35f, 4.1f, 0.56f, 0.7f), PartPose.offsetAndRotation(-3.53553f, -11.0f, 3.53553f, 0.0f, 5.49779f, 0.0f));
         return LayerDefinition.create(mesh, 32, 32);
+    }
+    /** Four real silhouettes in addition to the established braided mesh. */
+    public static LayerDefinition dwarfBeard(int style) {
+        MeshDefinition mesh=new MeshDefinition();PartDefinition root=mesh.getRoot();
+        // Start the front beard below the native MCA eye row; narrow sideburns frame
+        // cheeks without covering eyes. Longer meshes remain distinct below the chin.
+        CubeListBuilder b=CubeListBuilder.create()
+                .texOffs(0,0).addBox(-4f,-2.2f,-3.9f,.65f,2.15f,1.2f)
+                .texOffs(0,0).addBox(3.35f,-2.2f,-3.9f,.65f,2.15f,1.2f)
+                .texOffs(0,0).addBox(-3.7f,-.8f,-4.3f,7.4f,.9f,1.4f)
+                .texOffs(0,10).addBox(-3.7f,.1f,-4.8f,7.4f,1.5f,1.8f);
+        if(style==0){ // split chunky braided strands
+            for(int side:new int[]{-1,1})for(int j=0;j<4;j++){
+                float x=side*(1.5f+j*.2f);
+                b.texOffs(0,16).addBox(x-.9f,1.25f+j*1.55f,-4.65f,1.8f,1.6f,1.72f);
+                b.texOffs(12,16).addBox(x-.52f,1.75f+j*1.55f,-4.95f,1.04f,.8f,.45f);
+            }
+        }else if(style==1){ // angular taper, divided points
+            b.texOffs(0,20).addBox(-3.1f,1.3f,-4.6f,6.2f,2.8f,1.7f);
+            b.texOffs(16,20).addBox(-2.75f,4.1f,-4.4f,2.05f,3.1f,1.6f);
+            b.texOffs(16,20).addBox(.7f,4.1f,-4.4f,2.05f,3.1f,1.6f);
+            b.texOffs(16,20).addBox(-2.3f,7.2f,-4.3f,1.2f,1.3f,1.4f);
+            b.texOffs(16,20).addBox(1.1f,7.2f,-4.3f,1.2f,1.3f,1.4f);
+        }else if(style==2){ // broad beard across chest, stepped wide sides
+            b.texOffs(0,27).addBox(-4.25f,1f,-4.5f,8.5f,2.6f,2.0f)
+             .texOffs(0,27).addBox(-3.8f,3.5f,-4.3f,7.6f,2.9f,1.85f)
+             .texOffs(0,27).addBox(-2.9f,6.25f,-4.1f,5.8f,1.8f,1.6f);
+        }else { // regal three long interwoven braids
+            for(int k=-1;k<=1;k++)for(int j=0;j<(k==0?6:4);j++){
+                float x=k*(2.15f+j*.07f)+(j%2==0?.14f:-.14f);
+                b.texOffs(32,10).addBox(x-.8f,1.1f+j*1.3f,-4.65f,1.6f,1.45f,1.6f);
+                b.texOffs(40,10).addBox(x-.5f,1.6f+j*1.3f,-4.94f,1f,.65f,.35f);
+            }
+        }
+        root.addOrReplaceChild("main",b,PartPose.ZERO);
+        return LayerDefinition.create(mesh,64,64);
     }
     public static LayerDefinition beard_dwarf_braided() {
         MeshDefinition mesh = new MeshDefinition();
@@ -6452,5 +6498,90 @@ public final class TraitModelRegistry {
             .texOffs(4, 0).addBox(1.05f, -2.85f, -4.35f, 0.7f, 1.35f, 0.4f)
             .texOffs(8, 0).addBox(-1.7f, -1.62f, -4.16f, 3.4f, 0.3f, 0.12f), PartPose.offsetAndRotation(0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f));
         return LayerDefinition.create(mesh, 32, 32);
+    }
+
+    static {
+        String texture="textures/entity/races/traits/cultivation_parts.png";
+        for(String id:List.of("ears_cultivation_monkey","ears_cultivation_six")){
+            for(String v:List.of("","compact","tall","wide","swept","droop"))
+                add(cv(id,v),"head","hair","ears","cutout",texture,cultivationEars(id.endsWith("six"),v));
+        }
+        for(String v:List.of("","compact","long","full","curled"))
+            add(cv("tail_cultivation_monkey",v),"body","hair","tail","cutout",texture,cultivationTail(v));
+        for(String id:List.of("cultivation_headband","cultivation_circlet"))
+            for(String v:List.of("","thin","knotted","engraved"))
+                add(cv(id,v),"head","accent","crest","cutout",texture,cultivationBand(id.endsWith("circlet"),v));
+        for(String v:List.of("","compact","broad","layered"))
+            add(cv("cultivation_shoulders",v),"body","accent","mantle","cutout",texture,cultivationShoulders(v));
+        SUBTYPES.putAll(dev.yucktheslime.tensurahearthwright.data.AddonTraitParts.subtypes());
+        dev.yucktheslime.tensurahearthwright.data.AddonTraitParts.parts().forEach((id,part)->add(id,part.anchor(),part.tint(),part.slot(),part.pass(),
+            "textures/entity/races/traits/"+(part.pass().equals("translucent")?"addon_membrane.png":"addon_anatomy.png"),AddonTraitMeshes.bake(id)));
+        for(String id:dev.yucktheslime.tensurahearthwright.data.AddonRaceAppearance.ids()){
+            RACES.put(id,id.equals("trorigins:ultimate_slime")?List.of("slime:humanoid","slime:blob"):List.of(dev.yucktheslime.tensurahearthwright.data.AddonRaceAppearance.subtype(id)));
+            EXTRAS.put(id,dev.yucktheslime.tensurahearthwright.data.AddonRaceAppearance.extra(id));
+        }
+        SUBTYPES.put("cultivation:monkey",List.of("ears_cultivation_monkey","tail_cultivation_monkey"));
+        SUBTYPES.put("cultivation:six_eared",List.of("ears_cultivation_six","tail_cultivation_monkey"));
+        SUBTYPES.put("cultivation:human",List.of());
+        for(String id:dev.yucktheslime.tensurahearthwright.data.CultivationAppearance.ids()){
+            RACES.put(id,List.of(dev.yucktheslime.tensurahearthwright.data.CultivationAppearance.subtype(id)));
+            EXTRAS.put(id,dev.yucktheslime.tensurahearthwright.data.CultivationAppearance.extra(id));
+        }
+    }
+    private static String cv(String id,String v){return v.isEmpty()?id:id+"__"+v;}
+    private static LayerDefinition cultivationEars(boolean six,String v){
+        MeshDefinition m=new MeshDefinition();PartDefinition root=m.getRoot();
+        float w=v.equals("wide")?1.27f:v.equals("compact")?.80f:1f;
+        float h=v.equals("tall")?1.32f:v.equals("compact")?.80f:1f;
+        for(int side:new int[]{-1,1}){
+            String k=side<0?"ear_r":"ear_l";
+            for(int i=0;i<(six?3:1);i++){
+                float scale=i==0?1f:.82f-i*.06f;
+                float a=w*scale,b=h*scale;
+                float y=-4.0f-i*1.75f,z=-.55f+i*.85f;
+                // Stepped outer rim, inset inner panel, like Claude's cuboid ears.
+                CubeListBuilder box=CubeListBuilder.create().texOffs(0,0)
+                    .addBox(-1.25f*a,-1.05f*b,-.7f,2.5f*a,2.15f*b,1.4f)
+                    .texOffs(0,6).addBox(-.9f*a,-1.43f*b,-.61f,1.8f*a,.55f*b,1.22f)
+                    .texOffs(12,0).addBox(-.74f*a,-.85f*b,-.76f,1.48f*a,1.65f*b,.08f);
+                root.addOrReplaceChild(i==0?k:k+"_"+i,box,PartPose.offsetAndRotation(
+                    side*(4.95f+i*.42f),y,z,0,side*(v.equals("swept")?.65f:.20f),side*(v.equals("droop")?-.55f:.12f)));
+            }
+        }
+        return LayerDefinition.create(m,32,32);
+    }
+    private static LayerDefinition cultivationTail(String v){
+        MeshDefinition m=new MeshDefinition();PartDefinition parent=m.getRoot();
+        float length=v.equals("compact")?.70f:v.equals("long")?1.28f:1f;
+        float thickness=v.equals("full")?1.35f:1f;
+        for(int i=0;i<5;i++){
+            float wide=(1.5f-i*.16f)*thickness;
+            float pitch=i==0?-.18f:v.equals("curled")?.62f:.12f+i*.08f;
+            parent=parent.addOrReplaceChild("tail_"+i,CubeListBuilder.create().texOffs(0,12)
+                .addBox(-wide/2,-wide/2,0,wide,wide,3.3f*length),
+                PartPose.offsetAndRotation(0,i==0?10.6f:0,i==0?1.9f:3.06f*length,pitch,0,0));
+        }
+        return LayerDefinition.create(m,32,32);
+    }
+    private static LayerDefinition cultivationBand(boolean crown,String v){
+        MeshDefinition m=new MeshDefinition();float h=v.equals("thin")?.62f:1f;
+        CubeListBuilder b=CubeListBuilder.create()
+            .texOffs(0,20).addBox(-5.05f,-7.25f,-5.1f,10.1f,h,.55f)
+            .texOffs(0,22).addBox(-5.05f,-7.25f,4.55f,10.1f,h,.55f)
+            .texOffs(0,18).addBox(-5.1f,-7.25f,-4.55f,.5f,h,9.1f)
+            .texOffs(0,18).addBox(4.6f,-7.25f,-4.55f,.5f,h,9.1f);
+        if(crown)b.texOffs(20,0).addBox(-.5f,-8.55f,-5.4f,1,1.3f,.55f);
+        if(v.equals("engraved"))b.texOffs(20,4).addBox(-1.6f,-7.2f,-5.18f,3.2f,.4f,.08f);
+        if(v.equals("knotted"))b.texOffs(20,8).addBox(3.6f,-7.5f,5.05f,1.3f,1.4f,1f);
+        m.getRoot().addOrReplaceChild("main",b,PartPose.ZERO);return LayerDefinition.create(m,32,32);
+    }
+    private static LayerDefinition cultivationShoulders(String v){
+        MeshDefinition m=new MeshDefinition();
+        float w=v.equals("compact")?1.6f:v.equals("broad")?3.1f:2.4f;
+        CubeListBuilder b=CubeListBuilder.create().texOffs(12,12).addBox(-3.6f-w,-.6f,-2.7f,w,1.2f,5.4f)
+            .texOffs(12,12).addBox(3.6f,-.6f,-2.7f,w,1.2f,5.4f);
+        if(v.equals("layered"))b.texOffs(12,12).addBox(-6.25f,.4f,-2.4f,2.2f,.85f,4.8f)
+            .texOffs(12,12).addBox(4.05f,.4f,-2.4f,2.2f,.85f,4.8f);
+        m.getRoot().addOrReplaceChild("main",b,PartPose.ZERO);return LayerDefinition.create(m,32,32);
     }
 }

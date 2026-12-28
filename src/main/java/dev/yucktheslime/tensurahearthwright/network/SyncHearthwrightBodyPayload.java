@@ -62,8 +62,11 @@ public record SyncHearthwrightBodyPayload(int entityId, HearthwrightBodyData dat
             LAST_EDIT.put(sender, sender.level().getGameTime());
             if (!mayEdit(sender, living)) {
                 sender.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.tensura_hearthwright.body_edit_denied"), true);
-                // the editor already shows the change on their side, so put the real one back
-                PacketDistributor.sendToPlayer(sender, new SyncHearthwrightBodyPayload(living.getId(), living.getData(ModAttachments.HEARTHWRIGHT_BODY.get())));
+                // Restore the display without creating an authoritative default attachment.
+                // A denied editor request must not consume a new NPC's pending random body selection.
+                HearthwrightBodyData real = living.hasData(ModAttachments.HEARTHWRIGHT_BODY.get())
+                        ? living.getData(ModAttachments.HEARTHWRIGHT_BODY.get()) : HearthwrightBodyData.DEFAULT;
+                PacketDistributor.sendToPlayer(sender, new SyncHearthwrightBodyPayload(living.getId(), real));
                 return;
             }
 

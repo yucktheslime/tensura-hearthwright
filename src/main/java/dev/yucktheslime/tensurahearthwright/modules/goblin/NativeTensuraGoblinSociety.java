@@ -145,9 +145,10 @@ public final class NativeTensuraGoblinSociety {
         designateKing(sl, heirs);
         for (Mob g : heirs) {
             if (!TensuraGoblinAccess.isKing(g)) continue;
-            for (ServerPlayer p : sl.players()) {
-                if (p.distanceToSqr(dead) < 64 * 64) p.sendSystemMessage(Component.translatable("message.tensura_hearthwright.goblin_king_heir").withStyle(net.minecraft.ChatFormatting.GOLD));
-            }
+            // Succession still happens exactly as before; keep this world-state notice server-only.
+            dev.yucktheslime.tensurahearthwright.TensuraHearthwrightMod.LOGGER.info(
+                    "[Goblin Society] The Goblin King has fallen. The strongest goblin takes the crown! dimension={} pos={} fallen={} successor={} raid={}",
+                    sl.dimension().location(), dead.blockPosition(), dead.getUUID(), g.getUUID(), raid);
             return;
         }
     }

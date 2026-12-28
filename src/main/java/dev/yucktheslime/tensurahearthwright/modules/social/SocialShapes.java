@@ -18,6 +18,8 @@ public final class SocialShapes {
     /** Takes a race or entity id such as "tensura:high_orc". */
     public static boolean joinsIn(String id) {
         if (id == null || id.isBlank()) return false;
+        var addon=dev.yucktheslime.tensurahearthwright.data.AddonRaceAppearance.get(id);
+        if(addon!=null)return addon.body()!=dev.yucktheslime.tensurahearthwright.data.AddonRaceAppearance.Body.NATIVE_BEAST;
         String[] words = id.substring(id.indexOf(':') + 1).split("[_/]");
         if (ANIMALS.contains(words[words.length - 1])) return false; // a giant ant is an ant
         boolean animal = false;

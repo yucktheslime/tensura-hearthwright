@@ -2,6 +2,7 @@ package dev.yucktheslime.tensurahearthwright.modules.boss.mercy;
 
 import dev.yucktheslime.tensurahearthwright.TensuraHearthwrightMod;
 import dev.yucktheslime.tensurahearthwright.modules.social.SmallTalk;
+import dev.yucktheslime.tensurahearthwright.modules.family.BossFamily;
 import dev.yucktheslime.tensurahearthwright.network.StoryTalkPayload;
 import dev.yucktheslime.tensurahearthwright.network.StoryTalkPayload.Answer;
 import net.minecraft.network.chat.Component;
@@ -70,6 +71,7 @@ public final class YieldTalk {
         } else if (tab.equals("bond")) {
             if (BossYield.owner(e) == null) answers.add(answer("join"));
             else answers.add(answer(BossYield.waits(e) ? "follow" : "wait"));
+            BossFamily.add(answers,p,e);
             answers.add(answer("leave"));
             answers.add(answer("bye"));
         } else {
@@ -95,6 +97,8 @@ public final class YieldTalk {
         if (choice.equals("bye") || !ready(p, who)) { close(p); return true; }
         Mob e = (Mob) who;
         boolean mine = decides(p, e);
+        Component family=BossFamily.answer(p,e,choice);
+        if(family!=null){say(p,e,"family","bond",family);return true;}
         switch (choice) {
             case "tab:talk" -> say(p, e, "talk", "talk");
             case "praise", "why", "home" -> say(p, e, choice, "talk");

@@ -7,6 +7,7 @@ import dev.yucktheslime.tensurahearthwright.data.ModularAppearanceData;
 import dev.yucktheslime.tensurahearthwright.modules.nemesis.NemesisData;
 import dev.yucktheslime.tensurahearthwright.modules.boss.DragonIdentityData;
 import dev.yucktheslime.tensurahearthwright.modules.reawakening.ReawakeningData;
+import dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowState;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -16,6 +17,10 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 public final class ModAttachments {
     public static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
         DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, TensuraHearthwrightMod.MOD_ID);
+
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<String>> CULTIVATION_EYE_EFFECT =
+        ATTACHMENTS.register("cultivation_eye_effect", () -> AttachmentType.builder(() -> "none")
+            .serialize(com.mojang.serialization.Codec.STRING).copyOnDeath().build());
 
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<DescendantTensuraData>> DESCENDANT_TENSURA =
         ATTACHMENTS.register(
@@ -67,6 +72,20 @@ public final class ModAttachments {
                 .copyOnDeath()
                 .build()
         );
+
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<ShadowState>> SHADOW_SLIME =
+        ATTACHMENTS.register(
+            "shadow_slime",
+            () -> AttachmentType.builder(() -> ShadowState.NEW)
+                .serialize(ShadowState.CODEC)
+                .copyOnDeath()
+                .build()
+        );
+
+    /** Private, owner-only internal manifestation record; never exposed as an inventory slot. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<net.minecraft.world.item.ItemStack>> SHADOW_BLADE =
+        ATTACHMENTS.register("shadow_blade", () -> AttachmentType.builder(() -> net.minecraft.world.item.ItemStack.EMPTY)
+            .serialize(net.minecraft.world.item.ItemStack.OPTIONAL_CODEC).copyOnDeath().build());
 
     private ModAttachments() {}
 

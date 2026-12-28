@@ -1,0 +1,86 @@
+[
+  {
+    "id": "tensura_hearthwright:skins/clothing/normal/neutral/cultivation/01_wayfarer_linen.png",
+    "gender": "neutral",
+    "profession": "tensura_hearthwright:cultivation_wardrobe",
+    "exclude": false
+  },
+  {
+    "id": "tensura_hearthwright:skins/clothing/normal/neutral/cultivation/02_foundation_indigo.png",
+    "gender": "neutral",
+    "profession": "tensura_hearthwright:cultivation_wardrobe",
+    "exclude": false
+  },
+  {
+    "id": "tensura_hearthwright:skins/clothing/normal/neutral/cultivation/03_golden_core_amber.png",
+    "gender": "neutral",
+    "profession": "tensura_hearthwright:cultivation_wardrobe",
+    "exclude": false
+  },
+  {
+    "id": "tensura_hearthwright:skins/clothing/normal/neutral/cultivation/04_spirit_jade.png",
+    "gender": "neutral",
+    "profession": "tensura_hearthwright:cultivation_wardrobe",
+    "exclude": false
+  },
+  {
+    "id": "tensura_hearthwright:skins/clothing/normal/neutral/cultivation/05_void_refinement.png",
+    "gender": "neutral",
+    "profession": "tensura_hearthwright:cultivation_wardrobe",
+    "exclude": false
+  },
+  {
+    "id": "tensura_hearthwright:skins/clothing/normal/neutral/cultivation/06_unity_ivory.png",
+    "gender": "neutral",
+    "profession": "tensura_hearthwright:cultivation_wardrobe",
+    "exclude": false
+  },
+  {
+    "id": "tensura_hearthwright:skins/clothing/normal/neutral/cultivation/07_celestial_immortal.png",
+    "gender": "neutral",
+    "profession": "tensura_hearthwright:cultivation_wardrobe",
+    "exclude": false
+  },
+  {
+    "id": "tensura_hearthwright:skins/clothing/normal/neutral/cultivation/08_talisman_scribe.png",
+    "gender": "neutral",
+    "profession": "tensura_hearthwright:cultivation_wardrobe",
+    "exclude": false
+  },
+  {
+    "id": "tensura_hearthwright:skins/clothing/normal/neutral/cultivation/09_talisman_master.png",
+    "gender": "neutral",
+    "profession": "tensura_hearthwright:cultivation_wardrobe",
+    "exclude": false
+  },
+  {
+    "id": "tensura_hearthwright:skins/clothing/normal/neutral/cultivation/10_sigil_master.png",
+    "gender": "neutral",
+    "profession": "tensura_hearthwright:cultivation_wardrobe",
+    "exclude": false
+  },
+  {
+    "id": "tensura_hearthwright:skins/clothing/normal/neutral/cultivation/11_sigil_immortal.png",
+    "gender": "neutral",
+    "profession": "tensura_hearthwright:cultivation_wardrobe",
+    "exclude": false
+  },
+  {
+    "id": "tensura_hearthwright:skins/clothing/normal/neutral/cultivation/12_demonic_ember.png",
+    "gender": "neutral",
+    "profession": "tensura_hearthwright:cultivation_wardrobe",
+    "exclude": false
+  },
+  {
+    "id": "tensura_hearthwright:skins/clothing/normal/neutral/cultivation/13_demonic_night.png",
+    "gender": "neutral",
+    "profession": "tensura_hearthwright:cultivation_wardrobe",
+    "exclude": false
+  },
+  {
+    "id": "tensura_hearthwright:skins/clothing/normal/neutral/cultivation/14_demonic_void.png",
+    "gender": "neutral",
+    "profession": "tensura_hearthwright:cultivation_wardrobe",
+    "exclude": false
+  }
+]

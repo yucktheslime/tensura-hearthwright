@@ -211,7 +211,11 @@ final class LegendarySignaturePowers {
         var legend=weapon.get(ModDataComponents.WEAPON_LEGEND.get());var traits=WeaponTraitHandler.active(weapon);
         if(legend==null||traits==null)return;
         List<String> powers=LegacyWeaponRules.existingMajors(traits.traits()).stream().filter(LegendarySignaturePowers::isKill).toList();
-        if(!powers.isEmpty()&&WeaponTraitHandler.eligibleEnemy(holder,event.getEntity()))
+        if(!WeaponTraitHandler.eligibleEnemy(holder,event.getEntity())){
+            if(!dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowBody.eligible(holder,event.getEntity()))return;
+            powers=powers.stream().filter("predators_gluttony"::equals).toList();
+        }
+        if(!powers.isEmpty())
             KILLS.addLast(new KillProof(level,holder,weapon,legend.legendId(),event,powers));
     }
     static void flush(MinecraftServer server) {
@@ -232,11 +236,14 @@ final class LegendarySignaturePowers {
             var victim=k.death().getEntity();
             if(k.level().getServer()!=server||k.death().isCanceled()||victim.isAlive()||k.holder().level()!=k.level()
                     ||!k.holder().isAlive()||!WeaponTraitHandler.majorEnabled()
-                    ||WeaponTraitHandler.weaponOf(k.death().getSource(),k.holder())!=k.weapon()||!WeaponTraitHandler.eligibleEnemy(k.holder(),victim))continue;
+                    ||WeaponTraitHandler.weaponOf(k.death().getSource(),k.holder())!=k.weapon())continue;
+            boolean enemy=WeaponTraitHandler.eligibleEnemy(k.holder(),victim);
+            boolean human=dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowBody.eligible(k.holder(),victim);
+            if(!enemy&&!human)continue;
             var legend=k.weapon().get(ModDataComponents.WEAPON_LEGEND.get());
             var traits=WeaponTraitHandler.active(k.weapon());
             if(legend==null||traits==null||!legend.legendId().equals(k.legendId()))continue;
-            WeaponTraitHandler.withChain(()->{for(String power:k.powers())if(traits.level(power)>0)applyKill(k,victim,power);});
+            WeaponTraitHandler.withChain(()->{for(String power:k.powers())if(traits.level(power)>0&&(enemy||human&&"predators_gluttony".equals(power)))applyKill(k,victim,power);});
         }
     }
     /** The effect players see is reported around the real work, from positions read before it. */
@@ -432,6 +439,7 @@ final class LegendarySignaturePowers {
                 CustomData.update(DataComponents.CUSTOM_DATA,k.weapon(),tag->tag.putString(ASPECT,aspect(victim)));
                 var legend=k.weapon().get(ModDataComponents.WEAPON_LEGEND.get());
                 if(legend!=null)WeaponLegendHandler.persistLegend(level,holder,k.weapon(),legend);
+                dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowBody.legendaryConsumed(holder,victim);
             }
             case "eternal_oath" -> {
                 var friends=allies(level,holder,16);double pool=Math.max(0,TensuraBridge.getMagicules(victim).orElse(0))*.25d;

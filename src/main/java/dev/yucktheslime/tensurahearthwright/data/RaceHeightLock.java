@@ -27,7 +27,7 @@ public final class RaceHeightLock {
     // Matched to the sizes in Tensura: Reincarnated, where a person is 2 blocks. Orcs are 3 there; here about 2.4, big but not giant.
     public static final Band GOBLIN = new Band("goblin", 0.72f, 0.765f);
     public static final Band DWARF = new Band("dwarf", 0.61f, 0.65f);
-    public static final Band SLIME = new Band("slime_humanoid", 0.88f, 0.94f);
+    public static final Band SLIME = new Band("slime_humanoid", 0.91f, 0.95f);
     public static final Band SLIME_BLOB = new Band("slime_blob", 0.55f, 0.62f);
     public static final Band HARPY = new Band("harpy", 0.95f, 1.01f);
     public static final Band HUMANOID = new Band("humanoid", 0.96f, 1.04f);
@@ -50,6 +50,8 @@ public final class RaceHeightLock {
     public static Band bandFor(String raceId, String subtypeId, boolean humanoidForm) {
         String race = norm(raceId);
         String sub = norm(subtypeId);
+        if(AscensionAppearance.ids().contains(race)){float h=AscensionAppearance.height(race);return new Band("ascension",h*.97f,h*1.03f);}
+        if(CultivationAppearance.ids().contains(race)){float h=CultivationAppearance.height(race);return new Band("cultivation",h*.97f,h*1.03f);}
         if (sub.startsWith("slime:")) {
             if (sub.equals("slime:blob") || !humanoidForm) return SLIME_BLOB;
             return SLIME;

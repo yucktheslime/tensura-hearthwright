@@ -95,6 +95,10 @@ public final class ModItems {
     public static final DeferredItem<RacialMcaVillagerSpawnItem> DAEMON_VILLAGER_SPAWN_EGG =
         registerRacialVillagerEgg("daemon_villager_spawn_egg", "tensura:daemon");
 
+    /** Only a shadow slime can make one, so it is in no creative tab and has no recipe. */
+    public static final DeferredItem<dev.yucktheslime.tensurahearthwright.modules.shadow.SlimeBladeItem> SHADOW_SLIME_BLADE = ITEMS.register("shadow_slime_blade",
+        () -> new dev.yucktheslime.tensurahearthwright.modules.shadow.SlimeBladeItem(new Item.Properties().stacksTo(1).fireResistant().rarity(net.minecraft.world.item.Rarity.EPIC)));
+
     private ModItems() {}
 
     private static DeferredItem<DragonVariantSpawnEggItem> registerDragonEgg(

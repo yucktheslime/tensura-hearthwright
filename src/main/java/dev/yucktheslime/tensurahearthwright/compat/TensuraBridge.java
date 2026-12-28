@@ -55,6 +55,8 @@ public final class TensuraBridge {
     private static Method existenceSetMagicule;
     private static Method existenceGetName;
     private static Method existenceGetPermanentOwner;
+    private static Method existenceGetTemporaryOwner;
+    private static Method existenceGetSummoner;
     private static Method uniqueHasSkill;
 
     // ManasCore Race API
@@ -87,6 +89,10 @@ public final class TensuraBridge {
     private static Method existenceGetAura;
     private static Method energyGetMaxMagicule;
     private static Method energySetMaxMagicule;
+    private static Method energyGetMaxEp;
+    private static Method energyGainAura;
+    private static Method energyGainMagicule;
+    private static Object maxEnergyGain;
     private static Class<?> tensuraSkillCls;
     private static Class<?> tensuraMagicCls;
     private static Method tensuraSkillIsOutOfEnergy;
@@ -121,6 +127,8 @@ public final class TensuraBridge {
             try {
                 existenceGetName = existenceCls.getMethod("getName");
                 existenceGetPermanentOwner = existenceCls.getMethod("getPermanentOwner");
+                existenceGetTemporaryOwner = existenceCls.getMethod("getTemporaryOwner");
+                existenceGetSummoner = existenceCls.getMethod("getSummoner");
             } catch (Throwable ignored) {}
             existenceIsTrueDemonLord = existenceCls.getMethod("isTrueDemonLord");
             existenceIsDemonLordSeed = existenceCls.getMethod("isDemonLordSeed");
@@ -133,6 +141,17 @@ public final class TensuraBridge {
                 energySetMaxMagicule = energyCls.getMethod("setMaxMagicule", LivingEntity.class, double.class);
             } catch (Throwable t) {
                 TensuraHearthwrightMod.LOGGER.debug("[TensuraBridge] EnergyHelper max-magicule bind note: {}", t.getMessage());
+            }
+            // Native permanent work progression is optional independently of legacy current-EP readers.
+            try {
+                Class<?> energy = Class.forName("io.github.manasmods.tensura.util.EnergyHelper");
+                Class<?> gain = Class.forName("io.github.manasmods.tensura.util.EnergyHelper$GainType");
+                energyGetMaxEp = energy.getMethod("getMaxEP", LivingEntity.class);
+                energyGainAura = energy.getMethod("gainAura", LivingEntity.class, double.class, gain);
+                energyGainMagicule = energy.getMethod("gainMagicule", LivingEntity.class, double.class, gain);
+                maxEnergyGain = gain.getField("MAX").get(null);
+            } catch (Throwable t) {
+                TensuraHearthwrightMod.LOGGER.debug("[TensuraBridge] Native work capacity bind note: {}", t.getMessage());
             }
             uniqueHasSkill = uniqueCls.getMethod("hasSkill", ResourceLocation.class);
 
@@ -315,6 +334,24 @@ public final class TensuraBridge {
         } catch (Throwable ignored) { return false; }
     }
 
+    /** Fail closed for a guard target if installed Tensura naming/ownership data cannot be checked. */
+    public static boolean protectedGuardTarget(LivingEntity actor) {
+        if(actor==null||actor.level().isClientSide)return true;
+        if(!ModCompat.isTensuraLoaded())return false;
+        ensureInit();
+        if(!available||existenceGetName==null||existenceGetPermanentOwner==null
+                ||existenceGetTemporaryOwner==null||existenceGetSummoner==null)return true;
+        try {
+            Object ex=getExistenceFrom.invoke(null,actor);
+            if(ex==null)return false; // no native existence attached
+            Object name=existenceGetName.invoke(ex);
+            return name instanceof String n&&!n.isBlank()
+                ||existenceGetPermanentOwner.invoke(ex) instanceof UUID
+                ||existenceGetTemporaryOwner.invoke(ex) instanceof UUID
+                ||existenceGetSummoner.invoke(ex) instanceof UUID;
+        } catch(Throwable ignored){return true;}
+    }
+
     public static OptionalDouble getMagicules(LivingEntity entity) {
         ensureInit();
         if (!available || entity == null) return OptionalDouble.empty();
@@ -327,6 +364,38 @@ public final class TensuraBridge {
         }
     }
 
+
+    /** Tensura appraisal's native capacity, not the current stored energy sum. */
+    public static OptionalDouble getMaxEp(LivingEntity entity) {
+        ensureInit();
+        if (!available || entity == null || energyGetMaxEp == null) return OptionalDouble.empty();
+        try {
+            double value = ((Number) energyGetMaxEp.invoke(null, entity)).doubleValue();
+            return Double.isFinite(value) ? OptionalDouble.of(value) : OptionalDouble.empty();
+        } catch (Throwable t) { return OptionalDouble.empty(); }
+    }
+
+    /**
+     * Only verified MCA work uses this permanent native reward. Tensura 2.0.1.5's
+     * IExistence.setEP instead overwrites CURRENT aura and magicules with identical halves.
+     * Native GainType.MAX increases each base capacity and adds its own amount to its
+     * existing current balance, clamps to effective maximum (including spiritual limits),
+     * and marks the native storage dirty. Do not reset the two balances or invent a pool.
+     */
+    public static boolean creditNativeWorkEp(LivingEntity entity, double total) {
+        ensureInit();
+        if (!available || entity == null || !entity.isAlive() || entity.level().isClientSide()
+                || !McaBridge.isMcaVillager(entity) || !Double.isFinite(total) || total <= 0
+                || energyGainAura == null || energyGainMagicule == null || maxEnergyGain == null) return false;
+        try {
+            if (getExistenceFrom.invoke(null, entity) == null) return false;
+            double half = total * 0.5;
+            // Both methods were resolved above before either is called.
+            energyGainAura.invoke(null, entity, half, maxEnergyGain);
+            energyGainMagicule.invoke(null, entity, half, maxEnergyGain);
+            return true;
+        } catch (Throwable t) { return false; }
+    }
 
     public static boolean addEp(LivingEntity entity, double epDelta) {
         ensureInit();

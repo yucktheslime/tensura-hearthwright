@@ -103,6 +103,8 @@ public final class WeaponLegendHandler {
         // Only the actual proven weapon gets the kill. Unknown damage (including spells and snowballs) never falls back to held equipment.
         ItemStack weapon = WeaponTraitHandler.weaponOf(event.getSource(),attacker);
         if(weapon.isEmpty())return;
+        if(dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowArms.isBlade(weapon)
+                && (!(attacker instanceof ServerPlayer owner)||!dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowArms.activeOwnerBlade(weapon,owner)))return;
         if (weapon.getCount()!=1 || !WeaponLegendComponent.isEligibleNamedWeapon(weapon)) return;
 
         LivingEntity victim = event.getEntity();
@@ -148,6 +150,8 @@ public final class WeaponLegendHandler {
         }
         WeaponTraitHandler.onLegendKill(holder,weapon,updated,victim,justAwakened,directMelee);
         if(updated.awakened()) persistLegend(level,holder,weapon,updated);
+        if(holder instanceof ServerPlayer owner&&dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowArms.isBlade(weapon))
+            dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowArms.checkpoint(owner,weapon);
         if(justAwakened) announceAwakening(level,holder,weapon,updated);
         return updated;
     }
@@ -201,6 +205,13 @@ public final class WeaponLegendHandler {
             legend.legendId(),snap.get(),legend.kills(),legend.legendTitle(),legend.alignment(),legend.originalOwnerName(),
             heldByNemesis?LegendState.NEMESIS:LegendState.HELD,0L));
         return true;
+    }
+
+    /** Keep a dismissed/summoned owner-bound relic in its original registry identity. */
+    public static void reserveOwnerBlade(ServerPlayer owner,ItemStack blade) {
+        if (!dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowArms.isBlade(blade)) return;
+        var legend=blade.get(ModDataComponents.WEAPON_LEGEND.get());
+        if(legend!=null&&legend.awakened())persistLegend(owner.serverLevel(),owner,blade,legend);
     }
 
     /** Registered by the already registered WeaponLegendHandler, so no shared dragon/MCA command file edits are needed. */
@@ -501,7 +512,7 @@ public final class WeaponLegendHandler {
     }
 
     public static boolean markLostIfAwakened(ServerLevel level, ItemStack stack) {
-        if (level == null || stack == null || stack.isEmpty()) return false;
+        if (level == null || stack == null || stack.isEmpty() || dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowArms.isBlade(stack)) return false;
         WeaponLegendComponent comp = stack.get(ModDataComponents.WEAPON_LEGEND.get());
         if (comp == null || !comp.awakened()) return false;
 
@@ -518,7 +529,7 @@ public final class WeaponLegendHandler {
     }
 
     public static boolean markNemesisIfAwakened(ServerLevel level, ItemStack stack) {
-        if (level == null || stack == null || stack.isEmpty()) return false;
+        if (level == null || stack == null || stack.isEmpty() || dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowArms.isBlade(stack)) return false;
         WeaponLegendComponent comp = stack.get(ModDataComponents.WEAPON_LEGEND.get());
         if (comp == null || !comp.awakened()) return false;
 

@@ -53,6 +53,8 @@ public final class TensuraHearthwrightMod {
         dev.yucktheslime.tensurahearthwright.modules.dragon.DragonHumanizationItems.register(modEventBus);
         dev.yucktheslime.tensurahearthwright.modules.goblin.GoblinSocietyRegistry.register(modEventBus);
         dev.yucktheslime.tensurahearthwright.modules.goblin.GoblinKingEffects.register(modEventBus);
+        dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowGift.register(modEventBus);
+        if (ModCompat.isTensuraLoaded()) dev.yucktheslime.tensurahearthwright.modules.shadow.tensura.NativeShadow.register(); // its skills belong to Tensura's own registries
 
         modContainer.registerConfig(ModConfig.Type.SERVER, SuperPatchConfig.SPEC, "tensura_hearthwright-server.toml");
         modContainer.registerConfig(ModConfig.Type.SERVER, dev.yucktheslime.tensurahearthwright.compat.learned.SpellLearningConfig.SPEC, "tensura_hearthwright-spell-learning.toml");
@@ -100,6 +102,11 @@ public final class TensuraHearthwrightMod {
         // v0.6.2 Clean-Room Tensura Goblin Society (camps, raids, kidnapping/rescue, scepter, inheritance)
         NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.goblin.GoblinSocietyEventHandler.class);
         NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.goblin.NativeTensuraGoblinSociety.class);
+        NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowSlime.class);
+        NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowArms.class);
+        NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.shadow.Atomic.class);
+        NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.shadow.LightBox.class);
+        NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.shadow.SlowWorld.class);
         NeoForge.EVENT_BUS.addListener(this::onServerStarted);
 
         // Phase 4 Module H + rc5 Body & Racial Visuals: Strictly client-isolated
@@ -113,6 +120,7 @@ public final class TensuraHearthwrightMod {
         // 2: LegendVfxPayload carries the holder.
         PayloadRegistrar registrar = event.registrar("2");
         dev.yucktheslime.tensurahearthwright.network.SetVillagerRacePayload.register(registrar);
+        dev.yucktheslime.tensurahearthwright.network.SyncCultivationEyeEffectPayload.register(registrar);
         registrar.playToClient(
                 dev.yucktheslime.tensurahearthwright.network.SyncWyvernAscensionPayload.TYPE,
                 dev.yucktheslime.tensurahearthwright.network.SyncWyvernAscensionPayload.STREAM_CODEC,

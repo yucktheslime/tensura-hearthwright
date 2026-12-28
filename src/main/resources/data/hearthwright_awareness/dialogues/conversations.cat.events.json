@@ -1,0 +1,17 @@
+{
+  "answers": [
+    {
+      "name":"hearthwright_local_awareness",
+      "constraints":"!baby",
+      "results":[
+        {
+          "baseChance":1,
+          "actions":{
+            "next":"conversations.cat.events",
+            "conversations_say":{"phrase":"hearthwright.awareness.local","context_vars":["tensura_hearthwright:awareness_summary"]}
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -4,6 +4,9 @@ import dev.yucktheslime.tensurahearthwright.TensuraHearthwrightMod;
 import dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig;
 import dev.yucktheslime.tensurahearthwright.entity.dragon.TrueDragonEntity;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
@@ -28,6 +31,38 @@ public final class DragonThrones extends SavedData {
     public record Seat(UUID id, String name) {}
 
     private final Map<String, Seat> seats = new TreeMap<>();
+    private record Site(String roostDimension, long roost, String lastDimension, long last) {}
+    private final Map<String, Site> sites = new TreeMap<>();
+
+    /** Guardian safety only: stable observed roost + latest known position, not a new war/land-claim system. */
+    private void note(ServerLevel level, String kind, LivingEntity dragon) {
+        Seat seat=seats.get(kind);
+        if(seat==null||!seat.id().equals(dragon.getUUID()))return;
+        String dim=level.dimension().location().toString(); long pos=dragon.blockPosition().asLong();
+        Site old=sites.get(kind);
+        Site next=old==null?new Site(dim,pos,dim,pos):new Site(old.roostDimension,old.roost,dim,pos);
+        if(!next.equals(old)){sites.put(kind,next);setDirty();}
+    }
+    private static boolean near(BlockPos pos,long site,int radius){
+        BlockPos p=BlockPos.of(site);double dx=(double)pos.getX()-p.getX(),dz=(double)pos.getZ()-p.getZ();
+        return dx*dx+dz*dz<=radius*(double)radius;
+    }
+    public static boolean outsideOtherDomains(ServerLevel level,BlockPos pos,String ownKind,int radius) {
+        DragonThrones t=get(level);String dim=level.dimension().location().toString();
+        for(String kind:t.seats.keySet()){
+            if(kind.equals(ownKind))continue;
+            Site site=t.sites.get(kind);
+            // Migrated legacy reservation with no location: fail closed until the entity is next observed.
+            if(site==null)return false;
+            if(dim.equals(site.roostDimension)&&near(pos,site.roost,radius)||dim.equals(site.lastDimension)&&near(pos,site.last,radius))return false;
+        }
+        return true;
+    }
+    @SubscribeEvent public static void observePosition(EntityTickEvent.Post event){
+        if(!(event.getEntity() instanceof TrueDragonEntity d)||!(d.level() instanceof ServerLevel level)
+            ||!d.isAlive()||(d.tickCount+d.getId())%200!=0)return;
+        get(level).note(level,d.getSpecies(),d);
+    }
 
     public static DragonThrones get(ServerLevel level) {
         return level.getServer().overworld().getDataStorage().computeIfAbsent(
@@ -47,19 +82,21 @@ public final class DragonThrones extends SavedData {
     public static void claim(ServerLevel level, String kind, LivingEntity dragon) {
         DragonThrones all = get(level);
         Seat now = all.seats.get(kind), mine = new Seat(dragon.getUUID(), dragon.getName().getString());
-        if (mine.equals(now) || now != null && !now.id().equals(mine.id())) return;
+        if (now != null && !now.id().equals(mine.id())) return;
+        if(mine.equals(now)){all.note(level,kind,dragon);return;}
         all.seats.put(kind, mine);
+        all.note(level,kind,dragon);
         all.setDirty();
     }
 
     public static void leave(ServerLevel level, UUID dragon) {
         DragonThrones all = get(level);
-        if (all.seats.values().removeIf(s -> s.id().equals(dragon))) all.setDirty();
+        if (all.seats.entrySet().removeIf(s -> {if(s.getValue().id().equals(dragon)){all.sites.remove(s.getKey());return true;}return false;})) all.setDirty();
     }
 
     public boolean clear(String kind) {
         boolean gone = seats.remove(kind) != null;
-        if (gone) setDirty();
+        if (gone) {sites.remove(kind);setDirty();}
         return gone;
     }
 
@@ -82,6 +119,7 @@ public final class DragonThrones extends SavedData {
             CompoundTag t = new CompoundTag();
             t.putUUID("id", s.id());
             t.putString("name", s.name());
+            Site site=sites.get(kind);if(site!=null){t.putString("roostDimension",site.roostDimension);t.putLong("roost",site.roost);t.putString("lastDimension",site.lastDimension);t.putLong("last",site.last);}
             all.put(kind, t);
         });
         tag.put("seats", all);
@@ -93,7 +131,9 @@ public final class DragonThrones extends SavedData {
         CompoundTag all = tag.getCompound("seats");
         for (String kind : all.getAllKeys()) {
             CompoundTag t = all.getCompound(kind);
-            if (t.hasUUID("id")) out.seats.put(kind, new Seat(t.getUUID("id"), t.getString("name")));
+            if (t.hasUUID("id")) {out.seats.put(kind, new Seat(t.getUUID("id"), t.getString("name")));
+                if(t.contains("roostDimension")&&t.contains("lastDimension"))out.sites.put(kind,new Site(t.getString("roostDimension"),t.getLong("roost"),t.getString("lastDimension"),t.getLong("last")));
+            }
         }
         return out;
     }

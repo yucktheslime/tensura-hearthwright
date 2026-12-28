@@ -22,7 +22,7 @@ public record StoryTalkPayload(String story, String step, int speaker, Component
     public static final StoryTalkPayload CLOSE = new StoryTalkPayload("", "", 0, Component.empty(), Component.empty(), List.of());
     public static final Type<StoryTalkPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID, "story_talk"));
     public static final StreamCodec<RegistryFriendlyByteBuf, StoryTalkPayload> CODEC = StreamCodec.of(StoryTalkPayload::write, StoryTalkPayload::read);
-    private static final int MOST = 8;
+    private static final int MOST = 32;
 
     private static void write(RegistryFriendlyByteBuf b, StoryTalkPayload p) {
         b.writeUtf(p.story, 64);

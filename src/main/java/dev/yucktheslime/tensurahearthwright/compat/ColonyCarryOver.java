@@ -140,7 +140,7 @@ public final class ColonyCarryOver {
         return best;
     }
 
-    private static boolean active() { return ModCompat.isMcaColonyIntegrationLoaded(); }
+    private static boolean active() { return ModCompat.isMcaColonyIntegrationLoaded() && !McaOnlyColonyPolicy.active(); }
 
     private static String name(LivingEntity e) { return e.getName().getString().trim(); }
 

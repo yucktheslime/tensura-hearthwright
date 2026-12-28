@@ -42,7 +42,13 @@ public final class NaturalRaceRules {
 
     /** The race of one villager there, or an empty text for a human. */
     public static String villager(String village, String biome, double roll, double which) {
-        if (!village.isEmpty()) return roll < AT_HOME ? village : "";
-        return roll < SETTLER ? village(biome, 0, 0, which) : "";
+        // Only base lineages can be selected naturally, never elite/evolved forms.
+        // Existing dedicated monster settlements remain, but normal human villages
+        // have demi-human immigrants, not wild orc/slime/goblin monster populations.
+        if (!village.isEmpty()) return roll < AT_HOME && ALL.stream().anyMatch(r->village.equals("tensura:"+r)) ? village : "";
+        if(roll>=SETTLER)return "";
+        List<String> local=homes(biome).stream().filter(r->r.equals("beastfolk")||r.equals("dwarf")||r.equals("elf")).toList();
+        if(local.isEmpty())local=List.of("beastfolk","dwarf","elf");
+        return "tensura:"+local.get(Math.min(local.size()-1,(int)(which*local.size())));
     }
 }

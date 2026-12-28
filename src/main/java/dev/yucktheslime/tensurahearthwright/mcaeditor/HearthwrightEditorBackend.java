@@ -6,6 +6,7 @@ import dev.yucktheslime.tensurahearthwright.data.DescendantTensuraData;
 import dev.yucktheslime.tensurahearthwright.data.ModularAppearance;
 import dev.yucktheslime.tensurahearthwright.data.ModularAppearanceData;
 import dev.yucktheslime.tensurahearthwright.data.ModularTraitCatalog;
+import dev.yucktheslime.tensurahearthwright.data.ReptileEyePlacement;
 import dev.yucktheslime.tensurahearthwright.data.RaceColorLock;
 import dev.yucktheslime.tensurahearthwright.item.RacialMcaVillagerSpawnItem;
 import dev.yucktheslime.tensurahearthwright.modules.appearance.RaceColorLockHandler;
@@ -33,7 +34,7 @@ final class HearthwrightEditorBackend implements TensuraEditorBackend {
             "tensura:lizardman", "tensura:lesser_daemon", "tensura:greater_daemon", "tensura:arch_daemon");
 
     /** The model slots plus the subtype pseudo-slot. */
-    private record Catalog(String currentRace, String secondary, boolean humanoid) implements RaceCatalog {
+    private record Catalog(String currentRace, String secondary, boolean humanoid, String gender) implements RaceCatalog {
         @Override
         public List<String> raceIds() {
             Set<String> races = new LinkedHashSet<>(BASE_RACES);
@@ -44,6 +45,7 @@ final class HearthwrightEditorBackend implements TensuraEditorBackend {
                     races.add(egg.getRaceId());
                 }
             }
+            if(dev.yucktheslime.tensurahearthwright.data.CultivationAppearance.ids().contains(currentRace)||dev.yucktheslime.tensurahearthwright.data.AscensionAppearance.ids().contains(currentRace)||dev.yucktheslime.tensurahearthwright.data.AddonRaceAppearance.ids().contains(currentRace))races.add(currentRace);
             return List.copyOf(races);
         }
 
@@ -62,7 +64,10 @@ final class HearthwrightEditorBackend implements TensuraEditorBackend {
             // The models drawn while nothing is stored. adult = true lists beards; adultMaleOnly decides who may use them.
             List<String> drawn = ModularTraitCatalog.resolve(raceId, primary, second, form, true, Map.of(), false, "");
             ModularTraitCatalog.options(raceId, primary, second, form, true).forEach((slot, options) -> {
-                String shown = drawn.stream().filter(model -> ModularTraitCatalog.slot(model).equals(slot)).findFirst().orElse("none");
+                // Human-faced female Dragonewts keep their native MCA eyes; the custom reptile pair
+                // is only meaningful for fully scaled lizardfolk and male Dragonewts.
+                if(slot.equals(ReptileEyePlacement.SLOT)&&!primary.startsWith("lizardman:")&&!"MALE".equals(gender))return;
+                String shown = slot.equals(ReptileEyePlacement.SLOT)?ReptileEyePlacement.SIDE.id():drawn.stream().filter(model -> ModularTraitCatalog.slot(model).equals(slot)).findFirst().orElse("none");
                 slots.add(new SlotSpec(slot, options, shown, slot.equals(SlotSpec.BEARD)));
             });
             return List.copyOf(slots);
@@ -82,7 +87,8 @@ final class HearthwrightEditorBackend implements TensuraEditorBackend {
     @Override
     public RaceCatalog catalog(LivingEntity villager) {
         AppearanceGenetics now = HearthwrightLineage.current(villager);
-        return now == null ? new Catalog("", "", true) : new Catalog(now.raceId(), now.secondarySubtypeId(), now.humanoidForm());
+        String gender=McaModularAppearanceBridge.genderName(villager);
+        return now == null ? new Catalog("", "", true,gender) : new Catalog(now.raceId(), now.secondarySubtypeId(), now.humanoidForm(),gender);
     }
 
     @Override
@@ -117,6 +123,22 @@ final class HearthwrightEditorBackend implements TensuraEditorBackend {
         SyncDescendantTensuraPayload.broadcast(villager);
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(villager,
                 new SyncModularAppearancePayload(villager.getId(), villager.getData(ModAttachments.MODULAR_APPEARANCE.get())));
+    }
+
+    void applyEvolution(LivingEntity villager,RaceSelection selection){
+        var old=stored(villager);
+        apply(villager,selection);
+        var next=HearthwrightLineage.current(villager);
+        if(next==null||!next.raceId().equals(selection.race()))return;
+        var fresh=stored(villager);
+        var before=old.appearance();
+        var selected=new java.util.LinkedHashMap<>(fresh.appearance().selected());
+        selected.putAll(selection.parts());
+        var kept=new ModularAppearance(selected,before.furRgb(),before.furTipRgb(),before.beardRgb(),before.hornRgb(),
+                before.featherRgb(),before.scaleRgb(),before.nativeHair(),before.nativeHairId(),before.statureGene());
+        var locked=RaceColorLock.lockModular(kept,next);
+        villager.setData(ModAttachments.MODULAR_APPEARANCE.get(),ModularAppearanceData.enforceBeardGender(villager, fresh.withAppearance(locked)));
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(villager,new SyncModularAppearancePayload(villager.getId(),villager.getData(ModAttachments.MODULAR_APPEARANCE.get())));
     }
 
     /** Works out both attachments from {@code source} and stores them on {@code target}; the same entity when saving. */

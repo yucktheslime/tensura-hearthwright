@@ -175,6 +175,11 @@ public final class ReputationReactionHandler {
             }
         }
 
+        if(isMca&&SuperPatchConfig.DEMI_HUMAN_REACTION_ATTITUDES.get()) {
+            String observer=dev.yucktheslime.tensurahearthwright.mcaeditor.VillagerRaceChange.current(npc);
+            String subject=dev.yucktheslime.tensurahearthwright.modules.evolution.NativeNpcEvolution.current(player);
+            hearts=LineageAttitude.firstImpression(npc.getUUID(),observer,subject,hearts);
+        }
         boolean tdl = ModCompat.isTensuraLoaded() && TensuraBridge.isTrueDemonLord(player);
         boolean dlSeed = ModCompat.isTensuraLoaded() && TensuraBridge.isDemonLordSeed(player);
         boolean trueHero = ModCompat.isTensuraLoaded() && TensuraBridge.isTrueHero(player);

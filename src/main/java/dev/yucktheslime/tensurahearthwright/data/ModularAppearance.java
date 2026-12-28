@@ -25,7 +25,10 @@ public record ModularAppearance(Map<String,String> selected, int furRgb,int furT
         var options=ModularTraitCatalog.options(race,subtype,secondary,humanoid,true);
         for(var e:options.entrySet()){
             List<String> models=e.getValue();
-            if(e.getKey().equals("beard")){
+            if(e.getKey().equals(ReptileEyePlacement.SLOT)){
+                // Always side eyes by default. Do not consume the existing appearance RNG.
+                choices.put(ReptileEyePlacement.SLOT,ReptileEyePlacement.SIDE.id());
+            }else if(e.getKey().equals("beard")){
                 choices.put("beard",subtype.startsWith("dwarf:")?"beard_dwarf_braided":rng.nextInt(5)==0?models.get(1+rng.nextInt(models.size()-2)):"none");
             }else{
                 // Distinct genuine geometry options, avoid default disappearance.
@@ -87,8 +90,8 @@ public record ModularAppearance(Map<String,String> selected, int furRgb,int furT
             case "beard"->beardRgb;
             case "horns"->hornRgb;
             case "wings","crest","limb_fin"->featherRgb;
-            case "tail_detail"->furTipRgb;
-            case "tail"->model.contains("scaled")||model.contains("spade")?scaleRgb:model.contains("bird")?featherRgb:furRgb;
+            // Esau: every NPC tail, including its tip, uses the current hair color.
+            case "tail","tail_detail"->hair;
             case "ears"->field.equals("skin")?skin:field.equals("accent")?featherRgb:furRgb;
             case "mane"->furRgb;
             default->switch(field){case "skin"->skin;case "hair"->hair;case "eye"->eye;case "accent"->accent;default->0xffffff;};

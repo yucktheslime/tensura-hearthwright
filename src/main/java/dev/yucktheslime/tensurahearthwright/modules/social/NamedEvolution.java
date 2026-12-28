@@ -60,16 +60,14 @@ public final class NamedEvolution {
     static void named(ServerLevel level, LivingEntity who, ServerPlayer master, double namer, double target) {
         if (!McaBridge.isMcaVillager(who)) return;
         McaBridge.modHearts(who, master, 30); // it remembers who gave it a name
-        String next = next(VillagerRaceChange.current(who));
         if (!SuperPatchConfig.NAMED_EVOLUTION.get()) return;
         if (!strongEnough(namer, target, SuperPatchConfig.NAMED_EVOLUTION_TIMES.get())) {
+            dev.yucktheslime.tensurahearthwright.modules.evolution.NpcProgression.named(who,master,false);
             master.displayClientMessage(Component.translatable("naming.tensura_hearthwright.too_weak", who.getDisplayName()).withStyle(ChatFormatting.GRAY), true);
             return;
         }
-        if (next != null) {
-            VillagerRaceChange.apply(who, next);
-            if (!next.equals(VillagerRaceChange.current(who))) return; // it did not take, so nothing is claimed
-        }
+        boolean evolved=dev.yucktheslime.tensurahearthwright.modules.evolution.NpcProgression.named(who,master,true);
+        String next=evolved?VillagerRaceChange.current(who):null;
         stronger(who);
         level.sendParticles(ParticleTypes.END_ROD, who.getX(), who.getY() + 1, who.getZ(), 60, 0.4, 0.9, 0.4, 0.08);
         level.playSound(null, who.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.NEUTRAL, 1f, 1.4f);

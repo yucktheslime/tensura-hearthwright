@@ -563,6 +563,16 @@ public class TrueDragonEntity extends PathfinderMob implements GeoEntity {
         // Boss bar sync
         float hpRatio = Math.max(0.0f, Math.min(1.0f, this.getHealth() / Math.max(1.0f, this.getMaxHealth())));
         this.bossEvent.setProgress(hpRatio);
+        // Guardian uses its own narrowly filtered bite/withdraw controller; no wild boss
+        // player/rival acquisition, broad breath, terrain attacks or normal combat pilot.
+        if (this.level() instanceof ServerLevel oceanLevel && getPersistentData().contains(
+            dev.yucktheslime.tensurahearthwright.modules.dragon.water.OceanGuardian.KEY)) {
+            if(dev.yucktheslime.tensurahearthwright.modules.dragon.water.OceanGuardian.tick(oceanLevel,this)){
+                bossEvent.setVisible(!dev.yucktheslime.tensurahearthwright.modules.dragon.water.OceanGuardian.hidden(this));
+                return;
+            }
+            bossEvent.setVisible(true); // newly bonded guardian resumes the normal native boss behavior
+        }
 
         if (lastCombatForm != isHumanoidForm()) {
             lastCombatForm = isHumanoidForm(); formDwell = 0;

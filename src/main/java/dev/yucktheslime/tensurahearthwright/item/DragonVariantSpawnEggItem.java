@@ -102,7 +102,12 @@ public final class DragonVariantSpawnEggItem extends Item {
                 td.configureSpecies(variantId, false);
                 td.setPersistenceRequired();
                 td.moveTo(x, y, z, yaw, 0.0f);
-                sl.addFreshEntity(td);
+                // Honor insertion failure, including event cancellation after DragonThrones has
+                // already observed this provisional entity. Release only this new UUID's claim.
+                if (!sl.addFreshEntity(td)) {
+                    dev.yucktheslime.tensurahearthwright.modules.dragon.DragonThrones.leave(sl, td.getUUID());
+                    yield null;
+                }
                 yield td;
             }
             case SECONDARY_DRAGON -> {
@@ -111,8 +116,8 @@ public final class DragonVariantSpawnEggItem extends Item {
                 sd.configureSpecies(variantId);
                 sd.setPersistenceRequired();
                 sd.moveTo(x, y, z, yaw, 0.0f);
-                sl.addFreshEntity(sd);
-                yield sd;
+                // Honor the actual insertion result; callers consume only a successfully placed egg.
+                yield sl.addFreshEntity(sd) ? sd : null;
             }
             case HATCHLING -> {
                 DragonHatchlingEntity h = ModEntities.DRAGON_HATCHLING.get().create(sl);
@@ -120,8 +125,8 @@ public final class DragonVariantSpawnEggItem extends Item {
                 h.configureElement(variantId, owner);
                 h.setPersistenceRequired();
                 h.moveTo(x, y, z, yaw, 0.0f);
-                sl.addFreshEntity(h);
-                yield h;
+                // Honor the actual insertion result; callers consume only a successfully placed egg.
+                yield sl.addFreshEntity(h) ? h : null;
             }
         };
     }
