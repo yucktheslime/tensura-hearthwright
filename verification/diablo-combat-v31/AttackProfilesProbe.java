@@ -41,7 +41,7 @@ public final class AttackProfilesProbe {
         check(Page.INFINITY_DETONATION.ordinal()==10&&Page.DARK_PRESS.ordinal()==11&&Page.NARAKU.ordinal()==12&&Page.APOCALYPSE_ABYSS.ordinal()==13,"append-only native mode and packet identifiers");
         check(of(Page.DARK_PRESS).motion()==Motion.COMPRESSION&&of(Page.DARK_PRESS).targetBudget()==1,"focused compression");
         check(of(Page.NARAKU).motion()==Motion.FIELD&&of(Page.NARAKU).targetBudget()==64,"sustained bounded Naraku field");
-        check(forCast(Page.DARK_PRESS,26).radius()==1.6&&forCast(Page.DARK_PRESS,55).radius()==3&&forCast(Page.DARK_PRESS,95).radius()==12,"three Dark Press holds");
+        check(forCast(Page.DARK_PRESS,26).radius()==1.6&&forCast(Page.DARK_PRESS,55).radius()==3&&forCast(Page.DARK_PRESS,95).radius()==3&&of(Page.NARAKU).radius()==12,"two Dark Press holds; separately cast Naraku");
         check(forCast(Page.ABSOLUTE_ZERO,25).radius()==3&&forCast(Page.ABSOLUTE_ZERO,65).radius()==16,"short ice vs Freezia");
         check(of(Page.APOCALYPSE_ABYSS).motion()==Motion.RUNE_FIELD&&of(Page.APOCALYPSE_ABYSS).targetBudget()==1&&category(Page.APOCALYPSE_ABYSS)==UltimateCategory.BOSS_BUSTER,"focused ritual boss buster");
         for(int t=-5;t<=100;t++)check(runeMarkers(t)>=0&&runeMarkers(t)<=4,"bounded rune marker count");

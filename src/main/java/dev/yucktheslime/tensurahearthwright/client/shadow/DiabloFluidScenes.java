@@ -175,6 +175,23 @@ public final class DiabloFluidScenes extends GlowPieces {
         dimensionRing(x,y,z,radius*3.8,clock*.10,false,a);
         dimensionRing(x,y,z,radius*3.8,-clock*.085,true,a);
     }
+    /** A geometric gravity-lens approximation: wide, bent semi-transparent bands
+     * of compressed space with a near-black center. No terrain displacement. */
+    private void narakuSpace(double x,double y,double z,double extent,double a){
+        if(a<.01)return;
+        for(int i=0;i<many(13);i++){
+            double angle=i*2.399963+clock*.035;
+            for(int j=0;j<20;j++){
+                double u=j/20.0,v=(j+1)/20.0;
+                double d0=extent*(1-.88*u),d1=extent*(1-.88*v),g0=angle+u*u*4.4,g1=angle+v*v*4.4;
+                double y0=y+.18+1.7*Math.sin(Math.PI*u),y1=y+.18+1.7*Math.sin(Math.PI*v);
+                double w0=.14+.28*Math.sin(Math.PI*u),w1=.14+.28*Math.sin(Math.PI*v),f=a*.22*Math.sin(Math.PI*u),f1=a*.22*Math.sin(Math.PI*v);
+                int c0=color(0x13111D,f),c1=color(0x332A40,f1);
+                quad(GlowMesh.SOLID,FULL,p(x+Math.cos(g0)*(d0-w0),y0,z+Math.sin(g0)*(d0-w0)),p(x+Math.cos(g0)*(d0+w0),y0,z+Math.sin(g0)*(d0+w0)),
+                    p(x+Math.cos(g1)*(d1+w1),y1,z+Math.sin(g1)*(d1+w1)),p(x+Math.cos(g1)*(d1-w1),y1,z+Math.sin(g1)*(d1-w1)),0,1,c0,c0,c1,c1);
+            }
+        }
+    }
     private void frostSpire(double x,double y,double z,double width,double height,double a,int n){
         if(height<.025||a<.01)return;
         double[][] base=new double[6][],mid=new double[6][];
@@ -245,8 +262,7 @@ public final class DiabloFluidScenes extends GlowPieces {
                     ribbons(hx,hy-.4,hz,.65,1.5,4,.7,a,rgb,bright);
                 }
                 case DARK_PRESS -> {
-                    if(t>=CrossReverieAttackProfiles.NARAKU_HOLD)dimensionVoid(hx,hy+.6,hz,.68,a);
-                    else darkPressArray(hx,hy,hz,1.2,.38+full*.17,clock*.045,a,t>=CrossReverieAttackProfiles.DARK_PRESS_GREATER_HOLD);
+                    darkPressArray(hx,hy,hz,1.2,.38+full*.17,clock*.045,a,t>=CrossReverieAttackProfiles.DARK_PRESS_GREATER_HOLD);
                 }
                 case NARAKU -> dimensionVoid(hx,hy+.35,hz,.24+.38*full,a);
                 default -> {}
@@ -286,12 +302,6 @@ public final class DiabloFluidScenes extends GlowPieces {
                     ball(x,y+1,z,.65+1.3*s,dark,fade*.74,fade*.56,fade*.035,clock*.04);
                 }
                 case DARK_PRESS -> {
-                    if(radius>=12){
-                        double r=.16+1.15*smooth(q*2);
-                        dimensionVoid(x,y+1.3,z,r,fade);
-                        vortices(x,y+.08,z,Math.max(1,12*(1-.75*s)),2.2,fade*.55,0x79638C,0x251831,0xAEA0C4,true);
-                        break;
-                    }
                     double h=5.8*(1-s)+.45,r=(radius>=3?1.45:.65)-.14*s;
                     darkPressArray(x,y,z,h,r,clock*.055,fade,radius>=3);
                     for(int i=0;i<(radius>=3?4:1);i++){
@@ -302,7 +312,7 @@ public final class DiabloFluidScenes extends GlowPieces {
                 case NARAKU -> {
                     double r=.16+1.15*smooth(q*2);
                     dimensionVoid(x,y+1.3,z,r,fade);
-                    vortices(x,y+.08,z,Math.max(1,12*(1-.75*s)),2.2,fade*.55,0x79638C,0x251831,0xAEA0C4,true);
+                    narakuSpace(x,y,z,Math.max(2,12*(1-.32*s)),fade);
                 }
                 default -> {}
             }
@@ -361,7 +371,6 @@ public final class DiabloFluidScenes extends GlowPieces {
                 plume(x,y-.15,z,1.5*b,2.3*b,19,a*.68,rgb,dark,bright);
             }
             case DARK_PRESS -> {
-                if(radius>=12){dimensionVoid(x,y+1.1,z,Math.max(.08,1.3*(1-s)),a);break;}
                 double r=Math.max(.10,(radius>=3?1.2:.65)*(1-s));
                 darkPressArray(x,y,z,.19,r,clock*.045,a,radius>=3);
                 ring(x,y+.035,z,3.0*b,.08,0xF2E0AE,a*.40);

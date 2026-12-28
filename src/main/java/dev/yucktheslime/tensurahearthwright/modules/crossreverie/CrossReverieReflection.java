@@ -27,6 +27,7 @@ public final class CrossReverieReflection {
     private CrossReverieReflection(){}
     private static final TagKey<DamageType> MAGIC=TagKey.create(Registries.DAMAGE_TYPE,ResourceLocation.fromNamespaceAndPath("tensura_hearthwright","reflectable_magic"));
     private static final TagKey<DamageType> PHYSICAL=TagKey.create(Registries.DAMAGE_TYPE,ResourceLocation.fromNamespaceAndPath("tensura","is_physical"));
+    private static final TagKey<DamageType> DRAGON_BREATH=TagKey.create(Registries.DAMAGE_TYPE,ResourceLocation.fromNamespaceAndPath("tensura_hearthwright","dragon_breath_exceptions"));
     private static final TagKey<DamageType> RETURNED=TagKey.create(Registries.DAMAGE_TYPE,ResourceLocation.fromNamespaceAndPath("tensura_hearthwright","non_reflectable_returns"));
     private static final ThreadLocal<Boolean> RETURNING=ThreadLocal.withInitial(()->false);
     private static final Map<ServerPlayer,Map<UUID,Long>> RECENT=new WeakHashMap<>();
@@ -45,7 +46,7 @@ public final class CrossReverieReflection {
         }
     }
     public static boolean magic(DamageSource s){
-        if(s.is(RETURNED)||s.is(PHYSICAL))return false;
+        if(s.is(DRAGON_BREATH)||s.is(RETURNED)||s.is(PHYSICAL))return false;
         if(s.is(MAGIC))return true;
         if(s instanceof TensuraDamageSource ts&&ts.tensura$getMagicType()!=null&&!ts.tensura$isPhysicalConverted())return true;
         return ModList.get().isLoaded("irons_spellbooks")&&IronAdapter.isSpell(s);

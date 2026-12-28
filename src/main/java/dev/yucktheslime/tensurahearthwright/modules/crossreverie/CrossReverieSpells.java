@@ -36,6 +36,7 @@ public final class CrossReverieSpells {
     private CrossReverieSpells(){}
     private static final ResourceKey<DamageType> DAMAGE=ResourceKey.create(Registries.DAMAGE_TYPE,ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID,"cross_reverie_spell"));
     // Grand attacks match Atomic's ordinary armor/resistance tags, not invulnerability/cooldown.
+    private static final ResourceKey<DamageType> VOID_DAMAGE=ResourceKey.create(Registries.DAMAGE_TYPE,ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID,"cross_reverie_void"));
     private static final ResourceKey<DamageType> ULTIMATE_DAMAGE=ResourceKey.create(Registries.DAMAGE_TYPE,ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID,"cross_reverie_ultimate"));
     private record Charge(Page page,ServerLevel level,long start,int nonce){}
     // One server-owned burst session. No client projectile/position/attack data.
@@ -62,7 +63,7 @@ public final class CrossReverieSpells {
     }
     private static final Map<ServerPlayer,Charge> CHARGES=new WeakHashMap<>();
     private static final Map<ServerPlayer,Active> ACTIVE=new WeakHashMap<>();
-    static ResourceKey<DamageType> damageType(Page page){return page!=null&&page.grand?ULTIMATE_DAMAGE:DAMAGE;}
+    static ResourceKey<DamageType> damageType(Page page){return page==Page.NARAKU?VOID_DAMAGE:page!=null&&page.grand?ULTIMATE_DAMAGE:DAMAGE;}
     static boolean implemented(Page page){return CrossReverieAttackProfiles.of(page)!=null;}
     private static long now(ServerPlayer p){return p.serverLevel().getServer().overworld().getGameTime();}
     private static boolean serverThread(ServerPlayer p){return p.serverLevel().getServer().isSameThread();}
@@ -349,13 +350,13 @@ public final class CrossReverieSpells {
             }
             if(length<.4)continue;
             Vec3 dir=diff.normalize();
-            double strength=(a.page==Page.DARK_PRESS||a.page==Page.NARAKU)&&a.profile.radius()>=NARAKU_RADIUS?.42:.18;
+            double strength=a.page==Page.NARAKU?.42:.18;
             double fall=Math.max(.25,1-length/a.profile.radius());
             e.push(dir.x*strength*fall,.025,dir.z*strength*fall); e.hurtMarked=true;
         }
     }
     private static void field(ServerPlayer p,Active a){
-        if((a.page==Page.DARK_PRESS||a.page==Page.NARAKU)&&a.profile.radius()>=NARAKU_RADIUS){
+        if(a.page==Page.NARAKU){
             // Sustained dimensional vortex: native damage pulses, never an entity discard.
             if(a.elapsed%3==0)pull(p,a);
             if(a.elapsed%12==0)area(p,a,a.profile.radius(),true);
@@ -456,7 +457,7 @@ public final class CrossReverieSpells {
     private static void area(ServerPlayer p,Active a,double radius,boolean obstructed){
         int max=a.profile.targetBudget();
         for(LivingEntity e:nearest(p,a,radius)){
-            boolean repeated=(a.page==Page.DARK_PRESS||a.page==Page.NARAKU)&&a.profile.radius()>=NARAKU_RADIUS;
+            boolean repeated=a.page==Page.NARAKU;
             if(a.attempted.size()>=max&&!repeated)break;
             if((!repeated&&a.attempted.contains(e.getUUID()))||!enemy(p,e))continue;
             if(obstructed&&!clearLine(p,a.at.add(0,.15,0),middle(e)))continue;
@@ -466,7 +467,7 @@ public final class CrossReverieSpells {
         }
     }
     private static void apply(ServerPlayer p,Active a,LivingEntity e,double amount){
-        boolean repeated=(a.page==Page.DARK_PRESS||a.page==Page.NARAKU)&&a.profile.radius()>=NARAKU_RADIUS;
+        boolean repeated=a.page==Page.NARAKU;
         if(!enemy(p,e)||!available(p,a.page)||!loaded(a.level,middle(e))||!Double.isFinite(amount)||amount<=0)return;
         boolean seen=a.attempted.contains(e.getUUID());
         if(seen&&!repeated||!seen&&a.attempted.size()>=a.profile.targetBudget())return;
@@ -474,6 +475,9 @@ public final class CrossReverieSpells {
         // Mark the UUID before hurt even if native avoidance cancels it, so no pulse retries
         // or reentrant callbacks can artificially defeat a damage cap.
         DamageSource source=new DamageSource(a.level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(damageType(a.page)),p,p);
+        if(a.page==Page.NARAKU&&source instanceof io.github.manasmods.tensura.damage.TensuraDamageSource spatial){
+            spatial.tensura$setElement(io.github.manasmods.tensura.ability.magic.Element.SPACE);
+        }
         float nativeAmount=(float)Math.min(Float.MAX_VALUE,amount);
         if(CrossReverieReflection.nativeSpell(p,e,source,nativeAmount,reflected->{
             if(e instanceof ServerPlayer holder&&a.hitVisuals<CrossReverieHitCue.MAX_PER_CAST){a.hitVisuals++;CrossReverieHitCue.send(holder,a.page,a.nonce,reflected);}
@@ -503,7 +507,7 @@ public final class CrossReverieSpells {
             }
             case DARK_PRESS -> {
                 e.push(0,-.6,0);e.hurtMarked=true;
-                e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,a.profile.radius()>=NARAKU_RADIUS?14:35,a.profile.radius()>=NARAKU_RADIUS?2:6));
+                e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,35,6));
             }
             case NARAKU -> {
                 e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,14,2));

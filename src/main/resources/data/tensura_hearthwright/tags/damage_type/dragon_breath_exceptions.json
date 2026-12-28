@@ -1,0 +1,57 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "minecraft:dragon_breath",
+      "required": false
+    },
+    {
+      "id": "tensura:flame_breath",
+      "required": false
+    },
+    {
+      "id": "tensura:ice_breath",
+      "required": false
+    },
+    {
+      "id": "tensura:thunder_breath",
+      "required": false
+    },
+    {
+      "id": "tensura:wind_breath",
+      "required": false
+    },
+    {
+      "id": "tensura:water_breath",
+      "required": false
+    },
+    {
+      "id": "tensura:poisonous_breath",
+      "required": false
+    },
+    {
+      "id": "iceandfire:dragon_fire",
+      "required": false
+    },
+    {
+      "id": "iceandfire:dragon_ice",
+      "required": false
+    },
+    {
+      "id": "iceandfire:dragon_lightning",
+      "required": false
+    },
+    {
+      "id": "irons_spellbooks:dragon_breath_pool",
+      "required": false
+    },
+    {
+      "id": "tensura_hearthwright:true_dragon",
+      "required": false
+    },
+    {
+      "id": "tensura_hearthwright:chaos_dragon",
+      "required": false
+    }
+  ]
+}

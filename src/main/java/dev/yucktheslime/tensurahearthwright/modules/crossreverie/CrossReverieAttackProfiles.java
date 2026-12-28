@@ -38,20 +38,17 @@ public final class CrossReverieAttackProfiles {
     public static final double FREEZIA_RADIUS=16;
     private static final Profile FREEZIA=new Profile(Motion.WAVE,8,FREEZIA_RADIUS,0,18,32,64,false);
     public static boolean freezia(Page page,long held){return page==Page.ABSOLUTE_ZERO&&held>=FREEZIA_HOLD_TICKS;}
-    public static final int DARK_PRESS_GREATER_HOLD=55,NARAKU_HOLD=95;
+    public static final int DARK_PRESS_GREATER_HOLD=55;
     public static final double NARAKU_RADIUS=12;
     private static final Profile GREATER_PRESS=new Profile(Motion.COMPRESSION,28,3,0,30,0,1,true);
-    private static final Profile NARAKU_FORM=new Profile(Motion.FIELD,28,NARAKU_RADIUS,0,72,0,64,false);
-    public static boolean dimension(Page page,long held){return page==Page.NARAKU||page==Page.DARK_PRESS&&held>=NARAKU_HOLD;}
-    public static Profile forCast(Page page,long held){
+        public static Profile forCast(Page page,long held){
         if(freezia(page,held))return FREEZIA;
-        if(dimension(page,held))return NARAKU_FORM;
         if(page==Page.DARK_PRESS&&held>=DARK_PRESS_GREATER_HOLD)return GREATER_PRESS;
         return of(page);
     }
     public static double castCost(Page page,long held,double maxMagicules){
         double base=CrossReverieRules.magiculeCost(page,maxMagicules);
-        return freezia(page,held)?base*1.6:page==Page.DARK_PRESS&&dimension(page,held)?base*2.2:page==Page.DARK_PRESS&&held>=DARK_PRESS_GREATER_HOLD?base*1.5:base;
+        return freezia(page,held)?base*1.6:page==Page.DARK_PRESS&&held>=DARK_PRESS_GREATER_HOLD?base*1.5:base;
     }
     /** Hand-height launch, low floating approach and slow final drop. Shared pure path
      * for the rendered star, the camera and the release sound. No effect before impact. */

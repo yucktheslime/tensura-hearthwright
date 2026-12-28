@@ -86,10 +86,6 @@
       "required": false
     },
     {
-      "id": "tensura:flame_breath",
-      "required": false
-    },
-    {
       "id": "tensura:gravity_elemental",
       "required": false
     },
@@ -107,10 +103,6 @@
     },
     {
       "id": "tensura:holy_damage",
-      "required": false
-    },
-    {
-      "id": "tensura:ice_breath",
       "required": false
     },
     {
@@ -158,10 +150,6 @@
       "required": false
     },
     {
-      "id": "tensura:poisonous_breath",
-      "required": false
-    },
-    {
       "id": "tensura:soul_scatter",
       "required": false
     },
@@ -174,19 +162,11 @@
       "required": false
     },
     {
-      "id": "tensura:thunder_breath",
-      "required": false
-    },
-    {
       "id": "tensura:tornado",
       "required": false
     },
     {
       "id": "tensura:water_blade",
-      "required": false
-    },
-    {
-      "id": "tensura:water_breath",
       "required": false
     },
     {
@@ -198,19 +178,11 @@
       "required": false
     },
     {
-      "id": "tensura:wind_breath",
-      "required": false
-    },
-    {
       "id": "tensura:wind_elemental",
       "required": false
     },
     {
       "id": "irons_spellbooks:blood_magic",
-      "required": false
-    },
-    {
-      "id": "irons_spellbooks:dragon_breath_pool",
       "required": false
     },
     {
@@ -331,6 +303,10 @@
     },
     {
       "id": "tensuraxzs:flame",
+      "required": false
+    },
+    {
+      "id": "tensura_hearthwright:cross_reverie_void",
       "required": false
     }
   ]

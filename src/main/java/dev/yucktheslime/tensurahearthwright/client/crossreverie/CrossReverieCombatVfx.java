@@ -124,7 +124,7 @@ public final class CrossReverieCombatVfx {
                 // Only a held ice cast summons these overhead sigils.
                 if(c.page()==Page.ABSOLUTE_ZERO&&age>=30){
                     float merge=ease(clamp((age-48)/17f));
-                    Vec3 sky=actor.getPosition(partial).add(0,8,0);
+                    Vec3 sky=origin.add(0,6.6,0);
                     for(int i=0;i<6;i++){
                         float show=ease(clamp((age-30-i*2)/7f))*(1-merge);
                         double g=i*Math.PI/3+age*.025,dist=6*(1-merge);

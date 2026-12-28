@@ -76,7 +76,7 @@ public final class DiabloAttackFixture {
             .then(Commands.argument("page",StringArgumentType.word()).executes(ctx->{
                 ServerPlayer p=ctx.getSource().getPlayerOrException();
                 Page page;String label=StringArgumentType.getString(ctx,"page").toUpperCase(Locale.ROOT);
-                try{page=switch(label){case "FREEZIA"->Page.ABSOLUTE_ZERO;case "GREATER_DARK_PRESS","HELD_NARAKU"->Page.DARK_PRESS;default->Page.valueOf(label);};}
+                try{page=switch(label){case "FREEZIA"->Page.ABSOLUTE_ZERO;case "GREATER_DARK_PRESS"->Page.DARK_PRESS;default->Page.valueOf(label);};}
                 catch(IllegalArgumentException bad){ctx.getSource().sendFailure(Component.literal("Unknown combat page"));return 0;}
                 String error=start(p,page,label);
                 if(error!=null){ctx.getSource().sendFailure(Component.literal(error));return 0;}
@@ -104,6 +104,10 @@ public final class DiabloAttackFixture {
             }
             var physical=new DamageSource(registry.getHolderOrThrow(net.minecraft.world.damagesource.DamageTypes.MOB_ATTACK),caster,caster);
             if(CrossReverieReflection.magic(physical))return "FAIL physical attack misclassified";
+            for(String id:List.of("minecraft:dragon_breath","tensura:flame_breath","tensura:ice_breath","tensura_hearthwright:true_dragon","tensura_hearthwright:chaos_dragon")){
+                var key=net.minecraft.resources.ResourceKey.create(Registries.DAMAGE_TYPE,ResourceLocation.parse(id));
+                if(CrossReverieReflection.magic(new DamageSource(registry.getHolderOrThrow(key),caster,caster)))return "FAIL dragon breath was reflectable "+id;
+            }
             // Mowzie's exact Ice Crystal entity uses a source-less freeze call. Exercise its
             // actual hitEntities bytecode and native FrozenData, not the compatibility helper alone.
             try{
@@ -189,11 +193,11 @@ public final class DiabloAttackFixture {
         for(Page page:Page.values()){
             if(!CrossReverieSpells.implemented(page))continue;
             var key=CrossReverieSpells.damageType(page);
-            String expected=page.grand?"cross_reverie_ultimate":"cross_reverie_spell";
+            String expected=page==Page.NARAKU?"cross_reverie_void":page.grand?"cross_reverie_ultimate":"cross_reverie_spell";
             if(!key.location().getPath().equals(expected))return "FAIL wrong selected damage key "+page+" "+key.location();
             var source=new DamageSource(registry.getHolderOrThrow(key),p,p);
             for(String id:List.of("bypasses_armor","bypasses_resistance","bypasses_effects")){
-                if(tag(source,id)!=page.grand)return "FAIL damage tag mismatch "+page+" "+id;
+                if(tag(source,id)!=(page.grand||page==Page.NARAKU&&id.equals("bypasses_armor")))return "FAIL damage tag mismatch "+page+" "+id;
             }
             for(String id:List.of("bypasses_invulnerability","bypasses_cooldown")){
                 if(tag(source,id))return "FAIL forbidden damage tag "+page+" "+id;
@@ -229,7 +233,7 @@ public final class DiabloAttackFixture {
         Vec3 forward=p.getLookAngle().multiply(1,0,1).normalize();
         if(forward.lengthSqr()<.5)return "FAIL horizontal aim";
         Vec3 side=new Vec3(-forward.z,0,forward.x);
-        int hold=switch(label){case "FREEZIA"->65;case "GREATER_DARK_PRESS"->55;case "HELD_NARAKU"->95;default->page.chargeTicks;};
+        int hold=switch(label){case "FREEZIA"->65;case "GREATER_DARK_PRESS"->55;default->page.chargeTicks;};
         Vec3 center=p.position().add(forward.scale(7));
         // Separate hostile and neutral targets both within all area-effect radii.
         Mob hostile=spawn(p,EntityType.ZOMBIE,center);

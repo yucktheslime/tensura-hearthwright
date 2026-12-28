@@ -33,7 +33,7 @@ public final class DiabloFluidSceneTest {
     }
     // Exact wide-zone and tier-three geometry samples, separate from ordinary pages.
     for(double q:new double[]{.28,.42,.55}){s.quality=q;for(int i=1;i<75;i++){
-       m.clear();s.draw(Page.DARK_PRESS,2,314,i,72,12,0,0,0,0,1,0,0,13);
+       m.clear();s.draw(Page.NARAKU,2,314,i,72,12,0,0,0,0,1,0,0,13);
        if(i<72&&m.quads[GlowMesh.SOLID]>2200)throw new AssertionError("Naraku mesh bound");
        m.clear();s.draw(Page.ABSOLUTE_ZERO,3,516,i,44,16,0,0,0,0,1,0,0,0);
        if(m.quads[GlowMesh.SOLID]>2200)throw new AssertionError("Freezia mesh bound");

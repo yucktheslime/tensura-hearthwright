@@ -30,6 +30,7 @@ public final class DiabloFluidRenderer {
         // Entity emissive pipeline is the one actually producing neutral white on the approved
         // sigils under Iris. PositionTexColor inherits the warm ambient palette in MakeUp.
         static final RenderType SOLID=RenderType.entityTranslucentEmissive(ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID,"textures/vfx/glow.png"));
+        static final RenderType MATERIAL=RenderType.entityTranslucent(ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID,"textures/vfx/glow.png"));
         static final RenderType LIGHT=make("hearthwright_diablo_plasma",true);
         private static RenderType make(String name,boolean additive){return RenderType.create(name,DefaultVertexFormat.POSITION_TEX_COLOR,
             VertexFormat.Mode.QUADS,65536,false,false,RenderType.CompositeState.builder()
@@ -63,7 +64,8 @@ public final class DiabloFluidRenderer {
             int count=Math.min(MESH.quads[list],list==GlowMesh.SOLID?2200:5200)*4;
             if(count<=0)continue;
             boolean additive=list==GlowMesh.LIGHT;
-            var type=additive?Types.LIGHT:Types.SOLID;
+            boolean emissive=c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.WHITE_NOVA;
+            var type=additive?Types.LIGHT:emissive?Types.SOLID:Types.MATERIAL;
             VertexConsumer out=buffers.getBuffer(type);float[] data=MESH.at[list];int[] argb=MESH.argb[list];
             try{
                 for(int i=0,v=0;v<count;v++,i+=5){
@@ -71,7 +73,7 @@ public final class DiabloFluidRenderer {
                     int k=additive?a:255;
                     var vertex=out.addVertex(m,data[i],data[i+1],data[i+2]).setUv(data[i+3],data[i+4])
                         .setColor((rgba>>16&255)*k/255,(rgba>>8&255)*k/255,(rgba&255)*k/255,additive?255:a);
-                    if(!additive)vertex.setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0,1,0);
+                    if(!additive)vertex.setOverlay(OverlayTexture.NO_OVERLAY).setLight(emissive?LightTexture.FULL_BRIGHT:LightTexture.pack(9,12)).setNormal(0,1,0);
                 }
             }finally{buffers.endBatch(type);}
         }
@@ -94,7 +96,7 @@ public final class DiabloFluidRenderer {
             boolean additive=list==GlowMesh.LIGHT;
             int quads=Math.min(HIT_MESH.quads[list],320-total); if(quads<=0)continue;
             total+=quads;
-            var type=additive?Types.LIGHT:Types.SOLID;
+            var type=additive?Types.LIGHT:Types.MATERIAL;
             VertexConsumer out=buffers.getBuffer(type);
             float[] data=HIT_MESH.at[list];int[] argb=HIT_MESH.argb[list];
             try {
@@ -103,7 +105,7 @@ public final class DiabloFluidRenderer {
                     if(HIT_SCENE.calm&&additive)a=(int)(a*.45);
                     int k=additive?a:255;
                     var vertex=out.addVertex(m,data[i],data[i+1],data[i+2]).setUv(data[i+3],data[i+4]).setColor((rgba>>16&255)*k/255,(rgba>>8&255)*k/255,(rgba&255)*k/255,additive?255:a);
-                    if(!additive)vertex.setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0,1,0);
+                    if(!additive)vertex.setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.pack(9,12)).setNormal(0,1,0);
                 }
             }finally{buffers.endBatch(type);}
         }
