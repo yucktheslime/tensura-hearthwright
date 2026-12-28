@@ -16,16 +16,19 @@ public final class DiabloGraphicsFixture {
                 .then(Commands.argument("phase", StringArgumentType.word()).executes(ctx -> {
                     var p=ctx.getSource().getPlayerOrException();
                     var page=CrossReverieRules.Page.valueOf(StringArgumentType.getString(ctx,"page"));
-                    int phase=switch(StringArgumentType.getString(ctx,"phase")){
+                    String phaseWord=StringArgumentType.getString(ctx,"phase");
+                    boolean second=phaseWord.endsWith("2");
+                    if(second)phaseWord=phaseWord.substring(0,phaseWord.length()-1);
+                    int phase=switch(phaseWord){
                         case "charge" -> CrossReverieCue.CHARGE;
                         case "stop" -> CrossReverieCue.STOP;
                         case "descent" -> CrossReverieCue.DESCENT;
                         case "impact" -> CrossReverieCue.IMPACT;
                         default -> throw new IllegalArgumentException("phase");
                     };
-                    int nonce=810000+page.ordinal();
-                    int duration=phase==CrossReverieCue.STOP?0:phase==CrossReverieCue.CHARGE?Math.min(200,page.chargeTicks+100):phase==CrossReverieCue.DESCENT?36:70;
-                    float radius=phase==CrossReverieCue.IMPACT?4:0;
+                    int nonce=(second?820000:810000)+page.ordinal();
+                    int duration=phase==CrossReverieCue.STOP?0:phase==CrossReverieCue.CHARGE?Math.min(200,page.chargeTicks+100):phase==CrossReverieCue.DESCENT?(page==CrossReverieRules.Page.APOCALYPSE_ABYSS?44:page==CrossReverieRules.Page.ANNIHILATION_SPHERE?24:36):70;
+                    float radius=phase==CrossReverieCue.IMPACT?(page==CrossReverieRules.Page.WHITE_NOVA?64:page==CrossReverieRules.Page.APOCALYPSE_ABYSS?10:page==CrossReverieRules.Page.ANNIHILATION_SPHERE?0:4):0;
                     var cue=new CrossReverieCue(p.getId(),nonce,page,phase,.5,100.3,8,duration,radius);
                     PacketDistributor.sendToPlayer(p,cue);
                     ctx.getSource().sendSuccess(()->Component.literal("GRAPHICS_CUE "+page+" "+phase),false);

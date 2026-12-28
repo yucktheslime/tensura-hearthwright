@@ -4,6 +4,10 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import dev.yucktheslime.tensurahearthwright.compat.TensuraBridge;
 import dev.yucktheslime.tensurahearthwright.modules.weapons.WeaponTraitHandler;
 import net.minecraft.commands.Commands;
+import io.github.manasmods.tensura.storage.TensuraStorages;
+import io.github.manasmods.tensura.storage.ep.IExistence;
+import io.github.manasmods.tensura.util.EnergyHelper;
+import io.github.manasmods.tensura.registry.attribute.TensuraAttributes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
@@ -68,9 +72,37 @@ public final class DiabloAttackFixture {
         if(!p.serverLevel().addFreshEntity(mob)){mob.discard();return null;}
         return mob;
     }
+    private static String nativeState(ServerPlayer p){
+        IExistence e=TensuraStorages.getExistenceFrom(p);
+        return "alive="+p.isAlive()+" health="+p.getHealth()+" creative="+p.isCreative()+" spectator="+p.isSpectator()
+            +" ep="+TensuraBridge.getEp(p).orElse(Double.NaN)
+            +" mana="+(e==null?Double.NaN:e.getMagicule())+"/"+EnergyHelper.getMaxMagicule(p)
+            +" aura="+(e==null?Double.NaN:e.getAura())+"/"+EnergyHelper.getMaxAura(p)
+            +" spiritual="+(e==null?Double.NaN:e.getSpiritualHealth())+"/"+p.getAttributeValue(TensuraAttributes.MAX_SPIRITUAL_HEALTH);
+    }
+    /** Seed only the current native pools within their existing race/attribute maxima.
+     * No setEP (which distributes EP into aura/mana), no inflated maximum, no fake pool,
+     * no health protection or poison bypass. The ordinary native survival rules stay active.
+     * The synthetic 1m score is restricted to the disposable Hearthwright progression ledger. */
+    private static String prepareNativePools(ServerPlayer p){
+        IExistence e=TensuraStorages.getExistenceFrom(p);
+        if(e==null)return "FAIL missing native existence";
+        double maxMana=EnergyHelper.getMaxMagicule(p),maxAura=EnergyHelper.getMaxAura(p);
+        double maxSpirit=p.getAttributeValue(TensuraAttributes.MAX_SPIRITUAL_HEALTH);
+        if(!Double.isFinite(maxMana)||maxMana<=0||!Double.isFinite(maxAura)||maxAura<0
+            ||!Double.isFinite(maxSpirit)||maxSpirit<=0)return "FAIL native capacity not initialized "+nativeState(p);
+        e.setAura(maxAura*.25);
+        e.setMagicule(maxMana*.90);
+        e.setSpiritualHealth(maxSpirit);
+        e.markDirty();
+        double ep=TensuraBridge.getEp(p).orElse(Double.NaN);
+        if(!Double.isFinite(ep)||ep<=0||!near(e.getMagicule(),maxMana*.90,Math.max(.001,maxMana*1e-7))
+            ||!Double.isFinite(e.getAura())||e.getAura()>maxAura)return "FAIL native pool preparation "+nativeState(p);
+        return null;
+    }
     private static String start(ServerPlayer p,Page page){
         if(!enabled()||!p.isAlive()||p.isCreative()||p.isSpectator()||p.isShiftKeyDown())
-            return "FAIL use survival in disposable loaded test arena";
+            return "FAIL use survival in disposable loaded test arena "+nativeState(p);
         if(RUNS.containsKey(p.getUUID()))return "FAIL fixture cast already running";
         if(!CrossReverieSpells.implemented(page))return "FAIL page not implemented";
         var data=CrossReverieSavedData.get(p);
@@ -82,13 +114,11 @@ public final class DiabloAttackFixture {
             .creditSurvival(UUID.randomUUID(),true,true,false).choose(Route.INSTANT));
         if(data.progress(p.getUUID()).filter(s->s.route()==Route.INSTANT&&s.hasPage(page)).isEmpty())return "FAIL fixture progression";
         if(data.remaining(p.getUUID(),page,now(p))!=0)return "FAIL persisted/shared cooldown not expired";
-        // Verified native Existence/EnergyHelper setter adapter; fixture actor is disposable.
-        if(!TensuraBridge.seedChildExistence(p,1_000_000,1_000_000))return "FAIL native Tensura Existence seed";
-        double max=TensuraBridge.getMaxMagicules(p).orElse(Double.NaN);
-        double ep=TensuraBridge.getEp(p).orElse(Double.NaN);
-        if(!Double.isFinite(max)||max<=0||!Double.isFinite(ep)||ep<=0)return "FAIL native pool unavailable";
-        TensuraBridge.restoreMagicules(p,max);
+        // Learn native skills normally before measuring existing race maxima and replenishing.
         NativeCrossReverie.reconcile(p);
+        String energyFailure=prepareNativePools(p);
+        if(energyFailure!=null)return energyFailure;
+        System.out.println("DIABLO_ATTACK_TEST SETUP "+page+" "+nativeState(p));
         if(!CrossReverieSpells.available(p,page))return "FAIL server entitlement/ability gate";
         p.connection.teleport(p.getX(),p.getY(),p.getZ(),p.getYRot(),0);
         Vec3 forward=p.getLookAngle().multiply(1,0,1).normalize();
@@ -136,7 +166,7 @@ public final class DiabloAttackFixture {
         Run r=RUNS.get(p.getUUID());if(r==null)return;
         long age=now(p)-r.stageTick;
         if(!p.isAlive()||p.isCreative()||p.isSpectator()||r.hostile.level()!=p.level()){
-            fail(p,r,"actor state changed");return;
+            fail(p,r,"actor state changed "+nativeState(p));return;
         }
         if(!r.started){
             if(age<3)return;
@@ -162,7 +192,7 @@ public final class DiabloAttackFixture {
             double after=TensuraBridge.getMagicules(p).orElse(Double.NaN);
             r.debit=before-after;
             if(!ok||!near(r.debit,r.expected,Math.max(.0001,r.expected*1e-8))){
-                fail(p,r,"release/debit expected="+r.expected+" actual="+r.debit+" accepted="+ok);return;
+                fail(p,r,"release/debit expected="+r.expected+" actual="+r.debit+" accepted="+ok+" "+nativeState(p));return;
             }
             if(CrossReverieSavedData.get(p).remaining(p.getUUID(),r.page,now(p))<=0){
                 fail(p,r,"persisted cooldown not committed");return;
@@ -182,7 +212,7 @@ public final class DiabloAttackFixture {
         var profile=CrossReverieAttackProfiles.of(r.page);
         int end=profile.flightTicks()+profile.delayTicks()+profile.waveTicks()+12;
         if(age<end)return;
-        if(r.damageTick<0){fail(p,r,"no real hostile health loss");return;}
+        if(r.damageTick<0){fail(p,r,"no real hostile health loss "+nativeState(p));return;}
         if(profile.targetBudget()>1&&!damaged(r.secondary,r.secondaryHealth)){
             fail(p,r,"area failed to hurt second hostile");return;
         }

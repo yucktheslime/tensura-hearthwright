@@ -165,6 +165,7 @@ jobs:
               capture('client-diagnostic')
               raise SystemExit('No verified player joined')
           command('gamerule doMobSpawning false')
+          command('gamerule doImmediateRespawn true')
           command('gamerule doDaylightCycle false')
           command('gamerule doWeatherCycle false')
           command('time set 6000')
@@ -198,11 +199,33 @@ jobs:
               capture('sigil-impact-'+page.lower())
               command('execute as @a at @s run diablofx '+page+' stop')
               time.sleep(.3)
+          # Independently record full live network-cue cinematics, clearly labeled as cue fixtures.
+          command('tp @a 0.5 100.1 0.5 facing 0.5 101.0 8')
+          time.sleep(1)
+          for page,charge,descent in [('WHITE_NOVA',3.0,1.8),('ANNIHILATION_SPHERE',3.5,1.2),('APOCALYPSE_ABYSS',4.5,2.2)]:
+              video=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-video_size','1280x720','-framerate','15','-f','x11grab','-i',':99','-c:v','libx264','-pix_fmt','yuv420p','-preset','ultrafast','-crf','25',str(out/('cinematic-cue-'+page.lower()+'.mp4'))])
+              try:
+                  time.sleep(.3)
+                  command('execute as @a at @s run diablofx '+page+' charge2')
+                  time.sleep(charge)
+                  command('execute as @a at @s run diablofx '+page+' stop2')
+                  command('execute as @a at @s run diablofx '+page+' descent2')
+                  time.sleep(descent)
+                  command('execute as @a at @s run diablofx '+page+' impact2')
+                  time.sleep(2.2)
+              finally:
+                  if video.poll() is None:
+                      video.send_signal(signal.SIGINT)
+                      try: video.wait(timeout=10)
+                      except subprocess.TimeoutExpired: video.kill(); video.wait()
+                  command('execute as @a at @s run diablofx '+page+' stop2')
+              time.sleep(.5)
           command('time set midnight')
           command('gamemode survival @a')
           results=[]
           native_pages=['DARK_ARC_SEEK','BLACK_HOLE_ARROW','ABSOLUTE_ZERO','FLARE_BURST','GRAVITY_ABYSS','SHINING_LANCE','DARKNESS_LANCE','DARK_PRESS','NARAKU','ANNIHILATION_SPHERE','INFINITY_DETONATION','APOCALYPSE_ABYSS','WHITE_NOVA']
           for page in native_pages:
+              command('gamemode survival @a')
               command('fill -16 99 -8 16 99 20 minecraft:deepslate_tiles')
               command('tp @a 0.5 100.1 0.5 facing 0.5 101.7 20')
               time.sleep(.5)
