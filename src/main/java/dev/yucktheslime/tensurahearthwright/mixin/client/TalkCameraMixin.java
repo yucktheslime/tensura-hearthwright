@@ -1,6 +1,7 @@
 package dev.yucktheslime.tensurahearthwright.mixin.client;
 
 import dev.yucktheslime.tensurahearthwright.client.shadow.ShadowStage;
+import dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieCinematics;
 import dev.yucktheslime.tensurahearthwright.client.story.TalkCamera;
 import net.minecraft.client.Camera;
 import net.minecraft.world.entity.Entity;
@@ -26,8 +27,10 @@ public abstract class TalkCameraMixin {
     private void hearthwright$talk(BlockGetter level, Entity entity, boolean detached, boolean mirrored, float partial, CallbackInfo info) {
         TalkCamera.View v = ShadowStage.view(partial);
         if (v == null) v = TalkCamera.view(getPosition(), yRot, xRot, partial);
+        if (v == null) v = CrossReverieCinematics.view(getPosition(), yRot, xRot, partial);
         if (v == null) return;
         setRotation(v.yaw(), v.pitch());
         setPosition(v.at().x, v.at().y, v.at().z);
     }
 }
+

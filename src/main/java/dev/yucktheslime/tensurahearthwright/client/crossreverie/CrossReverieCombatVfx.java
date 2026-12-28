@@ -75,7 +75,7 @@ public final class CrossReverieCombatVfx {
             float t=clamp(age/Math.max(1f,c.ticks()));
             float grow=ease(clamp(age/8f)),fade=clamp((c.ticks()-age)/8f);
             int alpha=Math.min(205,Math.round(205*Math.min(grow,fade)));
-            if(alpha<=0)continue;
+            if(alpha<=0 && c.phase()!=CrossReverieCue.IMPACT)continue;
             Vec3 at=new Vec3(c.x(),c.y()+.20,c.z());
             float yaw=0;
             Vec3 origin=active.origin(),direction=active.direction();
@@ -123,19 +123,16 @@ public final class CrossReverieCombatVfx {
                     default -> .62f+.38f*ease(t);
                 };
                 radius=max*Math.max(.2f,grow)*scale;
-                layer(pose,out,at,cam,0,false,age*p.spin(),radius,alpha);
+                layer(pose,out,at,cam,0,false,age*p.spin(),radius,alpha/2);
                 if(p.doubleSeal()){
                     float height=p.lift()*ease(t);
-                    layer(pose,out,at.add(0,.07+height,0),cam,0,false,-age*p.spin()*.73f,radius*.69f,alpha/3);
+                    layer(pose,out,at.add(0,.07+height,0),cam,0,false,-age*p.spin()*.73f,radius*.69f,alpha/5);
                 }
             }
             buffers.endBatch(type);
-            // A separate emissive untextured mesh uses our own solid texel; bounded geometry,
-            // never mutates entities/blocks, and respects the same server cue lifecycle.
-            var meshType=RenderType.entityTranslucentEmissive(ResourceLocation.fromNamespaceAndPath(
-                TensuraHearthwrightMod.MOD_ID,"textures/vfx/cross_reverie/energy_mesh.png"));
-            CrossReverieSpellMeshes.render(pose,buffers.getBuffer(meshType),c,at,origin,direction,cam,age,t,alpha);
-            buffers.endBatch(meshType);
+            // Spell silhouettes are rendered as opaque cores, textured energy ribbons,
+            // luminous fireballs and atmospheric wakes instead of thin wire geometry.
+            CrossReverieAnimeVfx.render(pose,buffers,c,at,origin,direction,cam,age,t);
         }
     }
     private static float clamp(float x){return Math.max(0f,Math.min(1f,x));}

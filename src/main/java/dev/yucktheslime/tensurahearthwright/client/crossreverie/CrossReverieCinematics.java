@@ -6,6 +6,10 @@ import dev.yucktheslime.tensurahearthwright.client.shadow.ShadowStage;
 import dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieCue;
 import dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.CameraType;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
+import dev.yucktheslime.tensurahearthwright.client.story.TalkCamera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.RenderType;
@@ -31,8 +35,8 @@ import java.util.Map;
 import static dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieCinematicTimeline.*;
 
 /** Actual client-side combat cinematics, driven exclusively by CrossReverieCue phases.
- * Never swaps a camera entity, teleports a camera, changes input, renders a player recursively,
- * suppresses HUD layers, or alters player/world state. No screen flash or additional audio.
+ * Grand-only, temporarily detached camera framing never swaps the camera entity, changes input, or renders a player recursively,
+ * suppresses HUD layers, or alters player/world state. Safe eased grand-only camera motion and edge impact frames.
  * A STOP before DESCENT is the normal release handshake; a later STOP cancels the pending visual.
  * The player may still move/fly, and remote observers receive world-space effects but no camera/UI.
  */
@@ -61,6 +65,8 @@ public final class CrossReverieCinematics {
     private static ClientLevel context;
     private static boolean enabled=true, registered=false, previousSneak=false, preferenceLoaded=false;
     private static Path preference;
+    private static CameraType priorCamera;
+    private static boolean forcedThird;
 
     /** Call once from HearthwrightClientInit.register after the existing VFX cue wiring. */
     public static void register() {
@@ -68,6 +74,7 @@ public final class CrossReverieCinematics {
         registered=true;
         NeoForge.EVENT_BUS.addListener(CrossReverieCinematics::tick);
         NeoForge.EVENT_BUS.addListener(CrossReverieCinematics::onFov);
+        NeoForge.EVENT_BUS.addListener(CrossReverieCinematics::onAngles);
         NeoForge.EVENT_BUS.addListener(CrossReverieCinematics::onHud);
         NeoForge.EVENT_BUS.addListener(CrossReverieCinematics::render);
         NeoForge.EVENT_BUS.addListener(CrossReverieCinematics::commands);
@@ -101,7 +108,7 @@ public final class CrossReverieCinematics {
         } catch(IOException failure) { feedback("Diablo cutscenes "+(value?"enabled":"disabled")+" for this session; setting could not be saved."); }
     }
     private static void clear(ClientLevel level) {
-        ACTIVE.clear(); SEEN.clear(); SKIPPED.clear(); previousSneak=false; context=level;
+        restoreCamera(Minecraft.getInstance()); ACTIVE.clear(); SEEN.clear(); SKIPPED.clear(); previousSneak=false; context=level;
     }
     private static void ensureContext(Minecraft mc) { if(context!=mc.level)clear(mc.level); }
     private static boolean nova(Visual v) { return v.cue().page()==Page.WHITE_NOVA; }
@@ -173,6 +180,60 @@ public final class CrossReverieCinematics {
             if(v!=null && v.cue().phase()!=CrossReverieCue.CHARGE)skipLocal();
         }
         previousSneak=held;
+        Visual v=local(mc,0);
+        if(forcedThird && mc.options.getCameraType()!=CameraType.THIRD_PERSON_BACK) {
+            forcedThird=false;priorCamera=null;skipLocal();return; // user manually changed view
+        }
+        if(v==null||!v.cue().page().grand||mc.options.hideLightningFlash().get()||mc.options.screenEffectScale().get()<.08)restoreCamera(mc);
+        else if(!forcedThird&&mc.options.getCameraType()==CameraType.FIRST_PERSON) {
+            priorCamera=mc.options.getCameraType();forcedThird=true;
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        }
+    }
+    private static void restoreCamera(Minecraft mc) {
+        if(forcedThird&&mc!=null&&mc.options!=null&&mc.options.getCameraType()==CameraType.THIRD_PERSON_BACK&&priorCamera!=null)
+            mc.options.setCameraType(priorCamera);
+        forcedThird=false;priorCamera=null;
+    }
+    /** Shares the established camera mixin: Shadow Slime and dialogue retain priority.
+     * Only a local grand cast can frame the actor, then travel around the true target.
+     * Blend back to normal view at every cue boundary and clip against blocking walls. */
+    public static TalkCamera.View view(Vec3 vanilla,float yaw,float pitch,float partial) {
+        Minecraft mc=Minecraft.getInstance(); Visual v=local(mc,partial);
+        if(v==null||!v.cue().page().grand||mc.options.hideLightningFlash().get())return null;
+        double allowed=clamp(mc.options.screenEffectScale().get());
+        if(allowed<.08)return null;
+        double age=v.age(mc.level.getGameTime(),partial),t=progress(age,v.cue().ticks());
+        double e=envelope(age,v.cue().ticks(),7,9)*allowed;
+        if(e<.01)return null;
+        Vec3 actor=mc.player.getPosition(partial), eyes=actor.add(0,1.25,0);
+        Vec3 aim=v.target();Vec3 facing=mc.player.getLookAngle().multiply(1,0,1);
+        if(facing.lengthSqr()<1e-6)facing=Z;else facing=facing.normalize();
+        Vec3 to=aim.subtract(actor).multiply(1,0,1);if(to.lengthSqr()>.5)facing=to.normalize();
+        Vec3 side=new Vec3(-facing.z,0,facing.x);
+        double sign=switch(v.cue().page()){case WHITE_NOVA,INFINITY_DETONATION->1;default->-1;};
+        int phase=v.cue().phase();Vec3 target,desired;
+        if(phase==CrossReverieCue.CHARGE){
+            target=eyes.add(facing.scale(.6));
+            desired=target.add(facing.scale(2.6-3.5*smooth(t))).add(side.scale(sign*(3.6+1.0*t))).add(0,1.1,0);
+        }else{
+            Vec3 focus=aim.add(0,phase==CrossReverieCue.IMPACT?1.5:2.2,0);
+            double distance=Math.min(16,Math.max(7,actor.distanceTo(aim)*.7+4));
+            target=eyes.lerp(focus,phase==CrossReverieCue.IMPACT?.80:.65);
+            desired=target.subtract(facing.scale(distance*.55)).add(side.scale(sign*(distance*.70+2*e))).add(0,phase==CrossReverieCue.IMPACT?5.4:3.8,0);
+        }
+        Vec3 at=vanilla.lerp(desired,e);
+        HitResult hit=mc.level.clip(new ClipContext(target,at,ClipContext.Block.VISUAL,ClipContext.Fluid.NONE,mc.player));
+        if(hit.getType()!=HitResult.Type.MISS){
+            Vec3 away=target.subtract(at);if(away.lengthSqr()<.001)return null;
+            at=hit.getLocation().add(away.normalize().scale(.25));
+        }
+        if(at.distanceToSqr(target)<.36)return null;
+        Vec3 d=target.subtract(at);
+        float cy=(float)(Math.toDegrees(Math.atan2(d.z,d.x))-90), cp=(float)(-Math.toDegrees(Math.atan2(d.y,Math.hypot(d.x,d.z))));
+        // Use shortest-path yaw interpolation to avoid a full turn at the 180-degree seam.
+        double offset=((cy-yaw+540)%360)-180;
+        return new TalkCamera.View(at,(float)(yaw+offset*e),(float)(pitch+(cp-pitch)*e));
     }
     private static void onFov(ViewportEvent.ComputeFov event) {
         Minecraft mc=Minecraft.getInstance();
@@ -184,7 +245,33 @@ public final class CrossReverieCinematics {
         boolean impact=v.cue().phase()==CrossReverieCue.IMPACT;
         double age=v.age(mc.level.getGameTime(),partial);
         double delta=CrossReverieCinematicStyle.of(v.cue().page()).fov(v.cue().page(),v.cue().phase()==CrossReverieCue.CHARGE,impact,age,v.cue().ticks(),allowed);
-        event.setFOV(Math.max(20,Math.min(160,fov+delta)));
+        double t=progress(age,v.cue().ticks()), amount=clamp(allowed);
+        double ease=smooth(Math.min(age/4.0,(v.cue().ticks()-age)/9.0));
+        double extra=v.cue().phase()==CrossReverieCue.CHARGE?-8*ease:
+            impact?16*smooth(age/2.0)*smooth((11-age)/8.0):5*ease*Math.sin(Math.PI*t);
+        event.setFOV(Math.max(20,Math.min(160,fov+delta+extra*amount)));
+    }
+    /** Camera-only choreography: no teleport, no view-entity swap, no input changes.
+     * Local grand casts get an eased roll/pitch and recoil, while ordinary attacks and
+     * observers keep normal cameras. Respect configured screen-effect scale and skip. */
+    private static void onAngles(ViewportEvent.ComputeCameraAngles event) {
+        Minecraft mc=Minecraft.getInstance();
+        float partial=(float)event.getPartialTick();Visual v=local(mc,partial);
+        if(v==null||!v.cue().page().grand||mc.options.hideLightningFlash().get())return;
+        double a=clamp(mc.options.screenEffectScale().get());
+        if(a<.02)return;
+        double age=v.age(mc.level.getGameTime(),partial),t=progress(age,v.cue().ticks());
+        double e=envelope(age,v.cue().ticks(),4,9);
+        int phase=v.cue().phase();
+        double direction=switch(v.cue().page()) {
+            case WHITE_NOVA,INFINITY_DETONATION -> 1;
+            default -> -1;
+        };
+        double recoil=phase==CrossReverieCue.IMPACT?smooth(age/1.5)*smooth((9-age)/6):0;
+        double lean=phase==CrossReverieCue.CHARGE?2.7*e:phase==CrossReverieCue.DESCENT?4.2*e:0;
+        event.setRoll((float)(event.getRoll()+a*direction*(lean+recoil*4)));
+        event.setPitch((float)(event.getPitch()+a*(-lean*.65+recoil*4.5)));
+        event.setYaw((float)(event.getYaw()+a*direction*(lean*Math.sin(t*Math.PI)+recoil*2.8)));
     }
     /** Add subtle top framing and titles; deliberately do not cancel the HUD or hide the hotbar. */
     private static void onHud(RenderGuiEvent.Post event) {
