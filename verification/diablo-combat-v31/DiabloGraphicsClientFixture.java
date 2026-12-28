@@ -15,17 +15,21 @@ import java.nio.file.Path;
  * It is not part of any distributed game camera and never changes aim or player position. */
 @EventBusSubscriber(modid="tensura_hearthwright",value=Dist.CLIENT)
 public final class DiabloGraphicsClientFixture {
-    private static boolean ready,observer;
+    private static boolean ready,observer,aftermath;
     @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
         var mc=Minecraft.getInstance();
         if(mc.player!=null && mc.level!=null) {
             if(mc.screen!=null) mc.setScreen(null);
             if(!ready){ mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT); ready=true; }
-            observer=Files.exists(Path.of("cinematic-observer.flag"));
-        }else {ready=false;observer=false;}
+            observer=Files.exists(Path.of("cinematic-observer.flag"));aftermath=Files.exists(Path.of("novacrater.flag"));
+        }else {ready=false;observer=false;aftermath=false;}
     }
     public static TalkCamera.View view(float partial){
-        var mc=Minecraft.getInstance();if(!observer||mc.player==null||mc.level==null)return null;
+        var mc=Minecraft.getInstance();if((!observer&&!aftermath)||mc.player==null||mc.level==null)return null;
+        if(aftermath){
+            Vec3 focus=new Vec3(160.5,98.0,7.5),camera=focus.add(-42,68,-34),aim=focus.subtract(camera);
+            return new TalkCamera.View(camera,(float)(Math.toDegrees(Math.atan2(aim.z,aim.x))-90),(float)(-Math.toDegrees(Math.atan2(aim.y,Math.hypot(aim.x,aim.z)))));
+        }
         Vec3 a=mc.player.getPosition(partial),d=mc.player.getLookAngle().multiply(1,0,1);
         if(d.lengthSqr()<1e-6)return null;d=d.normalize();
         Vec3 side=new Vec3(-d.z,0,d.x),focus=a.add(d.scale(4.0)).add(0,1.4,0);

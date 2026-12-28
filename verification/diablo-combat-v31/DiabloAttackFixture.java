@@ -53,6 +53,10 @@ public final class DiabloAttackFixture {
     @SubscribeEvent public static void register(RegisterCommandsEvent event){
         if(!enabled())return;
         event.getDispatcher().register(Commands.literal("diabloattackfixture").requires(source->source.hasPermission(2))
+            .then(Commands.literal("terrain_on").executes(ctx->{
+                dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.CROSS_REVERIE_TERRAIN.set(true);
+                ctx.getSource().sendSuccess(()->Component.literal("White Nova terrain mode: "+dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.CROSS_REVERIE_TERRAIN.get()),false);return 1;
+            }))
             .then(Commands.literal("status").executes(ctx->{
                 ServerPlayer p=ctx.getSource().getPlayerOrException();
                 Run r=RUNS.get(p.getUUID());

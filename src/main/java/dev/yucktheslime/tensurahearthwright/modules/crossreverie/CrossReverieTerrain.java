@@ -24,8 +24,8 @@ final class CrossReverieTerrain {
     private static final int COLUMN_BUDGET=24,HOME=9;
     private static final Set<Block> EARTH=Set.of(Blocks.GRASS_BLOCK,Blocks.DIRT,Blocks.COARSE_DIRT,Blocks.GRAVEL,Blocks.SAND,Blocks.RED_SAND,Blocks.STONE,Blocks.ANDESITE,Blocks.GRANITE,Blocks.DIORITE,Blocks.TUFF);
     private static final class Job {
-        final ServerLevel level;final BlockPos center;final int radius,side;int cursor;
-        Job(ServerPlayer p,Vec3 at,int radius){level=p.serverLevel();center=BlockPos.containing(at.x,at.y,at.z);this.radius=radius;side=radius*2+1;}
+        final ServerLevel level;final BlockPos center;final int radius;final int[] ordered;int cursor;
+        Job(ServerPlayer p,Vec3 at,int radius){level=p.serverLevel();center=BlockPos.containing(at.x,at.y,at.z);this.radius=radius;ordered=CrossReverieTerrainOrder.disc(radius);}
     }
     static void start(ServerPlayer p,Vec3 at,int radius){
         if(!SuperPatchConfig.CROSS_REVERIE_TERRAIN.get()||radius<1||radius>64||JOBS.containsKey(p))return;
@@ -37,12 +37,12 @@ final class CrossReverieTerrain {
         if(j==null)return;
         if(!SuperPatchConfig.CROSS_REVERIE_TERRAIN.get()||!p.isAlive()||p.isCreative()||p.isSpectator()||p.serverLevel()!=j.level){clear(p);return;}
         int budget=COLUMN_BUDGET;
-        while(j.cursor<j.side*j.side&&budget-->0){
-            int n=j.cursor++,dx=n/j.side-j.radius,dz=n%j.side-j.radius;
+        while(j.cursor<j.ordered.length&&budget-->0){
+            int n=j.ordered[j.cursor++],dx=CrossReverieTerrainOrder.x(n,j.radius),dz=CrossReverieTerrainOrder.z(n,j.radius);
             double far=Math.hypot(dx,dz)/j.radius;if(far>1)continue;
             convert(p,j,j.center.getX()+dx,j.center.getZ()+dz,far);
         }
-        if(j.cursor>=j.side*j.side)clear(p);
+        if(j.cursor>=j.ordered.length)clear(p);
     }
     private static boolean protectedColumn(ServerLevel level,int x,int y,int z,LevelChunk chunk){
         if(chunk==null||!chunk.getAllReferences().isEmpty()||level.isCloseToVillage(new BlockPos(x,y,z),2))return true;

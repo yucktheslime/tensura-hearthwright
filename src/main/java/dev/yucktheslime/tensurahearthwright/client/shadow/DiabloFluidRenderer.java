@@ -22,12 +22,14 @@ public final class DiabloFluidRenderer {
     private static final DiabloFluidScenes SCENE=new DiabloFluidScenes(MESH);
     private static final class Types extends RenderStateShard {
         private Types(){super("hearthwright_diablo",()->{},()->{});}
-        static final RenderType LIGHT=RenderType.create("hearthwright_diablo_plasma",DefaultVertexFormat.POSITION_TEX_COLOR,
+        static final RenderType SOLID=make("hearthwright_diablo_nova_solid",false);
+        static final RenderType LIGHT=make("hearthwright_diablo_plasma",true);
+        private static RenderType make(String name,boolean additive){return RenderType.create(name,DefaultVertexFormat.POSITION_TEX_COLOR,
             VertexFormat.Mode.QUADS,65536,false,false,RenderType.CompositeState.builder()
             .setShaderState(new ShaderStateShard(GameRenderer::getPositionTexColorShader))
             .setTextureState(new TextureStateShard(ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID,"textures/vfx/glow.png"),true,false))
-            .setTransparencyState(LIGHTNING_TRANSPARENCY).setDepthTestState(LEQUAL_DEPTH_TEST)
-            .setWriteMaskState(COLOR_WRITE).setCullState(NO_CULL).createCompositeState(false));
+            .setTransparencyState(additive?LIGHTNING_TRANSPARENCY:TRANSLUCENT_TRANSPARENCY).setDepthTestState(LEQUAL_DEPTH_TEST)
+            .setWriteMaskState(COLOR_WRITE).setCullState(NO_CULL).createCompositeState(false));}
     }
     public static void draw(RenderLevelStageEvent event,CrossReverieCue c,double age,Vec3 actor,Vec3 direction){
         Minecraft mc=Minecraft.getInstance();Vec3 cam=event.getCamera().getPosition();
@@ -37,18 +39,24 @@ public final class DiabloFluidRenderer {
         SCENE.rx=-left.x();SCENE.ry=-left.y();SCENE.rz=-left.z();SCENE.ux=up.x();SCENE.uy=up.y();SCENE.uz=up.z();
         int particles=mc.options.particles().get().getId();
         SCENE.quality=(particles==0?.55:particles==1?.42:.28)*(cam.distanceTo(actor)>80?.75:1);
-        SCENE.calm=mc.options.hideLightningFlash().get();
+        SCENE.calm=mc.options.hideLightningFlash().get()||mc.options.screenEffectScale().get()<.35;
         Vec3 flat=direction.multiply(1,0,1);flat=flat.lengthSqr()<1e-5?new Vec3(0,0,1):flat.normalize();
         SCENE.draw(c.page(),c.phase(),c.nonce(),age,c.ticks(),c.radius(),actor.x,actor.y,actor.z,flat.x,flat.z,c.x(),c.y(),c.z());
-        int count=Math.min(MESH.quads[GlowMesh.LIGHT],5200)*4;if(count<=0)return;
-        var buffers=mc.renderBuffers().bufferSource();VertexConsumer out=buffers.getBuffer(Types.LIGHT);
-        Matrix4f m=event.getPoseStack().last().pose();float[] data=MESH.at[GlowMesh.LIGHT];int[] argb=MESH.argb[GlowMesh.LIGHT];
-        try{
-            for(int i=0,v=0;v<count;v++,i+=5){
-                int rgba=argb[v],a=rgba>>>24;if(SCENE.calm)a=(int)(a*.55);
-                out.addVertex(m,data[i],data[i+1],data[i+2]).setUv(data[i+3],data[i+4])
-                    .setColor((rgba>>16&255)*a/255,(rgba>>8&255)*a/255,(rgba&255)*a/255,255);
-            }
-        }finally{buffers.endBatch(Types.LIGHT);}
+        var buffers=mc.renderBuffers().bufferSource(); Matrix4f m=event.getPoseStack().last().pose();
+        for(int list: new int[]{GlowMesh.SOLID,GlowMesh.LIGHT}){
+            int count=Math.min(MESH.quads[list],list==GlowMesh.SOLID?2200:5200)*4;
+            if(count<=0)continue;
+            boolean additive=list==GlowMesh.LIGHT;
+            var type=additive?Types.LIGHT:Types.SOLID;
+            VertexConsumer out=buffers.getBuffer(type);float[] data=MESH.at[list];int[] argb=MESH.argb[list];
+            try{
+                for(int i=0,v=0;v<count;v++,i+=5){
+                    int rgba=argb[v],a=rgba>>>24;if(SCENE.calm)a=(int)(a*.55);
+                    int k=additive?a:255;
+                    out.addVertex(m,data[i],data[i+1],data[i+2]).setUv(data[i+3],data[i+4])
+                        .setColor((rgba>>16&255)*k/255,(rgba>>8&255)*k/255,(rgba&255)*k/255,additive?255:a);
+                }
+            }finally{buffers.endBatch(type);}
+        }
     }
 }

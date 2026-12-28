@@ -337,7 +337,7 @@ public final class CrossReverieSpells {
         double fraction=Math.max(0,1-a.elapsed/(double)a.profile.delayTicks());
         if(a.page==Page.WHITE_NOVA&&a.elapsed%3==0){
             // White Nova keeps the approved tiny descending point, rather than a huge falling orb.
-            point(a,ParticleTypes.END_ROD,a.at.add(0,18*fraction,0),2,.04,.002);
+            point(a,ParticleTypes.END_ROD,a.at.add(0,CrossReverieAttackProfiles.whiteNovaAltitude(a.elapsed,a.profile.delayTicks()),0),2,.04,.002);
         }else if(a.page==Page.ANNIHILATION_SPHERE&&a.elapsed%2==0){
             Vec3 orb=a.at.add(0,.65+12*fraction,0);
             point(a,ParticleTypes.SOUL_FIRE_FLAME,orb,14,.26,.03);

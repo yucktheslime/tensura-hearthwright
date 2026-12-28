@@ -1,6 +1,7 @@
 package dev.yucktheslime.tensurahearthwright.client.shadow;
 
 import dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page;
+import dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles;
 
 /** New Diablo choreography using the proven Shadow soft-light geometry primitives, not the
  * Shadow attack choreography or palette. Phase clocks/range are server supplied. No world access. */
@@ -259,6 +260,25 @@ public final class DiabloFluidScenes extends GlowPieces {
             default -> {}
         }
     }
+    /** A filled upper hemisphere. Fully opaque during the main explosion, a smooth 5-tick
+     * entrance and 24-tick fade. The solid mesh is rendered with alpha blending separately
+     * from all additive effects. Reduced-flash mode does not draw this opaque mass at all. */
+    private void solidNovaDome(double x,double y,double z,double r,double h,double a){
+        if(r<=.05||a<=.004)return;
+        int n=Math.max(32,many(76)),rows=Math.max(12,n/3);
+        for(int j=0;j<rows;j++){
+            double f=(Math.PI*.5)*j/rows,g=(Math.PI*.5)*(j+1)/rows;
+            double low=r*Math.cos(f),high=r*Math.cos(g),y0=y+h*Math.sin(f),y1=y+h*Math.sin(g);
+            int c0=color(mix(0xE6F5FF,0xF8FCFF,Math.sin(f)),a),c1=color(mix(0xE6F5FF,0xF8FCFF,Math.sin(g)),a);
+            for(int i=0;i<n;i++){
+                double q=i*6.283185307/n,t=(i+1)*6.283185307/n;
+                quad(GlowMesh.SOLID,FULL,p(x+Math.cos(q)*high,y1,z+Math.sin(q)*high),
+                    p(x+Math.cos(q)*low,y0,z+Math.sin(q)*low),
+                    p(x+Math.cos(t)*low,y0,z+Math.sin(t)*low),
+                    p(x+Math.cos(t)*high,y1,z+Math.sin(t)*high),0,1,c1,c0,c0,c1);
+            }
+        }
+    }
     public void draw(Page page,int phase,int nonce,double age,int ticks,double radius,
                      double ax,double ay,double az,double fx0,double fz0,double x,double y,double z){
         if(page==null||page==Page.FLIGHT||phase==1||!Double.isFinite(age)||age<0||ticks<=0)return;
@@ -288,12 +308,12 @@ public final class DiabloFluidScenes extends GlowPieces {
                 case WHITE_NOVA -> {
                     // The star remains a small compressed point; its long, sweeping comet
                     // tail provides scale and the real cue determines impact.
-                    double h=.55+18*(1-q),r=.34+.12*Math.sin(q*Math.PI);
+                    double h=CrossReverieAttackProfiles.whiteNovaAltitude(age,ticks),r=.28+.08*Math.sin(q*Math.PI);
                     ball(x,y+h,z,r,rgb,fade*.8,fade*.75,fade*.05,clock*.02);
                     prismRing(x,y+h,z,r*1.24,.04,fade*.85);
                     dot(x,y+h,z,r*.7,r*.7,bright,fade*.9);
-                    ribbons(x,y+h,z,1.2,Math.min(10,3+8*q),4,.80,fade*.75,rgb,bright);
-                    pillarColor(x,y+h,z,Math.min(12,4+8*q),.12+q*.18,fade*.75,rgb,dark,bright);
+                    ribbons(x,y+h,z,.6+q*.45,Math.min(14,2+14*q*q),4,.82,fade*.7,rgb,bright);
+                    prismBeam(x,y+h,z,x,y+h+Math.min(16,2+16*q*q),z,.12+q*.15,fade*.72);
                     pulse(x,y+.1,z,1+9*smooth(q),.13,fade*.4,rgb,bright);
                 }
                 case ANNIHILATION_SPHERE -> {
@@ -329,19 +349,28 @@ public final class DiabloFluidScenes extends GlowPieces {
         if(phase!=3)return;
         switch(page){
             case WHITE_NOVA -> {
-                // Full native 64-block wave; visually keep expanding to the true boundary,
-                // then let the enormous plasma dome and glowing mist decay without new damage.
-                double max=Math.max(.6,Math.min(64,radius)),front=Math.max(.6,whiteFront(age,max)),gone=smooth((age-28)/54),open=out3(age/8);
-                double strength=fade*(1-.78*gone),dome=front*.85;
-                if(dome>.1)ball(x,y+1,z,dome,rgb,strength*.85,strength*.62,strength*.018,age*.008);
-                tube(x,y-.3,z,Math.max(.15,front*.91),Math.max(12,front*1.6),rgb,PLASMA,strength*.65,strength*.52,strength*.012,age*.09,age*.004);
-                prismBeam(x,y,z,x,y+Math.min(104,18+max*1.25),z,Math.max(.35,front*.11),strength*.83);
-                plume(x,y+.08,z,front,2+front*.19,62,strength*.72,rgb,dark,bright);
-                prismRing(x,y+.24,z,front,Math.max(.18,front*.018),strength);
-                pulse(x,y+.9,z,front*.70,Math.max(.1,front*.013),strength*.78,rgb,bright);
-                double flash=smooth(age/1.8)*(1-smooth(age/12))*(calm?.25:.6);
-                dot(x,y+2,z,max*.36*open,Math.max(.2,max*.075*open),bright,flash);
-                embers(x,y,z,max,max*.4,fade*.88,rgb,bright);
+                // An opaque light mass, not an Atomic-style transparent ball/tube.
+                // It expands along the server's 64-block damage front, then recedes/fades.
+                double max=Math.max(.6,Math.min(64,radius)),front=Math.max(.6,whiteFront(age,max)),gone=smooth((age-34)/50),open=out3(age/8);
+                double strength=fade*(1-.78*gone),dome=front*.95;
+                double solidAlpha=smooth(age/5)*smooth((duration-age)/24);
+                if(!calm&&dome>.1)solidNovaDome(x,y+.09,z,dome,dome*.79,solidAlpha);
+                // The edge is translucent and spectral while the interior is solid white.
+                if(dome>.1)ball(x,y+.4,z,dome*1.025,0xC8E8FF,strength*.35,strength*.15,0,age*.008);
+                prismRing(x,y+.24,z,front,Math.max(.20,front*.023),strength);
+                prismRing(x,y+.9,z,front*.985,Math.max(.10,front*.012),strength*.64);
+                plume(x,y+.08,z,front,2+front*.19,62,strength*.50,0xD8EEFF,0x8DC7FF,0xF7FCFF);
+                prismBeam(x,y,z,x,y+Math.min(108,18+max*1.28),z,Math.max(.22,front*.055),strength*.55);
+                // Smoothly swept, restrained spectral rays at the outward edge; no strobe.
+                for(int i=0;i<many(20);i++){
+                    double g=i*6.283/many(20)+rnd(i,77)*.15,d=front*1.04,l=front*(.08+.09*rnd(i,78));
+                    int tint=i%3==0?0xF5C7E8:i%3==1?0xB7E5FF:0xFFFFD5;
+                    beam(STREAK,p(x+Math.cos(g)*d,y+front*.045,z+Math.sin(g)*d),
+                        p(x+Math.cos(g)*(d+l),y+front*.06+l*.3,z+Math.sin(g)*(d+l)),Math.max(.10,front*.009),tint,strength*.37,0);
+                }
+                double flash=smooth(age/4)*(1-smooth(age/16))*(calm?.16:.32);
+                dot(x,y+2,z,max*.30*open,Math.max(.2,max*.065*open),0xF2FAFF,flash);
+                embers(x,y,z,max,max*.4,fade*.65,rgb,bright);
             }
             case ANNIHILATION_SPHERE -> {
                 // Large VISUAL burst with focused damage: dark inward collapse before a

@@ -26,6 +26,9 @@ patches={
     // Hue-preserving highlight shoulder: retain purple, crimson and blue
     // emissive spell detail while letting genuinely white magic remain white.
     float peak = max(max(blockColor.r, blockColor.g), blockColor.b);
+    float min_channel = min(min(blockColor.r, blockColor.g), blockColor.b);
+    float neutral = smoothstep(0.50, 0.82, min_channel / max(0.001, peak)) * smoothstep(0.8, 2.0, peak);
+    blockColor = mix(blockColor, vec3(peak), neutral * 0.72);
     if (peak > 1.25) {
         float shoulder = 1.25 + 0.55 * (1.0 - exp(-(peak - 1.25) * 0.65));
         blockColor *= shoulder / peak;

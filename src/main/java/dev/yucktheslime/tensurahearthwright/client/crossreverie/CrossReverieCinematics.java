@@ -217,14 +217,17 @@ public final class CrossReverieCinematics {
             target=eyes.add(facing.scale(.6));
             desired=target.add(facing.scale(2.6-3.5*smooth(t))).add(side.scale(sign*(3.6+1.0*t))).add(0,1.1,0);
         }else{
-            Vec3 focus=aim.add(0,phase==CrossReverieCue.IMPACT?1.5:2.2,0);
+            double focusHeight=phase==CrossReverieCue.IMPACT?1.5:2.2;
+            boolean novaDrop=v.cue().page()==Page.WHITE_NOVA&&phase==CrossReverieCue.DESCENT;
+            if(novaDrop)focusHeight=4+dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.whiteNovaAltitude(age,v.cue().ticks())*.48;
+            Vec3 focus=aim.add(0,focusHeight,0);
             double distance=Math.min(16,Math.max(7,actor.distanceTo(aim)*.7+4));
             if(v.cue().page()==Page.WHITE_NOVA){
                 // Wide aerial view keeps the biome-sized blast readable; still collision-clipped.
-                distance=phase==CrossReverieCue.IMPACT?Math.min(82,26+v.cue().radius()*.86*smooth(t)):18;
+                distance=phase==CrossReverieCue.IMPACT?Math.min(82,26+v.cue().radius()*.86*smooth(t)):25-7*smooth(t);
             }else if(phase==CrossReverieCue.IMPACT)distance=Math.max(distance,13);
             target=eyes.lerp(focus,phase==CrossReverieCue.IMPACT?.80:.65);
-            desired=target.subtract(facing.scale(distance*.55)).add(side.scale(sign*(distance*.70+2*e))).add(0,phase==CrossReverieCue.IMPACT?(v.cue().page()==Page.WHITE_NOVA?14+28*smooth(t):6.8):4.6,0);
+            desired=target.subtract(facing.scale(distance*.55)).add(side.scale(sign*(distance*.70+2*e))).add(0,phase==CrossReverieCue.IMPACT?(v.cue().page()==Page.WHITE_NOVA?14+28*smooth(t):6.8):(novaDrop?9.5:4.6),0);
         }
         Vec3 at=vanilla.lerp(desired,e);
         HitResult hit=mc.level.clip(new ClipContext(target,at,ClipContext.Block.VISUAL,ClipContext.Fluid.NONE,mc.player));

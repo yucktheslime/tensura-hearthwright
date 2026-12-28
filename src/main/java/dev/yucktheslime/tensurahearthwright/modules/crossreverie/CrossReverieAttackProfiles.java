@@ -33,6 +33,11 @@ public final class CrossReverieAttackProfiles {
             default -> null;
         };
     }
+    /** The tiny White Nova star accelerates into the confirmed center. Damage timings unchanged. */
+    public static double whiteNovaAltitude(double age,double duration){
+        double p=!Double.isFinite(age)||!Double.isFinite(duration)||duration<=0?0:Math.max(0,Math.min(1,age/duration));
+        return .55+30*(1-Math.pow(p,2.5));
+    }
     public static double waveRadius(Page page,int elapsed){
         Profile profile=of(page);
         if(profile==null||profile.waveTicks()==0||elapsed<=0)return 0;
