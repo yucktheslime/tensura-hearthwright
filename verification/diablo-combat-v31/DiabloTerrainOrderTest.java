@@ -11,12 +11,13 @@ public final class DiabloTerrainOrderTest {
             }
             if(CrossReverieTerrainOrder.x(a[0],r)!=0||CrossReverieTerrainOrder.z(a[0],r)!=0||last!=r*r)throw new AssertionError("center/radius");
         }
-        double early=CrossReverieAttackProfiles.whiteNovaAltitude(0,36)-CrossReverieAttackProfiles.whiteNovaAltitude(12,36);
-        double late=CrossReverieAttackProfiles.whiteNovaAltitude(24,36)-CrossReverieAttackProfiles.whiteNovaAltitude(36,36);
-        if(!(late>early*3)||Math.abs(CrossReverieAttackProfiles.whiteNovaAltitude(36,36)-.55)>1e-6)throw new AssertionError("accelerating descent/bounded endpoint");
+        var hand=CrossReverieAttackProfiles.whiteNovaPath(0,64,1,1.52,2,10,0,7);
+        var hover=CrossReverieAttackProfiles.whiteNovaPath(35.2,64,1,1.52,2,10,0,7);
+        var impact=CrossReverieAttackProfiles.whiteNovaPath(64,64,1,1.52,2,10,0,7);
+        if(hand[0]!=1||hand[1]!=1.52||hand[2]!=2||Math.abs(hover[0]-10)>1e-5||hover[1]>3||impact[0]!=10||Math.abs(impact[1]-.12)>1e-6)throw new AssertionError("hand release, bounded hover, gentle contact");
         int magma=0;for(int x=-64;x<=64;x++)for(int z=-64;z<=64;z++)if(CrossReverieTerrainPattern.magmaCrack(x,z,64,160,7)){if(Math.hypot(x,z)>64*.84)throw new AssertionError("fissure outside bounded radius");magma++;}
         if(magma<250||magma>3000)throw new AssertionError("magma fissures count="+magma);
         if(!CrossReverieTerrainPattern.magmaCrack(0,0,64,160,7))throw new AssertionError("crater center");
-        System.out.println("White Nova radial terrain ordering, acceleration, fissure pattern pass magma="+magma);
+        System.out.println("White Nova radial terrain ordering, graceful path, fissure pattern pass magma="+magma);
     }
 }

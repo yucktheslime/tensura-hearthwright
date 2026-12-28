@@ -22,7 +22,7 @@ public final class CrossReverieAttackProfiles {
             case ABSOLUTE_ZERO -> new Profile(Motion.WAVE,28,7,0,0,12,48,false);
             case FLARE_BURST -> new Profile(Motion.WAVE,28,7,0,0,8,48,false);
             case GRAVITY_ABYSS -> new Profile(Motion.FIELD,28,10,0,24,0,48,false);
-            case WHITE_NOVA -> new Profile(Motion.WHITE_DESCENT,64,64,0,36,24,128,false);
+            case WHITE_NOVA -> new Profile(Motion.WHITE_DESCENT,64,64,0,64,24,128,false);
             case SHINING_LANCE -> new Profile(Motion.LIGHT_LANCE,28,0,8,0,0,1,true);
             case DARKNESS_LANCE -> new Profile(Motion.DARK_LANCE,28,0,3.4,0,0,1,true);
             case ANNIHILATION_SPHERE -> new Profile(Motion.FOCUSED_DESCENT,48,0,0,24,0,1,true);
@@ -33,10 +33,20 @@ public final class CrossReverieAttackProfiles {
             default -> null;
         };
     }
-    /** The tiny White Nova star accelerates into the confirmed center. Damage timings unchanged. */
+    /** Hand-height launch, low floating approach and slow final drop. Shared pure path
+     * for the rendered star, the camera and the release sound. No effect before impact. */
+    public static double[] whiteNovaPath(double age,double duration,double sx,double sy,double sz,double tx,double ty,double tz){
+        double f=!Double.isFinite(age)||!Double.isFinite(duration)||duration<=0?0:Math.max(0,Math.min(1,age/duration));
+        double hover=Math.max(ty+2.4,sy+.6);
+        if(f<=.55){
+            double q=f/.55,blend=q*q*(3-2*q);
+            return new double[]{sx+(tx-sx)*blend,sy+(hover-sy)*blend+.35*Math.sin(Math.PI*q),sz+(tz-sz)*blend};
+        }
+        double q=(f-.55)/.45,blend=q*q*(3-2*q);
+        return new double[]{tx,hover+(ty+.12-hover)*blend,tz};
+    }
     public static double whiteNovaAltitude(double age,double duration){
-        double p=!Double.isFinite(age)||!Double.isFinite(duration)||duration<=0?0:Math.max(0,Math.min(1,age/duration));
-        return .55+30*(1-Math.pow(p,2.5));
+        return whiteNovaPath(age,duration,0,1.4,0,0,0,0)[1];
     }
     public static double waveRadius(Page page,int elapsed){
         Profile profile=of(page);

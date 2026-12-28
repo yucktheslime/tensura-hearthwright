@@ -141,7 +141,7 @@ public final class CrossReverieSpellAudio {
                 default->false;
             };
             boolean falling=token.page()==Page.WHITE_NOVA||token.page()==Page.ANNIHILATION_SPHERE;
-            from=phase.equals("release")&&falling?to.add(0,Math.min(24,Math.max(8,cue.radius()*.3)),0):caster==null?to:caster.position().add(0,1,0);
+            from=phase.equals("release")&&token.page()==Page.ANNIHILATION_SPHERE?to.add(0,Math.min(24,Math.max(8,cue.radius()*.3)),0):caster==null?to:caster.position().add(0,token.page()==Page.WHITE_NOVA?1.52:1,0);
             travel=(projectile||falling)?Math.max(1,cue.ticks()):1;
             lifetime=switch(phase){
                 case "charge"->Math.max(1,cue.ticks());
@@ -154,7 +154,7 @@ public final class CrossReverieSpellAudio {
             looping=false;delay=0;pitch=1f;
             volume=switch(phase){
                 case "charge"->token.page().grand?.78f:.68f;
-                case "release"->token.page().grand?.95f:.86f;
+                case "release"->token.page()==Page.WHITE_NOVA?.28f:token.page().grand?.95f:.86f;
                 default->token.page().grand?1.08f:.96f;
             };
         }
@@ -172,6 +172,10 @@ public final class CrossReverieSpellAudio {
                 x=entity.getX();y=entity.getY()+1;z=entity.getZ();
             }else if(phase.equals("release")&&travel>1){
                 Vec3 at=from.lerp(to,Math.min(1,age/(double)travel));
+                if(token.page()==Page.WHITE_NOVA){
+                    double[] p=dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.whiteNovaPath(age,travel,from.x,from.y,from.z,to.x,to.y,to.z);
+                    at=new Vec3(p[0],p[1],p[2]);
+                }
                 x=at.x;y=at.y;z=at.z;
             }
         }

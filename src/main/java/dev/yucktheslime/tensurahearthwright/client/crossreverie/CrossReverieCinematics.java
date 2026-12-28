@@ -219,15 +219,19 @@ public final class CrossReverieCinematics {
         }else{
             double focusHeight=phase==CrossReverieCue.IMPACT?1.5:2.2;
             boolean novaDrop=v.cue().page()==Page.WHITE_NOVA&&phase==CrossReverieCue.DESCENT;
-            if(novaDrop)focusHeight=4+dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.whiteNovaAltitude(age,v.cue().ticks())*.48;
+            if(novaDrop)focusHeight=2;
             Vec3 focus=aim.add(0,focusHeight,0);
             double distance=Math.min(16,Math.max(7,actor.distanceTo(aim)*.7+4));
             if(v.cue().page()==Page.WHITE_NOVA){
                 // Wide aerial view keeps the biome-sized blast readable; still collision-clipped.
-                distance=phase==CrossReverieCue.IMPACT?Math.min(82,26+v.cue().radius()*.86*smooth(t)):25-7*smooth(t);
+                distance=phase==CrossReverieCue.IMPACT?Math.min(82,26+v.cue().radius()*.86*smooth(t)):Math.min(15,Math.max(5,actor.distanceTo(aim)*.5+4));
             }else if(phase==CrossReverieCue.IMPACT)distance=Math.max(distance,13);
             target=eyes.lerp(focus,phase==CrossReverieCue.IMPACT?.80:.65);
-            desired=target.subtract(facing.scale(distance*.55)).add(side.scale(sign*(distance*.70+2*e))).add(0,phase==CrossReverieCue.IMPACT?(v.cue().page()==Page.WHITE_NOVA?14+28*smooth(t):6.8):(novaDrop?9.5:4.6),0);
+            if(novaDrop){
+                double[] star=dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.whiteNovaPath(age,v.cue().ticks(),actor.x+facing.x*.82-facing.z*.40,actor.y+1.52,actor.z+facing.z*.82+facing.x*.40,aim.x,aim.y,aim.z);
+                target=new Vec3(star[0],star[1],star[2]);
+            }
+            desired=target.subtract(facing.scale(distance*.55)).add(side.scale(sign*(distance*.70+2*e))).add(0,phase==CrossReverieCue.IMPACT?(v.cue().page()==Page.WHITE_NOVA?14+28*smooth(t):6.8):(novaDrop?2.2:4.6),0);
         }
         Vec3 at=vanilla.lerp(desired,e);
         HitResult hit=mc.level.clip(new ClipContext(target,at,ClipContext.Block.VISUAL,ClipContext.Fluid.NONE,mc.player));

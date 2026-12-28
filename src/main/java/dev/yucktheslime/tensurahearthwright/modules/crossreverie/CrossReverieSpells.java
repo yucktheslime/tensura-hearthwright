@@ -280,6 +280,14 @@ public final class CrossReverieSpells {
             if(budget--<=0)break;
             if(!enemy(p,e)||!clearLine(p,a.at.add(0,.15,0),middle(e)))continue;
             Vec3 diff=a.at.subtract(e.position()).multiply(1,0,1);double length=diff.length();
+            if(a.page==Page.GRAVITY_ABYSS){
+                // Visible weighted pressure during the actual cast, even at the center.
+                Vec3 direction=length<.4?Vec3.ZERO:diff.normalize();
+                double fall=Math.max(.25,1-length/a.profile.radius());
+                e.push(direction.x*.12*fall,e.onGround()?-.12:-.42*fall,direction.z*.12*fall);
+                e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,10,2));
+                e.hurtMarked=true;continue;
+            }
             if(length<.4)continue;
             Vec3 dir=diff.normalize();
             double strength=a.page==Page.GRAVITY_ABYSS?.32:.18;
@@ -395,7 +403,7 @@ public final class CrossReverieSpells {
             case FLARE_BURST,INFINITY_DETONATION -> e.igniteForSeconds(5);
             case GRAVITY_ABYSS,BLACK_HOLE_ARROW -> {
                 Vec3 pull=a.at.subtract(e.position()).multiply(1,0,1).normalize();
-                e.push(pull.x*.65,.15,pull.z*.65);e.hurtMarked=true;
+                e.push(pull.x*.65,a.page==Page.GRAVITY_ABYSS?-.45:.15,pull.z*.65);e.hurtMarked=true;
                 e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,40,1));
             }
             case DARKNESS_LANCE -> {

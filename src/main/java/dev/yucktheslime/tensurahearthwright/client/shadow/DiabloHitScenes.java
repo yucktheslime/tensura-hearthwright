@@ -7,7 +7,8 @@ import dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRul
 public final class DiabloHitScenes extends GlowPieces {
     public DiabloHitScenes(GlowMesh mesh){super(mesh);}
     public static int life(Page page){return switch(page){
-        case ABSOLUTE_ZERO,FLARE_BURST,INFINITY_DETONATION->60;
+        case ABSOLUTE_ZERO->80;
+        case FLARE_BURST,INFINITY_DETONATION->60;
         case BLACK_HOLE_ARROW,GRAVITY_ABYSS,DARKNESS_LANCE,NARAKU->44;
         case DARK_PRESS,APOCALYPSE_ABYSS,SHINING_LANCE,ANNIHILATION_SPHERE->36;
         case WHITE_NOVA,DARK_ARC_SEEK->28;
@@ -30,6 +31,37 @@ public final class DiabloHitScenes extends GlowPieces {
     private void slash(double x,double y,double z,double r,double height,double alpha,int color,int direction){
         thread(q->{double g=q*Math.PI*1.7+direction*.8;return p(x+Math.cos(g)*r,y+height*(.18+.66*q),z+Math.sin(g)*r);},q->alpha*Math.sin(Math.PI*q),28,.10,color);
     }
+    /** Broad sculpted ice prism, with staggered facets rather than crossed light streaks. */
+    private void iceCrystal(double x,double y,double z,double width,double height,double rotation,double alpha){
+        if(height<.02||width<.02)return;
+        int n=6; double[][] base=new double[n][],mid=new double[n][];
+        for(int i=0;i<n;i++){
+            double g=rotation+i*Math.PI*2/n;
+            base[i]=p(x+Math.cos(g)*width*.70,y,z+Math.sin(g)*width*.70);
+            mid[i]=p(x+Math.cos(g)*width,y+height*.56,z+Math.sin(g)*width);
+        }
+        double[] tip=p(x+Math.cos(rotation)*width*.28,y+height,z+Math.sin(rotation)*width*.28);
+        int[] palette={0x83C9E9,0xCBEAF7,0x62A8D3,0xAFDFF1,0x4C94BD,0xE8F9FF};
+        for(int i=0;i<n;i++){
+            int j=(i+1)%n,c=color(palette[i],alpha),b=color(mix(palette[i],0xF3FBFF,.28),alpha);
+            quad(GlowMesh.SOLID,FULL,base[i],mid[i],mid[j],base[j],0,1,c,b,b,c);
+            quad(GlowMesh.SOLID,FULL,mid[i],tip,tip,mid[j],0,1,b,color(0xF4FDFF,alpha),color(0xF4FDFF,alpha),b);
+        }
+    }
+    private void pressureFractures(double x,double y,double z,double r,double a){
+        for(int i=0;i<7;i++){
+            double angle=i*2.399963+rnd(i,22)*.4,dx=Math.cos(angle),dz=Math.sin(angle);
+            double[] last=p(x+dx*r*.22,y+.025,z+dz*r*.22);
+            for(int j=1;j<=4;j++){
+                double d=r*(.22+j*.38),bend=(rnd(i,j+29)-.5)*r*.32;
+                double[] next=p(x+dx*d-dz*bend,y+.026,z+dz*d+dx*bend);
+                double vx=next[0]-last[0],vz=next[2]-last[2],len=Math.max(.001,Math.hypot(vx,vz)),w=r*.042*(1-.1*j);
+                int c=color(0x201829,a*.86);
+                quad(GlowMesh.SOLID,FULL,p(last[0]-vz/len*w,last[1],last[2]+vx/len*w),p(last[0]+vz/len*w,last[1],last[2]-vx/len*w),p(next[0]+vz/len*w,next[1],next[2]-vx/len*w),p(next[0]-vz/len*w,next[1],next[2]+vx/len*w),0,1,c,c,c,c);
+                last=next;
+            }
+        }
+    }
     public void draw(Page page,int nonce,double age,double x,double y,double z,double width,double height,boolean survived){
         int lifetime=life(page);if(lifetime<=0||!Double.isFinite(age)||age<0||age>=lifetime)return;
         t=clock=age;life=lifetime;seed=nonce;
@@ -48,15 +80,22 @@ public final class DiabloHitScenes extends GlowPieces {
                 ring(x,y+.05,z,r*(1.6-.85*ease(age/35)),.07,0xD3AAFF,a*.78);
             }
             case ABSOLUTE_ZERO -> {
-                // Actual frozen victim: crystalline icy spears surrounding the body,
-                // gradually thinning as the demonstrated freeze continues.
-                for(int i=0;i<many(24);i++){
-                    double g=i*2.399963,r0=r*(.70+.45*rnd(i,4)),ht=h*(.45+.68*rnd(i,5))*opening;
-                    double sx=x+Math.cos(g)*r0,sz=z+Math.sin(g)*r0;
-                    beam(STREAK,p(sx,y-.08,sz),p(sx+Math.cos(g)*.12,y+ht,sz+Math.sin(g)*.12),.10+r*.07,0x78DCFF,a*.90,a*.55);
-                    beam(LINE,p(sx,y,sz),p(sx,y+ht*.87,sz),.028,0xE6FAFF,a*.74,a*.24);
+                // A solid, translucent faceted frozen prison rises from the feet.
+                double grow=ease(age/9),release=1-ease((age-62)/18);
+                double solid=a*release*.91;
+                if(survived){
+                    // Eight overlapping broad ice prisms visibly surround the actual mob.
+                    for(int i=0;i<8;i++){
+                        double g=i*Math.PI/4+rnd(i,4)*.16,d=r*.69,ht=h*(.92+.28*rnd(i,5))*grow;
+                        iceCrystal(x+Math.cos(g)*d,y-.05,z+Math.sin(g)*d,r*.56,ht,g,solid);
+                    }
                 }
-                ring(x,y+.08,z,r*1.4,.13,0xB4E7FF,a*.72);dot(x,cy,z,r*.85,h*.52,0xA1DFFF,a*.19);
+                for(int i=0;i<many(10);i++){
+                    double g=i*2.399963,d=r*(1.1+.25*rnd(i,6));
+                    iceCrystal(x+Math.cos(g)*d,y-.04,z+Math.sin(g)*d,r*.38,h*(.3+.45*rnd(i,7))*grow,g,solid*.76);
+                }
+                dot(x,cy,z,r*.95,h*.55,0xB5E8FF,a*.12);
+                if(age<14||age>62)fan(x,y+h*.35,z,r*1.9,h,a*.75,0xC8F2FF);
             }
             case FLARE_BURST, INFINITY_DETONATION -> {
                 for(int i=0;i<many(22);i++){
@@ -69,8 +108,17 @@ public final class DiabloHitScenes extends GlowPieces {
                 if(page==Page.INFINITY_DETONATION)for(int i=0;i<3;i++){double q=clamp((age-i*8)/13);if(q>0&&q<1)ring(x,y+.12+i*.16,z,r*(1+1.7*q),.09,0xFF8135,a*(1-q));}
             }
             case GRAVITY_ABYSS -> {
-                wrap(x,y,z,r*(2.1-1.05*ease(age/35)),h*1.20,a*.98,0xBA82FF,2);
-                for(int ax=0;ax<3;ax++){double q=clamp((age-ax*6)/23);if(q>0&&q<1)ring(x,y+.1+ax*.23,z,r*(2.4-1.6*q),.07,0xAE61FF,a*q*(1-q)*3);}
+                // Broad pressure bands visibly descend, ending at a dark fracture
+                // decal under the feet; no destructive world mutation.
+                pressureFractures(x,y,z,r*1.9,a);
+                for(int i=0;i<4;i++){
+                    double q=clamp((age-i*4)/18);
+                    if(q>0&&q<1)ring(x,y+.06+h*1.8*(1-q),r*(2.1-.6*q),.10,0xA77AD9,a*Math.sin(Math.PI*q));
+                }
+                for(int i=0;i<many(12);i++){
+                    double g=i*2.399963,d=r*(1.3+.25*rnd(i,31)),drop=1-clamp((age-rnd(i,33)*5)/18);
+                    beam(STREAK,p(x+Math.cos(g)*d,y+h*2.0*drop,z+Math.sin(g)*d),p(x+Math.cos(g)*d,y+.03,z+Math.sin(g)*d),.065,0x8360B6,a*.7,a*.15);
+                }
             }
             case SHINING_LANCE -> {
                 fan(x,cy,z,r*2.7,h,a*.9,0xF3FAFF);

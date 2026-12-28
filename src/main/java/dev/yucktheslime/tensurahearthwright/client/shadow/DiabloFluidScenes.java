@@ -307,6 +307,13 @@ public final class DiabloFluidScenes extends GlowPieces {
         if(fade<=.003)return;
         if(!page.grand){ordinary(page,phase,q,fade,ax,ay,az,fx0,fz0,x,y,z,radius);return;}
         if(phase==0){
+            if(page==Page.WHITE_NOVA){
+                double hx=ax+fx0*.82-fz0*.40,hy=ay+1.52,hz=az+fz0*.82+fx0*.40;
+                double a=fade*smooth((q-.42)/.35),r=.12+.025*Math.sin(age*.38);
+                dot(hx,hy,hz,r,r,0xFFFFFF,a);
+                dot(hx,hy,hz,r*2,r*2,0xD7ECFF,a*.20);
+                return;
+            }
             // Actor-first staging: streams curl toward one point above the outstretched hand,
             // no enormous face-level geometry before the approved sigil has been read.
             double s=smooth(q),hx=ax+fx0*1.0,hy=ay+2.25,hz=az+fz0*1.0;
@@ -326,11 +333,11 @@ public final class DiabloFluidScenes extends GlowPieces {
                     // Exact requested silhouette: one tiny, twinkling white orb.
                     // Radius is fixed to a small fraction of a block. No tail, streak, column,
                     // ribbons or floor rings during the fall; visual weight is reserved for impact.
-                    double h=CrossReverieAttackProfiles.whiteNovaAltitude(age,ticks),r=.18+.018*Math.sin(age*.38);
+                    double[] path=CrossReverieAttackProfiles.whiteNovaPath(age,ticks,ax+fx0*.82-fz0*.40,ay+1.52,az+fz0*.82+fx0*.40,x,y,z);
+                    double px=path[0],py=path[1],pz=path[2],r=.125+.012*Math.sin(age*.38);
                     double twinkle=.82+.18*Math.sin(age*.34);
-                    ball(x,y+h,z,r,0xF7FCFF,fade*.85,0,fade*.26,0);
-                    dot(x,y+h,z,r*.82,r*.82,0xFFFFFF,fade*twinkle);
-                    dot(x,y+h,z,r*2.1,r*2.1,0xD7ECFF,fade*.20);
+                    dot(px,py,pz,r,r,0xFFFFFF,twinkle);
+                    dot(px,py,pz,r*2.1,r*2.1,0xD7ECFF,fade*.25);
                 }
                 case ANNIHILATION_SPHERE -> {
                     double h=.65+12*(1-q),r=focusedOrb(age,ticks);

@@ -196,7 +196,7 @@ public final class DiabloAttackFixture {
             case BLACK_HOLE_ARROW -> 14;
             case ABSOLUTE_ZERO,FLARE_BURST -> 3;
             case GRAVITY_ABYSS,ANNIHILATION_SPHERE -> 23;
-            case WHITE_NOVA -> 35;
+            case WHITE_NOVA -> 63;
             case INFINITY_DETONATION -> 17;
             case DARK_PRESS -> 13;
             case NARAKU -> 25;

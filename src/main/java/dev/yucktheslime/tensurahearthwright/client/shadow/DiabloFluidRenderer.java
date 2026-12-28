@@ -78,15 +78,26 @@ public final class DiabloFluidRenderer {
         HIT_SCENE.quality=(particles==0?.46:particles==1?.32:.18)*(cam.distanceTo(target)>32?.7:1);
         HIT_SCENE.calm=mc.options.hideLightningFlash().get()||mc.options.screenEffectScale().get()<.35;
         HIT_SCENE.draw(c.page(),c.nonce(),age,target.x,target.y,target.z,c.width(),c.height(),c.survived());
-        int quads=Math.min(HIT_MESH.quads[GlowMesh.LIGHT],320);if(quads<=0)return 0;
-        var buffers=mc.renderBuffers().bufferSource();VertexConsumer out=buffers.getBuffer(Types.LIGHT);
-        Matrix4f m=event.getPoseStack().last().pose();float[] data=HIT_MESH.at[GlowMesh.LIGHT];int[] argb=HIT_MESH.argb[GlowMesh.LIGHT];
-        try{
-          for(int i=0,v=0;v<quads*4;v++,i+=5){
-             int rgba=argb[v],a=rgba>>>24;if(HIT_SCENE.calm)a=(int)(a*.45);
-             out.addVertex(m,data[i],data[i+1],data[i+2]).setUv(data[i+3],data[i+4]).setColor((rgba>>16&255)*a/255,(rgba>>8&255)*a/255,(rgba&255)*a/255,255);
-          }
-        }finally{buffers.endBatch(Types.LIGHT);}
-        return quads;
+        int total=0;
+        var buffers=mc.renderBuffers().bufferSource();
+        Matrix4f m=event.getPoseStack().last().pose();
+        for(int list:new int[]{GlowMesh.SOLID,GlowMesh.LIGHT}){
+            boolean additive=list==GlowMesh.LIGHT;
+            int quads=Math.min(HIT_MESH.quads[list],320-total); if(quads<=0)continue;
+            total+=quads;
+            var type=additive?Types.LIGHT:Types.SOLID;
+            VertexConsumer out=buffers.getBuffer(type);
+            float[] data=HIT_MESH.at[list];int[] argb=HIT_MESH.argb[list];
+            try {
+                for(int i=0,v=0;v<quads*4;v++,i+=5){
+                    int rgba=argb[v],a=rgba>>>24;
+                    if(HIT_SCENE.calm&&additive)a=(int)(a*.45);
+                    int k=additive?a:255;
+                    var vertex=out.addVertex(m,data[i],data[i+1],data[i+2]).setUv(data[i+3],data[i+4]).setColor((rgba>>16&255)*k/255,(rgba>>8&255)*k/255,(rgba&255)*k/255,additive?255:a);
+                    if(!additive)vertex.setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0,1,0);
+                }
+            }finally{buffers.endBatch(type);}
+        }
+        return total;
     }
 }

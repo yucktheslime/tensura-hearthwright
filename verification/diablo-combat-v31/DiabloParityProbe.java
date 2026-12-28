@@ -33,7 +33,7 @@ public final class DiabloParityProbe {
         var p=CrossReverieAttackProfiles.of(Page.APOCALYPSE_ABYSS);
         check(p.targetBudget()==1&&p.focused()&&p.delayTicks()==44,"focused ritual no extra targets or timings");
         var n=CrossReverieAttackProfiles.of(Page.WHITE_NOVA);
-        check(n.radius()==64&&n.delayTicks()==36&&n.waveTicks()==24,"biome area/timing preserved");
+        check(n.radius()==64&&n.delayTicks()==64&&n.waveTicks()==24,"biome area and slower descent");
         System.out.println(cases+" parity assertions PASS");
     }
 }

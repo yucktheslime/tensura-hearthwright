@@ -15,7 +15,7 @@ public record CrossReverieCinematicStyle(int color, int core, double size, int g
             case ABSOLUTE_ZERO -> new CrossReverieCinematicStyle(0x48BFF1,0xD8FAFF,1.35,6,"ABSOLUTE ZERO","Cold crystallizes","Frozen frontier","Crystalline aftermath");
             case FLARE_BURST -> new CrossReverieCinematicStyle(0xFF5420,0xFFCA63,1.2,8,"FLARE BURST","Concentrating fire","Flame released","Ember rain");
             case GRAVITY_ABYSS -> new CrossReverieCinematicStyle(0x3827A7,0xB98EFF,1.7,5,"GRAVITY ABYSS","Bending the field","Gravity contraction","Abyssal collapse");
-            case WHITE_NOVA -> new CrossReverieCinematicStyle(0xB2DFFF,0xE9F5FF,2.2,8,"WHITE NOVA  /  BIOME-BUSTER","A star beyond the firmament","Starfall","The widening nova");
+            case WHITE_NOVA -> new CrossReverieCinematicStyle(0xB2DFFF,0xE9F5FF,2.2,8,"WHITE NOVA  /  BIOME-BUSTER","Gathering a spark","Quiet descent","The widening nova");
             case SHINING_LANCE -> new CrossReverieCinematicStyle(0xF6BB48,0xFFF2B7,1.05,4,"SHINING LANCE","Forging the light","Lance released","Light fracture");
             case DARKNESS_LANCE -> new CrossReverieCinematicStyle(0x83246E,0xEB81CB,1.1,4,"DARKNESS LANCE","Forging the dark","Lance released","Dark fracture");
             case ANNIHILATION_SPHERE -> new CrossReverieCinematicStyle(0xB75BDA,0xF2A0FF,1.8,8,"ANNIHILATION SPHERE  /  BOSS-BUSTER","Condensing the abyss","Singularity descends","Focused annihilation");

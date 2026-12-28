@@ -79,7 +79,7 @@ public final class CrossReverieCombatVfx {
                 if(actor==null||!actor.isAlive()){it.remove();continue;}
                 if(grandDraws<6){DiabloFluidRenderer.draw(event,c,age,c.phase()==CrossReverieCue.CHARGE?actor.getPosition(partial):active.origin().subtract(0,actor.getBbHeight()*.72,0),active.direction());grandDraws++;}
             }
-            if(age>=c.ticks())continue;
+            if(age>=c.ticks()||c.page()==Page.WHITE_NOVA&&c.phase()==CrossReverieCue.DESCENT)continue;
             Profile p=PROFILE.get(c.page());
             if(p==null){it.remove();continue;}
             float t=clamp(age/Math.max(1f,c.ticks()));

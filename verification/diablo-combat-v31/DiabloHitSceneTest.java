@@ -11,17 +11,18 @@ public final class DiabloHitSceneTest {
       int visible=0;
       for(double quality:new double[]{.18,.32,.46})for(double age=0;age<=DiabloHitScenes.life(p);age+=.5){
         mesh.clear();scenes.quality=quality;scenes.draw(p,1234,age,0,0,0,1.2,2.4,true);
-        int n=mesh.quads[GlowMesh.LIGHT];max=Math.max(n,max);samples++;
+        int n=mesh.quads[GlowMesh.LIGHT]+mesh.quads[GlowMesh.SOLID];max=Math.max(n,max);samples++;
         if(n>320)throw new AssertionError("hit mesh budget "+p+" "+n);
         if(n>0)visible++;
-        if(mesh.quads[GlowMesh.SOLID]!=0)throw new AssertionError("target effect must not obscure victim");
-        for(int i=0;i<n*20;i++)if(!Float.isFinite(mesh.at[GlowMesh.LIGHT][i]))throw new AssertionError("non-finite hit geometry "+p);
+        if(mesh.quads[GlowMesh.SOLID]!=0&&p!=Page.ABSOLUTE_ZERO&&p!=Page.GRAVITY_ABYSS)throw new AssertionError("unexpected solid art");
+        if(age>10&&age<20&&(p==Page.ABSOLUTE_ZERO||p==Page.GRAVITY_ABYSS)&&mesh.quads[GlowMesh.SOLID]==0)throw new AssertionError("missing solid ice or pressure fractures");
+        for(int list:new int[]{GlowMesh.LIGHT,GlowMesh.SOLID})for(int i=0;i<mesh.quads[list]*20;i++)if(!Float.isFinite(mesh.at[list][i]))throw new AssertionError("non-finite hit geometry "+p);
       }
       if(visible<5)throw new AssertionError("missing hit art "+p);
     }
     DiabloFluidScenes nova=new DiabloFluidScenes(mesh);nova.camX=5;nova.camY=5;nova.camZ=-10;nova.rx=1;nova.uy=1;nova.quality=.46;
-    mesh.clear();nova.draw(Page.WHITE_NOVA,2,99,18,36,64,0,0,0,0,1,0,0,8);
-    double expected=dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.whiteNovaAltitude(18,36)-nova.camY;
+    mesh.clear();nova.draw(Page.WHITE_NOVA,2,99,32,64,64,0,0,0,0,1,0,0,8);
+    double expected=dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.whiteNovaPath(32,64,-.40,1.52,.82,0,0,8)[1]-nova.camY;
     for(int i=0;i<mesh.quads[GlowMesh.LIGHT]*20;i+=5){
       float height=mesh.at[GlowMesh.LIGHT][i+1];
       if(Math.abs(height-expected)>.7)throw new AssertionError("White Nova has a trail or floor art "+height);
