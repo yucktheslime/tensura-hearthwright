@@ -10,6 +10,7 @@ public record CrossReverieCinematicStyle(int color, int core, double size, int g
         if(p==null)return null;
         return switch(p){
             case FLIGHT -> null;
+            case MATOI_IZUNA -> new CrossReverieCinematicStyle(0x7661EE,0xFAF5FF,2.4,8,"MATOI IZUNA","Raise the lightning sigil","Forked discharge","Electrical aftershock");
             case HEAVENS_FALL -> new CrossReverieCinematicStyle(0x696152,0xD7CCB9,.55,3,"HEAVEN’S FALL","Raise rough stone","Stone volley","Shatter");
             case DARK_BULLET -> new CrossReverieCinematicStyle(0x45205D,0xD49AFF,.36,3,"DARK BULLET","Gather a pellet","Dark shot","Disperse");
             case DARK_ARC_SEEK -> new CrossReverieCinematicStyle(0x7335BD,0xD9B2FF,.85,3,"DARK ARC SEEK","Gather the seeking arc","Tracking spell","Arc dispersal");

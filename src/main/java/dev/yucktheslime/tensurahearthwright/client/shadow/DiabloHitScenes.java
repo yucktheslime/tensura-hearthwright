@@ -12,6 +12,7 @@ public final class DiabloHitScenes extends GlowPieces {
         case BLACK_HOLE_ARROW,GRAVITY_ABYSS,DARKNESS_LANCE,NARAKU->44;
         case DARK_PRESS,APOCALYPSE_ABYSS,SHINING_LANCE,ANNIHILATION_SPHERE->36;
         case WHITE_NOVA,DARK_ARC_SEEK->28;
+        case MATOI_IZUNA->36;
         case HEAVENS_FALL,DARK_BULLET->10;
         default->0;
     };}
@@ -70,6 +71,22 @@ public final class DiabloHitScenes extends GlowPieces {
         double pulse=1-ease(age/16),opening=out(0,12);
         double cy=y+h*.52;
         switch(page){
+            case MATOI_IZUNA -> {
+                double glow=a*(calm?.4:1),decay=1-ease(age/36);
+                // Envelope follows each confirmed victim's actual bounds (including Hydra parent).
+                for(int i=0;i<7;i++){
+                    double g=i*2.399963,radius=r*(.75+.35*rnd(i,28)),dx=Math.cos(g),dz=Math.sin(g);
+                    double[] last=p(x+dx*radius,y,z+dz*radius);
+                    for(int j=1;j<=8;j++){
+                        double hq=j/8.0,side=(rnd(i*11+j,40+(int)(clock/4))-.5)*r*.9;
+                        double[] next=p(x+dx*radius-dz*side,y+h*hq,z+dz*radius+dx*side);
+                        beam(LINE,last,next,.17,0x8451FF,glow*.48,glow*.36);
+                        beam(LINE,last,next,.055,0xF9F5FF,glow*.95,glow*.8);
+                        last=next;
+                    }
+                }
+                dot(x,cy,z,r*1.3,h*.72,0xD6C4FF,glow*.42*decay);
+            }
             case HEAVENS_FALL -> {
                 double end=1-ease(age/10);
                 for(int i=0;i<6;i++){double g=i*2.399963,d=r*(.4+.7*(1-end));dot(x+Math.cos(g)*d,cy+(.5-rnd(i,17))*h,z+Math.sin(g)*d,.09,.09,0x817563,end*.52);}

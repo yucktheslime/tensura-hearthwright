@@ -193,9 +193,10 @@ public final class DiabloAttackFixture {
         for(Page page:Page.values()){
             if(!CrossReverieSpells.implemented(page))continue;
             var key=CrossReverieSpells.damageType(page);
-            String expected=page==Page.NARAKU?"cross_reverie_void":page.grand?"cross_reverie_ultimate":"cross_reverie_spell";
+            String expected=page==Page.MATOI_IZUNA?"cross_reverie_lightning":page==Page.NARAKU?"cross_reverie_void":page.grand?"cross_reverie_ultimate":"cross_reverie_spell";
             if(!key.location().getPath().equals(expected))return "FAIL wrong selected damage key "+page+" "+key.location();
             var source=new DamageSource(registry.getHolderOrThrow(key),p,p);
+            if((page==Page.MATOI_IZUNA)!=tag(source,"is_lightning"))return "FAIL native lightning tag "+page;
             for(String id:List.of("bypasses_armor","bypasses_resistance","bypasses_effects")){
                 if(tag(source,id)!=(page.grand||page==Page.NARAKU&&id.equals("bypasses_armor")))return "FAIL damage tag mismatch "+page+" "+id;
             }
@@ -261,6 +262,7 @@ public final class DiabloAttackFixture {
     private static boolean damaged(LivingEntity e,float initial){return !e.isAlive()||e.getHealth()<initial-.01f;}
     private static int minDelay(Page page){
         return switch(page){
+            case MATOI_IZUNA -> 11;
             case BLACK_HOLE_ARROW -> 14;
             case ABSOLUTE_ZERO,FLARE_BURST -> 3;
             case GRAVITY_ABYSS,ANNIHILATION_SPHERE -> 23;

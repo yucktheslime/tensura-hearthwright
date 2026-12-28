@@ -42,7 +42,8 @@ public final class CrossReverieRules {
         NARAKU(4,false,.28,42,45,1.05),
         APOCALYPSE_ABYSS(5,true,.65,90,180,4.5),
         DARK_BULLET(1,false,.003,0,0,.035), // appended; ordinary, repeated native projectile
-        HEAVENS_FALL(2,false,.008,0,0,.075); // rapid summoned stone
+        HEAVENS_FALL(2,false,.008,0,0,.075), // rapid summoned stone
+        MATOI_IZUNA(4,false,.27,30,40,1.25); // focused lightning with bounded arc splash
         public final int tier,chargeTicks,cooldownSeconds;
         public final boolean grand;
         public final double magiculeFraction,damageFactor;

@@ -777,6 +777,9 @@
       }
     ]
   },
+  "diablo_matoi_izuna_charge": {"sounds":[{"name":"minecraft:block.beacon.power_select","type":"event","stream":false}]},
+  "diablo_matoi_izuna_release": {"sounds":[{"name":"minecraft:entity.lightning_bolt.impact","type":"event","stream":false}]},
+  "diablo_matoi_izuna_impact": {"sounds":[{"name":"minecraft:entity.lightning_bolt.thunder","type":"event","stream":false}]},
   "diablo_heavens_fall_release": {"sounds":[{"name":"minecraft:block.stone.place","type":"event","stream":false}]},
   "diablo_heavens_fall_impact": {"sounds":[{"name":"minecraft:block.stone.break","type":"event","stream":false}]},
   "diablo_dark_bullet_release": {

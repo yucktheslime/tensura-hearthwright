@@ -31,7 +31,9 @@ public final class AttackProfilesProbe {
             }
             if(profile.waveTicks()>0)check(Math.abs(old-profile.radius())<1e-9,"reaches full radius");
         }
-        check(count==15,"Fifteen native combat pages");
+        check(count==16,"Sixteen native combat pages");
+        var lightning=of(Page.MATOI_IZUNA);
+        check(Page.MATOI_IZUNA.ordinal()==16&&lightning.focused()&&lightning.motion()==Motion.LIGHTNING_RUSH&&lightning.targetBudget()==4&&lightning.delayTicks()==12,"Lightning focused strike, bounded splash");
         var stone=of(Page.HEAVENS_FALL);
         check(Page.HEAVENS_FALL.ordinal()==15&&Page.HEAVENS_FALL.rapid()&&Page.HEAVENS_FALL.cooldownTicks()==7&&stone.delayTicks()==2&&stone.targetBudget()==1,"Bounded rising stone volley appended");
         check(Page.DARK_BULLET.ordinal()==14&&Page.DARK_BULLET.cooldownTicks()==5&&Page.DARK_BULLET.chargeTicks==0,"Append rapid basic page with native tick cadence");

@@ -18,7 +18,7 @@ class CinematicStyleTest{
       assertions+=4;
    }
   }
-  if(titles.size()!=15||grand!=4)throw new AssertionError("roster");
-  System.out.println("15 unique styles, four grand; "+assertions+" camera assertions passed");
+  if(titles.size()!=16||grand!=4)throw new AssertionError("roster");
+  System.out.println("16 unique styles, four grand; "+assertions+" camera assertions passed");
  }
 }

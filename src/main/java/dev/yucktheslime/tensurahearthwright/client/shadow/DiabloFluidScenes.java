@@ -146,6 +146,41 @@ public final class DiabloFluidScenes extends GlowPieces {
             quad(GlowMesh.SOLID,FULL,points[j][i],points[j][k],points[j+1][k],points[j+1][i],0,1,c,c,c,c);
         }
     }
+    /** Jagged, forked energy with a luminous core. Discharge is not a straight beam.
+     * Seed changes on a restrained four-tick rhythm, preventing single-frame flicker. */
+    private void lightning(double[] A,double[] B,int salt,double width,double alpha){
+        int n=9,frame=(int)(clock/4);double[] last=A;
+        double dx=B[0]-A[0],dy=B[1]-A[1],dz=B[2]-A[2],len=Math.sqrt(dx*dx+dy*dy+dz*dz);
+        if(len<.01||alpha<.01)return;
+        for(int i=1;i<=n;i++){
+            double q=i/(double)n,d=Math.sin(Math.PI*q)*Math.min(1.5,len*.18);
+            double[] next=p(A[0]+dx*q+(rnd(salt+i,11+frame)-.5)*d,
+                A[1]+dy*q+(rnd(salt+i,22+frame)-.5)*d,A[2]+dz*q+(rnd(salt+i,33+frame)-.5)*d);
+            beam(LINE,last,next,width*3,0x8953FF,alpha*.58,alpha*.38);
+            beam(LINE,last,next,width,0xFBF4FF,alpha,alpha*.92);
+            if(i==3||i==6){
+                double side=(i==3?-1:1),b=Math.min(2,len*.30);
+                double[] mid=p(next[0]+side*b*.55,next[1]+b*.35,next[2]-b*.29),tip=p(next[0]+side*b,next[1]+b*.06,next[2]+b*.36);
+                beam(LINE,next,mid,width*.68,0xE0CAFF,alpha*.7,alpha*.48);
+                beam(LINE,mid,tip,width*.42,0xC29CFF,alpha*.48,0);
+            }
+            last=next;
+        }
+    }
+    private void lightningSigil(double x,double y,double z,double r,double a){
+        ring(x,y,z,r,.055,0xF2E7FF,a);ring(x,y+.035,z,r*.91,.11,0x8256FF,a*.85);
+        ring(x,y+.05,z,r*.72,.038,0xDCCCFF,a*.82);
+        for(int i=0;i<16;i++){
+            double g=i*Math.PI/8+clock*.012,dx=Math.cos(g),dz=Math.sin(g),gx=x+dx*r*.82,gz=z+dz*r*.82;
+            double[] a0=p(gx-dz*r*.040,y+.055,gz+dx*r*.04),b0=p(gx+dx*r*.075,y+.055,gz+dz*r*.075),c0=p(gx+dz*r*.04,y+.055,gz-dx*r*.04);
+            beam(LINE,a0,b0,.035,0xFAEDFF,a,a);beam(LINE,b0,c0,.035,0xFAEDFF,a,a);
+            if(i%2==0)beam(LINE,b0,p(gx-dx*r*.06,y+.055,gz-dz*r*.06),.028,0xBDA3FF,a,a);
+        }
+        for(int i=0;i<8;i++){
+            double g=i*Math.PI/4+clock*.012,h=g+Math.PI*.75;
+            beam(LINE,p(x+Math.cos(g)*r*.71,y+.04,z+Math.sin(g)*r*.71),p(x+Math.cos(h)*r*.71,y+.04,z+Math.sin(h)*r*.71),.04,0xD8C0FF,a*.85,a*.8);
+        }
+    }
     private void paleRing(double x,double y,double z,double r,double w,double a){
         for(int i=0;i<5;i++)ring(x,y+i*.008,z,Math.max(.05,r+(i-2)*w*.45),w*.26,i%2==0?0xFFF0C1:0xFFFDF3,a*(.25+.13*i));
     }
@@ -438,6 +473,25 @@ public final class DiabloFluidScenes extends GlowPieces {
         int rgb=hue(page),dark=deep(page),bright=core(page);
         double q=safe(age/ticks),fade=alpha(age,duration,phase==3?1.5:4,phase==3?20:5);
         if(fade<=.003&&!page.rapid())return;
+        if(page==Page.MATOI_IZUNA){
+            double scale=calm?.45:1,opacity=scale*Math.min(1,(age+1)/3);
+            if(phase==0){
+                double r=.5+3.0*smooth(age/18),sx=ax+fx0*.95-fz0*.38,sy=ay+2.65,sz=az+fz0*.95+fx0*.38;
+                lightningSigil(sx,sy,sz,r,opacity);
+                for(int i=0;i<5;i++){double g=i*2.399963+age*.09;lightning(p(sx,sy-.7,sz),p(sx+Math.cos(g)*r*.82,sy+.05,sz+Math.sin(g)*r*.82),20+i*19,.04,opacity*.86);}
+            }else if(phase==2){
+                double u=safe(age/ticks),sx=ax+fx0*.9-fz0*.38,sy=ay+1.82,sz=az+fz0*.9+fx0*.38;
+                for(int i=0;i<4;i++){double g=i*Math.PI/2+clock*.18,d=.35+i*.18;
+                    lightning(p(sx,sy,sz),p(sx+(x-sx)*u+Math.cos(g)*d,sy+(y+1-sy)*u+Math.sin(g)*d,sz+(z-sz)*u+Math.sin(g)*d),99+i*23,.065,opacity);}
+            }else if(phase==3){
+                double a=scale*(1-smooth(age/36)),r=1.3+Math.min(2.8,radius*.5);int n=many(9);
+                for(int i=0;i<n;i++){double g=i*2.399963+clock*.06,d=r*(.7+.3*rnd(i,84));
+                    lightning(p(x+Math.cos(g)*d,y+5.5,z+Math.sin(g)*d),p(x+Math.cos(g)*d*.25,y+.15,z+Math.sin(g)*d*.25),150+i*23,.065,a*.86);
+                }
+                dot(x,y+1.6,z,r*.9,r*.8,0xF3E9FF,a*.45);
+            }
+            return;
+        }
         if(page==Page.HEAVENS_FALL){
             if(phase==2){
                 double rise=safe(age/2),u=safe((age-2)/Math.max(1,ticks-2));

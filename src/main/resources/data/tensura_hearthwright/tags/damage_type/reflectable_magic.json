@@ -308,6 +308,10 @@
     {
       "id": "tensura_hearthwright:cross_reverie_void",
       "required": false
+    },
+    {
+      "id": "tensura_hearthwright:cross_reverie_lightning",
+      "required": false
     }
   ]
 }

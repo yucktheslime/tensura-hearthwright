@@ -17,6 +17,7 @@ public final class CrossReverieSavedData extends SavedData {
     public static final String ID="hearthwright_cross_reverie";
     private CrossReverieLedger ledger=new CrossReverieLedger();
     private boolean choiceProtectionUsed;
+    private final EnumSet<Relic> archiveClaimed=EnumSet.noneOf(Relic.class);
     private CrossReverieCooldowns cooldowns=new CrossReverieCooldowns();
     public static CrossReverieSavedData get(ServerPlayer player) {
         return player.serverLevel().getServer().overworld().getDataStorage().computeIfAbsent(
@@ -37,6 +38,24 @@ public final class CrossReverieSavedData extends SavedData {
         if(choiceProtectionUsed || progress(actor).filter(CrossReverieProgress::canChoose).isEmpty())return false;
         choiceProtectionUsed=true;setDirty();return true;
     }
+    synchronized boolean claimedRelic(Relic relic){return relic!=null&&archiveClaimed.contains(relic);}
+    /** Explicit one-time retrieval, not a respawn grant. Only the unique holder may collect
+     * an entitled relic and a full inventory leaves the claim untouched. */
+    synchronized boolean claimRelic(ServerPlayer player,Relic relic,net.minecraft.world.item.ItemStack stack){
+        if(player==null||!player.serverLevel().getServer().isSameThread()||player.isCreative()||player.isSpectator()
+           ||relic==null||stack==null||stack.getCount()!=1||archiveClaimed.contains(relic)
+           ||progress(player.getUUID()).filter(s->s.hasRelic(relic)).isEmpty())return false;
+        var validItem=switch(relic){
+            case DEMON_LORD_RING -> dev.yucktheslime.tensurahearthwright.registry.ModItems.DEMON_LORDS_RING.get();
+            case STAFF_OF_CROSS_REVERIE -> dev.yucktheslime.tensurahearthwright.registry.ModItems.CROSS_REVERIE_STAFF.get();
+            default -> null;
+        };
+        if(validItem==null||!stack.is(validItem))return false;
+        boolean already=player.getInventory().contains(stack)||(relic==Relic.DEMON_LORD_RING&&CrossReverieReflection.equipped(player));
+        if(!already&&(!player.getInventory().add(stack)||!stack.isEmpty()))return false;
+        archiveClaimed.add(relic);setDirty();
+        return true;
+    }
     synchronized long remaining(UUID actor,Page page,long now){
         return progress(actor).filter(s->s.hasPage(page)).isEmpty()?Long.MAX_VALUE:cooldowns.remaining(page,now);
     }
@@ -47,6 +66,12 @@ public final class CrossReverieSavedData extends SavedData {
     public static CrossReverieSavedData load(CompoundTag tag,HolderLookup.Provider lookup) {
         var data=new CrossReverieSavedData();
         data.choiceProtectionUsed=tag.getBoolean("choice_protection_used");
+        try{
+            var claimed=tag.getList("archive_claimed",8);
+            if(claimed.size()>Relic.values().length)throw new IllegalArgumentException("archive claims");
+            for(int i=0;i<claimed.size();i++)if(!data.archiveClaimed.add(Relic.valueOf(claimed.getString(i))))throw new IllegalArgumentException("duplicate relic");
+        }catch(RuntimeException invalid){data.archiveClaimed.addAll(EnumSet.allOf(Relic.class));}
+
         var deadlines=tag.getCompound("spell_deadlines");
         var savedDeadlines=new EnumMap<Page,Long>(Page.class);
         for(Page page:Page.values())if(deadlines.contains(page.name()))savedDeadlines.put(page,Math.max(0,deadlines.getLong(page.name())));
@@ -74,6 +99,7 @@ public final class CrossReverieSavedData extends SavedData {
     @Override public synchronized CompoundTag save(CompoundTag tag,HolderLookup.Provider lookup) {
         var state=ledger.snapshot();
         tag.putBoolean("choice_protection_used",choiceProtectionUsed);
+        var claims=new ListTag();archiveClaimed.stream().sorted().forEach(r->claims.add(StringTag.valueOf(r.name())));tag.put("archive_claimed",claims);
         var deadlines=new CompoundTag();var casts=cooldowns.snapshot();
         casts.pages().forEach((page,until)->deadlines.putLong(page.name(),until));
         tag.put("spell_deadlines",deadlines);tag.putLong("grand_until",casts.grandUntil());

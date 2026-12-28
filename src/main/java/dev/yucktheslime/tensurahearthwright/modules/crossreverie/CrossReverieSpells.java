@@ -63,7 +63,8 @@ public final class CrossReverieSpells {
     }
     private static final Map<ServerPlayer,Charge> CHARGES=new WeakHashMap<>();
     private static final Map<ServerPlayer,Active> ACTIVE=new WeakHashMap<>();
-    static ResourceKey<DamageType> damageType(Page page){return page==Page.NARAKU?VOID_DAMAGE:page!=null&&page.grand?ULTIMATE_DAMAGE:DAMAGE;}
+    private static final ResourceKey<DamageType> LIGHTNING_DAMAGE=ResourceKey.create(Registries.DAMAGE_TYPE,ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID,"cross_reverie_lightning"));
+    static ResourceKey<DamageType> damageType(Page page){return page==Page.MATOI_IZUNA?LIGHTNING_DAMAGE:page==Page.NARAKU?VOID_DAMAGE:page!=null&&page.grand?ULTIMATE_DAMAGE:DAMAGE;}
     static boolean implemented(Page page){return CrossReverieAttackProfiles.of(page)!=null;}
     private static long now(ServerPlayer p){return p.serverLevel().getServer().overworld().getGameTime();}
     private static boolean serverThread(ServerPlayer p){return p.serverLevel().getServer().isSameThread();}
@@ -258,6 +259,7 @@ public final class CrossReverieSpells {
     }
     private static SimpleParticleType particle(Page page){
         return switch(page){
+            case MATOI_IZUNA -> ParticleTypes.ELECTRIC_SPARK;
             case HEAVENS_FALL -> ParticleTypes.ASH;
             case ABSOLUTE_ZERO -> ParticleTypes.SNOWFLAKE;
             case FLARE_BURST -> ParticleTypes.FLAME;
@@ -428,7 +430,33 @@ public final class CrossReverieSpells {
         if(reachable)apply(p,a,target,a.damage);
         finish(p,a);
     }
+    private static void lightningRush(ServerPlayer p,Active a){
+        LivingEntity target=locked(p,a);
+        // Primary target must remain in the original strike area and visible from the caster.
+        // No lightning entity: no fire, transformation, weather, blocks or uncontrolled collateral.
+        boolean reachable=target!=null&&target.position().distanceToSqr(a.at)<=25
+            &&clearLine(p,p.getEyePosition(),middle(target));
+        if(a.elapsed<a.profile.delayTicks()){
+            if(reachable&&a.elapsed%3==0)point(a,ParticleTypes.ELECTRIC_SPARK,middle(target),8,.55,.045);
+            return;
+        }
+        if(!reachable){cancelActive(p,a);return;}
+        a.at=target.position();
+        CrossReverieCue.send(p,a.page,a.nonce,CrossReverieCue.IMPACT,a.at,36,(float)a.profile.radius());
+        point(a,ParticleTypes.ELECTRIC_SPARK,middle(target),24,.8,.15);
+        apply(p,a,target,a.damage);
+        // Max four distinct living UUIDs total, including the primary; native parent hitbox
+        // resolution and the accepted-attempt ledger are shared with the existing spells.
+        for(LivingEntity other:nearest(p,a,a.profile.radius())){
+            if(a.attempted.size()>=a.profile.targetBudget())break;
+            if(a.attempted.contains(other.getUUID())||!enemy(p,other))continue;
+            if(!clearLine(p,middle(target),middle(other))||!clearLine(p,p.getEyePosition(),middle(other)))continue;
+            apply(p,a,other,a.damage*.40);
+        }
+        finish(p,a);
+    }
     private static void descent(ServerPlayer p,Active a){
+        if(a.profile.motion()==Motion.LIGHTNING_RUSH){lightningRush(p,a);return;}
         if(a.profile.motion()==Motion.COMPRESSION||a.profile.motion()==Motion.DARK_PRISON||a.profile.motion()==Motion.RUNE_FIELD){
             focusedRitual(p,a);return;
         }
@@ -509,6 +537,7 @@ public final class CrossReverieSpells {
                 e.setTicksFrozen(Math.max(e.getTicksFrozen(),e.getTicksRequiredToFreeze()+80));
                 e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,80,3));
             }
+            case MATOI_IZUNA -> e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,24,2));
             case FLARE_BURST,INFINITY_DETONATION -> e.igniteForSeconds(5);
             case GRAVITY_ABYSS,BLACK_HOLE_ARROW -> {
                 Vec3 pull=a.at.subtract(e.position()).multiply(1,0,1).normalize();

@@ -31,7 +31,15 @@ public final class CrossReverieChoice {
         if(current.isEmpty()||!current.get().ownsFacade()||p.isCreative()||p.isSpectator())return;
         var state=current.get();
         if(!state.canChoose()){
-            p.displayClientMessage(Component.literal("Demon Lord from Another World: "+state.route()+"; tier "+state.tier()+". Archive inventory is not connected yet."),true);
+            var answers=new ArrayList<StoryTalkPayload.Answer>();
+            if(state.hasRelic(Relic.DEMON_LORD_RING)&&!data.claimedRelic(Relic.DEMON_LORD_RING))answers.add(new StoryTalkPayload.Answer("claim_ring",Component.literal("Retrieve Demon Lord’s Ring"),Component.literal("One-time entitled relic. Equip for Magic Reflection.")));
+            if(state.hasRelic(Relic.STAFF_OF_CROSS_REVERIE)&&!data.claimedRelic(Relic.STAFF_OF_CROSS_REVERIE))answers.add(new StoryTalkPayload.Answer("claim_staff",Component.literal("Retrieve Cross Reverie Staff"),Component.literal("One-time entitled relic. Mark a Return Magic anchor.")));
+            if(answers.isEmpty()){
+                p.displayClientMessage(Component.literal("Demon Lord from Another World: "+state.route()+"; tier "+state.tier()+". No newly available functional relics."),true);return;
+            }
+            Session session=new Session(PREFIX+UUID.randomUUID(),p.level().getGameTime()+600,false,p.serverLevel());
+            OPEN.put(p,session);
+            PacketDistributor.sendToPlayer(p,new StoryTalkPayload(session.token(),"choose",-1,Component.literal("Cross Reverie Archive"),Component.literal("Claim an unlocked relic once. Keep it safe; these items are not automatically duplicated after loss."),answers));
             return;
         }
         Session old=OPEN.get(p);
@@ -39,7 +47,7 @@ public final class CrossReverieChoice {
         Session session=old!=null&&old.level()==p.serverLevel()&&old.expiry()>=now?old:new Session(PREFIX+UUID.randomUUID(),now+600,data.reserveChoiceProtection(p.getUUID()),p.serverLevel());
         OPEN.put(p,session);
         PacketDistributor.sendToPlayer(p,new StoryTalkPayload(session.token(),"choose",-1,Component.literal("Demon Lord from Another World"),
-            Component.literal("One permanent path. Crown unlocks common equipment and anime pages at once; Reclaim earns them through EP, genuine bosses and exploration, and reserves two later verified manga abilities. Your first skill remains yours. Archive item retrieval is not connected in this candidate."),
+            Component.literal("One permanent path. Crown unlocks common equipment and anime pages at once; Reclaim earns them through EP, genuine bosses and exploration, and reserves two later verified manga abilities. Your first skill remains yours. The ring and staff can be retrieved once after their tier unlocks."),
             List.of(new StoryTalkPayload.Answer("instant",Component.literal("Crown of the False King"),Component.literal("Immediate common entitlements. No later exclusive pages.")),
                 new StoryTalkPayload.Answer("earned",Component.literal("Reclaim the Throne"),Component.literal("Five earned tiers; two later reserved manga pages.")))));
     }
@@ -49,6 +57,13 @@ public final class CrossReverieChoice {
         if(session==null||!session.token().equals(story))return true;
         OPEN.remove(p);
         if(session.level()==p.serverLevel()&&p.level().getGameTime()<=session.expiry()&&!p.isCreative()&&!p.isSpectator()&&p.isAlive()){
+            if(answer.equals("claim_ring")||answer.equals("claim_staff")){
+                var relic=answer.equals("claim_ring")?Relic.DEMON_LORD_RING:Relic.STAFF_OF_CROSS_REVERIE;
+                var item=answer.equals("claim_ring")?dev.yucktheslime.tensurahearthwright.registry.ModItems.DEMON_LORDS_RING.get():dev.yucktheslime.tensurahearthwright.registry.ModItems.CROSS_REVERIE_STAFF.get();
+                boolean granted=CrossReverieSavedData.get(p).claimRelic(p,relic,new net.minecraft.world.item.ItemStack(item));
+                p.displayClientMessage(Component.literal(granted?"Relic retrieved.":"Relic is locked, previously retrieved, or inventory is full."),true);
+                PacketDistributor.sendToPlayer(p,StoryTalkPayload.CLOSE);return true;
+            }
             Route choice=switch(answer){case "instant"->Route.INSTANT;case "earned"->Route.EARNED;default->Route.UNCHOSEN;};
             if(choice!=Route.UNCHOSEN&&CrossReverieSavedData.get(p).update(p.getUUID(),state->state.choose(choice)))
                 p.sendSystemMessage(Component.literal("Permanent path chosen: "+choice+". Totally Not a Fraud retained."));

@@ -20,8 +20,14 @@ jobs:
       - uses: actions/checkout@v5
       - name: Set up virtual graphical display
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb xdotool imagemagick libgl1-mesa-dri ffmpeg pulseaudio pulseaudio-utils
+          missing=()
+          for pair in Xvfb:xvfb xdotool:xdotool convert:imagemagick ffmpeg:ffmpeg pulseaudio:pulseaudio pactl:pulseaudio-utils; do
+            command -v "${pair%%:*}" >/dev/null || missing+=("${pair#*:}")
+          done
+          if (( ${#missing[@]} )); then
+            timeout 120 sudo apt-get update -qq -o Acquire::Retries=1 -o Acquire::http::Timeout=20 || true
+            timeout 180 sudo apt-get install -y -qq -o Acquire::Retries=1 -o Acquire::http::Timeout=20 "${missing[@]}"
+          fi
           Xvfb :99 -screen 0 1280x720x24 -nolisten tcp > "$RUNNER_TEMP/xvfb.log" 2>&1 &
           sleep 3
           mkdir -p screenshots
@@ -260,7 +266,7 @@ jobs:
           command('gamemode survival @a')
           results=[]
           native_audio_log_offset=pathlib.Path('client.log').stat().st_size
-          native_pages=['DARK_ARC_SEEK','BLACK_HOLE_ARROW','ABSOLUTE_ZERO','FREEZIA','FLARE_BURST','GRAVITY_ABYSS','SHINING_LANCE','DARKNESS_LANCE','DARK_PRESS','GREATER_DARK_PRESS','NARAKU','ANNIHILATION_SPHERE','INFINITY_DETONATION','APOCALYPSE_ABYSS','DARK_BULLET','HEAVENS_FALL','WHITE_NOVA']
+          native_pages=['DARK_ARC_SEEK','BLACK_HOLE_ARROW','ABSOLUTE_ZERO','FREEZIA','FLARE_BURST','GRAVITY_ABYSS','SHINING_LANCE','DARKNESS_LANCE','DARK_PRESS','GREATER_DARK_PRESS','NARAKU','ANNIHILATION_SPHERE','INFINITY_DETONATION','APOCALYPSE_ABYSS','DARK_BULLET','HEAVENS_FALL','MATOI_IZUNA','WHITE_NOVA']
           for page in native_pages:
               flag=pathlib.Path('graphics-client/cinematic-observer.flag')
               if page in ('DARK_ARC_SEEK','BLACK_HOLE_ARROW','SHINING_LANCE','DARKNESS_LANCE'): flag.touch()
