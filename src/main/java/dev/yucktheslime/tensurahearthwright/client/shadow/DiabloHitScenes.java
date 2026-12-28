@@ -33,10 +33,9 @@ public final class DiabloHitScenes extends GlowPieces {
     public void draw(Page page,int nonce,double age,double x,double y,double z,double width,double height,boolean survived){
         int lifetime=life(page);if(lifetime<=0||!Double.isFinite(age)||age<0||age>=lifetime)return;
         t=clock=age;life=lifetime;seed=nonce;
-        double r=bound(width*.85,.42,3),h=bound(height,.55,7),in=ease((age+1)/3),out=1-ease((age-(lifetime-15))/15),a=in*out;
+        double r=bound(width*.85,.42,3),h=bound(height,.55,7),in=ease((age+1)/3),out=1-ease((age-(lifetime-15))/15),a=in*out*(survived?1:.65);
         double pulse=1-ease(age/16),opening=out(0,12);
         double cy=y+h*.52;
-        if(!survived)a*=.65;
         switch(page){
             case DARK_ARC_SEEK -> {
                 slash(x,y,z,r*(.85+.3*opening),h,a*1.0,0xC065FF,1);
