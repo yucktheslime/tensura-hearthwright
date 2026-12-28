@@ -31,7 +31,13 @@ public final class AttackProfilesProbe {
             }
             if(profile.waveTicks()>0)check(Math.abs(old-profile.radius())<1e-9,"reaches full radius");
         }
-        check(count==10,"Ten existing attack pages");
+        check(count==13,"Thirteen native combat pages");
+        check(Page.INFINITY_DETONATION.ordinal()==10&&Page.DARK_PRESS.ordinal()==11&&Page.NARAKU.ordinal()==12&&Page.APOCALYPSE_ABYSS.ordinal()==13,"append-only native mode and packet identifiers");
+        check(of(Page.DARK_PRESS).motion()==Motion.COMPRESSION&&of(Page.DARK_PRESS).targetBudget()==1,"focused compression");
+        check(of(Page.NARAKU).motion()==Motion.DARK_PRISON&&of(Page.NARAKU).targetBudget()==1,"single prison target");
+        check(of(Page.APOCALYPSE_ABYSS).motion()==Motion.RUNE_FIELD&&of(Page.APOCALYPSE_ABYSS).targetBudget()==1&&category(Page.APOCALYPSE_ABYSS)==UltimateCategory.BOSS_BUSTER,"focused ritual boss buster");
+        for(int t=-5;t<=100;t++)check(runeMarkers(t)>=0&&runeMarkers(t)<=4,"bounded rune marker count");
+        check(runeMarkers(7)==0&&runeMarkers(8)==1&&runeMarkers(16)==2&&runeMarkers(24)==3&&runeMarkers(32)==4,"staggered markers");
         check(of(Page.DARK_ARC_SEEK).motion()==Motion.GUIDED,"guided arc");
         check(of(Page.BLACK_HOLE_ARROW).motion()==Motion.ARROW&&of(Page.BLACK_HOLE_ARROW).delayTicks()==15,"collision then brief field");
         check(of(Page.SHINING_LANCE).speed()>of(Page.DARKNESS_LANCE).speed(),"light lance distinct speed");

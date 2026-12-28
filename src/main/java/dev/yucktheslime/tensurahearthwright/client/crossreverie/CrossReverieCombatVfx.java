@@ -17,7 +17,7 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import java.util.*;
 
 /**
- * Packet-driven, flat spectral seals. Each of the ten native combat pages has its own
+ * Packet-driven, flat spectral seals. Each of the thirteen native combat pages has its own
  * texture and animation profile. This only renders cues; projectile travel, target
  * selection, resource use, and damage remain entirely server owned.
  */
@@ -37,7 +37,10 @@ public final class CrossReverieCombatVfx {
         Map.entry(Page.SHINING_LANCE,      new Profile(1.55f,2.3f, 1.1f,.0f,false)),
         Map.entry(Page.DARKNESS_LANCE,     new Profile(1.65f,2.8f,-1.3f,.0f,false)),
         Map.entry(Page.ANNIHILATION_SPHERE,new Profile(2.45f,4.5f,-2.2f,.35f,true)),
-        Map.entry(Page.INFINITY_DETONATION,new Profile(2.60f,10.f, 1.8f,.5f,true))
+        Map.entry(Page.INFINITY_DETONATION,new Profile(2.60f,10.f, 1.8f,.5f,true)),
+        Map.entry(Page.DARK_PRESS,         new Profile(1.65f,3.2f,-2.4f,.45f,true)),
+        Map.entry(Page.NARAKU,             new Profile(2.10f,4.0f,-1.7f,.6f,true)),
+        Map.entry(Page.APOCALYPSE_ABYSS,   new Profile(2.90f,9.5f,  .9f,.8f,true))
     );
     public static void receive(CrossReverieCue cue){
         ClientLevel level=Minecraft.getInstance().level;
@@ -106,7 +109,7 @@ public final class CrossReverieCombatVfx {
                 // detonations expand quickly. A hard client cap limits rendering to 12 blocks.
                 float max=Math.min(12f,Math.max(p.impact(),Math.min(12,c.radius())));
                 float scale=switch(c.page()){
-                    case GRAVITY_ABYSS,BLACK_HOLE_ARROW -> 1f-.58f*ease(t);
+                    case GRAVITY_ABYSS,BLACK_HOLE_ARROW,DARK_PRESS,NARAKU,APOCALYPSE_ABYSS -> 1f-.58f*ease(t);
                     case ABSOLUTE_ZERO -> .45f+.55f*ease(t);
                     case FLARE_BURST,INFINITY_DETONATION,WHITE_NOVA -> .36f+.64f*ease(clamp(t*2.6f));
                     default -> .62f+.38f*ease(t);

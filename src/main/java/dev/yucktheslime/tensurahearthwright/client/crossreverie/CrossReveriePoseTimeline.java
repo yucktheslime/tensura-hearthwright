@@ -41,9 +41,11 @@ public final class CrossReveriePoseTimeline {
         Map.entry("dark_arc_seek",gesture(
             pose(-24,-25,12,-12,8,-8),pose(-57,-30,8,-16,12,-10),
             pose(-101,-5,6,-20,18,-12),3,3,7)),
+        // Dark Press: one high hand gathers weight, then emphatically drives it downward.
+        // The support hand stays low; deliberately distinct from two-handed Gravity Abyss.
         Map.entry("dark_press",gesture(
-            pose(-22,-22,14,-8,8,-6),pose(-67,-22,12,-28,12,-14),
-            pose(-112,-5,7,-24,18,-12),3,4,7)),
+            pose(-36,18,24,-18,16,-12),pose(-148,15,28,-24,20,-14),
+            pose(-34,-16,7,-22,16,-14),5,5,9)),
         // Draw an invisible bow, point the opposing hand toward the target and release.
         Map.entry("black_hole_arrow",gesture(
             pose(-60,-44,26,-55,32,-10),pose(-72,-52,40,-94,5,-6),
@@ -84,12 +86,16 @@ public final class CrossReveriePoseTimeline {
         Map.entry("infinity_detonation",gesture(
             pose(-66,-25,22,-66,25,-22),pose(-152,18,37,-152,-18,-37),
             pose(-128,40,40,-128,-40,-40),6,8,14)),
+        // Apocalypse Abyss: ceremonial asymmetric cross-guard, then mark targets in
+        // succession before the closing two-handed seal. The held section is articulated below.
         Map.entry("apocalypse_abyss",gesture(
-            pose(-48,-30,24,-48,30,-24),pose(-163,10,27,-142,-25,-34),
-            pose(-92,35,42,-115,-28,-35),6,8,14)),
+            pose(-67,-38,12,-45,32,-16),pose(-162,13,22,-105,33,-14),
+            pose(-100,-6,8,-142,-24,-32),8,36,12)),
+        // Naraku: frame the focused prison with a staggered pair of hands, then close inward.
+        // No broad outward push like Absolute Zero; the closing hands remain near its axis.
         Map.entry("naraku",gesture(
-            pose(-26,-30,20,-42,28,-10),pose(-112,-34,22,-88,34,-15),
-            pose(-71,-10,4,-103,8,-15),4,5,10)),
+            pose(-44,28,22,-68,-25,-20),pose(-104,18,18,-69,-20,-18),
+            pose(-83,-33,4,-108,32,-6),5,21,11)),
         Map.entry("magic_reflection",gesture(
             pose(-48,-28,16,-52,32,-16),pose(-100,-20,10,-100,20,-10),
             pose(-110,8,12,-110,-8,-12),3,4,8))
@@ -120,6 +126,21 @@ public final class CrossReveriePoseTimeline {
         Frame start=from==null?new Frame(g.ready(),0):from;
         double thrust=ease(age/g.snap());
         Pose result=start.pose().lerp(g.strike(),thrust);
+        // The grand seal's three marker gestures occupy its own held window. No extra
+        // casting authority, no second release on impact, and no change to other pages.
+        if("apocalypse_abyss".equals(page)&&age>g.snap()){
+            double holdAge=age-g.snap();
+            // Server's four visual cardinal marks appear at descent ticks 8,16,24,32.
+            Pose secondMarker=pose(-138,26,30,-97,9,-8);
+            Pose thirdMarker=pose(-91,50,29,-130,-24,-24);
+            Pose fourthMarker=pose(-137,19,24,-91,-48,-29);
+            Pose closingSeal=pose(-75,15,27,-75,-15,-27);
+            if(holdAge<=8)result=g.strike().lerp(secondMarker,ease(holdAge/8));
+            else if(holdAge<=16)result=secondMarker.lerp(thirdMarker,ease((holdAge-8)/8));
+            else if(holdAge<=24)result=thirdMarker.lerp(fourthMarker,ease((holdAge-16)/8));
+            else if(holdAge<=32)result=fourthMarker.lerp(closingSeal,ease((holdAge-24)/8));
+            else result=closingSeal;
+        }
         double gain=mix(start.weight(),1,thrust);
         double recover=ease((age-g.snap()-g.hold())/g.recover());
         return new Frame(result,clamp(gain*(1-recover)));

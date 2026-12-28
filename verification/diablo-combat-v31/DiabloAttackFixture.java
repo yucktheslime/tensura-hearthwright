@@ -125,6 +125,9 @@ public final class DiabloAttackFixture {
             case GRAVITY_ABYSS,ANNIHILATION_SPHERE -> 23;
             case WHITE_NOVA -> 35;
             case INFINITY_DETONATION -> 17;
+            case DARK_PRESS -> 13;
+            case NARAKU -> 25;
+            case APOCALYPSE_ABYSS -> 43;
             default -> 1;
         };
     }
@@ -180,10 +183,10 @@ public final class DiabloAttackFixture {
         int end=profile.flightTicks()+profile.delayTicks()+profile.waveTicks()+12;
         if(age<end)return;
         if(r.damageTick<0){fail(p,r,"no real hostile health loss");return;}
-        if(profile.radius()>0&&!damaged(r.secondary,r.secondaryHealth)){
+        if(profile.targetBudget()>1&&!damaged(r.secondary,r.secondaryHealth)){
             fail(p,r,"area failed to hurt second hostile");return;
         }
-        if(profile.radius()==0&&damaged(r.secondary,r.secondaryHealth)){
+        if(profile.targetBudget()==1&&damaged(r.secondary,r.secondaryHealth)){
             fail(p,r,"focused attack hit second hostile");return;
         }
         finish(p,r,"PASS "+r.page+" nativeDebit="+r.debit+" expected="+r.expected+" firstDamageTick="+r.damageTick

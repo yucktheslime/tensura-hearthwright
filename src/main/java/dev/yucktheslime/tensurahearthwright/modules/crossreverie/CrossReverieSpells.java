@@ -186,8 +186,8 @@ public final class CrossReverieSpells {
             case ABSOLUTE_ZERO -> ParticleTypes.SNOWFLAKE;
             case FLARE_BURST -> ParticleTypes.FLAME;
             case INFINITY_DETONATION -> ParticleTypes.FLAME;
-            case GRAVITY_ABYSS,BLACK_HOLE_ARROW -> ParticleTypes.REVERSE_PORTAL;
-            case DARK_ARC_SEEK,DARKNESS_LANCE,ANNIHILATION_SPHERE -> ParticleTypes.SOUL_FIRE_FLAME;
+            case GRAVITY_ABYSS,BLACK_HOLE_ARROW,NARAKU,DARK_PRESS -> ParticleTypes.REVERSE_PORTAL;
+            case DARK_ARC_SEEK,DARKNESS_LANCE,ANNIHILATION_SPHERE,APOCALYPSE_ABYSS -> ParticleTypes.SOUL_FIRE_FLAME;
             default -> ParticleTypes.END_ROD;
         };
     }
@@ -293,7 +293,44 @@ public final class CrossReverieSpells {
             finish(p,a);
         }
     }
+    /** A purely visual, cardinals-first ritual that remains anchored at the original aim.
+     * Its marker count and spawn count are fixed, and never grant extra hits. */
+    private static void runeField(Active a){
+        int count=runeMarkers(a.elapsed);
+        for(int i=0;i<count;i++){
+            double angle=i*Math.PI*.5;
+            Vec3 marker=a.at.add(Math.cos(angle)*7,.2,Math.sin(angle)*7);
+            point(a,ParticleTypes.REVERSE_PORTAL,marker,4,.22,.01);
+            point(a,ParticleTypes.SOUL_FIRE_FLAME,marker.add(0,1.25,0),2,.12,.01);
+        }
+        if(a.elapsed>=32)ring(a,Math.max(.6,7*(44-a.elapsed)/12.0),true);
+    }
+    private static void focusedRitual(ServerPlayer p,Active a){
+        LivingEntity target=locked(p,a);
+        boolean reachable=target!=null&&middle(target).distanceToSqr(p.getEyePosition())<=a.profile.range()*a.profile.range()
+            &&target.position().distanceToSqr(a.at)<=a.profile.radius()*a.profile.radius()
+            &&clearLine(p,a.at.add(0,.7,0),middle(target))
+            &&clearLine(p,p.getEyePosition(),middle(target));
+        if(a.page==Page.DARK_PRESS&&a.elapsed%2==0){
+            // Compress horizontal ring downward as the gravity pressure descends.
+            ring(a,Math.max(.4,a.profile.radius()*(1-a.elapsed/(double)a.profile.delayTicks())),true);
+            point(a,ParticleTypes.REVERSE_PORTAL,a.at.add(0,4*(1-a.elapsed/(double)a.profile.delayTicks()),0),10,.25,.02);
+        } else if(a.page==Page.NARAKU&&a.elapsed%4==0){
+            ring(a,a.profile.radius(),true);
+            point(a,ParticleTypes.SOUL_FIRE_FLAME,a.at.add(0,.8,0),10,.3,.025);
+            // Brief native movement penalty only; no teleport, void kill or hard confinement.
+            if(reachable)target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,8,1));
+        } else if(a.page==Page.APOCALYPSE_ABYSS&&a.elapsed%4==0)runeField(a);
+        if(a.elapsed<a.profile.delayTicks())return;
+        CrossReverieCue.send(p,a.page,a.nonce,CrossReverieCue.IMPACT,a.at,36,(float)a.profile.radius());
+        point(a,particle(a.page),a.at.add(0,.8,0),24,.6,.05);
+        if(reachable)apply(p,a,target,a.damage);
+        finish(p,a);
+    }
     private static void descent(ServerPlayer p,Active a){
+        if(a.profile.motion()==Motion.COMPRESSION||a.profile.motion()==Motion.DARK_PRISON||a.profile.motion()==Motion.RUNE_FIELD){
+            focusedRitual(p,a);return;
+        }
         double fraction=Math.max(0,1-a.elapsed/(double)a.profile.delayTicks());
         if(a.page==Page.WHITE_NOVA&&a.elapsed%3==0){
             // White Nova keeps the approved tiny descending point, rather than a huge falling orb.
@@ -360,6 +397,12 @@ public final class CrossReverieSpells {
                 e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS,80,1));
                 e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,40,0));
             }
+            case DARK_PRESS -> e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,35,2));
+            case NARAKU -> {
+                e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,50,2));
+                e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS,40,0));
+            }
+            case APOCALYPSE_ABYSS -> e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS,60,1));
             case SHINING_LANCE -> e.addEffect(new MobEffectInstance(MobEffects.GLOWING,100,0));
             case WHITE_NOVA -> {
                 Vec3 away=e.position().subtract(a.at).multiply(1,0,1).normalize();

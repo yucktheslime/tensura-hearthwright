@@ -25,6 +25,35 @@ public class CinematicTimelineTest {
                 count+=6;
             }
         }
+        check(abyssMarkerVisibility(7.99,44,0)==0,"first marker waits until tick 8");
+        check(abyssMarkerVisibility(8.5,44,0)>0 && abyssMarkerVisibility(8.5,44,1)==0,"marker 1 only");
+        check(abyssMarkerVisibility(16.5,44,1)>0 && abyssMarkerVisibility(16.5,44,2)==0,"marker 2 only");
+        check(abyssMarkerVisibility(24.5,44,2)>0 && abyssMarkerVisibility(24.5,44,3)==0,"marker 3 only");
+        check(abyssMarkerVisibility(32.5,44,3)>0,"marker 4 starts at tick 32");
+        check(abyssMarkerRadius(32,44)==7 && abyssMarkerRadius(43,44)<1 && abyssMarkerRadius(44,44)>.39,"hold and near-center collapse");
+        for(int duration=1;duration<=200;duration++){
+            double lastRadius=Double.POSITIVE_INFINITY,lastImpact=Double.POSITIVE_INFINITY;
+            for(int t=-2;t<=duration+2;t++){
+                double a=t+.25, r=abyssMarkerRadius(a,duration), impact=abyssImpactRadius(a,duration);
+                check(r>=.399 && r<=7 && r<=lastRadius+1e-10,"marker radius monotonic and bounded");
+                check(impact>=.549 && impact<=4 && impact<=lastImpact+1e-10,"impact contracts");
+                lastRadius=r;lastImpact=impact;
+                double earlier=1;
+                for(int marker=0;marker<4;marker++){
+                    double alpha=abyssMarkerVisibility(a,duration,marker);
+                    check(alpha>=0 && alpha<=earlier+1e-10,"marker order and fade");
+                    if(a<0||a>=duration)check(alpha==0,"expired marker alpha zero");
+                    earlier=alpha;count+=2;
+                }
+                for(boolean hit:new boolean[]{true,false}){
+                    check(Math.abs(abyssFovDelta(hit,a,duration,1))<=3,"abyss FOV bounds");
+                    check(abyssFovDelta(hit,a,duration,0)==0,"abyss accessibility off");
+                    if(a<0||a>=duration)check(abyssFovDelta(hit,a,duration,1)==0,"abyss FOV reset");
+                    count+=3;
+                }
+                count+=2;
+            }
+        }
         System.out.println("Cinematic timeline OK; "+count+" numeric assertions");
     }
     private static void check(boolean ok,String msg){if(!ok)throw new AssertionError(msg);}

@@ -36,7 +36,11 @@ public final class CrossReverieRules {
         SHINING_LANCE(3,false,.20,30,30,.55),
         DARKNESS_LANCE(4,false,.20,30,30,.55),
         ANNIHILATION_SPHERE(5,true,.55,70,120,3.25),
-        INFINITY_DETONATION(5,true,.60,90,150,1.25);
+        INFINITY_DETONATION(5,true,.60,90,150,1.25),
+        // Append only: network Page ordinals and native mode indices are persisted.
+        DARK_PRESS(2,false,.16,26,24,.65),
+        NARAKU(4,false,.28,42,45,1.05),
+        APOCALYPSE_ABYSS(5,true,.65,90,180,3.65);
         public final int tier,chargeTicks,cooldownSeconds;
         public final boolean grand;
         public final double magiculeFraction,damageFactor;
@@ -48,7 +52,7 @@ public final class CrossReverieRules {
     public enum UltimateCategory { ORDINARY, BIOME_BUSTER, BOSS_BUSTER }
     public static UltimateCategory category(Page page) {
         if(page==Page.WHITE_NOVA)return UltimateCategory.BIOME_BUSTER;
-        if(page==Page.ANNIHILATION_SPHERE)return UltimateCategory.BOSS_BUSTER;
+        if(page==Page.ANNIHILATION_SPHERE||page==Page.APOCALYPSE_ABYSS)return UltimateCategory.BOSS_BUSTER;
         return UltimateCategory.ORDINARY;
     }
     public enum EarlyMove { FALSE_PRESENCE, PANIC_BLUFF, NERVOUS_SIDESTEP, MUMBLED_INCANTATION, DESPERATE_WARD }

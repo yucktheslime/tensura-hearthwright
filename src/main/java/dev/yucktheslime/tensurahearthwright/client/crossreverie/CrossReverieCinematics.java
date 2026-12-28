@@ -42,10 +42,13 @@ public final class CrossReverieCinematics {
     private static final Vec3 X=new Vec3(1,0,0), Y=new Vec3(0,1,0), Z=new Vec3(0,0,1);
     private static final ResourceLocation GLOW=ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID,"textures/vfx/glow.png");
     private static final RenderType LIGHT=RenderType.entityTranslucentEmissive(GLOW);
+    private static final ResourceLocation ABYSS_RUNE=ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID,"textures/vfx/cross_reverie/apocalypse_abyss.png");
+    private static final RenderType ABYSS_MARKER=RenderType.entityTranslucentEmissive(ABYSS_RUNE);
     // Existing Hearthwright glow atlas: opaque white center of its first tile. Colors and alpha
     // below supply all glow gradients, without sampling opaque black edges of the atlas.
     private static final float WHITE_UV=64f/512f;
-    private static final int NOVA_COLOR=0xB2DFFF, NOVA_CORE=0xE9F5FF, SPHERE_COLOR=0xB75BDA, SPHERE_CORE=0xF2A0FF;
+    private static final int NOVA_COLOR=0xB2DFFF, NOVA_CORE=0xE9F5FF, SPHERE_COLOR=0xB75BDA, SPHERE_CORE=0xF2A0FF, ABYSS_COLOR=0xFF831F, ABYSS_CORE=0xFFDB8A;
+    private static final Vec3[] CARDINAL={X,Z,X.scale(-1),Z.scale(-1)};
     private record Token(int caster,int nonce,Page page) {}
     private record Visual(CrossReverieCue cue, long start) {
         Token token() { return new Token(cue.caster(),cue.nonce(),cue.page()); }
@@ -103,7 +106,8 @@ public final class CrossReverieCinematics {
     }
     private static void ensureContext(Minecraft mc) { if(context!=mc.level)clear(mc.level); }
     private static boolean nova(Visual v) { return v.cue().page()==Page.WHITE_NOVA; }
-    private static boolean ultimate(Page page) { return page==Page.WHITE_NOVA || page==Page.ANNIHILATION_SPHERE; }
+    private static boolean abyss(Visual v) { return v.cue().page()==Page.APOCALYPSE_ABYSS; }
+    private static boolean ultimate(Page page) { return page==Page.WHITE_NOVA || page==Page.ANNIHILATION_SPHERE || page==Page.APOCALYPSE_ABYSS; }
     private static boolean expired(Visual v, long time, float partial) {
         double age=v.age(time,partial); return age<0 || age>=v.cue().ticks();
     }
@@ -178,7 +182,10 @@ public final class CrossReverieCinematics {
         double fov=event.getFOV();
         if(!Double.isFinite(fov)||fov<20||fov>160)return;
         double allowed=mc.options.screenEffectScale().get();
-        event.setFOV(Math.max(20,Math.min(160,fov+fovDelta(nova(v),v.cue().phase()==CrossReverieCue.IMPACT,v.age(mc.level.getGameTime(),partial),v.cue().ticks(),allowed))));
+        boolean impact=v.cue().phase()==CrossReverieCue.IMPACT;
+        double age=v.age(mc.level.getGameTime(),partial);
+        double delta=abyss(v)?abyssFovDelta(impact,age,v.cue().ticks(),allowed):fovDelta(nova(v),impact,age,v.cue().ticks(),allowed);
+        event.setFOV(Math.max(20,Math.min(160,fov+delta)));
     }
     /** Add subtle top framing and titles; deliberately do not cancel the HUD or hide the hotbar. */
     private static void onHud(RenderGuiEvent.Post event) {
@@ -192,14 +199,14 @@ public final class CrossReverieCinematics {
         int alpha=(int)(150*e);int white=((int)(235*e)<<24)|0xF6EFF8;
         // One translucent strip only, not a flash and not over player health/hotbar.
         g.fill(w/5,0,w*4/5,height+11,(alpha<<24)|0x100D1B);
-        g.drawCenteredString(mc.font,Component.literal(nova(v)?"WHITE NOVA  /  BIOME-BUSTER":"ANNIHILATION SPHERE  /  BOSS-BUSTER"),w/2,3,white);
+        g.drawCenteredString(mc.font,Component.literal(nova(v)?"WHITE NOVA  /  BIOME-BUSTER":abyss(v)?"APOCALYPSE ABYSS  /  BOSS-BUSTER":"ANNIHILATION SPHERE  /  BOSS-BUSTER"),w/2,3,white);
         String subtitle=switch(phase){
-            case CrossReverieCue.CHARGE->nova(v)?"Gathering the falling star":"Condensing the abyss";
-            case CrossReverieCue.DESCENT->nova(v)?"Starfall":"Singularity collapse";
-            case CrossReverieCue.IMPACT->nova(v)?"Expanding nova":"Focused annihilation";
+            case CrossReverieCue.CHARGE->nova(v)?"Gathering the falling star":abyss(v)?"Inscribing four runes":"Condensing the abyss";
+            case CrossReverieCue.DESCENT->nova(v)?"Starfall":abyss(v)?"Fourfold rune convergence":"Singularity collapse";
+            case CrossReverieCue.IMPACT->nova(v)?"Expanding nova":abyss(v)?"Apocalypse seal":"Focused annihilation";
             default->"";
         };
-        int tint=((int)(225*e)<<24)|(nova(v)?NOVA_COLOR:SPHERE_COLOR);
+        int tint=((int)(225*e)<<24)|(nova(v)?NOVA_COLOR:abyss(v)?ABYSS_COLOR:SPHERE_COLOR);
         g.drawCenteredString(mc.font,Component.literal(subtitle+(phase==CrossReverieCue.CHARGE?"":"  ·  Sneak to skip")),w/2,15,tint);
     }
     /** Shared actual 3-D spell staging, visible to other players independently of local cutscene settings. */
@@ -219,7 +226,7 @@ public final class CrossReverieCinematics {
                 if(expired(v,time,partial))continue;
                 double age=v.age(time,partial),p=progress(age,v.cue().ticks()),e=envelope(age,v.cue().ticks(),4,6)*strength;
                 if(e<.01)continue;
-                int phase=v.cue().phase(); boolean white=nova(v);int color=white?NOVA_COLOR:SPHERE_COLOR,core=white?NOVA_CORE:SPHERE_CORE;
+                int phase=v.cue().phase(); boolean white=nova(v),apocalypse=abyss(v);int color=white?NOVA_COLOR:apocalypse?ABYSS_COLOR:SPHERE_COLOR,core=white?NOVA_CORE:apocalypse?ABYSS_CORE:SPHERE_CORE;
                 Vec3 target=v.target();
                 if(phase==CrossReverieCue.CHARGE) {
                     var caster=mc.level.getEntity(v.cue().caster());if(caster==null||!caster.isAlive())continue;
@@ -232,9 +239,21 @@ public final class CrossReverieCinematics {
                 if(phase==CrossReverieCue.CHARGE) {
                     // Local first-person near clipping is never allowed to fill the screen.
                     if(far<.9)continue;
-                    double r=(white?.22:.34)+(white?.16:.48)*smooth(Math.min(1,age/Math.max(1,v.cue().page().chargeTicks)));
-                    orb(out,matrix,cam,target,right,vertical,r,color,core,e,segments);
-                    cage(out,matrix,cam,target,r*1.65,color,.65*e,age,segments);
+                    double charged=smooth(Math.min(1,age/Math.max(1,v.cue().page().chargeTicks)));
+                    if(apocalypse){
+                        // Four small geometrical inscriptions gather around the already-approved charge seal.
+                        // Keep this away from the local camera, without a large central orb or screen flash.
+                        double r=.42+.47*charged;
+                        for(int i=0;i<4;i++){
+                            double a=i*Math.PI*.5;
+                            Vec3 point=target.add(right.scale(r*Math.cos(a))).add(vertical.scale(r*Math.sin(a)));
+                            ring(out,matrix,cam,point,right,vertical,.10+.06*charged,.025,color,e*.7,a,4);
+                        }
+                    }else{
+                        double r=(white?.22:.34)+(white?.16:.48)*charged;
+                        orb(out,matrix,cam,target,right,vertical,r,color,core,e,segments);
+                        cage(out,matrix,cam,target,r*1.65,color,.65*e,age,segments);
+                    }
                 } else if(phase==CrossReverieCue.DESCENT && white) {
                     Vec3 star=target.add(0,novaAltitude(age,v.cue().ticks()),0);
                     if(cam.distanceToSqr(star)>1){
@@ -246,6 +265,23 @@ public final class CrossReverieCinematics {
                         }
                     }
                     ring(out,matrix,cam,target.add(0,.14,0),X,Z,1.8+5*smooth(p),.07,color,.35*e,age*.016,segments);
+                } else if(phase==CrossReverieCue.DESCENT && apocalypse) {
+                    // Actual server cue: four cardinal markers appear every eight ticks at radius 7,
+                    // then contract toward the locked target over the final twelve ticks. Geometry is
+                    // purely cosmetic; no new target, AoE, chunk access, or damage is inferred here.
+                    Vec3 center=target.add(0,.38,0);
+                    double r=abyssMarkerRadius(age,v.cue().ticks());
+                    for(int i=0;i<4;i++){
+                        double active=abyssMarkerVisibility(age,v.cue().ticks(),i);if(active<=0)continue;
+                        Vec3 point=center.add(CARDINAL[i].scale(r));
+                        // Smooth, low-amplitude energizing pulse. Never a strobe.
+                        double pulse=.82+.18*Math.sin(age*.13-i*.6);
+                        ring(out,matrix,cam,point,X,Z,.96,.045,core,e*active*pulse,0,segments);
+                        link(out,matrix,cam,center,point,.035,color,e*active*.68);
+                        int next=(i+1)%4;
+                        double linked=Math.min(active,abyssMarkerVisibility(age,v.cue().ticks(),next));
+                        if(linked>0)link(out,matrix,cam,point,center.add(CARDINAL[next].scale(r)),.032,color,e*linked*.46);
+                    }
                 } else if(phase==CrossReverieCue.DESCENT) {
                     Vec3 center=target.add(0,1.35,0);double r=sphereRadius(age,v.cue().ticks());
                     if(cam.distanceToSqr(center)>1){
@@ -261,6 +297,17 @@ public final class CrossReverieCinematics {
                     ring(out,matrix,cam,center.add(0,.22,0),X,Z,Math.max(.5,r*.82),.1,core,e*.56,0,segments*2);
                     ring(out,matrix,cam,center.add(0,.42,0),X,Z,Math.max(.5,r*.61),.1,color,e*.40,0,segments*2);
                     if(cam.distanceToSqr(center)>4)orb(out,matrix,cam,center.add(0,.7,0),right,vertical,.38+1.25*(1-p),color,core,e*.52,segments);
+                } else if(phase==CrossReverieCue.IMPACT && apocalypse) {
+                    // Final collapse is visibly directional and compact, not a White Nova wave.
+                    Vec3 center=target.add(0,.42,0);
+                    double r=abyssImpactRadius(age,v.cue().ticks());
+                    for(Vec3 direction:CARDINAL){
+                        Vec3 end=center.add(direction.scale(r));
+                        link(out,matrix,cam,center,end,.07,color,e*.8);
+                        ring(out,matrix,cam,end,X,Z,.48*(1-p)+.16,.035,core,e*.84,Math.PI*.25,4);
+                    }
+                    ring(out,matrix,cam,center,X,Z,r*.72,.055,color,e*.55,Math.PI*.25,4);
+                    if(cam.distanceToSqr(center)>1)disk(out,matrix,cam,center.add(0,.38,0),right,vertical,.38+.34*(1-p),core,e*.45,segments);
                 } else if(phase==CrossReverieCue.IMPACT) {
                     // Focused collapse: limited to a few blocks even when the cue radius is zero.
                     Vec3 center=target.add(0,1.1,0);double r=.95+3.15*smooth(p);
@@ -271,6 +318,36 @@ public final class CrossReverieCinematics {
                 }
             }
         } finally { if(out!=null)buffers.endBatch(LIGHT); }
+        // Separate draw pass so switching to the approved rune texture never invalidates a live
+        // glow VertexConsumer. The existing central seal stays under CrossReverieCombatVfx.
+        VertexConsumer markers=null;
+        try {
+            for(Visual v:ACTIVE.values()) {
+                if(!abyss(v)||v.cue().phase()!=CrossReverieCue.DESCENT||expired(v,time,partial))continue;
+                double age=v.age(time,partial),e=envelope(age,v.cue().ticks(),4,6)*strength;
+                if(e<=.01||cam.distanceToSqr(v.target())>112*112)continue;
+                double r=abyssMarkerRadius(age,v.cue().ticks());Vec3 center=v.target().add(0,.35,0);
+                for(int i=0;i<4;i++){
+                    double a=abyssMarkerVisibility(age,v.cue().ticks(),i)*e;if(a<=.01)continue;
+                    if(markers==null)markers=buffers.getBuffer(ABYSS_MARKER);
+                    rune(markers,matrix,cam,center.add(CARDINAL[i].scale(r)),Math.min(.92,Math.max(.20,r*.6)),a*.78);
+                }
+            }
+        } finally { if(markers!=null)buffers.endBatch(ABYSS_MARKER); }
+    }
+    private static void link(VertexConsumer out,Matrix4f m,Vec3 cam,Vec3 from,Vec3 to,double width,int color,double a) {
+        Vec3 d=to.subtract(from);if(d.lengthSqr()<.0001)return;
+        Vec3 side=new Vec3(-d.z,0,d.x).normalize().scale(width);
+        quad(out,m,cam,color,a,from.subtract(side),from.add(side),to.add(side),to.subtract(side));
+    }
+    private static void rune(VertexConsumer out,Matrix4f m,Vec3 cam,Vec3 center,double size,double alpha) {
+        float[][] pts={{-1,-1,0,0},{-1,1,0,1},{1,1,1,1},{1,-1,1,0}};
+        int a=(int)(190*clamp(alpha));
+        for(int side=0;side<2;side++)for(int i=0;i<4;i++){
+            float[] q=pts[side==0?i:3-i];
+            out.addVertex(m,(float)(center.x-cam.x+q[0]*size),(float)(center.y-cam.y),(float)(center.z-cam.z+q[1]*size))
+                .setColor(255,255,255,a).setUv(q[2],q[3]).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0,side==0?1:-1,0);
+        }
     }
     private static void cage(VertexConsumer out, Matrix4f m, Vec3 cam, Vec3 center, double r,int color,double a,double age,int n) {
         double spin=age*.055; Vec3 u=new Vec3(Math.cos(spin),0,Math.sin(spin)),v=new Vec3(-Math.sin(spin),0,Math.cos(spin));

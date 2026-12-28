@@ -6,7 +6,7 @@ import static dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossRev
  * The original Page IDs, tiers, costs and cooldowns remain stable. */
 public final class CrossReverieAttackProfiles {
     private CrossReverieAttackProfiles() {}
-    public enum Motion { GUIDED, ARROW, LIGHT_LANCE, DARK_LANCE, FIELD, WAVE, WHITE_DESCENT, FOCUSED_DESCENT, INFINITY_CHARGE }
+    public enum Motion { GUIDED, ARROW, LIGHT_LANCE, DARK_LANCE, FIELD, WAVE, WHITE_DESCENT, FOCUSED_DESCENT, INFINITY_CHARGE, COMPRESSION, DARK_PRISON, RUNE_FIELD }
 
     public record Profile(Motion motion, double range, double radius, double speed,
                           int delayTicks, int waveTicks, int targetBudget, boolean focused) {
@@ -27,6 +27,9 @@ public final class CrossReverieAttackProfiles {
             case DARKNESS_LANCE -> new Profile(Motion.DARK_LANCE,28,0,3.4,0,0,1,true);
             case ANNIHILATION_SPHERE -> new Profile(Motion.FOCUSED_DESCENT,48,0,0,24,0,1,true);
             case INFINITY_DETONATION -> new Profile(Motion.INFINITY_CHARGE,28,16,0,18,24,48,false);
+            case DARK_PRESS -> new Profile(Motion.COMPRESSION,28,3,0,14,0,1,true);
+            case NARAKU -> new Profile(Motion.DARK_PRISON,28,4,0,26,0,1,true);
+            case APOCALYPSE_ABYSS -> new Profile(Motion.RUNE_FIELD,40,10,0,44,0,1,true);
             default -> null;
         };
     }
@@ -46,6 +49,10 @@ public final class CrossReverieAttackProfiles {
         if(profile==null||elapsed<1||elapsed>profile.waveTicks())return false;
         if(page==Page.INFINITY_DETONATION)return elapsed==1||elapsed==9||elapsed==17||elapsed==24;
         return elapsed%4==0||elapsed==profile.waveTicks();
+    }
+    /** Four distinct cardinal rune markers, staggered across the pre-impact window. */
+    public static int runeMarkers(int elapsed){
+        return Math.max(0,Math.min(4,elapsed/8));
     }
     public static double falloff(double distance,double radius){
         if(!Double.isFinite(distance)||!Double.isFinite(radius)||radius<=0||distance<0||distance>radius)return 0;

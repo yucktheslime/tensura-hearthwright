@@ -1,11 +1,11 @@
-name: V31 Diablo combat and cinematics (isolated Minecraft)
+name: V31 Diablo full arsenal (isolated Minecraft)
 on:
   push:
-    branches: [rodwave/v31-diablo-combat-cinematics]
+    branches: [rodwave/v31-diablo-full-arsenal]
 permissions:
   contents: read
 concurrency:
-  group: v31-diablo-combat-cinematics
+  group: v31-diablo-full-arsenal
   cancel-in-progress: true
 jobs:
   graphical-test:
@@ -64,8 +64,8 @@ jobs:
             src/main/java/dev/yucktheslime/tensurahearthwright/modules/crossreverie/CrossReverieAttackProfiles.java \
             src/main/java/dev/yucktheslime/tensurahearthwright/client/crossreverie/CrossReverieCinematicTimeline.java \
             src/main/java/dev/yucktheslime/tensurahearthwright/client/crossreverie/CrossReveriePoseTimeline.java \
-            verification/diablo-combat-v31/{AttackProfilesProbe,CinematicTimelineTest,DiabloPoseTimelineTest}.java
-          for cls in dev.yucktheslime.tensurahearthwright.modules.crossreverie.AttackProfilesProbe CinematicTimelineTest DiabloPoseTimelineTest; do "$JAVA_HOME/bin/java" -cp "$RUNNER_TEMP/diablo-rules" "$cls"; done
+            verification/diablo-combat-v31/{AttackProfilesProbe,CinematicTimelineTest,DiabloPoseTimelineTest,DiabloExtraPoseTimelineTest}.java
+          for cls in dev.yucktheslime.tensurahearthwright.modules.crossreverie.AttackProfilesProbe CinematicTimelineTest DiabloPoseTimelineTest DiabloExtraPoseTimelineTest; do "$JAVA_HOME/bin/java" -cp "$RUNNER_TEMP/diablo-rules" "$cls"; done
       - name: Compile clean candidate without test fixtures
         run: |
           export JAVA_HOME="$JAVA_HOME_21_X64"
@@ -76,7 +76,7 @@ jobs:
           sha256sum candidate/*.jar
       - uses: actions/upload-artifact@v6
         with:
-          name: hearthwright-v31-diablo-development-candidate-NOT-release
+          name: hearthwright-v31-diablo-full-development-candidate-NOT-release
           path: candidate/*.jar
           retention-days: 1
       - name: Install disposable graphical and native attack fixtures
@@ -174,7 +174,7 @@ jobs:
           command('tp @a 0.5 100.1 0.5 facing 0.5 101.5 8')
           time.sleep(3)
           capture('world-baseline')
-          pages=['DARK_ARC_SEEK','BLACK_HOLE_ARROW','ABSOLUTE_ZERO','FLARE_BURST','GRAVITY_ABYSS','WHITE_NOVA','SHINING_LANCE','DARKNESS_LANCE','ANNIHILATION_SPHERE','INFINITY_DETONATION']
+          pages=['DARK_ARC_SEEK','BLACK_HOLE_ARROW','ABSOLUTE_ZERO','FLARE_BURST','GRAVITY_ABYSS','WHITE_NOVA','SHINING_LANCE','DARKNESS_LANCE','ANNIHILATION_SPHERE','INFINITY_DETONATION','DARK_PRESS','NARAKU','APOCALYPSE_ABYSS']
           for page in pages:
               command('execute as @a at @s run diablofx '+page+' charge')
               time.sleep(1.2)
@@ -201,7 +201,7 @@ jobs:
           command('time set midnight')
           command('gamemode survival @a')
           results=[]
-          native_pages=['DARK_ARC_SEEK','BLACK_HOLE_ARROW','ABSOLUTE_ZERO','FLARE_BURST','GRAVITY_ABYSS','SHINING_LANCE','DARKNESS_LANCE','ANNIHILATION_SPHERE','INFINITY_DETONATION','WHITE_NOVA']
+          native_pages=['DARK_ARC_SEEK','BLACK_HOLE_ARROW','ABSOLUTE_ZERO','FLARE_BURST','GRAVITY_ABYSS','SHINING_LANCE','DARKNESS_LANCE','DARK_PRESS','NARAKU','ANNIHILATION_SPHERE','INFINITY_DETONATION','APOCALYPSE_ABYSS','WHITE_NOVA']
           for page in native_pages:
               command('fill -16 99 -8 16 99 20 minecraft:deepslate_tiles')
               command('tp @a 0.5 100.1 0.5 facing 0.5 101.7 20')
@@ -215,7 +215,7 @@ jobs:
                   time.sleep(.7)
                   capture('native-charge-'+page.lower())
                   status='RUNNING'
-                  for step in range(45):
+                  for step in range(60):
                       status=command('execute as @a at @s run diabloattackfixture status')
                       if 'PASS ' in status or 'FAIL ' in status: break
                       time.sleep(.5)
@@ -226,7 +226,7 @@ jobs:
                       video.send_signal(signal.SIGINT)
                       try: video.wait(timeout=10)
                       except subprocess.TimeoutExpired: video.kill(); video.wait()
-              if page in ['ANNIHILATION_SPHERE','INFINITY_DETONATION']:
+              if page in ['ANNIHILATION_SPHERE','INFINITY_DETONATION','APOCALYPSE_ABYSS']:
                   # Real persisted shared cooldown remains intact in the isolated test world.
                   command('tick sprint 3500t')
                   time.sleep(18)
@@ -249,7 +249,7 @@ jobs:
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: diablo-v31-combat-graphics
+          name: diablo-v31-full-arsenal-graphics
           path: screenshots/
           retention-days: 1
           if-no-files-found: warn
