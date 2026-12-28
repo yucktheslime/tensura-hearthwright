@@ -113,7 +113,7 @@ public final class DiabloHitScenes extends GlowPieces {
                 pressureFractures(x,y,z,r*1.9,a);
                 for(int i=0;i<4;i++){
                     double q=clamp((age-i*4)/18);
-                    if(q>0&&q<1)ring(x,y+.06+h*1.8*(1-q),r*(2.1-.6*q),.10,0xA77AD9,a*Math.sin(Math.PI*q));
+                    if(q>0&&q<1)ring(x,y+.06+h*1.8*(1-q),z,r*(2.1-.6*q),.10,0xA77AD9,a*Math.sin(Math.PI*q));
                 }
                 for(int i=0;i<many(12);i++){
                     double g=i*2.399963,d=r*(1.3+.25*rnd(i,31)),drop=1-clamp((age-rnd(i,33)*5)/18);
