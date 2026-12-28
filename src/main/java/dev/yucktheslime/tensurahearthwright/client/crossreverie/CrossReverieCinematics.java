@@ -354,7 +354,7 @@ public final class CrossReverieCinematics {
                 }
                 // Grand spell energy is now drawn by DiabloFluidRenderer; this pass preserves
                 // ordinary geometry and the separately drawn approved Apocalypse marker runes.
-                if(page.grand)continue;
+                if(page!=Page.FLIGHT)continue;
                 double far=cam.distanceTo(target);
                 if(far>112+(white?Math.min(64,Math.max(0,v.cue().radius())):0))continue;
                 if(out==null)out=buffers.getBuffer(LIGHT);

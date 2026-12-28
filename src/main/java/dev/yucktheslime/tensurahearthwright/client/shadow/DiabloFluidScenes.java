@@ -17,9 +17,9 @@ public final class DiabloFluidScenes extends GlowPieces {
     public static int visualLife(Page page,int phase,int ticks){
         return phase==3&&page.grand?Math.max(ticks,page==Page.WHITE_NOVA?84:page==Page.ANNIHILATION_SPHERE?56:page==Page.APOCALYPSE_ABYSS?64:64):ticks;
     }
-    private int hue(Page p){return switch(p){case WHITE_NOVA->ICE;case ANNIHILATION_SPHERE->AMETHYST;case INFINITY_DETONATION->FIRE;case APOCALYPSE_ABYSS->GOLD;default->ICE;};}
-    private int deep(Page p){return switch(p){case WHITE_NOVA->COLD;case ANNIHILATION_SPHERE->VOID;case INFINITY_DETONATION->CRIMSON;case APOCALYPSE_ABYSS->0xBB640E;default->COLD;};}
-    private int core(Page p){return switch(p){case WHITE_NOVA->STAR;case ANNIHILATION_SPHERE->VIOLET_LIGHT;default->PALE;};}
+    private int hue(Page p){return switch(p){case WHITE_NOVA,SHINING_LANCE->0xE6F5FF;case DARK_ARC_SEEK->0xBA74FF;case BLACK_HOLE_ARROW,GRAVITY_ABYSS->0x8550DD;case ABSOLUTE_ZERO->0x8EDFFF;case FLARE_BURST,INFINITY_DETONATION->FIRE;case DARKNESS_LANCE->0xCE57B5;case ANNIHILATION_SPHERE->AMETHYST;case DARK_PRESS->0xAC75FF;case NARAKU->0x649FCB;case APOCALYPSE_ABYSS->GOLD;default->ICE;};}
+    private int deep(Page p){return switch(p){case WHITE_NOVA,SHINING_LANCE->0x728EDC;case DARK_ARC_SEEK,BLACK_HOLE_ARROW,GRAVITY_ABYSS,ANNIHILATION_SPHERE,DARK_PRESS->VOID;case ABSOLUTE_ZERO->0x246FAA;case FLARE_BURST,INFINITY_DETONATION->CRIMSON;case DARKNESS_LANCE->0x420C54;case NARAKU->0x163C70;case APOCALYPSE_ABYSS->0xBB640E;default->COLD;};}
+    private int core(Page p){return switch(p){case WHITE_NOVA,SHINING_LANCE->0xFFFDF7;case ABSOLUTE_ZERO->0xEDFAFF;case DARK_ARC_SEEK,BLACK_HOLE_ARROW,GRAVITY_ABYSS,ANNIHILATION_SPHERE,DARK_PRESS->VIOLET_LIGHT;case NARAKU->0xBBF1F5;case DARKNESS_LANCE->0xF1AFE6;default->PALE;};}
     private double alpha(double at,double duration,double in,double tail){return smooth(at/in)*smooth((duration-at)/tail);}
     /** Deterministic curved strands with tapered tips, moving pulse and broad source-specific palette. */
     private void ribbons(double x,double y,double z,double r,double height,int count,double shrink,double a,int rgb,int inner){
@@ -61,15 +61,191 @@ public final class DiabloFluidScenes extends GlowPieces {
     private void pulse(double x,double y,double z,double r,double width,double a,int rgb,int bright){
         ring(x,y,z,r,width*2,rgb,a*.35);ring(x,y+.05,z,r,width*.55,bright,a*.7);
     }
+    /** Restrained diffraction: mostly white core; pink/gold/cyan/lavender edges at very low opacity. */
+    private void prismBeam(double x,double y,double z,double tx,double ty,double tz,double w,double a){
+        double[] A=p(x,y,z),B=p(tx,ty,tz);
+        beam(LINE,A,B,w*2.0,0xB7D6FF,a*.28,a*.10);
+        double[] colors={0xF7BCEB,0xFDE9AB,0xB6F5F0,0xC9D6FF};
+        for(int i=0;i<4;i++){
+            double shift=(i-1.5)*w*.49,ox=rx*shift,oy=ry*shift,oz=rz*shift;
+            beam(LINE,p(x+ox,y+oy,z+oz),p(tx+ox*.26,ty+oy*.26,tz+oz*.26),w*.55,(int)colors[i],a*.27,a*.06);
+        }
+        beam(LINE,A,B,w*.94,0xFFFDF8,a*.89,a*.68);
+        beam(LINE,A,B,w*.25,0xFFFFFF,a,a*.90);
+    }
+    private void prismRing(double x,double y,double z,double r,double w,double a){
+        ring(x,y,z,r+w*.7,w*.58,0xF5C6E8,a*.32);
+        ring(x,y+.025,z,Math.max(.05,r-w*.5),w*.55,0xB7E8FF,a*.35);
+        ring(x,y+.05,z,r,w*.35,0xFFFFF8,a*.84);
+        ring(x,y+.08,z,Math.max(.05,r-w*.9),w*.22,0xFFF1CD,a*.26);
+    }
+    private void arc(double x,double y,double z,double tx,double ty,double tz,double width,double a,int rgb,int core,boolean curve){
+        double dx=tx-x,dy=ty-y,dz=tz-z,len=Math.sqrt(dx*dx+dy*dy+dz*dz);if(len<.05)return;
+        double sideX=-dz/Math.max(.001,Math.hypot(dx,dz)),sideZ=dx/Math.max(.001,Math.hypot(dx,dz));
+        thread(v->{double sweep=curve?Math.sin(Math.PI*v)*Math.min(2.5,len*.28):0;return p(x+dx*v+sideX*sweep,y+dy*v+Math.sin(Math.PI*v)*.32,z+dz*v+sideZ*sweep);},v->a*(.24+.76*Math.sin(Math.PI*v*.8)),32,width,rgb);
+        dot(tx,ty,tz,width*3,width*3,core,a*.9);
+    }
+    private void vortices(double x,double y,double z,double r,double high,double a,int rgb,int dark,int core,boolean inward){
+        int n=many(7);
+        for(int i=0;i<n;i++){
+            final double phase=i*6.283/n,angle=clock*(inward?.14:-.10)+phase,rr=r;
+            thread(v->{double d=rr*(inward?1-.90*v:.2+.8*v),g=angle+v*5.9;return p(x+Math.cos(g)*d,y+.12+high*Math.sin(Math.PI*v),z+Math.sin(g)*d);},v->a*Math.sin(Math.PI*v),32,.10+rr*.007,rgb);
+        }
+        dot(x,y+.5,z,r*.3,r*.3,dark,a*.58);
+        dot(x,y+.6,z,r*.08,r*.08,core,a*.77);
+    }
+    private void ordinary(Page page,int phase,double q,double fade,double ax,double ay,double az,double dx,double dz,double x,double y,double z,double radius){
+        int rgb=hue(page),dark=deep(page),bright=core(page);
+        double hx=ax+dx*.82,hy=ay+1.36,hz=az+dz*.82,s=smooth(q);
+        if(phase==0){
+            // Spell-specific hand anticipation, all driven by the same cue clock as the pose.
+            double full=smooth(t/Math.max(1,page.chargeTicks));
+            double a=fade*.88;
+            switch(page){
+                case DARK_ARC_SEEK -> {
+                    double r=.25+.75*full;
+                    thread(v->{double g=(v-.5)*2.5+clock*.06;return p(hx+Math.cos(g)*r,hy+Math.sin(g)*r,hz+dz*.18);},v->a*Math.sin(Math.PI*v),24,.10,rgb);
+                }
+                case BLACK_HOLE_ARROW -> {
+                    vortices(hx,hy-.6,hz,1.0+full,1,a*.75,rgb,dark,bright,true);
+                    arc(hx-dx*.65,hy,hz-dz*.65,hx+dx*.8,hy,hz+dz*.8,.08,a,rgb,bright,false);
+                }
+                case ABSOLUTE_ZERO -> {
+                    for(int i=0;i<5;i++){double g=i*6.283/5+clock*.025,r=.55+full*.6;
+                        beam(STREAK,p(hx+Math.cos(g)*r,hy-.44,hz+Math.sin(g)*r),p(hx+Math.cos(g)*r*.6,hy+.8+full*.55,hz+Math.sin(g)*r*.6),.12,rgb,a*.8,a*.35);}
+                    pulse(ax,ay+.05,az,.7+full*1.6,.065,a*.40,rgb,bright);
+                }
+                case FLARE_BURST -> {
+                    plume(hx,hy-.65,hz,.6+full*.48,.75+full*1.05,17,a,rgb,dark,bright);
+                    ribbons(hx,hy-.55,hz,.7+full,1.6,4,.85,a,rgb,bright);
+                }
+                case GRAVITY_ABYSS -> {
+                    vortices(ax,ay+.08,az,1.3+2*full,2.4,a,rgb,dark,bright,true);
+                    ball(hx,hy+.45,hz,.15+.55*full,dark,a*.58,a*.52,a*.02,clock*.03);
+                }
+                case SHINING_LANCE -> {
+                    dot(hx,hy,hz,.45+.45*full,.45+.45*full,bright,a*.7);
+                    prismRing(hx,hy,hz,.4+.8*full,.06,a);
+                    prismBeam(hx-dx*.45,hy,hz-dz*.45,hx+dx*(.65+full),hy,hz+dz*(.65+full),.13+.16*full,a*.77);
+                }
+                case DARKNESS_LANCE -> {
+                    arc(hx-dx*.9,hy,hz-dz*.9,hx+dx*full,hy+.3,hz+dz*full,.13,a,dark,bright,false);
+                    ribbons(hx,hy-.4,hz,.65,1.5,4,.7,a,rgb,bright);
+                }
+                case DARK_PRESS -> {
+                    ball(hx,hy+.6,hz,.25+full*.65,rgb,a*.6,a*.52,a*.015,-clock*.04);
+                    vortices(ax,ay+.08,az,.8+1.2*full,1.5,a*.65,rgb,dark,bright,true);
+                }
+                case NARAKU -> {
+                    tube(ax,ay,az,.8+.65*full,2.8,dark,PLASMA,a*.55,a*.60,a*.025,clock*.04,-clock*.02);
+                    ribbons(ax,ay+.04,az,1.1,2.8,4,.25,a*.83,rgb,bright);
+                }
+                default -> {}
+            }
+            return;
+        }
+        if(phase==2){
+            switch(page){
+                case DARK_ARC_SEEK -> {
+                    double u=safe(q),px=hx+(x-hx)*u,py=hy+(y-hy)*u,pz=hz+(z-hz)*u;
+                    arc(hx,hy,hz,px,py,pz,.15,fade,rgb,bright,true);
+                    dot(px,py,pz,.34,.34,bright,fade*.8);
+                }
+                case BLACK_HOLE_ARROW -> {
+                    double u=safe(q),px=hx+(x-hx)*u,py=hy+(y-hy)*u,pz=hz+(z-hz)*u;
+                    arc(hx,hy,hz,px,py,pz,.14,fade,rgb,bright,false);
+                    vortices(px,py-.4,pz,.75,.7,fade*.68,rgb,dark,bright,true);
+                }
+                case SHINING_LANCE -> prismBeam(hx,hy,hz,x,y,z,.62,fade);
+                case DARKNESS_LANCE -> {
+                    arc(hx,hy,hz,x,y,z,.48,fade,rgb,bright,false);
+                    arc(hx,hy,hz,x,y,z,.19,fade,dark,bright,true);
+                }
+                case GRAVITY_ABYSS -> {
+                    double r=Math.max(.8,10*(1-.72*s));
+                    vortices(x,y+.03,z,r,3.8,fade,rgb,dark,bright,true);
+                    ball(x,y+1,z,.65+1.3*s,dark,fade*.74,fade*.56,fade*.035,clock*.04);
+                }
+                case DARK_PRESS -> {
+                    double h=5.8*(1-s)+.45;
+                    ball(x,y+h,z,2.2-1.35*s,rgb,fade*.78,fade*.65,fade*.018,-clock*.035);
+                    vortices(x,y,z,3.4*(1-.7*s),h*.85,fade*.85,rgb,dark,bright,true);
+                }
+                case NARAKU -> {
+                    tube(x,y,z,4.0,3.8+1.7*s,dark,PLASMA,fade*.63,fade*.72,fade*.025,clock*.035,clock*.02);
+                    ribbons(x,y+.1,z,4.0,4.9,5,.10,fade*.8,rgb,bright);
+                }
+                default -> {}
+            }
+            return;
+        }
+        if(phase!=3)return;
+        double b=out3(t/8),a=fade;
+        switch(page){
+            case DARK_ARC_SEEK -> {
+                for(int i=0;i<3;i++){final double g=i*2.094+clock*.04;thread(v->{double theta=g+v*2.4;return p(x+Math.cos(theta)*2*b,y+.3+Math.sin(Math.PI*v)*1.4*b,z+Math.sin(theta)*2*b);},v->a*Math.sin(Math.PI*v),22,.13,rgb);}
+                dot(x,y+.5,z,.85*(1-s),.85*(1-s),bright,a*.8);
+            }
+            case BLACK_HOLE_ARROW -> {
+                double rr=4*(1-.72*s);vortices(x,y+.1,z,rr,2.0,a,rgb,dark,bright,true);
+                ball(x,y+.65,z,.4+1.15*b*(1-s),dark,a*.88,a*.62,a*.02,-clock*.045);
+                pulse(x,y+.08,z,4*b*(1-.45*s),.12,a*.57,rgb,bright);
+            }
+            case ABSOLUTE_ZERO -> {
+                double rr=7*safe(t/12);
+                for(int j=0;j<many(28);j++){double angle=j*2.3999632,dist=rr*(.4+.6*rnd(j,81)),h=(1.5+3*rnd(j,82))*b;
+                    double bx=x+Math.cos(angle)*dist,bz=z+Math.sin(angle)*dist;
+                    beam(STREAK,p(bx,y-.1,bz),p(bx+Math.cos(angle)*.26,y+h,bz+Math.sin(angle)*.26),.38,rgb,a*.65,a*.35);
+                    beam(LINE,p(bx,y,bz),p(bx,y+h,bz),.12,bright,a*.8,a*.25);}
+                pulse(x,y+.1,z,rr,.14,a*.8,rgb,bright);embers(x,y,z,7,4,a*.6,rgb,bright);
+            }
+            case FLARE_BURST -> {
+                double rr=7*safe(t/8);plume(x,y,z,rr,2.7+rr*.35,42,a,rgb,dark,bright);
+                ball(x,y+.45,z,rr*.7,rgb,a*.66,a*.45,a*.016,clock*.021);
+                pulse(x,y+.08,z,rr,.22,a*.85,rgb,bright);embers(x,y,z,7,5,a,rgb,bright);
+            }
+            case GRAVITY_ABYSS -> {
+                double rr=10*(1-.83*s);vortices(x,y+.1,z,rr,4.4,a,rgb,dark,bright,true);
+                ball(x,y+1.2,z,2.4*(1-.8*s),rgb,a*.81,a*.74,a*.02,-clock*.037);
+                plume(x,y,z,rr,2.6,24,a*.38,rgb,dark,bright);
+            }
+            case SHINING_LANCE -> {
+                // Beam endpoint is the actual server contact, never a guessed extended range.
+                double envelope=smooth(t/1.2)*(1-smooth((t-4)/11));
+                prismBeam(hx,hy,hz,x,y,z,1.30*envelope+.08,a*envelope);
+                prismRing(x,y+.1,z,2.8*b,.13,a*.66);
+                dot(x,y,z,1.9*b,1.2*b,bright,a*.65*(1-s));
+            }
+            case DARKNESS_LANCE -> {
+                double envelope=smooth(t/1.5)*(1-smooth((t-4)/11));
+                arc(hx,hy,hz,x,y,z,.65*envelope,a*envelope,rgb,bright,false);
+                arc(hx,hy,hz,x,y,z,.23,a*.46,dark,bright,true);
+                plume(x,y-.15,z,1.5*b,2.3*b,19,a*.68,rgb,dark,bright);
+            }
+            case DARK_PRESS -> {
+                double rr=3*(1-.67*s);ball(x,y+.65,z,rr,rgb,a*.85,a*.67,a*.012,-clock*.05);
+                vortices(x,y+.05,z,3.4*(1-.81*s),1.8,a,rgb,dark,bright,true);
+                pulse(x,y+.05,z,3.8*b,.16,a*.52,rgb,bright);
+            }
+            case NARAKU -> {
+                double r=4*(1-.7*s);
+                tube(x,y,z,r,4*(1-.65*s),rgb,PLASMA,a*.72,a*.53,a*.018,clock*.05,-clock*.025);
+                ribbons(x,y+.04,z,r,3.8*(1-s),5,.84,a,rgb,bright);
+                dot(x,y+.8,z,.65*(1-s),.8*(1-s),bright,a*.74);
+            }
+            default -> {}
+        }
+    }
     public void draw(Page page,int phase,int nonce,double age,int ticks,double radius,
                      double ax,double ay,double az,double fx0,double fz0,double x,double y,double z){
-        if(page==null||!page.grand||phase==1||!Double.isFinite(age)||age<0||ticks<=0)return;
+        if(page==null||page==Page.FLIGHT||phase==1||!Double.isFinite(age)||age<0||ticks<=0)return;
         int duration=visualLife(page,phase,ticks);
         if(age>=duration)return;
         t=age;clock=age;life=duration;seed=nonce;
         int rgb=hue(page),dark=deep(page),bright=core(page);
         double q=safe(age/ticks),fade=alpha(age,duration,phase==3?1.5:4,phase==3?20:5);
         if(fade<=.003)return;
+        if(!page.grand){ordinary(page,phase,q,fade,ax,ay,az,fx0,fz0,x,y,z,radius);return;}
         if(phase==0){
             // Actor-first staging: streams curl toward one point above the outstretched hand,
             // no enormous face-level geometry before the approved sigil has been read.
@@ -91,6 +267,7 @@ public final class DiabloFluidScenes extends GlowPieces {
                     // tail provides scale and the real cue determines impact.
                     double h=.55+18*(1-q),r=.34+.12*Math.sin(q*Math.PI);
                     ball(x,y+h,z,r,rgb,fade*.8,fade*.75,fade*.05,clock*.02);
+                    prismRing(x,y+h,z,r*1.24,.04,fade*.85);
                     dot(x,y+h,z,r*.7,r*.7,bright,fade*.9);
                     ribbons(x,y+h,z,1.2,Math.min(10,3+8*q),4,.80,fade*.75,rgb,bright);
                     pillarColor(x,y+h,z,Math.min(12,4+8*q),.12+q*.18,fade*.75,rgb,dark,bright);
@@ -135,9 +312,9 @@ public final class DiabloFluidScenes extends GlowPieces {
                 double strength=fade*(1-.78*gone),dome=front*.85;
                 if(dome>.1)ball(x,y+1,z,dome,rgb,strength*.85,strength*.62,strength*.018,age*.008);
                 tube(x,y-.3,z,Math.max(.15,front*.91),Math.max(12,front*1.6),rgb,PLASMA,strength*.65,strength*.52,strength*.012,age*.09,age*.004);
-                pillarColor(x,y,z,Math.min(104,18+max*1.25),Math.max(.35,front*.11),strength*.83,rgb,dark,bright);
+                prismBeam(x,y,z,x,y+Math.min(104,18+max*1.25),z,Math.max(.35,front*.11),strength*.83);
                 plume(x,y+.08,z,front,2+front*.19,62,strength*.72,rgb,dark,bright);
-                pulse(x,y+.24,z,front,Math.max(.18,front*.018),strength,rgb,bright);
+                prismRing(x,y+.24,z,front,Math.max(.18,front*.018),strength);
                 pulse(x,y+.9,z,front*.70,Math.max(.1,front*.013),strength*.78,rgb,bright);
                 double flash=smooth(age/1.8)*(1-smooth(age/12))*(calm?.25:.6);
                 dot(x,y+2,z,max*.36*open,Math.max(.2,max*.075*open),bright,flash);

@@ -7,7 +7,7 @@ public final class DiabloFluidSceneTest {
     GlowMesh m=new GlowMesh();DiabloFluidScenes s=new DiabloFluidScenes(m);
     s.camX=9;s.camY=6;s.camZ=-12;s.rx=1;s.ux=0;s.uy=1;
     int samples=0,max=0;
-    for(Page page:new Page[]{Page.WHITE_NOVA,Page.ANNIHILATION_SPHERE,Page.INFINITY_DETONATION,Page.APOCALYPSE_ABYSS}){
+    for(Page page:Page.values()){if(page==Page.FLIGHT)continue;
      for(double quality:new double[]{.28,.42,.55}){
       s.quality=quality;
       for(int phase:new int[]{0,2,3}){

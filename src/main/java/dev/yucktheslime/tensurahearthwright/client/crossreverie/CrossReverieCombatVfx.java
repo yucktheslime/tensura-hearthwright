@@ -74,10 +74,10 @@ public final class CrossReverieCombatVfx {
             float age=mc.level.getGameTime()-active.start()+partial;
             int visualLife=DiabloFluidScenes.visualLife(c.page(),c.phase(),c.ticks());
             if(active.level()!=mc.level||age<0||age>=visualLife){it.remove();continue;}
-            if(c.page().grand){
+            {
                 var actor=mc.level.getEntity(c.caster());
                 if(actor==null||!actor.isAlive()){it.remove();continue;}
-                if(grandDraws<4){DiabloFluidRenderer.draw(event,c,age,actor.getPosition(partial),active.direction());grandDraws++;}
+                if(grandDraws<6){DiabloFluidRenderer.draw(event,c,age,actor.getPosition(partial),active.direction());grandDraws++;}
             }
             if(age>=c.ticks())continue;
             Profile p=PROFILE.get(c.page());
@@ -142,7 +142,7 @@ public final class CrossReverieCombatVfx {
             buffers.endBatch(type);
             // Spell silhouettes are rendered as opaque cores, textured energy ribbons,
             // luminous fireballs and atmospheric wakes instead of thin wire geometry.
-            if(!c.page().grand)CrossReverieAnimeVfx.render(pose,buffers,c,at,origin,direction,cam,age,t);
+            // Fluid renderer supplies the world-space body; the approved seal remains above.
         }
     }
     private static float clamp(float x){return Math.max(0f,Math.min(1f,x));}
