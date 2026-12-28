@@ -127,6 +127,7 @@ jobs:
           soundCategory_weather:0.0
           tutorialStep:none
           gamma:1.0
+          chatVisibility:2
           hideLightningFlashes:false
           fullscreen:false
           skipMultiplayerWarning:true
@@ -177,6 +178,7 @@ jobs:
               capture('client-diagnostic')
               raise SystemExit('No verified player joined')
           command('gamerule doMobSpawning false')
+          command('gamerule announceAdvancements false')
           command('gamerule doImmediateRespawn true')
           command('gamerule doDaylightCycle false')
           command('gamerule doWeatherCycle false')
@@ -206,14 +208,18 @@ jobs:
           command('fill -4 117 36 4 117 40 minecraft:polished_blackstone_bricks')
           for z in range(-6,25,5):
               for x in (-6,6): command(f'setblock {x} 99 {z} minecraft:ochre_froglight')
+          for x in (-11,11):
+              for z in (-5,5,15,25):
+                  command(f'setblock {x} 100 {z} minecraft:stone_brick_wall')
+                  command(f'setblock {x} 101 {z} minecraft:lantern')
           for x in (-9,9):
               command(f'fill {x} 99 -10 {x} 99 31 minecraft:quartz_bricks')
           # Verify the shader is loaded, not silently falling back to vanilla.
           for _ in range(30):
-              if 'Using shaderpack: MakeUp-UltraFast-9.6b.zip' in pathlib.Path('client.log').read_text(errors='replace'): break
+              if 'Using shaderpack: MakeUp-UltraFast-9.6b-Hearthwright-Cinematic.zip' in pathlib.Path('client.log').read_text(errors='replace'): break
               time.sleep(2)
           else: raise RuntimeError('Iris did not report the selected shader pack')
-          (out/'shader-config.txt').write_text((pathlib.Path('graphics-client/config/iris.properties').read_text())+'\n'+pathlib.Path('graphics-client/shaderpacks/MakeUp-UltraFast-9.6b.zip.txt').read_text())
+          (out/'shader-config.txt').write_text((pathlib.Path('graphics-client/config/iris.properties').read_text())+'\n'+pathlib.Path('graphics-client/shaderpacks/MakeUp-UltraFast-9.6b-Hearthwright-Cinematic.zip.txt').read_text())
           command('gamemode creative @a')
           command('tp @a 0.5 100.1 0.5 facing 0.5 101.5 8')
           time.sleep(3)
@@ -230,7 +236,7 @@ jobs:
           native_pages=['ABSOLUTE_ZERO','FLARE_BURST','ANNIHILATION_SPHERE','INFINITY_DETONATION','APOCALYPSE_ABYSS','WHITE_NOVA']
           for page in native_pages:
               command('gamemode survival @a')
-              command('time set '+('11000' if page=='INFINITY_DETONATION' else '12500' if page=='WHITE_NOVA' else '13500' if page=='APOCALYPSE_ABYSS' else '13000'))
+              command('time set 13500') # prevent sunlight damage on undead fixture targets
               command('tp @a 0.5 100.1 0.5 facing 0.5 101.7 20')
               time.sleep(2.5)
               video=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-thread_queue_size','512','-video_size','1280x720','-framerate','24','-f','x11grab','-i',':99','-thread_queue_size','512','-f','pulse','-i','hearthwright.monitor','-c:v','libx264','-threads','3','-pix_fmt','yuv420p','-preset','veryfast','-crf','24','-c:a','aac','-b:a','160k','-ar','48000',str(out/('native-'+page.lower()+'.mp4'))])
@@ -265,6 +271,7 @@ jobs:
                   time.sleep(1)
           (out/'native-attack-results.txt').write_text('\n'.join(results)+'\n')
           print('NATIVE ATTACK RESULTS', results,flush=True)
+          (out/'client-shader-diagnostics.txt').write_text('\n'.join(line for line in pathlib.Path('client.log').read_text(errors='replace').splitlines() if 'shaderpack' in line.lower() or 'shader' in line.lower() and ('failed' in line.lower() or 'error' in line.lower())))
           imports = __import__('re')
           passes = [imports.search(r'\bPASS ([A-Z_]+)\b', row) for row in results]
           if len(results)!=len(native_pages) or any(m is None for m in passes) or {m.group(1) for m in passes}!=set(native_pages):
