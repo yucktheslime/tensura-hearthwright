@@ -139,7 +139,7 @@ public final class CrossReverieCastPose {
             // A delayed impact must not play a second release flourish after its descent.
             if((earlier&((1<<CrossReverieCue.DESCENT)|(1<<CrossReverieCue.IMPACT)))!=0)return;
             // Ignore a stale nonce if a different cast is already active on this player.
-            boolean rapid=page.equals("dark_bullet")&&cue.phase()==CrossReverieCue.DESCENT
+            boolean rapid=cue.page().rapid()&&cue.phase()==CrossReverieCue.DESCENT
                 &&current!=null&&current.key.page().equals(page);
             if(current!=null&&!matching&&!rapid)return;
             Frame start=matching||rapid?current.frame(now):null;

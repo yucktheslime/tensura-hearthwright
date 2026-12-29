@@ -31,6 +31,7 @@ public final class CrossReverieCombatVfx {
     private record Profile(float charge,float impact,float spin,float lift,boolean doubleSeal){}
     private static final Map<Key,Active> ACTIVE=new LinkedHashMap<>();
     private static final Map<Page,Profile> PROFILE=Map.ofEntries(
+        Map.entry(Page.MATOI_IZUNA,new Profile(2.4f,5f,0f,0f,false)),
         Map.entry(Page.HEAVENS_FALL,       new Profile(.48f,.56f, 0f,.0f,false)),
         Map.entry(Page.DARK_BULLET,         new Profile(.35f,.42f, 0f,.0f,false)),
         Map.entry(Page.DARK_ARC_SEEK,       new Profile(1.10f,1.5f, 6.0f,.0f,false)),

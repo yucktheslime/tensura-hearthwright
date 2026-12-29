@@ -208,7 +208,9 @@ public final class CrossReveriePoseTimeline {
         b(3,p(-115,4,11,-44,15,-15,11,7,-4,3,-5,0,12,-7,10,-14,8,-8)),
         b(12,p(-96,8,18,-42,15,-16,4,4,0,1,-2,0,7,-5,7,-8,6,-6)),
         b(18,p(-45,7,12,-25,10,-12,-1,0,0,1,0,0,3,-2,3,-3,3,-2)));
+    private static final Gesture EARTH_VOLLEY=g(p(-25,-2,20,-40,15,-18,-5,-3,2,3,0,0,-8,-5,7,10,5,-7),p(-72,14,32,-58,20,-30,-8,8,0,-5,-3,0,-10,-6,8,12,6,-8),p(-114,8,18,-65,18,-28,-5,6,0,0,-3,0,-11,-6,8,13,7,-8),4,b(2,p(-105,-4,12,-45,13,-18,8,-7,0,3,4,0,10,-6,8,-12,7,-8)),b(4,p(-72,8,18,-45,15,-18,-2,3,0,1,0,0,-3,-3,4,4,3,-3)));
     private static final Map<String,Gesture> GESTURES=Map.ofEntries(
+        Map.entry("heavens_fall",EARTH_VOLLEY),
         Map.entry("matoi_izuna",LIGHTNING),
         Map.entry("dark_bullet",BULLET),Map.entry("dark_arc_seek",ARC),Map.entry("black_hole_arrow",ARROW),
         Map.entry("absolute_zero",ICE),Map.entry("flare_burst",FIRE),
