@@ -80,6 +80,9 @@ public final class CrossReverieReflection {
         return returnDamage(holder,caster,source,amount,onAccepted,false);
     }
     private static boolean returnDamage(ServerPlayer holder,LivingEntity caster,DamageSource source,float amount,java.util.function.Consumer<LivingEntity> onAccepted,boolean explicitMagic){
+        return returnDamage(holder,caster,source,amount,onAccepted,explicitMagic,null);
+    }
+    private static boolean returnDamage(ServerPlayer holder,LivingEntity caster,DamageSource source,float amount,java.util.function.Consumer<LivingEntity> onAccepted,boolean explicitMagic,java.util.function.Consumer<Boolean> nativeOutcome){
         if(RETURNING.get()||!canReturn(holder,caster)||!explicitMagic&&!magic(source)||!Float.isFinite(amount)||amount<=0)return false;
         remember(holder,caster);
         RETURNING.set(true);
@@ -87,6 +90,7 @@ public final class CrossReverieReflection {
             // Preserve spell element, damage type tags and native defenses. The holder is now the attacker.
             var returned=returnedSource(source,holder);
             float before=caster.getHealth(); boolean accepted=caster.hurt(returned,amount);
+            if(nativeOutcome!=null)nativeOutcome.accept(accepted);
             if(Boolean.getBoolean("hearthwright.diablo.attack.fixture")) System.out.println("DIABLO_REFLECTION return type="+returned.typeHolder().unwrapKey()+" amount="+amount+" source="+holder.getUUID()+" caster="+caster.getUUID()+" accepted="+accepted+" health="+before+"->"+caster.getHealth()+" invul="+caster.isInvulnerable()+" absorption="+caster.getAbsorptionAmount()+" hurtTime="+caster.invulnerableTime);
             if(accepted&&caster.isAlive()){
                 if(onAccepted!=null)onAccepted.accept(caster);
@@ -253,6 +257,18 @@ public final class CrossReverieReflection {
         if(Boolean.getBoolean("hearthwright.diablo.attack.fixture")) System.out.println("DIABLO_REFLECTION incoming type="+source.typeHolder().unwrapKey()+" amount="+event.getAmount()+" holder="+holder.getUUID()+" caster="+(caster==null?"none":caster.getUUID())+" validCaster="+valid+" hp="+holder.getHealth());
         event.setCanceled(true);
         if(valid)returnDamage(holder,caster,source,event.getAmount(),null);
+    }
+    /** Earth Jail checks native accepted hurt before its resistance/aftereffect branch.
+     * null means ordinary cast; false means ward intercepted but native return was not accepted. */
+    public static Boolean tensuraEarthJailHit(LivingEntity target,DamageSource source,float amount,LivingEntity nativeCaster){
+        if(RETURNING.get()||!(target instanceof ServerPlayer holder)||!equipped(holder)||nativeCaster==holder
+            ||!source.is(io.github.manasmods.tensura.damage.TensuraDamageTypes.EARTH_ELEMENTAL)
+            ||source.is(DRAGON_BREATH)||source.is(RETURNED))return null;
+        boolean[] accepted={false};
+        if(source.getEntity()==nativeCaster&&canReturn(holder,nativeCaster)
+            &&!(nativeCaster instanceof net.neoforged.neoforge.common.util.FakePlayer))
+            returnDamage(holder,nativeCaster,source,amount,null,true,value->accepted[0]=value);
+        return accepted[0];
     }
     /** Exact native Tensura status spell invocation, never a generic vanilla-effect classification. */
     public static boolean tensuraNativeStatus(LivingEntity target,MobEffectInstance effect,Entity origin){

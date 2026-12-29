@@ -49,6 +49,8 @@
     "MahouDrainLifeReflectionMixin",
     "TensuraPureStatusReflectionMixin",
     "TensuraMudHandsFieldReflectionMixin",
+    "TensuraEarthJailReflectionMixin",
+    "TensuraElementalStatusReflectionMixin",
     "McaOnlyCitizenManagerMixin",
     "McaOnlyReproductionMixin",
     "McaOnlyTavernMixin",

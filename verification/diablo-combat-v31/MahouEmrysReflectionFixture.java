@@ -381,6 +381,9 @@ final class MahouEmrysReflectionFixture {
             String mud=verifyNativeMudHands(p,payer,bystander,pool);
             if(!mud.startsWith("PASS "))return mud;
             System.out.println("DIABLO_REFLECTION "+mud);
+            String elemental=verifyNativeElementalStatuses(p,payer,bystander,pool);
+            if(!elemental.startsWith("PASS "))return elemental;
+            System.out.println("DIABLO_REFLECTION "+elemental);
             payer.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
             // The earlier Mahou focused caster is already in RECENT for this same synchronous tick.
             // Use a genuinely new native source that has never cast, hit or reflected anything.
@@ -475,6 +478,108 @@ final class MahouEmrysReflectionFixture {
             NeoForge.EVENT_BUS.unregister(observer);payer.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
             for(var effect:effects){p.removeEffect(effect);payer.removeEffect(effect);bystander.removeEffect(effect);}
             storage.forgetSkill(instance.getSkillId(),null);
+        }
+    }
+
+    private record ElementalStatusSample(int duration,int amplifier){}
+
+    private static String verifyNativeElementalStatuses(ServerPlayer p,ServerPlayer payer,Mob bystander,double pool){
+        var storage=io.github.manasmods.manascore.skill.api.SkillAPI.getSkillsFrom(payer);
+        var existence=io.github.manasmods.tensura.storage.TensuraStorages.getExistenceFrom(payer);
+        var spells=List.of(io.github.manasmods.tensura.registry.magic.SpiritualMagics.SOLAR_FLARE.get(),
+                           io.github.manasmods.tensura.registry.magic.SpiritualMagics.EARTH_JAIL.get());
+        var solarEffects=List.of(io.github.manasmods.tensura.registry.effect.TensuraMobEffects.getReference(io.github.manasmods.tensura.registry.effect.TensuraMobEffects.FLASHED_BLINDNESS),net.minecraft.world.effect.MobEffects.CONFUSION,net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN);
+        var movement=io.github.manasmods.tensura.registry.effect.TensuraMobEffects.getReference(io.github.manasmods.tensura.registry.effect.TensuraMobEffects.MOVEMENT_INTERFERENCE);
+        var earthEffects=List.of(movement,net.minecraft.world.effect.MobEffects.DIG_SLOWDOWN,
+            io.github.manasmods.tensura.registry.effect.TensuraMobEffects.getReference(io.github.manasmods.tensura.registry.effect.TensuraMobEffects.BURDEN),
+            io.github.manasmods.tensura.registry.effect.TensuraMobEffects.getReference(io.github.manasmods.tensura.registry.effect.TensuraMobEffects.FRAGILITY));
+        var allEffects=new java.util.HashSet<Holder<MobEffect>>();allEffects.addAll(solarEffects);allEffects.addAll(earthEffects);
+        var resistanceSkill=io.github.manasmods.tensura.registry.skill.ResistanceSkills.EARTH_ATTACK_RESISTANCE.get();
+        var nullifySkill=io.github.manasmods.tensura.registry.skill.ResistanceSkills.EARTH_ATTACK_NULLIFICATION.get();
+        var resistance=resistanceSkill.createDefaultInstance();var nullify=nullifySkill.createDefaultInstance();
+        var cfg=((io.github.manasmods.tensura.config.ability.magic.SpiritualMagicConfig)io.github.manasmods.manascore.config.ConfigRegistry.getConfig(io.github.manasmods.tensura.config.ability.magic.SpiritualMagicConfig.class)).EarthJail;
+        var pData=io.github.manasmods.tensura.storage.TensuraStorages.getPlayerDataFrom(p);
+        var payerData=io.github.manasmods.tensura.storage.TensuraStorages.getPlayerDataFrom(payer);
+        int pDodge=pData==null?-1:pData.getDodgeInvulnerability(),payerDodge=payerData==null?-1:payerData.getDodgeInvulnerability();
+        var participants=List.<LivingEntity>of(p,payer,bystander);
+        double[] bases=new double[3];float[] oldHealth=new float[3];
+        // Solar Flare is native 200 damage; only disposable participants receive temporary
+        // actual health capacity so the native damage and all aftermath can be observed.
+        for(int j=0;j<participants.size();j++){
+            LivingEntity e=participants.get(j);var a=e.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+            if(a==null)return "FAIL elemental fixture health capacity";
+            bases[j]=a.getBaseValue();oldHealth[j]=e.getHealth();a.setBaseValue(Math.max(bases[j],4096));e.setHealth(e.getMaxHealth());
+        }
+        boolean learnedResistance=false,learnedNullify=false;
+        try{
+            for(int i=0;i<spells.size();i++){
+                boolean solar=i==0;var spell=spells.get(i);var effects=solar?solarEffects:earthEffects;
+                var damageType=solar?io.github.manasmods.tensura.damage.TensuraDamageTypes.LIGHT_ELEMENTAL:io.github.manasmods.tensura.damage.TensuraDamageTypes.EARTH_ELEMENTAL;
+                var instance=spell.createDefaultInstance();if(!storage.learnSkill(instance,null))return "FAIL native elemental skill learn "+instance.getSkillId();
+                var wearerStatuses=new java.util.HashMap<Holder<MobEffect>,ElementalStatusSample>();
+                var casterStatuses=new java.util.HashMap<Holder<MobEffect>,ElementalStatusSample>();
+                int[] returnedHits={0},wrongSource={0},duplicateStatuses={0};
+                Consumer<LivingIncomingDamageEvent> damageObserver=e->{
+                    if(e.getEntity()==payer&&e.getSource().is(damageType)&&e.getSource().getEntity()==p&&e.getAmount()>0)returnedHits[0]++;
+                };
+                Consumer<net.neoforged.neoforge.event.entity.living.MobEffectEvent.Applicable> statusObserver=e->{
+                    var status=e.getEffectInstance();if(status==null||!effects.contains(status.getEffect()))return;
+                    if(e.getEntity()==p){if(e.getEffectSource()!=null)wrongSource[0]++;if(wearerStatuses.put(status.getEffect(),new ElementalStatusSample(status.getDuration(),status.getAmplifier()))!=null)duplicateStatuses[0]++;}
+                    if(e.getEntity()==payer){if(e.getEffectSource()!=p)wrongSource[0]++;if(casterStatuses.put(status.getEffect(),new ElementalStatusSample(status.getDuration(),status.getAmplifier()))!=null)duplicateStatuses[0]++;}
+                };
+                NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST,true,LivingIncomingDamageEvent.class,damageObserver);
+                NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST,true,net.neoforged.neoforge.event.entity.living.MobEffectEvent.Applicable.class,statusObserver);
+                java.util.Map<Holder<MobEffect>,ElementalStatusSample> baseline=null;double debitBaseline=-1;
+                try{
+                    for(int mode=0;mode<(solar?3:5);mode++){
+                        boolean ward=mode!=0,protectedCaster=mode==2;
+                        ring(p,ward);payer.gameMode.changeGameModeForPlayer(protectedCaster?GameType.CREATIVE:GameType.SURVIVAL);payer.setInvulnerable(false);
+                        if(mode==3){learnedResistance=storage.learnSkill(resistance,null);resistance.setToggled(true);
+                            if(!learnedResistance||!io.github.manasmods.tensura.ability.SkillUtils.isSkillToggled(payer,resistanceSkill))return "FAIL Earth Jail native resistance setup";}
+                        if(mode==4){learnedNullify=storage.learnSkill(nullify,null);nullify.setToggled(true);
+                            if(!learnedNullify||!io.github.manasmods.tensura.ability.SkillUtils.isSkillToggled(payer,nullifySkill))return "FAIL Earth Jail native nullification setup";}
+                        for(LivingEntity e:participants){for(var effect:allEffects)e.removeEffect(effect);e.setHealth(e.getMaxHealth());e.invulnerableTime=0;}
+                        if(pData!=null){pData.setDodgeInvulnerability(0);pData.markDirty();}
+                        if(payerData!=null){payerData.setDodgeInvulnerability(0);payerData.markDirty();}
+                        payer.connection.teleport(p.getX()+4,p.getY(),p.getZ(),90,0);payer.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,p.getEyePosition());
+                        instance.setMastery(0);instance.setCoolDown(0,0);existence.setMagicule(pool);existence.markDirty();double before=existence.getMagicule();
+                        float wearerHp=p.getHealth(),casterHp=payer.getHealth(),otherHp=bystander.getHealth();
+                        wearerStatuses.clear();casterStatuses.clear();returnedHits[0]=0;wrongSource[0]=0;duplicateStatuses[0]=0;
+                        spell.onRelease(instance,payer,20000,0,0);
+                        double debit=before-existence.getMagicule();
+                        System.out.println("DIABLO_REFLECTION Tensura elemental spell="+instance.getSkillId()+" mode="+mode+" wearerHP="+wearerHp+"->"+p.getHealth()+" casterHP="+casterHp+"->"+payer.getHealth()+" otherHP="+otherHp+"->"+bystander.getHealth()+" wearerStatuses="+wearerStatuses+" casterStatuses="+casterStatuses+" returnedHits="+returnedHits[0]+" debit="+debit);
+                        if(wrongSource[0]!=0||duplicateStatuses[0]!=0)return "FAIL native elemental source attribution or duplicate status "+instance.getSkillId();
+                        if(solar&&bystander.getHealth()>=otherHp)return "FAIL Solar Flare altered ordinary native bystander damage";
+                        if(!solar&&bystander.getHealth()!=otherHp)return "FAIL Earth Jail altered untargeted bystander";
+                        if(!ward){
+                            if(p.getHealth()>=wearerHp||payer.getHealth()!=casterHp||wearerStatuses.size()!=3||!casterStatuses.isEmpty()||returnedHits[0]!=0||debit<=0)
+                                return "FAIL native elemental ringless damage/aftermath "+instance.getSkillId();
+                            baseline=new java.util.HashMap<>(wearerStatuses);debitBaseline=debit;
+                        }else{
+                            if(p.getHealth()!=wearerHp||!wearerStatuses.isEmpty())return "FAIL native elemental ward wearer leak "+instance.getSkillId();
+                            if(mode==1&&(payer.getHealth()>=casterHp||returnedHits[0]!=1||!casterStatuses.equals(baseline)||Math.abs(debitBaseline-debit)>.001))
+                                return "FAIL native elemental return accepted/status values/single debit "+instance.getSkillId();
+                            if(protectedCaster&&(payer.getHealth()!=casterHp||!casterStatuses.isEmpty()))return "FAIL native elemental caster protection "+instance.getSkillId();
+                            if(mode==3){
+                                var expected=new java.util.HashMap<>(baseline);var orig=expected.get(movement);
+                                if(orig==null)return "FAIL Earth Jail baseline movement interference missing";
+                                expected.put(movement,new ElementalStatusSample(orig.duration(),orig.amplifier()-cfg.jailSpeedResisted));
+                                if(payer.getHealth()>=casterHp||returnedHits[0]!=1||!casterStatuses.equals(expected)||Math.abs(debitBaseline-debit)>.001)
+                                    return "FAIL Earth Jail did not evaluate actual reflected caster resistance";
+                            }
+                            if(mode==4&&(!casterStatuses.isEmpty()||Math.abs(debitBaseline-debit)>.001))return "FAIL Earth Jail native caster nullification/accepted gate";
+                        }
+                    }
+                }finally{NeoForge.EVENT_BUS.unregister(damageObserver);NeoForge.EVENT_BUS.unregister(statusObserver);storage.forgetSkill(instance.getSkillId(),null);}
+            }
+            return "PASS Tensura native Solar Flare source-less aftermath and Earth Jail accepted-hit/reflected native resistance/nullification, source/status/debit preserved";
+        }finally{
+            if(learnedNullify)storage.forgetSkill(nullify.getSkillId(),null);if(learnedResistance)storage.forgetSkill(resistance.getSkillId(),null);
+            payer.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+            for(int j=0;j<participants.size();j++){LivingEntity e=participants.get(j);for(var effect:allEffects)e.removeEffect(effect);
+                e.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(bases[j]);if(e.isAlive())e.setHealth(oldHealth[j]);e.invulnerableTime=0;}
+            if(pData!=null){pData.setDodgeInvulnerability(Math.max(0,pDodge));pData.markDirty();}
+            if(payerData!=null){payerData.setDodgeInvulnerability(Math.max(0,payerDodge));payerData.markDirty();}
         }
     }
 
