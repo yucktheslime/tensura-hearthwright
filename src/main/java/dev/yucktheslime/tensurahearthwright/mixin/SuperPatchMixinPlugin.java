@@ -64,6 +64,7 @@ public final class SuperPatchMixinPlugin implements IMixinConfigPlugin {
             return mcaPresent && FMLLoader.getLoadingModList() != null
                 && FMLLoader.getLoadingModList().getModFileById("mcabodyshapes") != null;
         }
+        if (mixinClassName.endsWith(".McaJinkyungItemLayerMixin")) return mcaPresent;
         if (mixinClassName.endsWith(".TensuraHerSummonMixin")) return mcaPresent && FMLLoader.getLoadingModList()!=null && FMLLoader.getLoadingModList().getModFileById("tensura")!=null;
         if(mixinClassName.endsWith(".DeathKnightRaceMixin")||mixinClassName.endsWith(".DeathKnightRaceStorageMixin"))
             return FMLLoader.getLoadingModList()!=null && FMLLoader.getLoadingModList().getModFileById("ascension")!=null;

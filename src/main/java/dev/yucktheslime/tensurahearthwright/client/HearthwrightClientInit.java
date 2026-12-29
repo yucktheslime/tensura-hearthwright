@@ -49,6 +49,7 @@ public final class HearthwrightClientInit {
         modEventBus.addListener(dev.yucktheslime.tensurahearthwright.client.dragon.DragonSpawnEggColors::register);
         modEventBus.addListener(HearthwrightClientInit::onRegisterEntityRenderers);
         SyncSpellCirclePayload.setClientCueReceiver(SpellCircleClientRenderer::acceptCue);
+        dev.yucktheslime.tensurahearthwright.network.HerSummonCastPayload.setReceiver(dev.yucktheslime.tensurahearthwright.client.hersummon.HerSummonVfxClient::accept);
         NeoForge.EVENT_BUS.addListener(SpellCircleClientRenderer::onRenderLevelStage);
         dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieCue.setReceiver(cue -> {
             dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieCastPose.receive(cue);
@@ -119,4 +120,5 @@ public final class HearthwrightClientInit {
         );
     }
 }
+
 

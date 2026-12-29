@@ -123,6 +123,7 @@ public final class TensuraHearthwrightMod {
         // Raise this whenever a message below gains or loses a field, so a client and server with different jars refuse each other cleanly.
         // 2: LegendVfxPayload carries the holder.
         PayloadRegistrar registrar = event.registrar("2");
+        dev.yucktheslime.tensurahearthwright.network.HerSummonCastPayload.register(registrar);
         dev.yucktheslime.tensurahearthwright.network.SetVillagerRacePayload.register(registrar);
         dev.yucktheslime.tensurahearthwright.network.SyncCultivationEyeEffectPayload.register(registrar);
         registrar.playToClient(

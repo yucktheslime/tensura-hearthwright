@@ -25,9 +25,12 @@ jobs:
       - name: Set up graphical display
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb imagemagick libgl1-mesa-dri
+          sudo apt-get install -y -qq xvfb imagemagick libgl1-mesa-dri ffmpeg pulseaudio
           Xvfb :99 -screen 0 1280x720x24 -nolisten tcp > "$RUNNER_TEMP/xvfb.log" 2>&1 &
           sleep 3
+          pulseaudio -D --exit-idle-time=-1 || true
+          pactl load-module module-null-sink sink_name=hearthwright || true
+          pactl set-default-sink hearthwright || true
       - name: Fetch pinned compile and runtime mods
         run: |
           HEARTHWRIGHT_STAGED_MODS=.github/v29-compile-mods.json python3 .github/scripts/fetch_mods.py "$RUNNER_TEMP/hearthwright-deps" all
@@ -75,6 +78,7 @@ jobs:
         run: |
           export JAVA_HOME="$JAVA_HOME_21_X64"
           cp verification/her-summon/HerSummonFixture.java src/main/java/dev/yucktheslime/tensurahearthwright/modules/hersummon/
+          cp verification/her-summon/HerSummonCombatFixture.java src/main/java/dev/yucktheslime/tensurahearthwright/modules/hersummon/
           cp verification/her-summon/HerSummonClientFixture.java src/main/java/dev/yucktheslime/tensurahearthwright/client/hersummon/
           ./gradlew build -Pneo_version=21.1.268 --max-workers=3 --no-daemon --console=plain > fixture-build.log 2>&1 || { grep -n -C5 'error:' fixture-build.log; tail -120 fixture-build.log; exit 1; }
       - name: Native isolated ritual and persistence
@@ -106,7 +110,7 @@ jobs:
           grep -q 'Done (' server.log || { tail -120 server.log; exit 1; }
           ./gradlew runClient -Pneo_version=21.1.268 --max-workers=2 --no-daemon --console=plain > client.log 2>&1 &
           python3 - <<'PY'
-          import socket,struct,time,subprocess,pathlib
+          import socket,struct,time,subprocess,pathlib,signal
           def packet(s,typ,i,body):
               p=struct.pack('<ii',i,typ)+body.encode()+b'\0\0'
               s.sendall(struct.pack('<i',len(p))+p)
@@ -129,6 +133,7 @@ jobs:
               time.sleep(2)
           else:raise RuntimeError('No native player joined')
           cmd('gamerule doMobSpawning false')
+          cmd('gamerule naturalRegeneration false')
           cmd('forceload add -16 -16 16 16')
           time.sleep(3)
           cmd('fill -12 98 -8 12 99 12 minecraft:stone')
@@ -139,6 +144,17 @@ jobs:
           time.sleep(5)
           subprocess.run(['import','-window','root','screenshots/her-summon-native.png'],check=True,timeout=20)
           assert 'HER_SUMMON custom model rendered actor=' in pathlib.Path('client.log').read_text(errors='replace'),'Missing actual custom mesh render event'
+          v=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-video_size','1280x720','-framerate','30','-f','x11grab','-i',':99','-f','pulse','-i','hearthwright.monitor','-c:v','libx264','-threads','3','-pix_fmt','yuv420p','-preset','veryfast','-crf','22','-c:a','aac','-b:a','128k','screenshots/her-summon-combat.mp4'])
+          try:
+              assert 'STARTED Her Summon' in cmd('execute as @a at @s run hersummoncombatfixture start')
+              time.sleep(12)
+              assert 'PASS Her Summon laser and lighter' in cmd('execute as @a at @s run hersummoncombatfixture ranged')
+              assert 'STARTED healing' in cmd('execute as @a at @s run hersummoncombatfixture heal')
+              time.sleep(11)
+              assert 'PASS Her Summon bandage and pharmacy' in cmd('execute as @a at @s run hersummoncombatfixture finish')
+          finally:
+              v.send_signal(signal.SIGINT);v.wait(timeout=30)
+
           PY
       - name: Diagnostics
         if: always()

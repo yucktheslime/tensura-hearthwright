@@ -120,6 +120,7 @@ public final class HerSummonNative {
             actor.setAge(0);actor.setAgeState(AgeState.ADULT);
             actor.setCustomName(Component.literal("Kang Jinkyung"));
             actor.setPersistenceRequired();
+            HerSummonCombat.initialize(actor);
         }
         if(!safeStanding(level,actor,position))return true;
         actor.setSkin(HerSummonModels.SKIN);actor.setSkinDye(0xffffffff);actor.setClothingLocked(true);

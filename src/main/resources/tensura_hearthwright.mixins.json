@@ -94,7 +94,8 @@
     "client.McaDiabloCastPoseMixin",
     "client.McaJinkyungLayerMixin",
     "client.McaJinkyungStitchedSkinMixin",
-    "client.McaJinkyungModelRendererMixin"
+    "client.McaJinkyungModelRendererMixin",
+    "client.McaJinkyungItemLayerMixin"
   ],
   "injectors": {
     "defaultRequire": 0

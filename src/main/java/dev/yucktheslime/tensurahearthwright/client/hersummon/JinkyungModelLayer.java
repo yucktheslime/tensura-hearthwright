@@ -2,6 +2,9 @@ package dev.yucktheslime.tensurahearthwright.client.hersummon;
 
 import com.google.gson.*;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.item.ItemDisplayContext;
 import dev.yucktheslime.tensurahearthwright.modules.hersummon.HerSummonModels;
 import net.conczin.mca.client.model.VillagerEntityModelMCA;
 import net.conczin.mca.entity.VillagerEntityMCA;
@@ -64,11 +67,26 @@ public final class JinkyungModelLayer extends RenderLayer<VillagerEntityMCA,Vill
         if(RENDERED.add(actor.getUUID())) dev.yucktheslime.tensurahearthwright.TensuraHearthwrightMod.LOGGER.info("HER_SUMMON custom model rendered actor={}",actor.getUUID());
         var model=getParentModel();var consumer=buffer.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));
         int overlay=LivingEntityRenderer.getOverlayCoords(actor,0);
+        HerSummonVfxClient.Cue cue=HerSummonVfxClient.current(actor.getId());
+        float lift=0;
+        if(cue!=null){double t=Math.min(1,cue.age()/cue.data().length());double f=cue.data().phase()==0?Math.min(1,t*2.4):Math.min(1,(1-t)*3);lift=(float)(f*f*(3-2*f));}
         for(String bone:BONES){
             ModelPart nativeBone=switch(bone){case "head"->model.head;case "body"->model.body;case "rightArm"->model.rightArm;case "leftArm"->model.leftArm;case "rightLeg"->model.rightLeg;default->model.leftLeg;};
             if(!nativeBone.visible)continue;
             pose.pushPose();nativeBone.translateAndRotate(pose);
-            authored.getChild(bone).render(pose,consumer,light,overlay,0xffffffff);pose.popPose();
+            if(cue!=null){
+                if(bone.equals("rightArm"))pose.mulPose(Axis.XP.rotationDegrees(-72*lift));
+                if(bone.equals("leftArm"))pose.mulPose(Axis.XP.rotationDegrees(-18*lift));
+                if(bone.equals("body"))pose.mulPose(Axis.YP.rotationDegrees(-9*lift));
+            }
+            authored.getChild(bone).render(pose,consumer,light,overlay,0xffffffff);
+            pose.popPose();
+        }
+        if(cue!=null){
+            pose.pushPose();model.rightArm.translateAndRotate(pose);pose.mulPose(Axis.XP.rotationDegrees(-72*lift));
+            pose.translate(.01,.65,-.04);pose.mulPose(Axis.XP.rotationDegrees(-90));pose.mulPose(Axis.YP.rotationDegrees(180));
+            Minecraft.getInstance().getItemRenderer().renderStatic(HerSummonModels.visual(cue.data().kind()),ItemDisplayContext.THIRD_PERSON_RIGHT_HAND,light,overlay,pose,buffer,actor.level(),actor.getId());
+            pose.popPose();
         }
     }
 }
