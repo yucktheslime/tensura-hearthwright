@@ -143,7 +143,7 @@ public final class HerSummonVfxClient {
                     }
                     ring(glow,pose,end,dir,.5+t*1.4,.045,0xff7528,(int)(90*(1-t)),40);
                     var soft=buffers.getBuffer(SOFT);
-                    for(int i=0;i<8;i++){double f=(i/8d+t*.5)%1;Vec3 c=start.lerp(end,f).add(up.scale(.2+.4*f));flare(soft,pose,c,camera,.25+.7*f,i%2==0?0xff6b18:0xffbc4c,(int)(70*envelope));}
+                    for(int i=0;i<8;i++){double f=(i/8d+t*.5)%1;Vec3 flameCenter=start.lerp(end,f).add(up.scale(.2+.4*f));flare(soft,pose,flameCenter,camera,.25+.7*f,i%2==0?0xff6b18:0xffbc4c,(int)(70*envelope));}
                     flare(soft,pose,end,camera,1.55,0xffa329,(int)(110*envelope));
                     buffers.endBatch(SOFT);glow=buffers.getBuffer(GLOW);
                     sparks(glow,pose,end,dir,t,0xffb21f,16);
