@@ -63,6 +63,13 @@ public final class DiabloAttackFixture {
                 dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.CROSS_REVERIE_TERRAIN.set(true);
                 ctx.getSource().sendSuccess(()->Component.literal("White Nova terrain mode: "+dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.CROSS_REVERIE_TERRAIN.get()),false);return 1;
             }))
+            .then(Commands.literal("ars").executes(ctx->{
+                ServerPlayer p=ctx.getSource().getPlayerOrException();
+                boolean old=p.isInvulnerable();String result;
+                try{p.setInvulnerable(false);result=ArsReflectionFixture.verify(p);}
+                finally{p.setInvulnerable(old);}
+                ctx.getSource().sendSuccess(()->Component.literal(result),false);return result.startsWith("PASS")?1:0;
+            }))
             .then(Commands.literal("gorgon").executes(ctx->{
                 ServerPlayer p=ctx.getSource().getPlayerOrException();
                 var old=p.getOffhandItem().copy();boolean oldInvulnerable=p.isInvulnerable();

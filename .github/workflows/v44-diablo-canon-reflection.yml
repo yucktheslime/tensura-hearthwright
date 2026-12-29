@@ -1,11 +1,11 @@
-name: V44.5 focused rapid spells, ring, Gorgon and Matoi native verification
+name: V45 Ars Nouveau native spell reflection verification
 on:
   push:
-    branches: [rodwave/v44.5-native-diagnostics]
+    branches: [rodwave/v45-ars-reflection]
 permissions:
   contents: read
 concurrency:
-  group: v44.5-native-diagnostics
+  group: v45-ars-reflection
   cancel-in-progress: true
 jobs:
   graphical-test:
@@ -47,6 +47,8 @@ jobs:
           python3 .github/scripts/fetch_mods.py "$RUNNER_TEMP/hearthwright-runtime" all
           curl -fsSL --retry 3 'https://edge.forgecdn.net/files/7760/267/mowziesmobs-1.21.1-1.8.2.jar' -o "$RUNNER_TEMP/hearthwright-runtime/mowziesmobs-1.21.1-1.8.2.jar"
           echo "b8e7e39fb6430326de7fbb193db56588ee8bd04d0054527924fe588f37131e4f  $RUNNER_TEMP/hearthwright-runtime/mowziesmobs-1.21.1-1.8.2.jar" | sha256sum -c -
+          curl -fsSL --retry 3 'https://cdn.modrinth.com/data/TKB6INcv/versions/QdnXYimH/ars_nouveau-1.21.1-5.14.0.jar' -o "$RUNNER_TEMP/hearthwright-runtime/ars_nouveau-1.21.1-5.14.0.jar"
+          echo "24cb2ec429f830428fb7d133c6240605431d3ea6dfa0a0e5dc513a0f52b22092  $RUNNER_TEMP/hearthwright-runtime/ars_nouveau-1.21.1-5.14.0.jar" | sha256sum -c -
           mkdir -p ../jars
           cp "$RUNNER_TEMP/hearthwright-deps/"*.jar ../jars/
           unzip -qo "$RUNNER_TEMP/hearthwright-deps"/manascore*.jar 'META-INF/jars/*' -d "$RUNNER_TEMP/manascore"
@@ -118,6 +120,7 @@ jobs:
           cp verification/diablo-combat-v31/DiabloGraphicsClientFixture.java src/main/java/dev/yucktheslime/tensurahearthwright/client/crossreverie/
           cp verification/diablo-combat-v31/DiabloAttackFixture.java src/main/java/dev/yucktheslime/tensurahearthwright/modules/crossreverie/
           cp verification/diablo-combat-v31/IafGorgonImmunityFixture.java src/main/java/dev/yucktheslime/tensurahearthwright/modules/crossreverie/
+          cp verification/diablo-combat-v31/ArsReflectionFixture.java src/main/java/dev/yucktheslime/tensurahearthwright/modules/crossreverie/
           sed -i '/if (v == null) v = CrossReverieCinematics.view/a\        if (v == null) v = dev.yucktheslime.tensurahearthwright.client.crossreverie.DiabloGraphicsClientFixture.view(partial);' src/main/java/dev/yucktheslime/tensurahearthwright/mixin/client/TalkCameraMixin.java
       - name: Build disposable graphics fixture
         run: |
@@ -267,7 +270,7 @@ jobs:
           command('gamemode survival @a')
           results=[]
           native_audio_log_offset=pathlib.Path('client.log').stat().st_size
-          native_pages=['DARK_BULLET','HEAVENS_FALL','MATOI_IZUNA']
+          native_pages=['DARK_BULLET']
           for page in native_pages:
               flag=pathlib.Path('graphics-client/cinematic-observer.flag')
               if page in ('DARK_ARC_SEEK','BLACK_HOLE_ARROW','SHINING_LANCE','DARKNESS_LANCE'): flag.touch()
@@ -362,13 +365,15 @@ jobs:
           command('tp @a 0.5 100.1 0.5 facing 0.5 101.7 20')
           command('time set 13500')
           time.sleep(3)
+          ars=command('execute as @a at @s run diabloattackfixture ars')
+          (out/'native-ars.txt').write_text(ars)
           gorgon=command('execute as @a at @s run diabloattackfixture gorgon')
           (out/'native-gorgon.txt').write_text(gorgon)
           reflection=command('execute as @a at @s run diabloattackfixture reflection_and_return')
           (out/'native-reflection-return.txt').write_text(reflection)
           (out/'native-attack-results.txt').write_text('\n'.join(results)+'\n')
           (out/'native-reflection-trace.txt').write_text('\n'.join(l for l in pathlib.Path('server.log').read_text(errors='replace').splitlines() if 'DIABLO_REFLECTION' in l or 'starter ring' in l))
-          if 'PASS reflection' not in reflection or 'PASS IAF' not in gorgon: raise RuntimeError('Reflection: '+reflection+'; Gorgon: '+gorgon)
+          if 'PASS reflection' not in reflection or 'PASS IAF' not in gorgon or 'PASS Ars' not in ars: raise RuntimeError('Reflection: '+reflection+'; Gorgon: '+gorgon+'; Ars: '+ars)
           print('NATIVE ATTACK RESULTS', results,flush=True)
           (out/'client-shader-diagnostics.txt').write_text('\n'.join(line for line in pathlib.Path('client.log').read_text(errors='replace').splitlines() if 'shaderpack' in line.lower() or 'shader' in line.lower() and ('failed' in line.lower() or 'error' in line.lower())))
           imports = __import__('re')
