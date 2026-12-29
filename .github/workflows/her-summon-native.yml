@@ -146,6 +146,7 @@ jobs:
           time.sleep(5)
           subprocess.run(['import','-window','root','screenshots/her-summon-native.png'],check=True,timeout=20)
           assert 'HER_SUMMON style mesh rendered actor=' in pathlib.Path('client.log').read_text(errors='replace'),'Missing actual tall style mesh render event'
+          assert 'PASS HER_SUMMON native combat arm pose' in pathlib.Path('client.log').read_text(errors='replace'),'Native MCA combat pose regression failed'
           v=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-video_size','1280x720','-framerate','30','-f','x11grab','-i',':99','-c:v','libx264','-threads','3','-pix_fmt','yuv420p','-preset','veryfast','-crf','22','screenshots/her-summon-combat.mp4'])
           try:
               assert 'STARTED Her Summon' in cmd('execute as @a at @s run hersummoncombatfixture start')

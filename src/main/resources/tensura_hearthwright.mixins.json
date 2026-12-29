@@ -95,7 +95,8 @@
     "client.McaJinkyungLayerMixin",
     "client.McaJinkyungStitchedSkinMixin",
     "client.McaJinkyungModelRendererMixin",
-    "client.McaJinkyungItemLayerMixin"
+    "client.McaJinkyungItemLayerMixin",
+    "client.McaJinkyungCombatPoseMixin"
   ],
   "injectors": {
     "defaultRequire": 0
