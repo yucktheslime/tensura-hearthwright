@@ -205,13 +205,29 @@ public final class DiabloAttackFixture {
             if(!near(paid,TensuraBridge.getMagicules(p).orElse(Double.NaN),.001)||!caster.getDeltaMovement().equals(momentum))return "FAIL staff pulse cooldown charged twice";
             caster.setDeltaMovement(Vec3.ZERO);
             System.out.println("DIABLO_ATTACK_TEST PASS staff magic impulse, native resistance/event path, neutral/range guards, one-time mana debit, ring impulse return");
-            p.setShiftKeyDown(true);item.use(level,p,net.minecraft.world.InteractionHand.MAIN_HAND);p.setShiftKeyDown(false);
-            p.connection.teleport(origin.x+3,origin.y,origin.z,p.getYRot(),p.getXRot());
+            // Use the player's actual current standing position after the prior native tests.
+            // A fractional airborne spawn (e.g. 100.1) is not a valid return anchor.
+            Vec3 marked=p.position();
+            if(!CrossReverieStaffItem.safe(p,marked)){
+                Vec3 standing=new Vec3(marked.x,Math.floor(marked.y),marked.z);
+                if(!CrossReverieStaffItem.safe(p,standing))
+                    return "FAIL Return Magic fixture mark unsafe current="+marked+" floor="+standing+" ground="+level.getBlockState(net.minecraft.core.BlockPos.containing(standing.add(0,-.08,0)));
+                p.connection.teleport(standing.x,standing.y,standing.z,p.getYRot(),p.getXRot());
+                marked=standing;
+            }
+            if(p.getCooldowns().isOnCooldown(item))return "FAIL staff impulse improperly used Return Magic cooldown";
+            p.setShiftKeyDown(true);
+            var bind=item.use(level,p,hand);
+            p.setShiftKeyDown(false);
+            if(!bind.getResult().consumesAction())return "FAIL Return Magic location bind result="+bind.getResult()+" at="+marked;
+            p.connection.teleport(marked.x+3,marked.y,marked.z,p.getYRot(),p.getXRot());
             double before=TensuraBridge.getMagicules(p).orElse(Double.NaN),expected=TensuraBridge.getMaxMagicules(p).orElse(Double.NaN)*.04;
-            item.use(level,p,net.minecraft.world.InteractionHand.MAIN_HAND);
+            boolean safeBeforeRecall=CrossReverieStaffItem.safe(p,marked);
+            var recall=item.use(level,p,hand);
             double after=TensuraBridge.getMagicules(p).orElse(Double.NaN);
-            if(p.position().distanceToSqr(origin)>.02||!near(before-after,expected,.001)||!p.getCooldowns().isOnCooldown(item))return "FAIL Return Magic location or debit";
-            if(CrossReverieStaffItem.safe(p,origin.add(0,-1,0)))return "FAIL unsafe teleport destination accepted";
+            if(p.position().distanceToSqr(marked)>.02||!near(before-after,expected,.001)||!p.getCooldowns().isOnCooldown(item))
+                return "FAIL Return Magic location or debit bind="+bind.getResult()+" recall="+recall.getResult()+" safe="+safeBeforeRecall+" marked="+marked+" actual="+p.position()+" debit="+(before-after)+" expected="+expected+" cooldown="+p.getCooldowns().isOnCooldown(item);
+            if(CrossReverieStaffItem.safe(p,marked.add(0,-1,0)))return "FAIL unsafe teleport destination accepted";
             p.getCooldowns().removeCooldown(item);
             p.setShiftKeyDown(true);item.interactLivingEntity(staff,p,caster,net.minecraft.world.InteractionHand.MAIN_HAND);p.setShiftKeyDown(false);
             caster.setPos(origin.x+6,origin.y,origin.z);Vec3 target=caster.position();
