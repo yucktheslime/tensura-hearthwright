@@ -10,6 +10,7 @@ import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
@@ -156,9 +157,53 @@ final class MahouEmrysReflectionFixture {
         var targetId=lightning.getMethod("getTargetId");
         var casterId=lightning.getField("caster");
         var isZap=lightning.getMethod("getZap");
+        // New login can have native Tensura dodge initialization; remove it on this
+        // disposable mock only, exactly as for the existing primary fixture player.
+        var payerData=io.github.manasmods.tensura.storage.TensuraStorages.getPlayerDataFrom(payer);
+        int priorDodge=payerData==null?-1:payerData.getDodgeInvulnerability();
+        if(payerData!=null){payerData.setDodgeInvulnerability(0);payerData.markDirty();}
+        float nativeAmount=((Number)Class.forName("stepsword.mahoutsukai.config.MTConfig").getField("EMRYS_DAMAGE_ZAP").get(null)).floatValue();
+        int[] returnedHigh={0},returnedLow={0};
+        Consumer<LivingIncomingDamageEvent> incomingHigh=e->{
+            if(e.getEntity()==payer&&e.getSource().getEntity()==p&&e.getSource().is(DamageTypes.MAGIC)){
+                returnedHigh[0]++;
+                System.out.println("DIABLO_REFLECTION Mahou payer HIGHEST amount="+e.getAmount()+" canceled="+e.isCanceled());
+            }
+        };
+        Consumer<LivingIncomingDamageEvent> incomingLow=e->{
+            if(e.getEntity()==payer&&e.getSource().getEntity()==p&&e.getSource().is(DamageTypes.MAGIC)){
+                returnedLow[0]++;
+                System.out.println("DIABLO_REFLECTION Mahou payer LOWEST amount="+e.getAmount()+" canceled="+e.isCanceled());
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST,true,LivingIncomingDamageEvent.class,incomingHigh);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST,true,LivingIncomingDamageEvent.class,incomingLow);
+        try{
+        // Same native damage holder, exact native configured amount and exact attribution
+        // as explicitMagicDamage, with NO ring. Prove payer really can receive that hit.
+        ring(p,false);clean(p,intermediary,hp);
+        payer.setHealth(payer.getMaxHealth());payer.invulnerableTime=0;
+        float baseline=payer.getHealth();
+        var source=payer.damageSources().magic();
+        boolean accepted=payer.hurt(new DamageSource(source.typeHolder(),p,p),nativeAmount);
+        float baselineAfter=payer.getHealth();
+        System.out.println("DIABLO_REFLECTION Mahou payer baseline accepted="+accepted+" amount="+nativeAmount
+            +" hp="+baseline+"->"+baselineAfter+" high="+returnedHigh[0]+" low="+returnedLow[0]
+            +" priorDodge="+priorDodge+" invul="+payer.isInvulnerable()+" abilityInvul="+payer.getAbilities().invulnerable
+            +" absorption="+payer.getAbsorptionAmount()+" magicResist="+payer.getAttributeValue(io.github.manasmods.tensura.registry.attribute.TensuraAttributes.MAGIC_RESISTANCE));
+        boolean susceptible=baselineAfter<baseline&&returnedHigh[0]==1;
+        if(!susceptible){
+            payer.setHealth(payer.getMaxHealth());payer.invulnerableTime=0;
+            if(payerData!=null){payerData.setDodgeInvulnerability(0);payerData.markDirty();}
+            boolean nativeAccepted=payer.hurt(source,nativeAmount);
+            System.out.println("DIABLO_REFLECTION Mahou payer native sourceless baseline accepted="+nativeAccepted+" hp="+payer.getHealth()+" / "+payer.getMaxHealth());
+            return "FAIL Mahou paid payer is not susceptible to same attributed native magic: inspect baseline or native PvP/defense";
+        }
         for(boolean enabled:new boolean[]{false,true}){
+            returnedHigh[0]=0;returnedLow[0]=0;
             ring(p,enabled);clean(p,intermediary,hp);
             payer.setHealth(payer.getMaxHealth());payer.invulnerableTime=0;
+            if(payerData!=null){payerData.setDodgeInvulnerability(0);payerData.markDirty();}
             p.removeEffect(cooldown);payer.removeEffect(cooldown);intermediary.removeEffect(cooldown);
             mahouType.getMethod("setMaxMana",int.class).invoke(data,10000);
             mahouType.getMethod("setStoredMana",int.class).invoke(data,10000);
@@ -187,12 +232,13 @@ final class MahouEmrysReflectionFixture {
                 System.out.println("DIABLO_REFLECTION Mahou paid trueZap ring="+enabled+" wearer="+hp+"->"+p.getHealth()
                     +" payer="+enemy+"->"+payer.getHealth()+" middle="+middle+"->"+intermediary.getHealth()
                     +" mana="+manaBefore+"->"+manaAfter+"->"+manaEnd
-                    +" wearerCooldown="+p.hasEffect(cooldown)+" payerCooldown="+(reflectedCooldown==null?0:reflectedCooldown.getDuration()));
+                    +" wearerCooldown="+p.hasEffect(cooldown)+" payerCooldown="+(reflectedCooldown==null?0:reflectedCooldown.getDuration())
+                    +" returnedHigh="+returnedHigh[0]+" returnedLow="+returnedLow[0]);
                 if(manaEnd!=manaAfter||intermediary.getHealth()!=middle||intermediary.hasEffect(cooldown))
                     return "FAIL Mahou paid chain double debit or intermediary affected";
-                if(!enabled&&(p.getHealth()>=hp||!p.hasEffect(cooldown)||payer.getHealth()!=enemy||reflectedCooldown!=null))
+                if(!enabled&&(p.getHealth()>=hp||!p.hasEffect(cooldown)||payer.getHealth()!=enemy||reflectedCooldown!=null||returnedHigh[0]!=0))
                     return "FAIL Mahou paid native chain ringless susceptibility";
-                if(enabled&&(p.getHealth()!=hp||p.hasEffect(cooldown)||payer.getHealth()>=enemy
+                if(enabled&&(p.getHealth()!=hp||p.hasEffect(cooldown)||payer.getHealth()>=enemy||returnedHigh[0]!=1
                     ||reflectedCooldown==null||reflectedCooldown.getDuration()!=60))
                     return "FAIL Mahou paid chain missing actual caster damage/exact cooldown return";
             }finally{
@@ -201,6 +247,10 @@ final class MahouEmrysReflectionFixture {
             }
         }
         return "PASS Mahou actual paid native chain returns damage+60t cooldown to original payer, not intermediary, no second mana debit";
+        }finally{
+            NeoForge.EVENT_BUS.unregister(incomingHigh);NeoForge.EVENT_BUS.unregister(incomingLow);
+            if(payerData!=null){payerData.setDodgeInvulnerability(Math.max(0,priorDodge));payerData.markDirty();}
+        }
     }
 
     private static void impactNew(ServerPlayer p,LivingEntity caster,boolean zap)throws ReflectiveOperationException{
@@ -236,6 +286,11 @@ final class MahouEmrysReflectionFixture {
                 Field spawn=ServerPlayer.class.getDeclaredField("spawnInvulnerableTime");
                 spawn.setAccessible(true);spawn.setInt(player,0);
                 player.invulnerableTime=0;
+                // Native login can initialize Entity.invulnerable independently of
+                // spawnInvulnerableTime and survival abilities (observed true in CI).
+                player.setInvulnerable(false);
+                if(player.isInvulnerable()||player.getAbilities().invulnerable)
+                    throw new IllegalStateException("mock payer still invulnerable after disposable login initialization");
                 player.connection.chunkSender.sendNextChunks(player);
                 player.connection.chunkSender.onChunkBatchReceivedByClient(64f);
                 success=true;
