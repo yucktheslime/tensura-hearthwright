@@ -225,7 +225,7 @@ public final class HerSummonVfxClient {
             double fade=Math.min(1,t*8)*Math.min(1,(1-t)*4.5);
             if(d.phase()==0){
                 // Gather imported-world mana along the actually equipped weapon or around the bare hand.
-                var e=mc.level.getEntity(d.actor());if(e!=null)start=e.position().add(0,e.getBbHeight()*.72,0).add(e.getLookAngle().scale(.50));
+                var casterEntity=mc.level.getEntity(d.actor());if(casterEntity!=null)start=casterEntity.position().add(0,casterEntity.getBbHeight()*.72,0).add(casterEntity.getLookAngle().scale(.50));
                 for(int j=0;j<9;j++){
                     double a=j*2.399+t*8,r=(.75-.48*t)*(1+j%3*.15);
                     Vec3 p=start.add(across.scale(Math.cos(a)*r)).add(up.scale(Math.sin(a)*r)).add(dir.scale(.12+j%3*.23));
