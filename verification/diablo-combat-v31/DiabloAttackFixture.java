@@ -168,6 +168,7 @@ public final class DiabloAttackFixture {
             }catch(ReflectiveOperationException ex){return "FAIL Mowzie pinned native test "+ex;}
             String gorgon=IafGorgonImmunityFixture.verify(p);if(!gorgon.startsWith("PASS IAF"))return gorgon;
             System.out.println("DIABLO_ATTACK_TEST "+gorgon);
+            String arsArea=ArsAreaDelayReflectionFixture.verify(p);if(!arsArea.startsWith("PASS Ars"))return arsArea;System.out.println("DIABLO_ATTACK_TEST "+arsArea);
             String solar=MowzieSolarReflectionFixture.verify(p);if(!solar.startsWith("PASS Mowzie"))return solar;System.out.println("DIABLO_ATTACK_TEST "+solar);
             // Verify exact staff impulse provenance and ring return on an actual native mob.
             caster.setPos(origin.x+2,origin.y,origin.z);caster.setDeltaMovement(Vec3.ZERO);
