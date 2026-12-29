@@ -53,7 +53,7 @@ public final class CrossReverieHitVfx {
             if(!(e instanceof LivingEntity v)||!v.isAlive()||!a.cue.uuid().equals(v.getUUID()))continue;
             Vec3 at=v.getPosition(partial);
             out.add(new double[]{at.x,at.y+v.getBbHeight()*.5,at.z});
-            if(out.size()==6)break;
+            if(out.size()==8)break;
         }
         return out.toArray(new double[0][]);
     }

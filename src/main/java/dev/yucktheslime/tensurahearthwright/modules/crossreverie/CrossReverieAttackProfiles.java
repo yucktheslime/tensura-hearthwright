@@ -187,6 +187,33 @@ public final class CrossReverieAttackProfiles {
     /** Number of dark charges, and so stacked sigils, a dark cast carries. */
     public static int darkCharges(Page p){return p==null?0:switch(p){case DARK_ARC_SEEK->1;case BLACK_HOLE_ARROW->2;case BLACK_WELL->3;case GRAVITY_ABYSS,MULTIPLEX_MAGIC->4;default->0;};}
     public static int darkChargeStart(int charge){return switch(charge){case 1->0;case 2->DARK_ARROW_HOLD;case 3->DARK_WELL_HOLD;default->DARK_GRAVITY_HOLD;};}
+    /** Multiplex Magic: one spell forms in its sigil, then splits into one copy per nearby enemy. */
+    public static final int MULTIPLEX_DEFAULT_COPIES=5, MULTIPLEX_MAX_COPIES=8, MULTIPLEX_SPLIT=30, MULTIPLEX_FAN=44, MULTIPLEX_ARRIVE=66;
+    public static final double MULTIPLEX_SEEK=16, MULTIPLEX_WELL_GAP=3.5;
+    public static int multiplexCap(int configured){return Math.max(1,Math.min(MULTIPLEX_MAX_COPIES,configured));}
+    /** The main target keeps full damage; every other copy deals half. */
+    public static double multiplexShare(int copy){return copy==0?1:.5;}
+    public record MultiplexCandidate<T>(T id,double distance){}
+    /** Main target first, then the nearest other enemies within seek range, up to the cap. */
+    public static <T> java.util.List<T> multiplexTargets(T main,java.util.List<MultiplexCandidate<T>> nearby,int cap){
+        var out=new java.util.ArrayList<T>();
+        if(main==null)return out;
+        out.add(main);
+        int limit=multiplexCap(cap);
+        var sorted=new java.util.ArrayList<>(nearby);
+        sorted.sort(java.util.Comparator.comparingDouble(MultiplexCandidate::distance));
+        for(var c:sorted){
+            if(out.size()>=limit)break;
+            if(c.id()==null||!(c.distance()>=0)||c.distance()>MULTIPLEX_SEEK||out.contains(c.id()))continue;
+            out.add(c.id());
+        }
+        return out;
+    }
+    /** Where the main Multiplex spell forms, in front of the caster. */
+    public static double[] multiplexCore(double ax,double ay,double az,double tx,double tz){
+        double dx=tx-ax,dz=tz-az,d=Math.hypot(dx,dz);double fx=d<1e-4?0:dx/d,fz=d<1e-4?1:dz/d;
+        return new double[]{ax+fx*3,ay+3,az+fz*3};
+    }
     public static int multiplexPulse(int tick){return tick==MULTIPLEX_BEAM?0:-1;}
     public static double multiplexFraction(int pulse){return pulse==0?beamFraction():0;}
     public static final int FREEZIA_HOLD_TICKS=65;

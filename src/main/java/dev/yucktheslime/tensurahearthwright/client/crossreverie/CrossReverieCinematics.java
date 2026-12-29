@@ -250,7 +250,7 @@ public final class CrossReverieCinematics {
     private static TalkCamera.View filmView(Minecraft mc,float partial){
         Film r=film;
         Vec3 at,look;
-        if(dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.abyssChain(r.token().page())){
+        if(r.token().page()==Page.GRAVITY_ABYSS){
             double age=r.age(partial);Vec3 focus=r.target();
             if(age>=GravityAbyssCameraTimeline.FIZZLE){
                 double[][] live=CrossReverieHitVfx.chainVictims(r.token().caster(),r.token().nonce(),partial);
@@ -307,6 +307,19 @@ public final class CrossReverieCinematics {
             else if(T<100){double u=smooth((T-66)/34);look=actor.add(f.scale(8)).add(0,1+12*u,0);at=actor.add(f.scale(14)).add(side.scale(10)).add(0,3+6*u,0);}
             else if(T<176&&dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.throne(dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.THRONE_SPACE)){at=new Vec3(actor.x,Math.max(actor.y+120,400),actor.z);look=at.add(f.scale(10));}
             else{look=actor.add(f.scale(-D*.5)).add(0,D*.42,0);at=actor.add(f.scale(D*.62)).add(side.scale(-D*.12)).add(0,D*.2,0);}
+            return new Vec3[]{at,look};
+        }
+        if(r.token().page()==Page.MULTIPLEX_MAGIC){
+            double[] c0=dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.multiplexCore(actor.x,actor.y,actor.z,aim.x,aim.z);
+            Vec3 core=new Vec3(c0[0],c0[1],c0[2]),mid=aim;
+            double[][] list=age>=dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.CHAIN_EFFECT?CrossReverieHitVfx.chainVictims(r.token().caster(),r.token().nonce(),0):CrossReverieCombatVfx.copies(r.token().caster(),r.token().nonce());
+            if(list.length>0){mid=Vec3.ZERO;for(double[] v:list)mid=mid.add(v[0]/list.length,v[1]/list.length,v[2]/list.length);}
+            if(age<dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.MULTIPLEX_SPLIT){look=core;at=core.add(f.scale(6)).add(side.scale(5)).add(0,0,0);}
+            else if(age<dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.MULTIPLEX_ARRIVE){double k=smooth((age-dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.MULTIPLEX_SPLIT)/36);look=core.lerp(mid,.2+.5*k);at=actor.add(f.scale(-7-2*k)).add(side.scale(6)).add(0,7+2*k,0);}
+            else if(age<dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.CHAIN_PAUSE){look=mid.add(f.scale(-1.5)).add(0,1,0);at=look.add(f.scale(-14)).add(side.scale(5)).add(0,6,0);}
+            else if(age<dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.CHAIN_EFFECT){look=mid;at=mid.add(f.scale(-9)).add(side.scale(5)).add(0,2.5,0);}
+            else{double k=smooth((age-dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.CHAIN_EFFECT)/(r.end()-dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.CHAIN_EFFECT));look=mid.add(0,1,0);at=mid.add(f.scale(-11-3*k)).add(side.scale(7-10*k)).add(0,3+2*k,0);}
+            if(at.y<actor.y+.3)at=new Vec3(at.x,actor.y+.3,at.z);
             return new Vec3[]{at,look};
         }
         if(r.token().page()==Page.BLACK_WELL){
@@ -616,7 +629,7 @@ public final class CrossReverieCinematics {
             if(wo>.01)g.fill(0,0,w,h,((int)(245*wo)<<24)|0xFFFFFF);
         }
         if(age<60&&bar>12)g.drawCenteredString(mc.font,Component.literal("Sneak to skip"),w/2,h-Math.round(bar/2)-4,0x8A7FA0);
-        if(dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.abyssChain(film.token().page())&&bar>12&&GravityAbyssCameraTimeline.stage(age)==GravityAbyssCameraTimeline.Stage.BLACK_WELL)
+        if(film.token().page()==Page.GRAVITY_ABYSS&&bar>12&&GravityAbyssCameraTimeline.stage(age)==GravityAbyssCameraTimeline.Stage.BLACK_WELL)
             g.drawCenteredString(mc.font,Component.translatable("tensura_hearthwright.cross_reverie.stage.black_well"),w/2,h-Math.round(bar/2)-4,0xD070C0);
     }
     private static void onFog(ViewportEvent.RenderFog event){

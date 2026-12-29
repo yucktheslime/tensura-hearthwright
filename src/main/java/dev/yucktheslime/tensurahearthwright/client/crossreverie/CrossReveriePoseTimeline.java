@@ -238,7 +238,7 @@ public final class CrossReveriePoseTimeline {
         b(48,p(-110,-8,12,-48,16,-15,4,6,-2,2,-3,0,7,-6,7,-9,6,-6)),
         b(64,p(-95,6,13,-45,12,-13,-3,4,0,1,-1,0,4,-4,5,-4,4,-4)));
     private static final Map<String,Gesture> GESTURES=Map.ofEntries(
-        Map.entry("multiplex_magic",MULTIPLEX),
+        Map.entry("multiplex_magic",GRAVITY),
         Map.entry("abyssal_throne",APOCALYPSE),
         Map.entry("heavens_fall",EARTH_VOLLEY),
         Map.entry("matoi_izuna",LIGHTNING),Map.entry("lightning_bullet",BULLET),Map.entry("aero_shredder",GRAVITY),Map.entry("freeze_zone",ICE),Map.entry("cross_blizzard",ICE),Map.entry("magic_mine",FIRE),

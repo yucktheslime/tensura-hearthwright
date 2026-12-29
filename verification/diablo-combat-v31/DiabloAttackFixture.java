@@ -594,7 +594,7 @@ public final class DiabloAttackFixture {
         var profile=CrossReverieAttackProfiles.forCast(actual,r.hold);
         if(r.page==Page.MATOI_IZUNA&&age>=CrossReverieAttackProfiles.MATOI_WRAP_TICKS+3&&age<CrossReverieAttackProfiles.MATOI_FINAL_TICKS-3&&!Float.isFinite(r.matoiEarlyHealth))r.matoiEarlyHealth=r.hostile.getHealth();
         if(CrossReverieAttackProfiles.abyssChain(r.page)){
-            if(r.offBeam==null||damaged(r.offBeam,r.offBeamHealth)){fail(p,r,"off-corridor hostile hit");return;}
+            if(r.offBeam==null||r.page==Page.GRAVITY_ABYSS&&damaged(r.offBeam,r.offBeamHealth)){fail(p,r,"off-corridor hostile hit");return;}
             if(age>=CrossReverieAttackProfiles.MULTIPLEX_BEAM+4&&age<CrossReverieAttackProfiles.MULTIPLEX_BEAM+CrossReverieAttackProfiles.MULTIPLEX_WOUND_DELAY&&!Float.isFinite(r.beamHealth)){r.beamHealth=r.hostile.getHealth();r.secondBeamHealth=r.secondary.getHealth();}
             if(age>=CrossReverieAttackProfiles.MULTIPLEX_BEAM+CrossReverieAttackProfiles.MULTIPLEX_WOUND_DELAY){var effect=io.github.manasmods.tensura.registry.effect.TensuraMobEffects.getReference(io.github.manasmods.tensura.registry.effect.TensuraMobEffects.PARALYSIS);
                 r.woundBlindness|=r.hostile.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS);r.woundParalysis|=r.hostile.hasEffect(effect);

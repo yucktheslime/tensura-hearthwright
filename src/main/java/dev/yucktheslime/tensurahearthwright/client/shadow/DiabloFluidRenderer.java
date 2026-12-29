@@ -87,6 +87,7 @@ public final class DiabloFluidRenderer {
                 double d=mid.distanceToSqr(fixed);if(d<best){best=d;aimAt=mid;}
             }
         }
+        SCENE.copies=c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.MULTIPLEX_MAGIC?dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieCombatVfx.copies(c.caster(),c.nonce()):new double[0][];
         SCENE.ladderRelease=c.phase()==CrossReverieCue.DESCENT&&dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieCombatVfx.ladderRelease(c.caster(),c.nonce());
         SCENE.draw(c.page(),c.phase(),c.nonce(),age,c.ticks(),c.radius(),actor.x,actor.y,actor.z,flat.x,flat.z,aimAt.x,aimAt.y,aimAt.z);
         SIGIL_MESH.clear();

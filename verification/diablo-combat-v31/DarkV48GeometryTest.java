@@ -11,7 +11,7 @@ public final class DarkV48GeometryTest{
  static double span(int dim){return max(dim)-min(dim);}
  static void draw(Page page,int phase,int age,int ticks,double r,double x,double y,double z){
   m.clear();scene.draw(page,phase,1,age,ticks,r,0,0,0,0,1,x,y,z);
-  for(int l:new int[]{1,2}){check(m.quads[l]<(l==1?2200:5200),"quad budget");for(int i=0;i<m.quads[l]*20;i++)check(Float.isFinite(m.at[l][i]),"nonfinite");}
+  for(int l:new int[]{1,2}){check(m.quads[l]<(l==1?2200:5200),"quad budget "+page+" "+phase+" "+age+" "+l);for(int i=0;i<m.quads[l]*20;i++)check(Float.isFinite(m.at[l][i]),"nonfinite");}
  }
  public static void main(String[] args){
   scene.camX=7;scene.camY=1;scene.camZ=0;scene.rx=1;scene.uy=1;scene.quality=.55;
@@ -31,6 +31,11 @@ public final class DarkV48GeometryTest{
   draw(dark[0],0,80,180,3,0,0,0);check(q()<prev,"capped ladder shows locked sigil");
   draw(dark[3],2,2,144,8,0,1.62,18);int solo=q();
   scene.ladderRelease=true;draw(dark[3],2,2,144,8,0,1.62,18);check(q()>solo+100,"ladder release did not fire every sigil");scene.ladderRelease=false;
+  double[][] five=new double[8][];for(int i=0;i<8;i++)five[i]=new double[]{(i-3.5)*3,1,18};
+  scene.copies=five;
+  for(int age=0;age<144;age++){draw(Page.MULTIPLEX_MAGIC,2,age,144,8.5,0,1,18);if(age>70&&age<100)check(span(0)>15,"copies missing");if(age>=117&&age<140)check(q()==0,"multiplex pause");peak=Math.max(peak,q());count++;}
+  for(int age=0;age<130;age++){draw(Page.MULTIPLEX_MAGIC,3,age,130,8.5,0,1,18);if(age>8&&age<100)check(black()>50,"copy tendrils missing");peak=Math.max(peak,q());count++;}
+  scene.copies=new double[0][];
   System.out.println("PASS "+count+" samples: chant glow, overhead gate, sky-launched arrow, gravity chain gate/arrow/orb/Black Well/beam, fizzle beat, tendrils and abyss vortex. peak "+peak+" quads.");
  }
 }
