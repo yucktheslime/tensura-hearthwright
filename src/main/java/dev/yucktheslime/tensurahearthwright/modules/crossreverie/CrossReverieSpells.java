@@ -71,7 +71,7 @@ public final class CrossReverieSpells {
     private static final class BowGate {
         final ServerLevel level;final Vec3 at,normal,heading,targetPoint;final UUID target;final double damage;final long opened;final int nonce;
         final Set<UUID> crossed=new HashSet<>(),consumed=new HashSet<>();final Map<UUID,UUID> outputs=new HashMap<>();final List<BowBonus> bonuses=new ArrayList<>();
-        int accepted,applied,copies;boolean stopped;UUID arc;
+        int accepted,applied,copies;boolean stopped;UUID arc;long arcAt=ARC_LAUNCH;Runnable settle;
         BowGate(ServerPlayer p,Aim aim,double damage,int nonce){level=p.serverLevel();at=aim.center();heading=horizontalForward(p);normal=heading.scale(BOW_NORMAL_FORWARD).add(0,BOW_NORMAL_UP,0).normalize();targetPoint=aim.point();target=aim.target();this.damage=damage;this.nonce=nonce;opened=now(p);}
     }
     private record Wound(Active cast,UUID victim,long starts){}
@@ -96,11 +96,11 @@ public final class CrossReverieSpells {
         if(page!=null&&page.rapid()){beginBullet(p,page);return;}
         // Pressing a different page stops automatic fire even if a release was interrupted.
         BULLETS.remove(p);
-        if(!serverThread(p)||!available(p,page)||CrossReverieSavedData.get(p).remaining(p.getUUID(),page,now(p))>0
+        if(!serverThread(p)||!available(p,page)||CrossReverieSavedData.get(p).remaining(p.getUUID(),page,now(p))>0&&feedGate(p,page)==null
             ||ACTIVE.containsKey(p)||CHARGES.containsKey(p)||page==Page.MAGIC_MINE&&MINES.containsKey(p))return;
         Charge c=new Charge(page,p.serverLevel(),now(p),p.getRandom().nextInt());
         CHARGES.put(p,c);
-        int cap=CrossReverieAuthority.current(p).map(s->holdCap(page,s::hasPage)).orElse(0);
+        int cap=feedGate(p,page)!=null&&page==Page.DARK_ARC_SEEK?2:CrossReverieAuthority.current(p).map(s->holdCap(page,s::hasPage)).orElse(0);
         CrossReverieCue.send(p,page,c.nonce(),CrossReverieCue.CHARGE,p.position(),Math.min(200,maxHoldTicks(page)),cap);
     }
     static boolean held(ServerPlayer p,Page page){
@@ -128,7 +128,11 @@ public final class CrossReverieSpells {
             ||page==Page.MAGIC_MINE&&MINES.containsKey(p)||now(p)-c.start()<page.chargeTicks||now(p)-c.start()>maxHoldTicks(page))return false;
         var data=CrossReverieSavedData.get(p);var progress=data.progress(p.getUUID()).orElse(null);
         long time=now(p);
-        if(progress==null||data.remaining(p.getUUID(),page,time)!=0)return false;
+        if(progress==null)return false;
+        if(data.remaining(p.getUUID(),page,time)!=0){
+            BowGate gate=feedGate(p,page);
+            return gate!=null&&(page==Page.BLACK_HOLE_ARROW||time-c.start()>=DARK_ARROW_HOLD)&&feedChain(p,gate,data,progress,c.nonce(),time);
+        }
         // Preserve the original native EP curve, one live max-magicule debit and persisted cooldown.
         long held=time-c.start();
         Page resolved=unlockedForm(page,chargedPage(page,held),progress::hasPage);
@@ -189,6 +193,51 @@ public final class CrossReverieSpells {
             if(actual==Page.ANNIHILATION_SPHERE&&shielded(locked(p,spell)))cueRadius=1;
             CrossReverieCue.send(p,actual,spell.nonce,CrossReverieCue.DESCENT,spell.at,profile.delayTicks(),cueRadius);
         }
+        return true;
+    }
+
+    /** An open gate that a Black Hole Arrow may still feed into the full gravity chain. */
+    private static BowGate feedGate(ServerPlayer p,Page page){
+        if(page!=Page.DARK_ARC_SEEK&&page!=Page.BLACK_HOLE_ARROW)return null;
+        BowGate gate=BOW_GATES.get(p);
+        if(gate==null||gate.stopped||gate.level!=p.serverLevel()||now(p)-gate.opened>=BOW_GATE_TICKS
+            ||!available(p,Page.BLACK_HOLE_ARROW)||!available(p,Page.MULTIPLEX_MAGIC))return null;
+        return gate;
+    }
+    static boolean deferGateCooldown(ServerPlayer p,Runnable settle){
+        BowGate gate=feedGate(p,Page.DARK_ARC_SEEK);if(gate==null||gate.settle!=null)return false;
+        gate.settle=settle;return true;
+    }
+    private static void settleGate(BowGate gate){Runnable r=gate.settle;gate.settle=null;if(r!=null)r.run();}
+    /** Black Hole Arrow shot into the open gate: the gate fires the cube and the chain runs from here. */
+    private static boolean feedChain(ServerPlayer p,BowGate gate,CrossReverieSavedData data,CrossReverieProgress progress,int nonce,long time){
+        Vec3 eye=p.getEyePosition(),look=p.getLookAngle();
+        if(!chainFeed(eye.x,eye.y,eye.z,look.x,look.y,look.z,gate.at.x,gate.at.y,gate.at.z,gate.normal.x,gate.normal.y,gate.normal.z)||!clearLine(p,eye,gate.at))return false;
+        LivingEntity t=gate.target!=null&&gate.level.getEntity(gate.target) instanceof LivingEntity l&&enemy(p,l)?l:null;
+        Aim aim=t==null?null:comboAim(p,new Aim(middle(t),middle(t),t.getUUID()));
+        if(aim==null){
+            double best=Double.MAX_VALUE;
+            for(LivingEntity e:gate.level.getEntitiesOfClass(LivingEntity.class,p.getBoundingBox().inflate(40),e->enemy(p,e))){
+                Vec3 d=middle(e).subtract(eye);double len=d.length();
+                if(len<.5||len>=best||d.multiply(1,0,1).normalize().dot(gate.heading)<.6)continue;
+                Aim next=comboAim(p,new Aim(middle(e),middle(e),e.getUUID()));if(next==null)continue;
+                best=len;aim=next;
+            }
+        }
+        if(aim==null)return false;
+        double max=TensuraBridge.getMaxMagicules(p).orElse(Double.NaN);
+        double cost=castCost(Page.MULTIPLEX_MAGIC,0,max)-castCost(Page.DARK_ARC_SEEK,0,max);
+        double amount=damage(Page.MULTIPLEX_MAGIC,progress.route(),progress.tier(),TensuraBridge.getEp(p).orElse(Double.NaN));
+        if(!Double.isFinite(cost)||cost<=0||!Double.isFinite(amount)||amount<=0)return false;
+        if(!TensuraBridge.spendMagicules(p,cost)||!data.chainCast(p.getUUID(),time))return false;
+        cancelBow(p);
+        Vec3 d=aim.center().subtract(eye);
+        float yaw=(float)(Math.toDegrees(Math.atan2(d.z,d.x))-90),pitch=(float)-Math.toDegrees(Math.atan2(d.y,Math.hypot(d.x,d.z)));
+        p.connection.teleport(p.getX(),p.getY(),p.getZ(),yaw,pitch);
+        Profile profile=of(Page.MULTIPLEX_MAGIC);
+        Active spell=new Active(p,Page.MULTIPLEX_MAGIC,profile,aim,amount,nonce);
+        ACTIVE.put(p,spell);spell.begin(Stage.DESCENT);
+        CrossReverieCue.send(p,Page.MULTIPLEX_MAGIC,spell.nonce,CrossReverieCue.DESCENT,spell.at,profile.delayTicks(),(float)profile.radius());
         return true;
     }
 
@@ -1214,12 +1263,14 @@ public final class CrossReverieSpells {
     static Vec3 bowGateCenter(ServerPlayer p){BowGate gate=BOW_GATES.get(p);return gate==null?null:gate.at;}
     static int[] bowCounts(ServerPlayer p){BowGate gate=BOW_GATES.get(p);return gate==null?new int[]{0,0,0,0}:new int[]{gate.crossed.size(),gate.accepted,gate.applied,gate.copies};}
     private static void cancelBow(ServerPlayer p){
-        BowGate gate=BOW_GATES.remove(p);if(gate!=null&&!gate.stopped)CrossReverieCue.send(p,Page.DARK_ARC_SEEK,gate.nonce,CrossReverieCue.STOP,gate.at,0,0);
+        BowGate gate=BOW_GATES.remove(p);if(gate!=null)settleGate(gate);if(gate!=null&&!gate.stopped)CrossReverieCue.send(p,Page.DARK_ARC_SEEK,gate.nonce,CrossReverieCue.STOP,gate.at,0,0);
     }
     private static void tickBow(ServerPlayer p){
         BowGate gate=BOW_GATES.get(p);if(gate==null)return;long age=now(p)-gate.opened;
         if(gate.level!=p.serverLevel()||!available(p,Page.DARK_ARC_SEEK)||!loaded(gate.level,gate.at)||gate.at.distanceToSqr(p.position())>48*48){cancelBow(p);return;}
-        if(age==ARC_LAUNCH&&gate.crossed.isEmpty()){
+        Charge feeding=CHARGES.get(p);
+        if(age==gate.arcAt&&feeding!=null&&feedGate(p,feeding.page())==gate&&age<BOW_GATE_TICKS-ARC_FLIGHT-1)gate.arcAt++;
+        if(age==gate.arcAt&&gate.crossed.isEmpty()){
             LivingEntity t=gate.target!=null&&gate.level.getEntity(gate.target) instanceof LivingEntity l&&enemy(p,l)?l:null;
             if(t==null){
                 Vec3 eye=p.getEyePosition();double best=Double.MAX_VALUE;
@@ -1234,7 +1285,7 @@ public final class CrossReverieSpells {
                 CrossReverieCue.send(p,Page.DARK_ARC_SEEK,gate.nonce^0x5A17,CrossReverieCue.IMPACT,middle(t),ARC_CUE,ARC_MARK);
             }
         }
-        if(age==ARC_LAUNCH+ARC_FLIGHT&&gate.arc!=null){
+        if(age==gate.arcAt+ARC_FLIGHT&&gate.arc!=null){
             if(gate.level.getEntity(gate.arc) instanceof LivingEntity victim&&enemy(p,victim)&&victim.distanceToSqr(p)<=40*40&&loaded(gate.level,middle(victim))&&gate.level.mayInteract(p,victim.blockPosition())){
                 Active hit=new Active(p,Page.DARK_ARC_SEEK,of(Page.DARK_ARC_SEEK),new Aim(middle(victim),victim.position(),victim.getUUID()),gate.damage,gate.nonce^0x5A17);
                 if(applyAccepted(p,hit,victim,gate.damage,true)&&victim.isAlive()){
@@ -1245,7 +1296,7 @@ public final class CrossReverieSpells {
             }
             gate.arc=null;
         }
-        if(age>=BOW_GATE_TICKS&&!gate.stopped){gate.stopped=true;CrossReverieCue.send(p,Page.DARK_ARC_SEEK,gate.nonce,CrossReverieCue.STOP,gate.at,0,0);}
+        if(age>=BOW_GATE_TICKS&&!gate.stopped){gate.stopped=true;settleGate(gate);CrossReverieCue.send(p,Page.DARK_ARC_SEEK,gate.nonce,CrossReverieCue.STOP,gate.at,0,0);}
         List<BowBonus> next=new ArrayList<>();
         for(Iterator<BowBonus> it=gate.bonuses.iterator();it.hasNext();){
             BowBonus bonus=it.next();if(now(p)<bonus.due())continue;it.remove();

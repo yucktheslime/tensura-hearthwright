@@ -27,6 +27,12 @@ public final class CrossReverieCooldowns {
         return Math.max(0,expiry-now);
     }
     public synchronized boolean ready(Page page,long now){return remaining(page,now)==0;}
+    /** Extends an open gate's cooldown to the full chain once a Black Hole Arrow feeds it. */
+    public synchronized void chain(long now){
+        long until=now+Page.MULTIPLEX_MAGIC.cooldownTicks();
+        pages.put(Page.MULTIPLEX_MAGIC,Math.max(until,pages.getOrDefault(Page.MULTIPLEX_MAGIC,0L)));
+        if(Page.MULTIPLEX_MAGIC.grand)grandUntil=Math.max(grandUntil,until);
+    }
     /** Commit exactly once after the caller's actual native resource debit; old active grant blocks repeats. */
     public synchronized boolean commit(Page page,long now){
         if(!ready(page,now))return false;

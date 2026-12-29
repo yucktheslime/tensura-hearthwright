@@ -11,7 +11,7 @@ public final class GravityAbyssCameraTimeline {
         WOUND_START=STAMP+CrossReverieAttackProfiles.MULTIPLEX_WOUND_DELAY,
         END=CrossReverieAttackProfiles.MULTIPLEX_END+CrossReverieAttackProfiles.ABYSS_AFTERMATH-4;
     private static final double SPAN=CrossReverieAttackProfiles.MULTIPLEX_END+CrossReverieAttackProfiles.ABYSS_AFTERMATH-WOUND_START;
-    public static final double FIZZLE=STAMP+CrossReverieAttackProfiles.MULTIPLEX_WOUND_DELAY*.4,
+    public static final double FIZZLE=CrossReverieAttackProfiles.CHAIN_PAUSE,
         TENDRILS=WOUND_START+SPAN*.1, CRUSH=WOUND_START+SPAN*.4;
 
     public record Point(double x,double y,double z){
@@ -22,19 +22,18 @@ public final class GravityAbyssCameraTimeline {
         public Point mix(Point p,double t){return plus(p.minus(this).scale(t));}
         public double length(){return Math.sqrt(x*x+y*y+z*z);}
     }
-    public enum Stage { SKY_BEAM, SKY_VORTEX, GROUND_SEAL, ARROW, REAR_SEAL, COMET, STAMP, FIZZLE, CRACK, TENDRILS, CRUSH }
+    public static final double FIRE=CrossReverieAttackProfiles.COMBO_ARROW_START;
+    public enum Stage { GATE, ARROW, CUBE, WELL, BLAST, FIZZLE, CRACK, TENDRILS, CRUSH }
     public record Frame(Point camera,Point focus,Stage stage){}
 
     private static double ease(double v){v=v<0?0:v>1?1:v;return v*v*(3-2*v);}
     public static boolean restoreOriginal(boolean cameraForced,boolean stillForcedType,boolean hasOriginal){return cameraForced&&stillForcedType&&hasOriginal;}
     public static Stage stage(double age){
-        if(age<10)return Stage.SKY_BEAM;
-        if(age<ARROW)return Stage.SKY_VORTEX;
-        if(age<ARROW+8)return Stage.GROUND_SEAL;
+        if(age<ARROW)return Stage.GATE;
         if(age<REAR)return Stage.ARROW;
-        if(age<COMET)return Stage.REAR_SEAL;
-        if(age<STAMP)return Stage.COMET;
-        if(age<FIZZLE)return Stage.STAMP;
+        if(age<COMET)return Stage.CUBE;
+        if(age<STAMP)return Stage.WELL;
+        if(age<FIZZLE)return Stage.BLAST;
         if(age<WOUND_START)return Stage.FIZZLE;
         if(age<TENDRILS)return Stage.CRACK;
         if(age<CRUSH)return Stage.TENDRILS;
@@ -47,47 +46,37 @@ public final class GravityAbyssCameraTimeline {
     public static Frame frame(double age,Point actor,Point target,double body){
         double dx=target.x()-actor.x(),dz=target.z()-actor.z(),d=Math.hypot(dx,dz);
         Point f=d<1e-4?new Point(0,0,1):new Point(dx/d,0,dz/d),s=new Point(-f.z(),0,f.x());
-        Point sky=actor.plus(f.scale(2)).plus(0,CrossReverieAttackProfiles.SKY_VORTEX_HEIGHT,0);
-        Point gem=actor.plus(f.scale(.75)).plus(s.scale(.4)).plus(0,1.5,0);
+        double[] g0=CrossReverieAttackProfiles.chainGate(actor.x(),actor.y(),actor.z(),target.x(),target.z());
+        double[] w0=CrossReverieAttackProfiles.chainWell(actor.x(),actor.y(),actor.z(),target.x(),target.y(),target.z());
+        Point gate=new Point(g0[0],g0[1],g0[2]),well=new Point(w0[0],w0[1]+CrossReverieAttackProfiles.CHAIN_WELL_LIFT,w0[2]);
         Point face=target.plus(f.scale(-body));
         Stage st=stage(age);
         Point cam,look;
         switch(st){
-            case SKY_BEAM->{ // wide from behind as the red beam rises
-                double k=ease(age/10);
-                look=actor.mix(sky,.4+.1*k);
-                cam=actor.plus(f.scale(-16)).plus(s.scale(5)).plus(0,1.5,0);
+            case GATE->{ // in front of the caster, the gate opening behind them
+                double k=ease(age/ARROW);
+                look=gate;
+                cam=actor.plus(f.scale(6-1*k)).plus(s.scale(3.5-.5*k)).plus(0,1.2,0);
             }
-            case SKY_VORTEX->{ // low angle up into the vortex
-                double k=ease((age-10)/(ARROW-10));
-                look=sky;
-                cam=actor.plus(f.scale(-5+k)).plus(s.scale(7-k)).plus(0,.6,0);
+            case ARROW->{ // side profile of the arrow flying into the gate
+                double k=ease((age-ARROW)/(REAR-ARROW));
+                look=actor.plus(0,1.7,0).mix(gate,.45+.3*k);
+                cam=actor.plus(f.scale(-1.2-.6*k)).plus(s.scale(6.5)).plus(0,1.8,0);
             }
-            case GROUND_SEAL->{ // top-down on the pentagram
-                double k=ease((age-ARROW)/8);
-                look=actor;
-                cam=actor.plus(f.scale(-1.6)).plus(0,5-.5*k,0);
+            case CUBE->{ // the cube forms in the gate, then the camera tracks it
+                double u=Math.max(0,Math.min(1,(age-FIRE)/(COMET-FIRE)));
+                look=gate.plus(f.scale(1.4)).plus(0,.4,0).mix(well,u*u*.5+u*.5);
+                cam=look.plus(s.scale(8)).plus(f.scale(3.5-2*u)).plus(0,1,0);
             }
-            case ARROW->{ // side profile of the arrow leaving the sky
-                double u=Math.max(0,Math.min(1,(age-ARROW-8)/(REAR-ARROW-8)));
-                Point to=target.plus(0,3,0);
-                look=sky.mix(to,u);
-                cam=look.plus(s.scale(9)).plus(f.scale(-1.5)).plus(0,.5,0);
+            case WELL->{ // slow push in on the opening well
+                double k=ease((age-COMET)/(STAMP-COMET));
+                look=well;
+                cam=well.plus(f.scale(-12+1.5*k)).plus(s.scale(9-1*k)).plus(0,1,0);
             }
-            case REAR_SEAL->{ // wide in front of the caster, giant seal behind
-                double k=ease((age-REAR)/(COMET-REAR));
-                look=actor.plus(f.scale(-1.5)).plus(0,4.2,0);
-                cam=actor.plus(f.scale(13-1.5*k)).plus(s.scale(5)).plus(0,1.6,0);
-            }
-            case COMET->{ // side tracking the comet
-                double u=Math.max(0,Math.min(1,(age-COMET)/(STAMP-COMET)));
-                look=gem.mix(target,u*u*.4+u*.6);
-                cam=look.plus(s.scale(7)).plus(f.scale(-1)).plus(0,.8,0);
-            }
-            case STAMP->{ // low angle on the stamped void
+            case BLAST->{ // wide side view of the blast leaving the back of the well
                 double k=ease((age-STAMP)/(FIZZLE-STAMP));
-                look=face.plus(f.scale(-1));
-                cam=face.plus(f.scale(-6+.8*k)).plus(s.scale(5)).plus(0,-.4,0);
+                look=well.mix(target.plus(f.scale(3)),.5);
+                cam=look.plus(s.scale(17+1.5*k)).plus(f.scale(-3)).plus(0,2.5,0);
             }
             case FIZZLE->{ // the quiet: nothing happens
                 double k=ease((age-FIZZLE)/(WOUND_START-FIZZLE));

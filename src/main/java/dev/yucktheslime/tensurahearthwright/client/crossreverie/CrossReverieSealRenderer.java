@@ -370,7 +370,7 @@ public final class CrossReverieSealRenderer {
     }
 
     /** Dark family seals: sky ring for Dark Arc Seek, ground pentagram for Black Hole Arrow,
-     * giant rear seal and impact stamp for Gravity Abyss, and all three in order for Multiplex. */
+     * giant rear seal and impact stamp for Gravity Abyss, and the chain's gate, arrow and well seals for Multiplex. */
     private static void dark(RenderLevelStageEvent event,CrossReverieCue c,double age,Vec3 feet,Vec3 f){
         Page page=c.page();
         int AR=CrossReverieAttackProfiles.ABYSS_ARROW,RE=CrossReverieAttackProfiles.ABYSS_REAR,BM=CrossReverieAttackProfiles.MULTIPLEX_BEAM;
@@ -404,13 +404,15 @@ public final class CrossReverieSealRenderer {
                 stamp(event,age-18,24,body.add(h.scale(-dev.yucktheslime.tensurahearthwright.client.shadow.DiabloFluidRenderer.victimRadius(Minecraft.getInstance().level,body,c.caster()))),h,1.3);
             }
             case MULTIPLEX_MAGIC->{
-                double s=ease((age-5)/6)*(1-ease((age-RE)/10))*(1-.65*ease((age-14)/10));
-                if(s>0)frame(event,Page.DARK_ARC_SEEK,age,s).ground(sky,SR*1.25*(.3+.7*s),1);
-                double g=ease((age-AR)/3)*(1-ease((age-RE+4)/6));
+                double[] g0=CrossReverieAttackProfiles.chainGate(feet.x,feet.y,feet.z,t.x,t.z);
+                double s=ease((age+1)/8)*(1-ease((age-CrossReverieAttackProfiles.COMBO_ARROW_START-6)/10));
+                if(s>0)frame(event,Page.DARK_ARC_SEEK,age,s*.7).layer(new Vec3(g0[0],g0[1],g0[2]).add(h.scale(-.2)),h,CrossReverieAttackProfiles.BOW_GATE_RADIUS*1.15*(.4+.6*s),1);
+                double g=ease((age-AR+4)/3)*(1-ease((age-RE)/6));
                 if(g>0)frame(event,Page.BLACK_HOLE_ARROW,age,g).ground(feet.add(0,.07,0),2.2*(.3+.7*g),1);
-                double k=ease((age-RE)/3)*(1-ease((age-BM+10)/10));
-                if(k>0)frame(event,Page.GRAVITY_ABYSS,age,k).layer(feet.add(h.scale(-3)).add(0,6,0),h,6*(.5+.5*k),1);
-                stamp(event,age-BM,CrossReverieAttackProfiles.MULTIPLEX_WOUND_DELAY,t.add(h.scale(-dev.yucktheslime.tensurahearthwright.client.shadow.DiabloFluidRenderer.victimRadius(Minecraft.getInstance().level,t,c.caster()))),h,1.7);
+                int WE=CrossReverieAttackProfiles.ABYSS_COMET;
+                double k=ease((age-WE)/8)*(1-ease((age-BM-6)/10));
+                if(k>0){double[] w=CrossReverieAttackProfiles.chainWell(feet.x,feet.y,feet.z,t.x,t.y,t.z);
+                    frame(event,Page.GRAVITY_ABYSS,age,k).ground(new Vec3(w[0],Math.min(feet.y,t.y-1)+.08,w[2]),4*(.4+.6*k),1);}
             }
             default->{}
         }

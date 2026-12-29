@@ -91,7 +91,7 @@ public final class CrossReverieAttackProfiles {
     public static final int DARK_ARROW_HOLD=18,DARK_GRAVITY_HOLD=40,DARK_MULTIPLEX_HOLD=80;
     public static final int MULTIPLEX_END=144,MULTIPLEX_BEAM=100,MULTIPLEX_WOUND_DELAY=42,MULTIPLEX_WOUND_INTERVAL=20,MULTIPLEX_WOUND_DURATION=100;
     public static final int FLARE_BEAM=12, FLARE_AFTERMATH=70;
-    public static final int ARROW_DELAY=8, ABYSS_AFTERMATH=130, ABYSS_ARROW=24, ABYSS_REAR=50, ABYSS_COMET=70;
+    public static final int ARROW_DELAY=8, ABYSS_AFTERMATH=130, ABYSS_ARROW=20, ABYSS_REAR=34, ABYSS_COMET=68;
     public static final double SKY_VORTEX_HEIGHT=14, SKY_VORTEX_RADIUS=7;
     public static final int BOW_GATE_TICKS=100,BOW_GATE_MAX=6,WELL_TICKS=72;
     /** Solo Dark Arc Seek: if no projectile fed the gate, the sky vortex looses one seeking arc. */
@@ -99,7 +99,33 @@ public final class CrossReverieAttackProfiles {
     public static final float ARC_MARK=1.5f;
     public static final double BOW_GATE_RADIUS=2.8,BOW_FORWARD=-3.2,BOW_VERTICAL=.25,BOW_NORMAL_FORWARD=1,BOW_NORMAL_UP=0;
     public static final double WELL_BEHIND=3.5,WELL_HIGH=3.5,COMBO_BEAM_RADIUS=2.6,COMBO_ORIGIN_ELEVATION=0,COMBO_WELL_ELEVATION=0;
-    public static final int COMBO_ARROW_START=74,COMBO_ARROW_ARRIVE=96;
+    public static final int COMBO_ARROW_START=42,COMBO_ARROW_ARRIVE=68;
+    /** The dark gravity chain, in order: rear gate, Black Hole Arrow into it, dark cube, well, rear blast, pause, effect. */
+    public enum ChainStage { GATE, ARROW, CUBE, WELL, BLAST, PAUSE, EFFECT }
+    public static final int CHAIN_PAUSE=MULTIPLEX_BEAM+17, CHAIN_EFFECT=MULTIPLEX_BEAM+MULTIPLEX_WOUND_DELAY;
+    public static int chainStart(ChainStage s){return switch(s){case GATE->0;case ARROW->ABYSS_ARROW;case CUBE->ABYSS_REAR;case WELL->ABYSS_COMET;case BLAST->MULTIPLEX_BEAM;case PAUSE->CHAIN_PAUSE;case EFFECT->CHAIN_EFFECT;};}
+    public static ChainStage chainStage(double age){ChainStage at=ChainStage.GATE;for(ChainStage s:ChainStage.values())if(age>=chainStart(s))at=s;return at;}
+    /** Eye height shared by the chain's gate and well anchors. */
+    public static final double CHAIN_EYE=1.62, CHAIN_WELL_LIFT=2.6;
+    /** Rear gate of the chain, behind the caster on the line away from the target. */
+    public static double[] chainGate(double ax,double ay,double az,double tx,double tz){
+        double dx=tx-ax,dz=tz-az,d=Math.hypot(dx,dz);double fx=d<1e-4?0:dx/d,fz=d<1e-4?1:dz/d;
+        return new double[]{ax+fx*BOW_FORWARD,ay+CHAIN_EYE+BOW_VERTICAL,az+fz*BOW_FORWARD};
+    }
+    /** Well anchor of the chain, matching the server beam origin. */
+    public static double[] chainWell(double ax,double ay,double az,double tx,double ty,double tz){
+        double ex=ax,ey=ay+CHAIN_EYE,ez=az,dx=tx-ex,dy=ty-ey,dz=tz-ez,d=Math.sqrt(dx*dx+dy*dy+dz*dz);
+        if(d<1e-4)return new double[]{tx,ty,tz};
+        double g=comboWellGap(d)/d;return new double[]{tx-dx*g,ty-dy*g,tz-dz*g};
+    }
+    /** A follow-up Black Hole Arrow shot from the front of an open gate through its disk. */
+    public static boolean chainFeed(double ex,double ey,double ez,double lx,double ly,double lz,double gx,double gy,double gz,double nx,double ny,double nz){
+        double l=Math.sqrt(lx*lx+ly*ly+lz*lz);if(!(l>1e-6))return false;
+        lx/=l;ly/=l;lz/=l;
+        if(lx*nx+ly*ny+lz*nz>-.3)return false;
+        double reach=12;
+        return gateCross(ex,ey,ez,ex+lx*reach,ey+ly*reach,ez+lz*reach,gx,gy,gz,-nx,-ny,-nz,BOW_GATE_RADIUS);
+    }
     public static double comboWellGap(double distance){return Math.min(6,Math.max(0,distance)*.40);}
     public static double comboArrowOffset(double distance){return Math.min(3,Math.max(0,distance)*.25);}
     public static boolean wellPulse(int age){return age>=18&&age<=WELL_TICKS&&age%18==0;}
