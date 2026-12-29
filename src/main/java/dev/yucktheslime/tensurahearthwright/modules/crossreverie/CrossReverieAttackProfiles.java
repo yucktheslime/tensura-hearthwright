@@ -106,6 +106,37 @@ public final class CrossReverieAttackProfiles {
         if(page!=Page.DARK_ARC_SEEK)return page;
         return held>=DARK_MULTIPLEX_HOLD?Page.MULTIPLEX_MAGIC:held>=DARK_GRAVITY_HOLD?Page.GRAVITY_ABYSS:held>=DARK_ARROW_HOLD?Page.BLACK_HOLE_ARROW:Page.DARK_ARC_SEEK;
     }
+    /** Highest held stage the holder may release; locked upper stages fall back down the ladder. */
+    public static Page unlockedForm(Page page,Page resolved,java.util.function.Predicate<Page> open){
+        if(page==Page.SHINING_LANCE){
+            if(resolved==Page.ANNIHILATION_SPHERE&&!open.test(resolved))resolved=Page.DARKNESS_LANCE;
+            if(resolved==Page.DARKNESS_LANCE&&!open.test(resolved))resolved=Page.SHINING_LANCE;
+        }else if(page==Page.DARK_ARC_SEEK){
+            if(resolved==Page.MULTIPLEX_MAGIC&&!open.test(resolved))resolved=Page.GRAVITY_ABYSS;
+            if(resolved==Page.GRAVITY_ABYSS&&!open.test(resolved))resolved=Page.BLACK_HOLE_ARROW;
+            if(resolved==Page.BLACK_HOLE_ARROW&&!open.test(resolved))resolved=Page.DARK_ARC_SEEK;
+        }
+        return resolved;
+    }
+    /** Charge-cue marker for the highest unlocked held stage; 0 when the whole ladder is open. */
+    public static int holdCap(Page page,java.util.function.Predicate<Page> open){
+        if(page==Page.SHINING_LANCE){
+            Page top=unlockedForm(page,Page.ANNIHILATION_SPHERE,open);
+            return top==Page.ANNIHILATION_SPHERE?0:top==Page.DARKNESS_LANCE?2:1;
+        }
+        if(page==Page.DARK_ARC_SEEK){
+            Page top=unlockedForm(page,Page.MULTIPLEX_MAGIC,open);
+            return top==Page.MULTIPLEX_MAGIC?0:top==Page.GRAVITY_ABYSS?3:top==Page.BLACK_HOLE_ARROW?2:1;
+        }
+        return 0;
+    }
+    public static double cappedHold(Page page,double held,double cap){
+        int c=(int)cap;
+        if(c<=0)return held;
+        if(page==Page.SHINING_LANCE)return Math.min(held,(c==1?LANCE_DARK_HOLD:LANCE_ANNIHILATION_HOLD)-1);
+        if(page==Page.DARK_ARC_SEEK)return Math.min(held,(c==1?DARK_ARROW_HOLD:c==2?DARK_GRAVITY_HOLD:DARK_MULTIPLEX_HOLD)-1);
+        return held;
+    }
     public static boolean darkFamily(Page p){return p==Page.DARK_ARC_SEEK||p==Page.BLACK_HOLE_ARROW||p==Page.GRAVITY_ABYSS||p==Page.MULTIPLEX_MAGIC;}
     public static int multiplexPulse(int tick){return tick==MULTIPLEX_BEAM?0:-1;}
     public static double multiplexFraction(int pulse){return pulse==0?beamFraction():0;}

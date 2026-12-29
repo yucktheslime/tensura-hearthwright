@@ -47,9 +47,9 @@ public final class CrossReverieChoice {
         Session session=old!=null&&old.level()==p.serverLevel()&&old.expiry()>=now?old:new Session(PREFIX+UUID.randomUUID(),now+600,data.reserveChoiceProtection(p.getUUID()),p.serverLevel());
         OPEN.put(p,session);
         PacketDistributor.sendToPlayer(p,new StoryTalkPayload(session.token(),"choose",-1,Component.literal("Demon Lord from Another World"),
-            Component.literal("One permanent path. Crown unlocks common equipment and anime pages at once; Reclaim earns them through EP, genuine bosses and exploration, and reserves two later verified manga abilities. Your first skill remains yours. The Demon Lord’s Ring is granted once when this skill unlocks; the staff is retrieved once after its tier unlocks."),
-            List.of(new StoryTalkPayload.Answer("instant",Component.literal("Crown of the False King"),Component.literal("Immediate common entitlements. No later exclusive pages.")),
-                new StoryTalkPayload.Answer("earned",Component.literal("Reclaim the Throne"),Component.literal("Five earned tiers; two later reserved manga pages.")))));
+            Component.literal("One permanent path. Crown unlocks common equipment and anime pages at once, with White Nova as its only buster; Reclaim earns every page through EP, genuine bosses and exploration, including the Boss Busters, and reserves two later verified manga abilities. Your first skill remains yours. The Demon Lord’s Ring is granted once when this skill unlocks; the staff is retrieved once after its tier unlocks."),
+            List.of(new StoryTalkPayload.Answer("instant",Component.literal("Crown of the False King"),Component.literal("Immediate common entitlements. White Nova is its only buster; no later exclusive pages.")),
+                new StoryTalkPayload.Answer("earned",Component.literal("Reclaim the Throne"),Component.literal("Five earned tiers; every buster page, 1.25x max-tier power and two later reserved manga pages.")))));
     }
     public static boolean answer(ServerPlayer p,String story,String answer){
         if(!story.startsWith(PREFIX))return false;

@@ -98,7 +98,8 @@ public final class CrossReverieSpells {
             ||ACTIVE.containsKey(p)||CHARGES.containsKey(p)||page==Page.MAGIC_MINE&&MINES.containsKey(p))return;
         Charge c=new Charge(page,p.serverLevel(),now(p),p.getRandom().nextInt());
         CHARGES.put(p,c);
-        CrossReverieCue.send(p,page,c.nonce(),CrossReverieCue.CHARGE,p.position(),Math.min(200,maxHoldTicks(page)),0);
+        int cap=CrossReverieAuthority.current(p).map(s->holdCap(page,s::hasPage)).orElse(0);
+        CrossReverieCue.send(p,page,c.nonce(),CrossReverieCue.CHARGE,p.position(),Math.min(200,maxHoldTicks(page)),cap);
     }
     static boolean held(ServerPlayer p,Page page){
         if(page!=null&&page.rapid()){
@@ -128,7 +129,7 @@ public final class CrossReverieSpells {
         if(progress==null||data.remaining(p.getUUID(),page,time)!=0)return false;
         // Preserve the original native EP curve, one live max-magicule debit and persisted cooldown.
         long held=time-c.start();
-        Page resolved=chargedPage(page,held);
+        Page resolved=unlockedForm(page,chargedPage(page,held),progress::hasPage);
         if(page==Page.SHINING_LANCE){
             // Step down the ladder when a higher stage is locked or still cooling down.
             if(resolved==Page.ANNIHILATION_SPHERE&&(!available(p,resolved)||data.remaining(p.getUUID(),resolved,time)!=0))resolved=Page.DARKNESS_LANCE;

@@ -266,6 +266,7 @@ public final class CrossReverieCinematics {
         return switch(c.page()){
             case MULTIPLEX_MAGIC->(int)GravityAbyssCameraTimeline.END;
             case ANNIHILATION_SPHERE->c.ticks()+56;
+            case GRAVITY_ABYSS->dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.WELL_TICKS+44;
             default->0;
         };
     }
@@ -275,6 +276,17 @@ public final class CrossReverieCinematics {
         Vec3 f=aim.subtract(actor).multiply(1,0,1);f=f.lengthSqr()<.5?Z:f.normalize();
         Vec3 side=new Vec3(-f.z,0,f.x);
         Vec3 at,look;
+        if(r.token().page()==Page.GRAVITY_ABYSS){
+            Vec3 body=aim.add(0,1-dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.WELL_HIGH,0).add(f.scale(-dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.WELL_BEHIND));
+            Vec3 face=body.add(f.scale(-r.body()));
+            if(age<10){look=actor.add(f.scale(-1)).add(0,3.2,0);at=actor.add(f.scale(10)).add(side.scale(4)).add(0,1.4,0);}
+            else if(age<18){look=eyes.lerp(body,(age-6)/12);at=look.add(side.scale(7)).add(0,.8,0);}
+            else if(age<42){look=face;at=face.add(f.scale(-5)).add(side.scale(4)).add(0,-.2,0);}
+            else if(age<50){look=face;at=face.add(f.scale(-2.2)).add(side.scale(.6)).add(0,.2,0);}
+            else{double k=smooth((age-50)/(r.end()-50));look=body.add(0,2.5,0);at=body.add(f.scale(-12-5*k)).add(side.scale(9+3*k)).add(0,2.5+2*k,0);}
+            if(at.y<actor.y+.3)at=new Vec3(at.x,actor.y+.3,at.z);
+            return new Vec3[]{at,look};
+        }
         double T=age*80/Math.max(1,r.ticks()),span=Math.max(4,actor.distanceTo(aim));
         Vec3 chest=aim.add(0,1.2,0);
         if(age>=r.ticks()){
@@ -300,7 +312,6 @@ public final class CrossReverieCinematics {
         if(c.page()==Page.CROSS_BLIZZARD)return c.phase()!=CrossReverieCue.CHARGE;
         if(c.page()==Page.ABSOLUTE_ZERO||c.page()==Page.FREEZE_ZONE)return c.phase()==CrossReverieCue.IMPACT;
         if(c.page()==Page.SHINING_LANCE||c.page()==Page.DARKNESS_LANCE)return c.phase()!=CrossReverieCue.CHARGE;
-        if(c.page()==Page.GRAVITY_ABYSS)return c.phase()!=CrossReverieCue.CHARGE;
         return (c.page()==Page.DARK_ARC_SEEK||c.page()==Page.BLACK_HOLE_ARROW)&&c.phase()==CrossReverieCue.DESCENT;
     }
     public static TalkCamera.View view(Vec3 vanilla,float yaw,float pitch,float partial) {

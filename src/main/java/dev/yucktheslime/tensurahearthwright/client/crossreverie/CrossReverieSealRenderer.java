@@ -34,14 +34,15 @@ public final class CrossReverieSealRenderer {
         if(p==null)return null;
         return switch(p){
             case FLIGHT->"flight_magic";
-            case MULTIPLEX_MAGIC->"gravity_abyss";
+            case MULTIPLEX_MAGIC,GRAVITY_ABYSS->"gravity_abyss_hexagram";
+            case DARK_ARC_SEEK->"dark_arc_seek_sky";
+            case BLACK_HOLE_ARROW->"black_hole_arrow_pentagram";
             case CROSS_BLIZZARD->"cross_blizzard";
             case ABSOLUTE_ZERO->"absolute_zero_clean";
             case SHINING_LANCE->"shining_lance_v2";
             case DARKNESS_LANCE->"darkness_lance_v2";
             case ANNIHILATION_SPHERE->"annihilation_hexagram";
-            case WHITE_NOVA,GRAVITY_ABYSS,APOCALYPSE_ABYSS,INFINITY_DETONATION,
-                 NARAKU,BLACK_HOLE_ARROW,FLARE_BURST,DARK_ARC_SEEK->p.id();
+            case WHITE_NOVA,APOCALYPSE_ABYSS,INFINITY_DETONATION,NARAKU,FLARE_BURST->p.id();
             default->null;
         };
     }
@@ -184,10 +185,10 @@ public final class CrossReverieSealRenderer {
     }
 
     public static void draw(RenderLevelStageEvent event,CrossReverieCue c,float age,Entity actor,Vec3 feet,Vec3 heading){
-        Page page=shown(c.page(),c.phase(),age);
+        Page page=shown(c.page(),c.phase(),c.phase()==CrossReverieCue.CHARGE?CrossReverieAttackProfiles.cappedHold(c.page(),age,c.radius()):age);
         if(!replaces(page)&&!(c.page()==Page.FREEZE_ZONE&&c.phase()==CrossReverieCue.CHARGE))return;
         if(c.page()==Page.SHINING_LANCE&&c.phase()==CrossReverieCue.CHARGE){
-            Page form=CrossReverieAttackProfiles.lanceForm(c.page(),(long)age);
+            Page form=CrossReverieAttackProfiles.lanceForm(c.page(),(long)CrossReverieAttackProfiles.cappedHold(c.page(),age,c.radius()));
             Vec3 f=flat(heading);
             if(form==Page.ANNIHILATION_SPHERE){
                 double k=ease((age-CrossReverieAttackProfiles.LANCE_ANNIHILATION_HOLD+1)/4);
@@ -354,7 +355,7 @@ public final class CrossReverieSealRenderer {
         int AR=CrossReverieAttackProfiles.ABYSS_ARROW,RE=CrossReverieAttackProfiles.ABYSS_REAR,BM=CrossReverieAttackProfiles.MULTIPLEX_BEAM;
         double SR=CrossReverieAttackProfiles.SKY_VORTEX_RADIUS;
         if(c.phase()==CrossReverieCue.CHARGE){
-            Page form=page==Page.DARK_ARC_SEEK?CrossReverieAttackProfiles.darkForm(page,(long)age):page;
+            Page form=page==Page.DARK_ARC_SEEK?CrossReverieAttackProfiles.darkForm(page,(long)CrossReverieAttackProfiles.cappedHold(page,age,c.radius())):page;
             double start=page!=Page.DARK_ARC_SEEK?0:form==Page.MULTIPLEX_MAGIC?80:form==Page.GRAVITY_ABYSS?40:form==Page.BLACK_HOLE_ARROW?18:0;
             double next=page!=Page.DARK_ARC_SEEK?Math.max(1,page.chargeTicks):form==Page.MULTIPLEX_MAGIC?110:form==Page.GRAVITY_ABYSS?80:form==Page.BLACK_HOLE_ARROW?40:18;
             double base=form==Page.MULTIPLEX_MAGIC?2.2:form==Page.GRAVITY_ABYSS?1.6:form==Page.BLACK_HOLE_ARROW?1.1:.6;

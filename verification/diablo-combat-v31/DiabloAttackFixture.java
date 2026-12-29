@@ -334,8 +334,13 @@ public final class DiabloAttackFixture {
             if(rings!=1||!data.claimedRelic(Relic.DEMON_LORD_RING))return "FAIL starter ring one-time delivery before route: "+rings;
             System.out.println("DIABLO_ATTACK_TEST PASS starter ring delivered exactly once before route");
         }
-        data.update(p.getUUID(),s->s.choose(Route.INSTANT));
-        if(data.progress(p.getUUID()).filter(s->s.route()==Route.INSTANT&&s.hasPage(page)).isEmpty())return "FAIL fixture progression";
+        data.update(p.getUUID(),s->{
+            var e=s.measureBareEp(requiredEp(MAX_TIER)).choose(Route.EARNED);
+            for(int i=0;i<requiredBosses(MAX_TIER);i++)e=e.creditBoss(UUID.randomUUID(),"fixture_boss_"+i,true,true,false);
+            for(int i=0;i<requiredSites(MAX_TIER);i++)e=e.creditSite("fixture_site_"+i,true,false);
+            return e;
+        });
+        if(data.progress(p.getUUID()).filter(s->s.route()==Route.EARNED&&s.hasPage(page)).isEmpty())return "FAIL fixture progression";
         if(data.remaining(p.getUUID(),page,now(p))!=0)return "FAIL persisted/shared cooldown not expired";
         // Learn native skills normally before measuring existing race maxima and replenishing.
         NativeCrossReverie.reconcile(p);

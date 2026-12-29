@@ -73,6 +73,13 @@ public final class CrossReverieRules {
         };
     }
     public static boolean buster(Page page){return category(page)!=UltimateCategory.ORDINARY;}
+    /** INSTANT keeps White Nova as its only buster; Boss and World Busters are EARNED-only. */
+    public static boolean routeAllows(Route route,Page page){
+        if(route==null||page==null||route==Route.UNCHOSEN)return false;
+        if(route==Route.EARNED)return true;
+        UltimateCategory c=category(page);
+        return c!=UltimateCategory.BOSS_BUSTER&&c!=UltimateCategory.WORLD_BUSTER;
+    }
     public static String scaleLabel(Page page){
         return switch(category(page)){
             case BOSS_BUSTER -> "Boss Buster";

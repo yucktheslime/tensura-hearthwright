@@ -1633,9 +1633,11 @@ public final class DiabloFluidScenes extends GlowPieces {
         t=age;clock=age;life=duration;seed=nonce;drawing=page;
         int rgb=hue(page),dark=deep(page),bright=core(page);
         double q=safe(age/ticks),fade=alpha(age,duration,phase==3?1.5:4,phase==3?20:5);
-        if(phase==0&&pngSeals)holdTier(page,age,ax,ay,az,fx0,fz0);
+        double held=phase==0?CrossReverieAttackProfiles.cappedHold(page,age,radius):age;
+        if(phase==0&&(page==Page.SHINING_LANCE||page==Page.DARK_ARC_SEEK))radius=0;
+        if(phase==0&&pngSeals)holdTier(page,held,ax,ay,az,fx0,fz0);
         if(phase==0&&page==Page.SHINING_LANCE){
-            Page form=CrossReverieAttackProfiles.lanceForm(page,(long)age);
+            Page form=CrossReverieAttackProfiles.lanceForm(page,(long)held);
             if(form==Page.ANNIHILATION_SPHERE){annihilationScene(0,age-CrossReverieAttackProfiles.LANCE_ANNIHILATION_HOLD+20,ticks,radius,ax,ay,az,fx0,fz0,x,y,z);return;}
             if(form==Page.DARKNESS_LANCE){
                 double[] F0=unit(p(fx0,0,fz0)),H=p(ax+F0[0]*.82+F0[2]*.49,ay+1.36,az+F0[2]*.82-F0[0]*.49);
