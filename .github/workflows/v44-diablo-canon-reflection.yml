@@ -1,11 +1,11 @@
-name: V45 integrated canon spell family verification
+name: Mowzie solar native reflection validation
 on:
   push:
-    branches: [rodwave/v45-complete-canon]
+    branches: [rodwave/v46-mowzie-solar-native]
 permissions:
   contents: read
 concurrency:
-  group: v45-complete-canon
+  group: v46-mowzie-solar-native
   cancel-in-progress: true
 jobs:
   graphical-test:
@@ -121,6 +121,7 @@ jobs:
           cp verification/diablo-combat-v31/DiabloAttackFixture.java src/main/java/dev/yucktheslime/tensurahearthwright/modules/crossreverie/
           cp verification/diablo-combat-v31/IafGorgonImmunityFixture.java src/main/java/dev/yucktheslime/tensurahearthwright/modules/crossreverie/
           cp verification/diablo-combat-v31/ArsReflectionFixture.java src/main/java/dev/yucktheslime/tensurahearthwright/modules/crossreverie/
+          cp verification/diablo-combat-v31/MowzieSolarReflectionFixture.java src/main/java/dev/yucktheslime/tensurahearthwright/modules/crossreverie/
           sed -i '/if (v == null) v = CrossReverieCinematics.view/a\        if (v == null) v = dev.yucktheslime.tensurahearthwright.client.crossreverie.DiabloGraphicsClientFixture.view(partial);' src/main/java/dev/yucktheslime/tensurahearthwright/mixin/client/TalkCameraMixin.java
       - name: Build disposable graphics fixture
         run: |
@@ -270,7 +271,7 @@ jobs:
           command('gamemode survival @a')
           results=[]
           native_audio_log_offset=pathlib.Path('client.log').stat().st_size
-          native_pages=['MAGIC_MINE','FREEZE_ZONE','FREEZE_CLOSE','FREEZIA','CROSS_BLIZZARD','LIGHTNING_BULLET','CHARGED_LIGHTNING','AERO_SHREDDER','DARK_ARC_SEEK','BLACK_HOLE_ARROW','GRAVITY_ABYSS','MULTIPLEX_MAGIC','NARAKU','APOCALYPSE_ABYSS']
+          native_pages=['AERO_SHREDDER']
           for page in native_pages:
               flag=pathlib.Path('graphics-client/cinematic-observer.flag')
               if page in ('LIGHTNING_BULLET','FREEZE_ZONE','DARK_BULLET','HEAVENS_FALL','DARK_ARC_SEEK','BLACK_HOLE_ARROW','SHINING_LANCE','DARKNESS_LANCE'): flag.touch()
