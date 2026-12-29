@@ -254,6 +254,21 @@ public final class CrossReverieReflection {
         event.setCanceled(true);
         if(valid)returnDamage(holder,caster,source,event.getAmount(),null);
     }
+    /** Exact native Tensura status spell invocation, never a generic vanilla-effect classification. */
+    public static boolean tensuraNativeStatus(LivingEntity target,MobEffectInstance effect,Entity origin){
+        if(RETURNING.get()||!(target instanceof ServerPlayer holder)||!equipped(holder)||origin==holder
+            ||effect==null||effect.getEffect().value().isBeneficial())return false;
+        LivingEntity caster=origin instanceof LivingEntity living?living:null;
+        if(canReturn(holder,caster)&&!(caster instanceof net.neoforged.neoforge.common.util.FakePlayer)
+            &&!caster.hasInfiniteMaterials()&&!caster.isSpectator()
+            &&(!(caster instanceof net.minecraft.world.entity.player.Player player)||!player.getAbilities().invulnerable)){
+            RETURNING.set(true);
+            try{caster.addEffect(new MobEffectInstance(effect),holder);show(holder,caster);}
+            finally{RETURNING.remove();}
+        }
+        // Exact harmful native spell with unavailable or protected caster is absorbed.
+        return true;
+    }
     /** Reflect source-attributed harmful spell effects. Do not guess the source of potions,
      * food, environmental or unrelated physical-effect applications. Pure magic mods must
      * expose the originating entity or a native adapter to participate. */
@@ -282,3 +297,4 @@ public final class CrossReverieReflection {
         finally{RETURNING.remove();}
     }
 }
+

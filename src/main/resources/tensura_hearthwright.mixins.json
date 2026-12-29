@@ -47,6 +47,7 @@
     "MahouLightningReflectionMixin",
     "MahouEmrysZapProvenanceMixin",
     "MahouDrainLifeReflectionMixin",
+    "TensuraPureStatusReflectionMixin",
     "McaOnlyCitizenManagerMixin",
     "McaOnlyReproductionMixin",
     "McaOnlyTavernMixin",
@@ -91,3 +92,4 @@
     "defaultRequire": 0
   }
 }
+

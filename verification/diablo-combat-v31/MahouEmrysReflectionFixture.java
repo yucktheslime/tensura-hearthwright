@@ -76,8 +76,11 @@ final class MahouEmrysReflectionFixture {
                     String drain=drainLifeControl(p,mock.player,intermediary,original);
                     if(!drain.startsWith("PASS "))return drain;
                     System.out.println("DIABLO_REFLECTION "+drain);
+                    String tensura=verifyTensuraPureStatuses(p,mock.player,intermediary);
+                    if(!tensura.startsWith("PASS "))return tensura;
+                    System.out.println("DIABLO_REFLECTION "+tensura);
                 }
-                return "PASS Mahou native Emrys focus returned native source/defense, unknown Zap absorbed, paid chain damage+cooldown returned; Drain Life boundary reflection";
+                return "PASS Mahou native Emrys focus returned native source/defense, unknown Zap absorbed, paid chain damage+cooldown returned; Drain Life boundary reflection; Tensura pure status reflection";
             }finally{
                 if(data!=null&&dodge>0){data.setDodgeInvulnerability(dodge);data.markDirty();}
             }
@@ -315,6 +318,77 @@ final class MahouEmrysReflectionFixture {
         }
     }
 
+    private static String verifyTensuraPureStatuses(ServerPlayer p,ServerPlayer payer,Mob bystander){
+        var storage=io.github.manasmods.manascore.skill.api.SkillAPI.getSkillsFrom(payer);
+        var existence=io.github.manasmods.tensura.storage.TensuraStorages.getExistenceFrom(payer);
+        var capacity=payer.getAttribute(io.github.manasmods.tensura.registry.attribute.TensuraAttributes.MAX_MAGICULE);
+        if(storage==null||existence==null||capacity==null)return "FAIL Tensura native pure status caster resources";
+        double oldBase=capacity.getBaseValue(),oldPool=existence.getMagicule();
+        var darkness=net.minecraft.world.effect.MobEffects.DARKNESS;
+        var sleep=io.github.manasmods.tensura.registry.effect.TensuraMobEffects.getReference(io.github.manasmods.tensura.registry.effect.TensuraMobEffects.SLEEP);
+        var spells=List.of(io.github.manasmods.tensura.registry.magic.SpiritualMagics.DARKNESS.get(),
+            io.github.manasmods.tensura.registry.magic.AspectualMagics.HYPNOS.get());
+        var effects=List.of(darkness,sleep);
+        var current=p.position();var bpos=bystander.position();
+        // Native Hypnos costs at least 50k; only the disposable caster gets a native attribute
+        // capacity and real magicule pool sufficient for the two actual releases.
+        double needed=Math.max(1_000_000,io.github.manasmods.tensura.util.EnergyHelper.getMaxEP(p)*.10+100_000);
+        capacity.setBaseValue(Math.max(oldBase,needed));
+        double pool=io.github.manasmods.tensura.util.EnergyHelper.getMaxMagicule(payer);
+        if(pool<needed*.5)return "FAIL Tensura native pure status capacity not available";
+        try{
+            payer.connection.teleport(p.getX()+4,p.getY(),p.getZ(),90,0);
+            payer.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,p.getEyePosition());
+            bystander.moveTo(p.getX(),p.getY(),p.getZ()+2,0,0);
+            for(int i=0;i<spells.size();i++){
+                var spell=spells.get(i);var effect=effects.get(i);
+                var instance=spell.createDefaultInstance();
+                if(!storage.learnSkill(instance,null))return "FAIL Tensura native skill learn "+instance.getSkillId();
+                int[] nativeToWearer={0},nativeReturned={0};
+                Consumer<net.neoforged.neoforge.event.entity.living.MobEffectEvent.Applicable> observer=e->{
+                    if(e.getEffectInstance()==null||!e.getEffectInstance().getEffect().equals(effect))return;
+                    if(e.getEntity()==p&&e.getEffectSource()==payer)nativeToWearer[0]++;
+                    if(e.getEntity()==payer&&e.getEffectSource()==p)nativeReturned[0]++;
+                };
+                NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST,true,net.neoforged.neoforge.event.entity.living.MobEffectEvent.Applicable.class,observer);
+                int duration=-1,amplifier=-1;
+                double charged=-1;
+                try{
+                    for(int mode=0;mode<3;mode++){
+                        boolean ward=mode!=0,protectedCaster=mode==2;
+                        ring(p,ward);p.removeEffect(effect);payer.removeEffect(effect);bystander.removeEffect(effect);
+                        payer.gameMode.changeGameModeForPlayer(protectedCaster?GameType.CREATIVE:GameType.SURVIVAL);
+                        payer.setInvulnerable(false);instance.setMastery(0);instance.setCoolDown(0,0);
+                        existence.setMagicule(pool);existence.markDirty();
+                        nativeToWearer[0]=0;nativeReturned[0]=0;
+                        double before=existence.getMagicule();
+                        spell.onRelease(instance,payer,20000,0,0);
+                        double debit=before-existence.getMagicule();
+                        var wearerEffect=p.getEffect(effect);var returned=payer.getEffect(effect);
+                        System.out.println("DIABLO_REFLECTION Tensura pure spell="+instance.getSkillId()+" mode="+mode+" wearer="+wearerEffect+" caster="+returned+" directEvents="+nativeToWearer[0]+" returnedEvents="+nativeReturned[0]+" debit="+debit);
+                        if(!ward){
+                            if(wearerEffect==null||returned!=null||nativeToWearer[0]!=1||nativeReturned[0]!=0||debit<=0)return "FAIL Tensura pure native ringless susceptible control "+instance.getSkillId();
+                            duration=wearerEffect.getDuration();amplifier=wearerEffect.getAmplifier();charged=debit;
+                        }else if(mode==1){
+                            if(wearerEffect!=null||returned==null||returned.getDuration()!=duration||returned.getAmplifier()!=amplifier||nativeToWearer[0]!=0||nativeReturned[0]!=1||Math.abs(charged-debit)>.001)return "FAIL Tensura pure actual return/duration/amplifier/single cost "+instance.getSkillId();
+                        }else if(wearerEffect!=null||returned!=null||nativeReturned[0]!=0)return "FAIL Tensura pure protected native caster or wearer leak "+instance.getSkillId();
+                        if(i==0&&!bystander.hasEffect(effect))return "FAIL Tensura Darkness lost native bystander effect";
+                    }
+                }finally{NeoForge.EVENT_BUS.unregister(observer);p.removeEffect(effect);payer.removeEffect(effect);bystander.removeEffect(effect);storage.forgetSkill(instance.getSkillId(),null);}
+            }
+            payer.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+            ring(p,true);p.removeEffect(darkness);
+            // Same status outside the known magical native call sites is not automatically classified.
+            if(!p.addEffect(new MobEffectInstance(darkness,30,0),bystander)||!p.hasEffect(darkness))return "FAIL Tensura pure status hook widened to unrelated direct vanilla effects";
+            p.removeEffect(darkness);
+            return "PASS Tensura exact Darkness/Hypnos native pure-status casts return source/amplifier/duration, native immunity and single debit preserved";
+        }finally{
+            payer.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);capacity.setBaseValue(oldBase);existence.setMagicule(oldPool);existence.markDirty();
+            p.removeEffect(darkness);p.removeEffect(sleep);payer.removeEffect(darkness);payer.removeEffect(sleep);
+            bystander.removeEffect(darkness);bystander.removeEffect(sleep);bystander.moveTo(bpos.x,bpos.y,bpos.z,0,0);
+        }
+    }
+
     private static void impactNew(ServerPlayer p,LivingEntity caster,boolean zap)throws ReflectiveOperationException{
         Class<?> c=Class.forName(MAHOU+"entity.LightningEntity");
         Entity spell=(Entity)c.getConstructor(Level.class,LivingEntity.class,LivingEntity.class,
@@ -371,3 +445,4 @@ final class MahouEmrysReflectionFixture {
         }
     }
 }
+
