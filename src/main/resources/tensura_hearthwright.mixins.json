@@ -35,6 +35,7 @@
     "ToiBodyWriteMixin",
     "PredationBodyAcquisitionMixin",
     "ShadowBladeDamageMixin",
+    "ArsExplosionReflectionMixin",
     "MowzieIceBreathReflectionMixin",
     "MowzieIceBallReflectionMixin",
     "MowzieSunstrikeReflectionMixin",

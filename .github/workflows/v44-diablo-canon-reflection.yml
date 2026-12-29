@@ -1,11 +1,11 @@
-name: Ars native area and delay reflection checks
+name: Ars native explosion reflection controls
 on:
   push:
-    branches: [rodwave/v46-ars-area-delay-native]
+    branches: [rodwave/v46-ars-explosion-native]
 permissions:
   contents: read
 concurrency:
-  group: v46-ars-area-delay-native
+  group: v46-ars-explosion-native
   cancel-in-progress: true
 jobs:
   graphical-test:
@@ -123,6 +123,7 @@ jobs:
           cp verification/diablo-combat-v31/ArsReflectionFixture.java src/main/java/dev/yucktheslime/tensurahearthwright/modules/crossreverie/
           cp verification/diablo-combat-v31/MowzieSolarReflectionFixture.java src/main/java/dev/yucktheslime/tensurahearthwright/modules/crossreverie/
           cp verification/diablo-combat-v31/ArsAreaDelayReflectionFixture.java src/main/java/dev/yucktheslime/tensurahearthwright/modules/crossreverie/
+          cp verification/diablo-combat-v31/ArsExplosionReflectionFixture.java src/main/java/dev/yucktheslime/tensurahearthwright/modules/crossreverie/
           sed -i '/if (v == null) v = CrossReverieCinematics.view/a\        if (v == null) v = dev.yucktheslime.tensurahearthwright.client.crossreverie.DiabloGraphicsClientFixture.view(partial);' src/main/java/dev/yucktheslime/tensurahearthwright/mixin/client/TalkCameraMixin.java
       - name: Build disposable graphics fixture
         run: |
