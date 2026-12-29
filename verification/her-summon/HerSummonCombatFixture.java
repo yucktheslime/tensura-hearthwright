@@ -32,7 +32,7 @@ public final class HerSummonCombatFixture {
     @SubscribeEvent public static void commands(RegisterCommandsEvent event){
         if(!Boolean.getBoolean("hearthwright.her.summon.fixture"))return;
         var root=Commands.literal("hersummoncombatfixture").requires(s->s.hasPermission(2));
-        for(String name:List.of("start","ranged","heal","finish","legendary","master")){
+        for(String name:List.of("start","ranged","mouse","mousecheck","heal","finish","legendary","master")){
             root.then(Commands.literal(name).executes(c->{
                 try{String value=action(c.getSource().getPlayerOrException(),name);c.getSource().sendSuccess(()->Component.literal(value),false);return 1;}
                 catch(Throwable t){t.printStackTrace();c.getSource().sendFailure(Component.literal("FAIL Her Summon combat "+t));return 0;}
@@ -50,11 +50,25 @@ public final class HerSummonCombatFixture {
             data.change(new State(s.phase(),s.owner(),s.actor(),s.generation(),List.of(EarthItem.SPRAY),1,durability(EarthItem.SPRAY),false,false));
             generation=s.generation();var ex=TensuraStorages.getExistenceFrom(actor);need(ex!=null&&ex.getMagicule()>=3000,"native magicules");
             mana=ex.getMagicule();
+            need(io.github.manasmods.tensura.util.EnergyHelper.getBaseMaxEP(actor)>=500000,"native EP floor");
             p.setHealth(p.getMaxHealth());actor.setHealth(actor.getMaxHealth());
             Vec3 a=actor.position();Zombie target=EntityType.ZOMBIE.create(level);need(target!=null,"native zombie");
             target.setPos(a.x,a.y,a.z+7);target.setNoAi(true);target.setPersistenceRequired();
             var max=target.getAttribute(Attributes.MAX_HEALTH);max.setBaseValue(4000);target.setHealth(target.getMaxHealth());
             need(level.addFreshEntity(target),"target add");targetId=target.getUUID();
+            // Real hostile hit versus native EP protection; comparable EP must still threaten Jinkyung.
+            var targetMagic=target.getAttribute(io.github.manasmods.tensura.registry.attribute.TensuraAttributes.MAX_MAGICULE);
+            var targetAura=target.getAttribute(io.github.manasmods.tensura.registry.attribute.TensuraAttributes.MAX_AURA);
+            need(targetMagic!=null&&targetAura!=null,"target native EP attributes");
+            double oldMagic=targetMagic.getBaseValue(),oldAura=targetAura.getBaseValue();
+            targetMagic.setBaseValue(1000);targetAura.setBaseValue(100);
+            float before=actor.getHealth();actor.hurt(target.damageSources().mobAttack(target),20);float weak=before-actor.getHealth();
+            actor.invulnerableTime=0;targetMagic.setBaseValue(400000);targetAura.setBaseValue(100000);
+            before=actor.getHealth();actor.hurt(target.damageSources().mobAttack(target),20);float equal=before-actor.getHealth();
+            need(weak<=2.0f&&equal>weak,"actual EP durability weak="+weak+" comparable="+equal);
+            targetMagic.setBaseValue(oldMagic);targetAura.setBaseValue(oldAura);actor.setHealth(actor.getMaxHealth());actor.invulnerableTime=0;
+            System.out.println("HER_SUMMON EP resistance weak="+weak+" comparable="+equal);
+
             var neutral=EntityType.COW.create(level);need(neutral!=null,"neutral cow");neutral.setPos(a.x+.8,a.y,a.z+4);neutral.setNoAi(true);need(level.addFreshEntity(neutral),"neutral add");neutralId=neutral.getUUID();neutralHp=neutral.getHealth();
             p.teleportTo(a.x+7,a.y+1.0,a.z+2.5);p.lookAt(EntityAnchorArgument.Anchor.EYES,a.add(0,1.1,3.5));
             target.hurt(p.damageSources().playerAttack(p),1);hp=target.getHealth();
@@ -68,34 +82,48 @@ public final class HerSummonCombatFixture {
             need(TensuraStorages.getExistenceFrom(actor).getMagicule()<mana,"native magicule debit");
             return "PASS Her Summon spray native damage, durability, neutral preserved";
         }
+        if(step.equals("mouse")){
+            need(target!=null&&target.isAlive(),"native target persists");
+            State next=new State(s.phase(),s.owner(),s.actor(),s.generation(),List.of(EarthItem.BATTERY_MOUSE),2,durability(EarthItem.BATTERY_MOUSE),false,false);
+            data.change(next);HerSummonNative.applyAppearance(actor,next);
+            target.hurt(p.damageSources().playerAttack(p),1);hp=target.getHealth();return "STARTED battery mouse";
+        }
+        if(step.equals("mousecheck")){
+            need(s.tier()==2&&s.uses()<durability(EarthItem.BATTERY_MOUSE)&&s.uses()>0,"battery mouse durability");
+            need(target!=null&&target.getHealth()<hp&&target.isAlive(),"battery mouse real native damage");
+            need(neutral!=null&&neutral.getHealth()==neutralHp,"battery mouse neutral bystander spared");
+            need(actor.getVillagerBrain().getPersonality()==net.conczin.mca.entity.ai.relationship.Personality.INTROVERTED,"native introverted progression");
+            return "PASS Her Summon battery mouse lightning, stage 2 personality";
+        }
         if(step.equals("heal")){
             if(target!=null)target.discard();
             // Exercise the real native effect at its later tier without waiting for numerous random returns in CI.
-            State next=new State(s.phase(),s.owner(),s.actor(),s.generation(),List.of(EarthItem.BANDAGE),3,durability(EarthItem.BANDAGE),false,false);data.change(next);HerSummonNative.applyAppearance(actor,next);
+            State next=new State(s.phase(),s.owner(),s.actor(),s.generation(),List.of(EarthItem.BANDAGE),ORDER.indexOf(EarthItem.BANDAGE)+1,durability(EarthItem.BANDAGE),false,false);data.change(next);HerSummonNative.applyAppearance(actor,next);
             p.teleportTo(actor.getX()+2.0,actor.getY(),actor.getZ()-2.0);p.lookAt(EntityAnchorArgument.Anchor.EYES,actor.getEyePosition());
             p.setHealth(2);healingStart=p.getHealth();return "STARTED healing";
         }
         if(step.equals("finish")){
-            need(s.generation()==generation&&s.tier()==3&&s.uses()<durability(EarthItem.BANDAGE)&&s.uses()>0,"bandage native durability");
+            need(s.generation()==generation&&s.tier()==ORDER.indexOf(EarthItem.BANDAGE)+1&&s.uses()<durability(EarthItem.BANDAGE)&&s.uses()>0,"bandage native durability");
             need(p.getHealth()>healingStart&&p.isAlive(),"native healing effect");
             boolean gear=actor.getMainHandItem().is(Items.IRON_SWORD);
             for(int i=0;i<actor.getInventory().getContainerSize();i++)gear|=actor.getInventory().getItem(i).is(Items.IRON_SWORD);
             need(gear,"local gear retained via native inventory");
-            return "PASS Her Summon bandage, native durability, local gear intact";
+            p.teleportTo(actor.getX()+2.6,actor.getY()+.15,actor.getZ()-3.8);actor.lookAt(p,180,180);p.lookAt(EntityAnchorArgument.Anchor.EYES,actor.position().add(0,1.15,0));return "PASS Her Summon bandage, native durability, local gear intact";
         }
         if(step.equals("legendary")){
-            State next=new State(s.phase(),s.owner(),s.actor(),s.generation(),List.of(),5,0,false,false);
+            State next=new State(s.phase(),s.owner(),s.actor(),s.generation(),List.of(),ORDER.size(),0,false,false);
             // Set pre-gate fixture then give a real tagged sword through the native inventory.
             data.change(next);HerSummonNative.applyAppearance(actor,next);
             var item=net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("tensura","hihiirokane_sword"));
             need(item!=Items.AIR,"native legendary sword registered");actor.getInventory().setItem(1,new ItemStack(item));
             return "STARTED legendary gate";
         }
-        need(s.mastered()&&s.supplies().equals(ORDER)&&s.appearance()==6,"native legendary gate unlock");
+        need(s.mastered()&&s.supplies().equals(ORDER)&&s.appearance()==MAX_TIER,"native legendary gate unlock");
         need(actor.getVillagerBrain().getPersonality()==net.conczin.mca.entity.ai.relationship.Personality.UPBEAT,"native upbeat progression");
-        need(actor.getSkin().equals(HerSummonModels.skin(6)),"native max appearance marker");
+        need(io.github.manasmods.tensura.util.EnergyHelper.getBaseMaxEP(actor)>=5000000,"native max 5M EP");
+        need(actor.getSkin().equals(HerSummonModels.skin(MAX_TIER)),"native max appearance marker");
         need(data.change(stay(s,p.getUUID()))&&data.state().permanent(),"owner permanent stay");
         need(!HerSummonNative.dismiss(p),"permanent stay protects manual dismissal");
-        return "PASS Her Summon legendary gate, final native personality and permanent stay";
+        p.teleportTo(actor.getX()+2.6,actor.getY()+.15,actor.getZ()-3.8);actor.lookAt(p,180,180);p.lookAt(EntityAnchorArgument.Anchor.EYES,actor.position().add(0,1.15,0));return "PASS Her Summon legendary gate, final native personality and permanent stay";
     }
 }

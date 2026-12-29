@@ -14,7 +14,7 @@ def rot(v,angles):
  x,y=x*math.cos(rz)-y*math.sin(rz),x*math.sin(rz)+y*math.cos(rz)
  return x,y,z
 def cross(a,b):return (a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0])
-for i,source_stage in [(1,1),(2,2),(3,3),(4,3),(5,4),(6,4)]:
+for i,source_stage in [(1,1),(2,2),(3,3),(4,3),(5,4),(6,4),(7,4)]:
  root=r
  d=json.loads(gzip.decompress((root/f'layout-{source_stage}.json.gz').read_bytes()).decode());
  if i==3:d['geometry']=[c for c in d['geometry'] if not ('coat' in c['name'] or 'fur' in c['name'] or 'long sleeve' in c['name'])]
@@ -37,7 +37,7 @@ for i,source_stage in [(1,1),(2,2),(3,3),(4,3),(5,4),(6,4)]:
   for v in vs:buf+=struct.pack('>hhhbbbHH',*v)
  path=dst/f'models/entity/jinkyung_style_{i}.mesh.gz';path.write_bytes(gzip.compress(buf,mtime=0))
  atlas=dst/f'textures/entity/her_summon/jinkyung_style_{i}.png'
- if i in (3,5):
+ if i in (3,5,6):
   from PIL import Image
   im=Image.open(root/f'atlas-{source_stage}.png').convert('RGBA')
   for name in ('shirt','shirtdark','shirtlight'):
@@ -46,7 +46,8 @@ for i,source_stage in [(1,1),(2,2),(3,3),(4,3),(5,4),(6,4)]:
     for xx in range(ox,ox+16):
      rr,gg,bb,aa=im.getpixel((xx,yy))
      if i==3:col=(min(255,int(rr*1.3+20)),min(255,int(gg*1.4+22)),min(255,int(bb*1.35+23)),aa)
-     else:col=(int(rr*.38),int(gg*.49),int(bb*.59),aa)
+     elif i==5:col=(int(rr*.38),int(gg*.49),int(bb*.59),aa)
+     else:col=(int(rr*.72),int(gg*.73),int(bb*.76),aa)
      im.putpixel((xx,yy),col)
   im.save(atlas)
  else:shutil.copy(root/f'atlas-{source_stage}.png',atlas)

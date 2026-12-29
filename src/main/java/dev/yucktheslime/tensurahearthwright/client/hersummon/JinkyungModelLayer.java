@@ -31,11 +31,11 @@ public final class JinkyungModelLayer extends RenderLayer<VillagerEntityMCA,Vill
     private static volatile boolean ready;
     private static final ResourceLocation HD_TEX=ResourceLocation.fromNamespaceAndPath("tensura_hearthwright","textures/vfx/her_summon/white.png");
     private static final java.util.Set<String> HD_RENDERED=new java.util.HashSet<>();
-    private final JinkyungStyleMesh[] styles=new JinkyungStyleMesh[6];
+    private final JinkyungStyleMesh[] styles=new JinkyungStyleMesh[7];
     private final ModelPart authored;
     private static final java.util.Set<java.util.UUID> RENDERED=new java.util.HashSet<>();
     public JinkyungModelLayer(RenderLayerParent<VillagerEntityMCA,VillagerEntityModelMCA<VillagerEntityMCA>> parent){
-        super(parent);authored=bake();for(int i=0;i<6;i++)styles[i]=JinkyungStyleMesh.load(i+1);ready=authored!=null||styles[0]!=null;
+        super(parent);authored=bake();for(int i=0;i<7;i++)styles[i]=JinkyungStyleMesh.load(i+1);ready=authored!=null||styles[0]!=null;
     }
     public static boolean ready(){return ready;}
     private static float[] vec(JsonObject o,String key){

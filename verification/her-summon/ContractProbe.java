@@ -23,13 +23,17 @@ public class ContractProbe {
                 ok(s.supplies().isEmpty()&&s.randomReturnEligible());
                 if(stage<ORDER.size()){s=commit(start(dismiss(s,woman,actor),woman,actor,true),woman,actor,rng);}
             }
-            ok(s.tier()==5&&!s.mastered()&&stay(s,woman)==s);
+            ok(s.tier()==ORDER.size()&&!s.mastered()&&stay(s,woman)==s);
             ok(grantLegendary(s,otherActor)==s);s=grantLegendary(s,actor);
             ok(s.mastered()&&s.supplies().equals(ORDER)&&!s.randomReturnEligible()&&!randomReturn(s,rng));
             for(EarthItem item:ORDER)ok(spend(s,actor,item)==s);
             ok(stay(s,other)==s);s=stay(s,woman);ok(s.permanent()&&stay(s,woman)==s);
         }
         ok(start(State.locked(woman,actor),woman,actor,true).phase()==Phase.LOCKED);
+        ok(baseEp(1)==500000&&baseEp(MAX_TIER)==5000000);
+        for(int i=2;i<=MAX_TIER;i++)ok(baseEp(i)>baseEp(i-1));
+        ok(resistance(1000,500000)<.04&&resistance(500000,500000)==1&&resistance(1200000,500000)==1);
+        ok(resistance(Double.NaN,500000)==1);
         System.out.println("PASS Her Summon contract "+checks+" checks");
     }
 }

@@ -47,6 +47,7 @@ public final class HerSummonNative {
     private static Traits.Trait trait;
     private static final TagKey<Item> LEGENDARY_SWORDS=TagKey.create(Registries.ITEM,ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID,"her_summon_legendary_swords"));
     private static final String APPEARANCE="hearthwright_her_summon_appearance";
+    private static final String EP_STAGE="hearthwright_her_summon_ep_stage_v2";
     private HerSummonNative(){}
     public static boolean enabled(){return ModCompat.isMcaLoaded()&&ModCompat.isTensuraLoaded();}
     /** Zero native randomization/inheritance: our eligibility-gated one-time roll is authoritative. */
@@ -207,8 +208,24 @@ public final class HerSummonNative {
         actor.setSkin(HerSummonModels.skin(stage));actor.setSkinDye(0xffffffff);actor.setClothingLocked(true);
         // Set native personality on a progression transition only; never overwrite later player edits every tick.
         if(actor.getPersistentData().getInt(APPEARANCE)!=stage){
-            actor.getVillagerBrain().setPersonality(switch(stage){case 1->Personality.GLOOMY;case 2->Personality.INTROVERTED;case 3,4->Personality.FRIENDLY;default->Personality.UPBEAT;});
+            actor.getVillagerBrain().setPersonality(switch(stage){case 1->Personality.GLOOMY;case 2->Personality.INTROVERTED;case 3,4,5->Personality.FRIENDLY;default->Personality.UPBEAT;});
             actor.getPersistentData().putInt(APPEARANCE,stage);
+        }
+        if(actor.getPersistentData().getInt(EP_STAGE)<stage){
+            var hp=actor.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+            var damage=actor.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+            var cap=actor.getAttribute(io.github.manasmods.tensura.registry.attribute.TensuraAttributes.MAX_MAGICULE);
+            var aura=actor.getAttribute(io.github.manasmods.tensura.registry.attribute.TensuraAttributes.MAX_AURA);
+            double maxHp=stage==MAX_TIER?800:160+65d*(stage-1);
+            double melee=stage==MAX_TIER?64:12+6d*(stage-1);
+            double ep=baseEp(stage),magic=ep*.8,ap=ep*.2;
+            var ex=TensuraStorages.getExistenceFrom(actor);
+            if(hp!=null&&hp.getBaseValue()<maxHp){float before=actor.getMaxHealth();hp.setBaseValue(maxHp);actor.setHealth(Math.min(actor.getMaxHealth(),actor.getHealth()+Math.max(0,actor.getMaxHealth()-before)));}
+            if(damage!=null&&damage.getBaseValue()<melee)damage.setBaseValue(melee);
+            if(cap!=null&&cap.getBaseValue()<magic){double before=cap.getValue();cap.setBaseValue(magic);if(ex!=null)ex.setMagicule(Math.min(cap.getValue(),ex.getMagicule()+Math.max(0,cap.getValue()-before)));}
+            if(aura!=null&&aura.getBaseValue()<ap){double before=aura.getValue();aura.setBaseValue(ap);if(ex!=null)ex.setAura(Math.min(aura.getValue(),ex.getAura()+Math.max(0,aura.getValue()-before)));}
+            if(ex!=null)ex.markDirty();
+            actor.getPersistentData().putInt(EP_STAGE,stage);
         }
     }
     private static boolean hasLegendary(VillagerEntityMCA actor){
@@ -221,6 +238,7 @@ public final class HerSummonNative {
         if(!enabled()||!(ev.getEntity() instanceof VillagerEntityMCA actor)||!(actor.level() instanceof ServerLevel level)||actor.tickCount%100!=0||actor.isNoAi()||!actor.isAlive()||!actor.getPersistentData().getBoolean(ACTOR))return;
         HerSummonSavedData data=HerSummonSavedData.get(level);State s=data.state();
         if(s.phase()!=Phase.MANIFESTED||!tagged(actor,s))return;
+        if(actor.getPersistentData().getInt(EP_STAGE)<s.appearance())applyAppearance(actor,s);
         if(!s.legendary()&&hasLegendary(actor)){
             data.change(grantLegendary(s,actor.getUUID()));s=data.state();
             applyAppearance(actor,s);

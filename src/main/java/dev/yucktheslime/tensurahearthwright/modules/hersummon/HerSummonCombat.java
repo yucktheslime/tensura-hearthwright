@@ -46,10 +46,10 @@ public final class HerSummonCombat {
         var health=actor.getAttribute(Attributes.MAX_HEALTH);if(health!=null)health.setBaseValue(160);
         var melee=actor.getAttribute(Attributes.ATTACK_DAMAGE);if(melee!=null)melee.setBaseValue(12);
         var speed=actor.getAttribute(Attributes.MOVEMENT_SPEED);if(speed!=null)speed.setBaseValue(.33);
-        var magic=actor.getAttribute(TensuraAttributes.MAX_MAGICULE);
-        if(magic!=null)magic.setBaseValue(12000);
+        var magic=actor.getAttribute(TensuraAttributes.MAX_MAGICULE);var aura=actor.getAttribute(TensuraAttributes.MAX_AURA);
+        if(magic!=null)magic.setBaseValue(baseEp(1)*.8);if(aura!=null)aura.setBaseValue(baseEp(1)*.2);
         var existence=TensuraStorages.getExistenceFrom(actor);
-        if(existence!=null&&magic!=null){existence.setMagicule(Math.min(12000,magic.getValue()));existence.markDirty();}
+        if(existence!=null){if(magic!=null)existence.setMagicule(magic.getValue());if(aura!=null)existence.setAura(aura.getValue());existence.markDirty();}
         actor.setHealth(actor.getMaxHealth());actor.getPersistentData().putBoolean(INITIALIZED,true);
     }
     private static boolean actorMatches(VillagerEntityMCA actor,State state){
@@ -66,6 +66,18 @@ public final class HerSummonCombat {
             &&actor.distanceToSqr(owner)<=LEASH*LEASH&&enemy instanceof Enemy&&enemy.isAlive()&&enemy.level()==actor.level()
             &&enemy!=actor&&enemy!=owner&&!actor.isAlliedTo(enemy)&&!enemy.isAlliedTo(actor)&&!owner.isAlliedTo(enemy)&&!enemy.isAlliedTo(owner)
             &&actor.canAttack(enemy)&&actor.distanceToSqr(enemy)<=RANGE*RANGE&&owner.distanceToSqr(enemy)<=LEASH*LEASH;
+    }
+    @SubscribeEvent(priority=net.neoforged.bus.api.EventPriority.LOWEST) public static void durability(LivingDamageEvent.Pre event){
+        if(!HerSummonNative.enabled()||!(event.getEntity() instanceof VillagerEntityMCA actor)||!(actor.level() instanceof ServerLevel level)||!actor.getPersistentData().getBoolean(HerSummonNative.ACTOR))return;
+        State state=HerSummonSavedData.get(level).state();if(!actorMatches(actor,state)||event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY))return;
+        if(!(event.getSource().getEntity() instanceof LivingEntity attacker)||attacker==actor)return;
+        double ours=io.github.manasmods.tensura.util.EnergyHelper.getBaseMaxEP(actor);
+        double theirs=io.github.manasmods.tensura.util.EnergyHelper.getBaseMaxEP(attacker);
+        float amount=event.getNewDamage();if(Float.isFinite(amount)&&amount>0)event.setNewDamage((float)(amount*resistance(theirs,ours)));
+    }
+    private static float power(VillagerEntityMCA actor,float base){
+        double ep=io.github.manasmods.tensura.util.EnergyHelper.getBaseMaxEP(actor);
+        return (float)(base*Math.max(1,Math.min(5,1+(ep/500000d-1)*.45)));
     }
     @SubscribeEvent public static void attacked(LivingDamageEvent.Post event){
         if(!HerSummonNative.enabled()||!(event.getEntity().level() instanceof ServerLevel level)
@@ -112,7 +124,7 @@ public final class HerSummonCombat {
         EarthItem item=state.supplies().isEmpty()?null:state.supplies().getFirst();
         if(state.mastered()){
             if(heal!=null&&energy(actor,cost(EarthItem.PHARMACY_KIT)))item=EarthItem.PHARMACY_KIT;
-            else if(enemy!=null){EarthItem[] attacks={EarthItem.SPRAY,EarthItem.LIGHTER,EarthItem.LASER_POINTER};item=attacks[Math.floorMod(c.cursor++,attacks.length)];}
+            else if(enemy!=null){EarthItem[] attacks={EarthItem.SPRAY,EarthItem.BATTERY_MOUSE,EarthItem.LIGHTER,EarthItem.LASER_POINTER};item=attacks[Math.floorMod(c.cursor++,attacks.length)];}
             else item=null;
         }
         LivingEntity intended=(item==EarthItem.BANDAGE||item==EarthItem.PHARMACY_KIT)?heal:enemy;
@@ -120,7 +132,7 @@ public final class HerSummonCombat {
               &&(intended==actor||actor.getSensing().hasLineOfSight(intended))&&energy(actor,cost(item))){
             if(enemy!=null)McaBridge.clearAttackTargetIfMatches(actor,enemy.getUUID());
             actor.getNavigation().stop();actor.getLookControl().setLookAt(intended,30,30);
-            int charge=switch(item){case LASER_POINTER->24;case SPRAY->30;case LIGHTER->28;case BANDAGE->16;case PHARMACY_KIT->36;};
+            int charge=switch(item){case LASER_POINTER->24;case SPRAY->30;case BATTERY_MOUSE->34;case LIGHTER->28;case BANDAGE->16;case PHARMACY_KIT->36;};
             c.cast=new Cast(item,intended.getUUID(),now+charge,now+charge+5,state.generation());
             HerSummonCastPayload.send(level,actor,item,0,charge,actor.getEyePosition(),intended.getEyePosition());
             level.playSound(null,actor.blockPosition(),SoundEvents.AMETHYST_BLOCK_CHIME,SoundSource.NEUTRAL,.7f,.8f);
@@ -128,6 +140,15 @@ public final class HerSummonCombat {
         }
         if(enemy!=null){
             // Regular native weapon/hand attack fallback, never replacing the player's gifted gear.
+            if(actor.getMainHandItem().isEmpty()){
+                var inv=actor.getInventory();
+                for(int j=0;j<inv.getContainerSize();j++){
+                    var stack=inv.getItem(j);
+                    if(stack.getItem() instanceof net.minecraft.world.item.SwordItem||stack.getItem() instanceof net.minecraft.world.item.AxeItem){
+                        actor.setItemSlot(EquipmentSlot.MAINHAND,inv.removeItem(j,1));break;
+                    }
+                }
+            }
             McaBridge.setAttackTarget(actor,enemy);
             if(actor.goalSelector.getAvailableGoals().stream().noneMatch(g->g.getGoal() instanceof JinkyungMelee))
                 actor.goalSelector.addGoal(3,new JinkyungMelee(actor));
@@ -146,8 +167,8 @@ public final class HerSummonCombat {
         @Override public boolean canUse(){return valid()&&super.canUse();}
         @Override public boolean canContinueToUse(){return valid()&&super.canContinueToUse();}
     }
-    private static double range(EarthItem item){return switch(item){case LASER_POINTER->28;case SPRAY->20;case LIGHTER->14;case BANDAGE->3.5;case PHARMACY_KIT->8;};}
-    private static double cost(EarthItem item){return switch(item){case LASER_POINTER->1200;case SPRAY->1400;case LIGHTER->1600;case BANDAGE->250;case PHARMACY_KIT->1800;};}
+    private static double range(EarthItem item){return switch(item){case LASER_POINTER->28;case SPRAY->20;case BATTERY_MOUSE->24;case LIGHTER->14;case BANDAGE->3.5;case PHARMACY_KIT->8;};}
+    private static double cost(EarthItem item){return switch(item){case LASER_POINTER->1200;case SPRAY->1400;case BATTERY_MOUSE->1700;case LIGHTER->1600;case BANDAGE->250;case PHARMACY_KIT->1800;};}
     private static boolean energy(VillagerEntityMCA actor,double cost){
         var e=TensuraStorages.getExistenceFrom(actor);
         return e!=null&&Double.isFinite(e.getMagicule())&&e.getMagicule()>=cost;
@@ -171,8 +192,13 @@ public final class HerSummonCombat {
             // Story-inspired aerosol flash and blast; no terrain edits. Distinct from Claude's laser work.
             Vec3 center=target.getBoundingBox().getCenter();
             for(LivingEntity hit:level.getEntitiesOfClass(LivingEntity.class,target.getBoundingBox().inflate(5),e->safeHostile(actor,owner,e)&&e.distanceToSqr(target)<25&&actor.getSensing().hasLineOfSight(e)))
-                nativeHit(level,actor,hit,TensuraDamageTypes.LIGHT_ELEMENTAL,105);
+                nativeHit(level,actor,hit,TensuraDamageTypes.LIGHT_ELEMENTAL,power(actor,350));
             level.playSound(null,target.blockPosition(),SoundEvents.GENERIC_EXPLODE.value(),SoundSource.NEUTRAL,1.0f,.7f);
+        }else if(item==EarthItem.BATTERY_MOUSE){
+            // Ch5–6: the wireless mouse/battery serves as the Earth lightning conduit. No terrain edits.
+            for(LivingEntity hit:level.getEntitiesOfClass(LivingEntity.class,target.getBoundingBox().inflate(4),e->safeHostile(actor,owner,e)&&e.distanceToSqr(target)<16&&actor.getSensing().hasLineOfSight(e)))
+                nativeHit(level,actor,hit,TensuraDamageTypes.LIGHTNING_ELEMENTAL,power(actor,310));
+            level.playSound(null,target.blockPosition(),SoundEvents.LIGHTNING_BOLT_THUNDER,SoundSource.NEUTRAL,1.1f,.8f);
         }else if(item==EarthItem.LASER_POINTER){
             nativeHit(level,actor,target,TensuraDamageTypes.LIGHT_ELEMENTAL,90);
             level.playSound(null,actor.blockPosition(),SoundEvents.BEACON_ACTIVATE,SoundSource.NEUTRAL,1.2f,1.5f);
@@ -184,12 +210,12 @@ public final class HerSummonCombat {
                 Vec3 dv=enemy.getBoundingBox().getCenter().subtract(from);double along=dv.dot(dir);
                 double lateral=dv.subtract(dir.scale(along)).lengthSqr();
                 if(enemy==target||along>=0&&along<=14&&lateral<=Math.pow(1+along*.16,2)){
-                    if(nativeHit(level,actor,enemy,TensuraDamageTypes.FIRE_ELEMENTAL,64))enemy.igniteForSeconds(3);
+                    if(nativeHit(level,actor,enemy,TensuraDamageTypes.FIRE_ELEMENTAL,power(actor,220)))enemy.igniteForSeconds(3);
                 }
             }
             level.playSound(null,actor.blockPosition(),SoundEvents.BLAZE_SHOOT,SoundSource.NEUTRAL,1.3f,.55f);
         }
-        HerSummonCastPayload.send(level,actor,item,1,switch(item){case LASER_POINTER->20;case SPRAY->42;case LIGHTER->35;case BANDAGE->24;case PHARMACY_KIT->60;},from,to);
+        HerSummonCastPayload.send(level,actor,item,1,switch(item){case LASER_POINTER->20;case SPRAY->42;case BATTERY_MOUSE->55;case LIGHTER->35;case BANDAGE->24;case PHARMACY_KIT->60;},from,to);
     }
     private static boolean nativeHit(ServerLevel level,VillagerEntityMCA actor,LivingEntity target,ResourceKey<DamageType> kind,float amount){
         return target.hurt(new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(kind),actor,actor),amount);

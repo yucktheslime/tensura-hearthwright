@@ -95,6 +95,7 @@ public final class HerSummonFixture {
         var actor=(VillagerEntityMCA)level.getEntity(first.actor());
         need(actor!=null&&actor.getGenetics().getGender()==Gender.MALE&&actor.getAgeState()==AgeState.ADULT,"native MCA actor identity");
         need(HerSummonModels.SKIN.equals(actor.getSkin())&&actor.getVillagerBrain().getPersonality()==net.conczin.mca.entity.ai.relationship.Personality.GLOOMY,"native exact Jinkyung skin marker and gloomy personality");
+        need(io.github.manasmods.tensura.util.EnergyHelper.getBaseMaxEP(actor)>=500000,"native starting EP");
         UUID familyId=FamilyTree.get(level).getOrCreate(actor).id();
         need(familyId.equals(first.actor()),"native family node UUID");
         actor.setItemSlot(EquipmentSlot.MAINHAND,new ItemStack(Items.IRON_SWORD));
@@ -113,7 +114,7 @@ public final class HerSummonFixture {
         need(FamilyTree.get(level).getOrCreate(restored).id().equals(familyId),"native family node preserved");
         need(again.supplies().equals(first.supplies())&&again.uses()==first.uses(),"early recall cannot refill or advance utility");
         need(HerSummonModels.SKIN.equals(restored.getSkin()),"native skin marker unchanged");
-        restored.setNoAi(true);
+        restored.setNoAi(true);restored.getInventory().setItem(0,restored.getMainHandItem());restored.setItemSlot(EquipmentSlot.MAINHAND,ItemStack.EMPTY);
         p.teleportTo(restored.getX()+1.9,restored.getY(),restored.getZ()-2.8);
         restored.lookAt(p,180,180);p.lookAt(EntityAnchorArgument.Anchor.EYES,restored.position().add(0,0.95,0));
         return "PASS Her Summon native Summoning tag, wizard tower tome, female finalized MCA setup, charged ritual, same UUID recall, gear family and skin marker";
