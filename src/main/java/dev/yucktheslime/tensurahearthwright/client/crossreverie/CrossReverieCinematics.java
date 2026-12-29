@@ -633,6 +633,8 @@ public final class CrossReverieCinematics {
             if(wo>.01)g.fill(0,0,w,h,((int)(245*wo)<<24)|0xFFFFFF);
         }
         if(age<60&&bar>12)g.drawCenteredString(mc.font,Component.literal("Sneak to skip"),w/2,h-Math.round(bar/2)-4,0x8A7FA0);
+        if(film.token().page()==Page.MULTIPLEX_MAGIC&&bar>12&&GravityAbyssCameraTimeline.stage(age)==GravityAbyssCameraTimeline.Stage.BLACK_WELL)
+            g.drawCenteredString(mc.font,Component.translatable("tensura_hearthwright.cross_reverie.stage.black_well"),w/2,h-Math.round(bar/2)-4,0xD070C0);
     }
     private static void onFog(ViewportEvent.RenderFog event){
         if(film==null||Minecraft.getInstance().player==null||event.getMode()!=net.minecraft.client.renderer.FogRenderer.FogMode.FOG_TERRAIN)return;

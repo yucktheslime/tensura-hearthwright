@@ -355,8 +355,8 @@ public final class DiabloFluidScenes extends GlowPieces {
     private void comet(double[] head,double[] d,double s,double a){
         if(a<.01)return;
         darkTube(add(head,d,-1.4*s),add(head,d,.3*s),.12*s,.32*s,8,0x000000,0x1A0028,a);
-        darkCube(head,.55*s,clock*.045,a);
-        cubeShell(head,.8*s,-clock*.03,.3,0xA040FF,a*.6,.05);
+        blackSphere(head[0],head[1],head[2],.32*s,a,12,6);
+        dot(head[0],head[1],head[2],1.8*s,1.8*s,0xA040FF,a);
         beam(STREAK,head,add(head,d,-6*s),1.1*s,0x8A30FF,a*.7,0);
         beam(LINE,head,add(head,d,-4*s),.4*s,0xC890FF,a*.8,0);
         double[] sd=planeSide(d),up=unit(cross3(d,sd));
@@ -428,12 +428,18 @@ public final class DiabloFluidScenes extends GlowPieces {
                 tendril(face,lerp(end,add(tgt,up,6*size),merge*.6),.55*size,tail*(1-merge),i,1.6*size);
             }
         }
-        if(merge>0&&drawing==Page.GRAVITY_ABYSS){
-            double r=(2+4*merge)*size*(1-.25*smooth((w-span*.7)/(span*.2)));
-            double[] V0=add(tgt,up,(2+3*merge)*size);
-            cubeShell(V0,r,-clock*.03,.3,0xFF1030,a*merge,.05);
-            cubeShell(V0,r*.8,clock*.02,-.35,0xC0102A,a*merge*.7,0);
-            darkCube(V0,2.4*size*merge,clock*.045,tail);
+        if(merge>0&&drawing==Page.GRAVITY_ABYSS)abyssVortex(tgt,H,w,span,size*CrossReverieAttackProfiles.ABYSS_VORTEX_SCALE,merge,tail);
+    }
+    /** The round red abyss vortex that closes the Gravity Abyss aftermath. */
+    private void abyssVortex(double[] tgt,double[] H,double w,double span,double size,double merge,double tail){
+        double[] up=p(0,1,0);
+        double r=(2+5*merge)*size*(1-.25*smooth((w-span*.7)/(span*.2)));
+        double[] V0=add(tgt,up,(1.5+2*merge)*size);
+        storm(V0,planeSide(H),up,r,tail*merge,0xFF1030,0x500008);
+        storm(add(V0,up,r*.8),p(1,0,0),p(0,0,1),r*1.2,tail*merge,0xE0102A,0x400006);
+        for(int i=0;i<many(8);i++){
+            double g=i*.785+clock*.1;
+            tendril(tgt,p(tgt[0]+Math.cos(g)*r*.7,V0[1]+r*.8,tgt[2]+Math.sin(g)*r*.7),.3*size,tail*merge,100+i,.8*size);
         }
     }
     private void skyCall(double T,double[] gem,double[] sky,double a,double SR){
@@ -464,29 +470,19 @@ public final class DiabloFluidScenes extends GlowPieces {
         dot(S[0],S[1],S[2],r*1.1,r*1.1,0x8A30FF,a*.25);
         for(int i=0;i<many(20);i++){double g=i*2.4+clock*.05,d=r*(.85+rnd(i,1)*.3);dot(S[0]+R[0]*Math.cos(g)*d,S[1]+Math.sin(g)*d,S[2]+R[2]*Math.cos(g)*d,.15,.15,0xC080FF,a*.7);}
     }
-    /** Sharp-edged black cube with a purple edge glow, slowly turning. */
-    private void darkCube(double[] C,double h,double spin,double a){
-        if(h<.03||a<.01)return;
-        double cy=Math.cos(spin),sy=Math.sin(spin),tilt=.55,ct=Math.cos(tilt),st=Math.sin(tilt);
-        double[] X=p(cy,0,sy),Y=p(-sy*st,ct,cy*st),Z=p(-sy*ct,-st,cy*ct);
-        double[][] V=new double[8][];
-        for(int i=0;i<8;i++)V[i]=add(add(add(C,X,(i&1)==0?-h:h),Y,(i&2)==0?-h:h),Z,(i&4)==0?-h:h);
-        int[][] faces={{0,1,3,2},{4,5,7,6},{0,1,5,4},{2,3,7,6},{0,2,6,4},{1,3,7,5}};
-        double[][] N={add(p(0,0,0),Z,-1),Z,add(p(0,0,0),Y,-1),Y,add(p(0,0,0),X,-1),X};
+    /** Pure black sphere with a glowing rim that always faces the viewer. */
+    private void voidOrb(double[] C,double r,int rim,double a){
+        if(r<.03||a<.01)return;
+        double[] U=p(rx,ry,rz),V=p(ux,uy,uz);
+        int n=Math.max(24,many(56));
+        disc(C,U,V,r,0x000000,a,n);
         double glow=(calm?.5:1)*a;
-        for(int f=0;f<6;f++){
-            double[] n=N[f];
-            int[] q=faces[f];
-            int c=color(f%2==0?0x000000:0x07000E,a);
-            quad(GlowMesh.SOLID,FULL,V[q[0]],V[q[1]],V[q[2]],V[q[3]],0,1,c,c,c,c);
-            double[] off=add(p(0,0,0),n,h*.02);
-            for(int e=0;e<4;e++){
-                double[] A=add(V[q[e]],off,1),B=add(V[q[(e+1)%4]],off,1);
-                beam(STREAK,A,B,h*.2,0x7A20FF,glow*.4,glow*.4);
-                beam(LINE,A,B,h*.07,0x9A40FF,glow*.55,glow*.55);
-                beam(FULL,A,B,h*.02,0xA850FF,glow*.8,glow*.8);
-            }
+        for(int i=0;i<n;i++){
+            double g=i*Math.PI*2/n,h=(i+1)*Math.PI*2/n;
+            int in=color(rim,glow*.9),out=color(rim,0);
+            quad(GlowMesh.LIGHT,FULL,planePoint(C,U,V,g,r*.97),planePoint(C,U,V,g,r*1.45),planePoint(C,U,V,h,r*1.45),planePoint(C,U,V,h,r*.97),0,1,in,out,out,in);
         }
+        hoop(C,U,V,r,r*.07,mix(rim,0xFFFFFF,.35),glow);
     }
     /** Upright ring of light in a vertical plane. */
     private void hoop(double[] C,double[] U,double[] V,double r,double w,int rgb,double a){
@@ -541,70 +537,93 @@ public final class DiabloFluidScenes extends GlowPieces {
         }
         if(feed>0){
             hoop(add(G,up,-.15),U,V,r*(.2+.9*(1-feed)),.25,0xFF70F0,glow*feed);
-            cubeShell(add(G,H,r*.9),r*.4*(1.2-.4*feed),clock*.05,.55,0xA040FF,glow*feed,.08);
+            double[] E=add(G,H,r*.9);dot(E[0],E[1],E[2],r*.7,r*.7,0xA040FF,glow*feed*.5);
         }
     }
-    /** Open wire-and-glass cube shell around a core. */
-    private void cubeShell(double[] C,double h,double spin,double tilt,int rgb,double a,double fill){
-        if(h<.05||a<.01)return;
-        double cy=Math.cos(spin),sy=Math.sin(spin),ct=Math.cos(tilt),st=Math.sin(tilt);
-        double[] X=p(cy,0,sy),Y=p(-sy*st,ct,cy*st),Z=p(-sy*ct,-st,cy*ct);
-        double[][] V=new double[8][];
-        for(int i=0;i<8;i++)V[i]=add(add(add(C,X,(i&1)==0?-h:h),Y,(i&2)==0?-h:h),Z,(i&4)==0?-h:h);
-        if(fill>0){
-            int[][] faces={{0,1,3,2},{4,5,7,6},{0,1,5,4},{2,3,7,6},{0,2,6,4},{1,3,7,5}};
-            int c=color(rgb,a*fill);
-            for(int[] q:faces)quad(GlowMesh.LIGHT,FULL,V[q[0]],V[q[1]],V[q[2]],V[q[3]],0,1,c,c,c,c);
+    /** Black Well: a round black hole with a crimson-purple accretion rim and a faint lensing ring. */
+    private void blackWell(double[] W,double[] H,double r,double a,double charge){
+        if(a<.01||r<.05)return;
+        double glow=(calm?.5:1)*a;
+        double[] U=p(rx,ry,rz),V=p(ux,uy,uz),up=p(0,1,0),S=p(-H[2],0,H[0]);
+        int n=Math.max(32,many(72));
+        // Accretion halo around the hole.
+        for(int i=0;i<n;i++){
+            double g=i*Math.PI*2/n,h=(i+1)*Math.PI*2/n;
+            double w0=1+.12*Math.sin(g*5-clock*.3),w1=1+.12*Math.sin(h*5-clock*.3);
+            int in=color(mix(0xFF2060,0xA040FF,.5+.5*Math.sin(g*2+clock*.1)),glow*.85),out=color(0x400060,0);
+            quad(GlowMesh.LIGHT,FULL,planePoint(W,U,V,g,r*1.0),planePoint(W,U,V,g,r*1.9*w0),planePoint(W,U,V,h,r*1.9*w1),planePoint(W,U,V,h,r*1.0),0,1,in,out,out,in);
         }
-        for(int i=0;i<8;i++)for(int b=1;b<8;b<<=1){
-            if((i&b)!=0)continue;
-            beam(STREAK,V[i],V[i|b],h*.12,rgb,a*.45,a*.45);
-            beam(LINE,V[i],V[i|b],h*.04,mix(rgb,0xFFFFFF,.2),a*.8,a*.8);
+        // Tilted accretion disk.
+        double[] D2=unit(add(add(p(0,0,0),H,1),up,.25));
+        for(int i=0;i<n;i++){
+            double g=i*Math.PI*2/n+clock*.08,h=(i+1)*Math.PI*2/n+clock*.08;
+            double k=.6+.4*Math.sin(g*3);
+            double[] mid=planePoint(W,S,D2,g,r*1.6),toCam=unit(sub(p(camX,camY,camZ),W)),rel=sub(mid,W);
+            double depth=rel[0]*toCam[0]+rel[1]*toCam[1]+rel[2]*toCam[2];
+            double lateral=Math.sqrt(Math.max(0,rel[0]*rel[0]+rel[1]*rel[1]+rel[2]*rel[2]-depth*depth));
+            if(lateral<r*1.25)continue;
+            int in=color(0xE030A0,glow*.7*k),out=color(0x6000A0,0);
+            quad(GlowMesh.LIGHT,FULL,planePoint(W,S,D2,g,r*1.15),planePoint(W,S,D2,g,r*2.3),planePoint(W,S,D2,h,r*2.3),planePoint(W,S,D2,h,r*1.15),0,1,in,out,out,in);
         }
+        disc(W,U,V,r,0x000000,a,n);
+        hoop(W,U,V,r*1.02,r*.06,0xFF80D0,glow);
+        hoop(W,U,V,r*1.12,r*.1,0xC040FF,glow*.7);
+        // Faint lensing ring.
+        hoop(W,U,V,r*1.55,r*.025,0xE0D0FF,glow*.35);
+        hoop(W,U,V,r*1.62,r*.05,0xA080FF,glow*.15);
+        for(int i=0;i<many(18);i++){
+            final double g0=i*2.399963;
+            thread(q->planePoint(W,U,V,g0+q*2.4-clock*.12,r*(2.6-1.55*q)),q->glow*.75*Math.sin(Math.PI*q),12,r*.03,i%2==0?0xFF3070:0xB050FF);
+        }
+        for(int i=0;i<many(40);i++){
+            double k=(clock*.045+rnd(i,61))%1,g=rnd(i,62)*6.283+k*3,d=r*(3.2-2.2*k);
+            double[] P=p(W[0]+Math.cos(g)*d,W[1]+(rnd(i,63)-.3)*r*2*(1-k),W[2]+Math.sin(g)*d);
+            dot(P[0],P[1],P[2],.12,.12,i%2==0?0xFF70B0:0xC890FF,glow*Math.sin(Math.PI*k));
+        }
+        if(charge>0)hoop(W,U,V,r*(1.5-.45*charge),r*(.05+.1*charge),0xF0C0FF,glow*charge);
     }
-    private void chainWell(double[] W,double[] H,double open,double a,double charge){
-        if(a<.01||open<.02)return;
-        double r=3.0*open,glow=(calm?.5:1)*a;
-        cubeShell(W,r,-clock*.03,.3,0x9A40FF,glow,.05);
-        cubeShell(W,r*.82,clock*.02,-.35,0xC060FF,glow*.7,0);
-        for(int i=0;i<many(16);i++){
-            double k=(clock*.04+rnd(i,61))%1,g=rnd(i,62)*6.283+k*1.5,d=r*(1.9-1.1*k);
-            // Motes spiral in along a square path.
-            double c=Math.cos(g),s=Math.sin(g),m=Math.max(Math.abs(c),Math.abs(s));
-            double[] P=p(W[0]+c/m*d,W[1]+(rnd(i,63)-.5)*r*1.6*(1-k),W[2]+s/m*d);
-            cubeShell(P,.14,clock*.1+i,.5,0xD8A0FF,glow*Math.sin(Math.PI*k),.2);
-        }
-        if(charge>0)cubeShell(W,r*(1-.2*charge),clock*.05,.3,0xE0C0FF,glow*charge,0);
-    }
-    /** Straight, level black beam with a bright purple rim leaving the back of the well. */
+    /** Straight, level black beam with a bright purple rim leaving the center of the Black Well's back. */
     private void chainBlast(double L,double[] W,double[] tgt,double[] H,double a){
         if(a<.01)return;
         double glow=(calm?.5:1)*a;
-        double y=tgt[1]+.35;
-        double[] back=add(p(W[0],y,W[2]),H,1.2),end=add(p(tgt[0],y,tgt[2]),H,16);
-        double reach=out3((L+1)/3),r=1.35*(.55+.45*a);
+        double[] back=add(W,H,1.0),end=add(p(tgt[0],W[1],tgt[2]),H,16);
+        double reach=out3((L+1)/3),r=1.1*(.4+.6*a);
         double[] tip=lerp(back,end,reach);
-        darkTube(back,tip,r,r,16,0x000000,0x000000,a);
-        // Rim along both silhouettes as seen by the camera.
         double[] mid=lerp(back,tip,.5),view=unit(sub(mid,p(camX,camY,camZ))),side=unit(cross3(H,view));
-        for(int s=-1;s<=1;s+=2){
-            double[] A=add(add(back,side,s*r*1.15),view,-r*.6),B=add(add(tip,side,s*r*1.15),view,-r*.6);
-            beam(STREAK,A,B,2.2,0x8A20FF,glow,glow);
-            beam(STREAK,A,B,1.2,0xA030FF,glow,glow);
-            beam(LINE,A,B,.7,0xB050FF,glow,glow);
-            beam(FULL,A,B,.16,0xC070FF,glow,glow);
-        }
         double[] sd=planeSide(H),up=p(0,1,0);
-        for(int i=0;i<6;i++){
-            double g=i*Math.PI/3+clock*.2;
-            beam(LINE,planePoint(back,sd,up,g,r*1.05),planePoint(tip,sd,up,g,r*1.05),.07,0xB060FF,glow*.7,glow*.7);
+        int segs=10;
+        for(int i=0;i<segs;i++){
+            double u0=i/(double)segs,u1=(i+1)/(double)segs;
+            double t0=1-smooth((u0-.6)/.4),t1=1-smooth((u1-.6)/.4);
+            double[] A=lerp(back,tip,u0),B=lerp(back,tip,u1);
+            double r0=r*(.25+.75*t0),r1=r*(.25+.75*t1);
+            int c0=color(0x000000,a*t0),c1=color(0x000000,a*t1);
+            for(int k=0;k<16;k++){
+                double g=k*Math.PI/8,h=(k+1)*Math.PI/8;
+                quad(GlowMesh.SOLID,FULL,planePoint(A,sd,up,g,r0),planePoint(B,sd,up,g,r1),planePoint(B,sd,up,h,r1),planePoint(A,sd,up,h,r0),0,1,c0,c1,c1,c0);
+            }
+
+            for(int k=0;k<6;k++){
+                double g=k*Math.PI/3+clock*.2;
+                beam(LINE,planePoint(A,sd,up,g,r0*1.05),planePoint(B,sd,up,g,r1*1.05),.07,0xB060FF,glow*.7*t0,glow*.7*t1);
+            }
+        }
+        double[] knee=lerp(back,tip,.6);
+        for(int s=-1;s<=1;s+=2){
+            double[] P=add(add(back,side,s*r*1.15),view,-r*.6),Q=add(add(knee,side,s*r*1.15),view,-r*.6),E=add(add(tip,side,s*r*.3),view,-r*.6);
+            for(int pass=0;pass<2;pass++){
+                double[] X0=pass==0?P:Q,X1=pass==0?Q:E;double e1=pass==0?glow:0;
+                beam(STREAK,X0,X1,1.8,0x8A20FF,glow,e1);
+                beam(LINE,X0,X1,.6,0xB050FF,glow,e1);
+                beam(FULL,X0,X1,.13,0xC070FF,glow,e1);
+            }
         }
         for(int i=0;i<3;i++){
             double k=((L*.1)+i/3.0)%1;
-            cubeShell(lerp(back,tip,k),r*(1.2+.8*k),clock*.1+i,.3,0xC080FF,glow*(1-k)*.7,0);
+            hoop(lerp(back,tip,k*.7),sd,up,r*(1.3+1.0*k),.12,0xC080FF,glow*(1-k)*.8);
         }
         double hit=smooth((L-1)/2);
-        cubeShell(add(tgt,p(0,1,0),1.2),2+1.5*hit,clock*.05,.4,0xB060FF,glow*hit,.08);
+        dot(tgt[0],W[1],tgt[2],3+2*hit,3+2*hit,0xB060FF,glow*hit*.5);
     }
     private void abyssCombo(double T,double ax,double ay,double az,double x,double y,double z){
         double scale=calm?.5:1;
@@ -614,11 +633,10 @@ public final class DiabloFluidScenes extends GlowPieces {
         int AR=CrossReverieAttackProfiles.ABYSS_ARROW,CU=CrossReverieAttackProfiles.ABYSS_REAR,FI=CrossReverieAttackProfiles.COMBO_ARROW_START,
             WE=CrossReverieAttackProfiles.ABYSS_COMET,BM=CrossReverieAttackProfiles.MULTIPLEX_BEAM,PA=CrossReverieAttackProfiles.CHAIN_PAUSE;
         int END=CrossReverieAttackProfiles.MULTIPLEX_END+CrossReverieAttackProfiles.ABYSS_AFTERMATH;
-        double spin=T*.045;
         double gateA=1-smooth((T-FI-6)/10);
         if(gateA>0)chainGate(G,H,out3((T+1)/12),gateA,T>=CU?1-smooth((T-CU)/10):0);
         double[] hand=add(p(ax,ay+2.3,az),p(-H[2],0,H[0]),.35);
-        if(T>=AR-6&&T<AR){double k=smooth((T-AR+6)/6);cubeShell(hand,.2+.3*k,T*.1,.5,0xE030D0,scale*k,.15);}
+        if(T>=AR-6&&T<AR){double k=smooth((T-AR+6)/6);dot(hand[0],hand[1],hand[2],.2+.5*k,.2+.5*k,0xE030D0,scale*k);}
         if(T>=AR&&T<CU){
             double u=safe((T-AR)/(CU-AR));
             double[] to=p(hand[0],G[1]+.2,hand[2]);
@@ -633,14 +651,14 @@ public final class DiabloFluidScenes extends GlowPieces {
                 beam(STREAK,add(C,d,-1.2),tail,1.8,0x8A30FF,scale*.6,0);
                 beam(LINE,add(C,d,-1.2),tail,.5,0xC890FF,scale*.7,0);
             }
-            darkCube(C,1.2*grow,spin,1);
+            voidOrb(C,.9*grow,0xA040FF,1);
         }
         if(T>=WE&&T<PA){
             double open=out3((T-WE)/14),fade=T<BM?1:1-smooth((T-BM-8)/(PA-BM-8));
             if(T>=BM)chainBlast(T-BM,W,tgt,H,fade);
-            chainWell(W,H,open,fade,T<BM?smooth((T-BM+12)/12):0);
-            double core=T<BM?1.2+.6*open:1.8*(1-.4*out3((T-BM)/4));
-            darkCube(W,core,spin,fade);
+            double core=T<BM?.9+.7*open:1.6*(1-.25*out3((T-BM)/4));
+            double[] face=T<BM?W:add(W,unit(sub(p(camX,camY,camZ),W)),1.3);
+            blackWell(face,H,core,fade,T<BM?smooth((T-BM+12)/12):0);
         }
         if(T>=CrossReverieAttackProfiles.CHAIN_EFFECT){
             int WD=CrossReverieAttackProfiles.MULTIPLEX_WOUND_DELAY;
@@ -663,13 +681,7 @@ public final class DiabloFluidScenes extends GlowPieces {
             }
             double w=T-CrossReverieAttackProfiles.CHAIN_EFFECT,span=END-CrossReverieAttackProfiles.CHAIN_EFFECT;
             double merge=smooth((w-span*.38)/(span*.18)),tail=1-smooth((T-(END-14))/14);
-            if(merge>0){
-                double[] V0=add(sum,p(0,1,0),2+3*merge);
-                double r=(2+4*merge)*(1-.25*smooth((w-span*.7)/(span*.2)));
-                cubeShell(V0,r,-clock*.03,.3,0xFF1030,scale*tail*merge,.05);
-                cubeShell(V0,r*.8,clock*.02,-.35,0xC0102A,scale*tail*merge*.7,0);
-                darkCube(V0,2.4*merge,spin,tail);
-            }
+            if(merge>0)abyssVortex(sum,H,w,span,CrossReverieAttackProfiles.ABYSS_VORTEX_SCALE,merge,tail);
         }
     }
     private void darkFamilyScene(Page page,int phase,double age,int ticks,double radius,double ax,double ay,double az,double fx,double fz,double x,double y,double z){

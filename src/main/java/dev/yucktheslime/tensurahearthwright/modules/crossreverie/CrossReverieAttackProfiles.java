@@ -100,13 +100,15 @@ public final class CrossReverieAttackProfiles {
     public static final double BOW_GATE_RADIUS=2.8,BOW_FORWARD=0,BOW_VERTICAL=4,BOW_NORMAL_FORWARD=0,BOW_NORMAL_UP=-1;
     public static final double WELL_BEHIND=3.5,WELL_HIGH=3.5,COMBO_BEAM_RADIUS=2.6,COMBO_ORIGIN_ELEVATION=0,COMBO_WELL_ELEVATION=0;
     public static final int COMBO_ARROW_START=42,COMBO_ARROW_ARRIVE=68;
-    /** The dark gravity chain, in order: rear gate, Black Hole Arrow into it, dark cube, well, rear blast, pause, effect. */
-    public enum ChainStage { GATE, ARROW, CUBE, WELL, BLAST, PAUSE, EFFECT }
+    /** The dark gravity chain, in order: overhead gate, Black Hole Arrow up into it, dark orb, Black Well, beam, pause, effect. */
+    public enum ChainStage { GATE, ARROW, ORB, BLACK_WELL, BEAM, PAUSE, EFFECT }
+    public static final String BLACK_WELL_NAME="Black Well";
+    public static final double ABYSS_VORTEX_SCALE=1.7;
     public static final int CHAIN_PAUSE=MULTIPLEX_BEAM+17, CHAIN_EFFECT=MULTIPLEX_BEAM+MULTIPLEX_WOUND_DELAY;
-    public static int chainStart(ChainStage s){return switch(s){case GATE->0;case ARROW->ABYSS_ARROW;case CUBE->ABYSS_REAR;case WELL->ABYSS_COMET;case BLAST->MULTIPLEX_BEAM;case PAUSE->CHAIN_PAUSE;case EFFECT->CHAIN_EFFECT;};}
+    public static int chainStart(ChainStage s){return switch(s){case GATE->0;case ARROW->ABYSS_ARROW;case ORB->ABYSS_REAR;case BLACK_WELL->ABYSS_COMET;case BEAM->MULTIPLEX_BEAM;case PAUSE->CHAIN_PAUSE;case EFFECT->CHAIN_EFFECT;};}
     public static ChainStage chainStage(double age){ChainStage at=ChainStage.GATE;for(ChainStage s:ChainStage.values())if(age>=chainStart(s))at=s;return at;}
     /** Eye height shared by the chain's gate and well anchors. */
-    public static final double CHAIN_EYE=1.62, CHAIN_WELL_LIFT=2.6, CHAIN_LAUNCH=3.2;
+    public static final double CHAIN_EYE=1.62, CHAIN_WELL_LIFT=.9, CHAIN_LAUNCH=3.2;
     /** Overhead gate of the chain, hovering above the caster and facing down. */
     public static double[] chainGate(double ax,double ay,double az,double tx,double tz){
         double dx=tx-ax,dz=tz-az,d=Math.hypot(dx,dz);double fx=d<1e-4?0:dx/d,fz=d<1e-4?1:dz/d;

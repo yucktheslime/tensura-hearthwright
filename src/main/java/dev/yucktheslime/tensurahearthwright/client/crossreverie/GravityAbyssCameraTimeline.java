@@ -23,7 +23,7 @@ public final class GravityAbyssCameraTimeline {
         public double length(){return Math.sqrt(x*x+y*y+z*z);}
     }
     public static final double FIRE=CrossReverieAttackProfiles.COMBO_ARROW_START;
-    public enum Stage { GATE, ARROW, CUBE, WELL, BLAST, FIZZLE, CRACK, TENDRILS, CRUSH }
+    public enum Stage { GATE, ARROW, ORB, BLACK_WELL, BEAM, FIZZLE, CRACK, TENDRILS, CRUSH }
     public record Frame(Point camera,Point focus,Stage stage){}
 
     private static double ease(double v){v=v<0?0:v>1?1:v;return v*v*(3-2*v);}
@@ -31,9 +31,9 @@ public final class GravityAbyssCameraTimeline {
     public static Stage stage(double age){
         if(age<ARROW)return Stage.GATE;
         if(age<REAR)return Stage.ARROW;
-        if(age<COMET)return Stage.CUBE;
-        if(age<STAMP)return Stage.WELL;
-        if(age<FIZZLE)return Stage.BLAST;
+        if(age<COMET)return Stage.ORB;
+        if(age<STAMP)return Stage.BLACK_WELL;
+        if(age<FIZZLE)return Stage.BEAM;
         if(age<WOUND_START)return Stage.FIZZLE;
         if(age<TENDRILS)return Stage.CRACK;
         if(age<CRUSH)return Stage.TENDRILS;
@@ -56,24 +56,24 @@ public final class GravityAbyssCameraTimeline {
             case GATE->{ // low angle up at the gate opening over the caster
                 double k=ease(age/ARROW);
                 look=actor.plus(0,1,0).mix(gate,.5);
-                cam=actor.plus(f.scale(10-1*k)).plus(s.scale(7-.5*k)).plus(0,.8,0);
+                cam=actor.plus(f.scale(7.6-.6*k)).plus(s.scale(5.2-.4*k)).plus(0,.5,0);
             }
             case ARROW->{ // side view of the raised hand firing straight up
                 double k=ease((age-ARROW)/(REAR-ARROW));
-                look=actor.plus(0,1.2,0).mix(gate,.45+.1*k);
-                cam=actor.plus(f.scale(2.5)).plus(s.scale(10-.5*k)).plus(0,1.2,0);
+                look=actor.plus(0,1.2,0).mix(gate,.45+.08*k);
+                cam=actor.plus(f.scale(2)).plus(s.scale(8.5-.4*k)).plus(0,1,0);
             }
-            case CUBE->{ // the cube forms in the gate, then the camera tracks it
+            case ORB->{ // the orb forms at the gate, then the camera tracks it
                 double u=Math.max(0,Math.min(1,(age-FIRE)/(COMET-FIRE)));
                 look=gate.plus(f.scale(CrossReverieAttackProfiles.CHAIN_LAUNCH)).mix(well,u*u*.5+u*.5);
                 cam=look.plus(s.scale(10)).plus(f.scale(4-2*u)).plus(0,-2.5+3*u,0);
             }
-            case WELL->{ // slow push in on the opening well
+            case BLACK_WELL->{ // slow push in on the opening Black Well
                 double k=ease((age-COMET)/(STAMP-COMET));
                 look=well;
-                cam=well.plus(f.scale(-12+1.5*k)).plus(s.scale(9-1*k)).plus(0,1,0);
+                cam=well.plus(f.scale(-8+1.2*k)).plus(s.scale(6-.8*k)).plus(0,1.2,0);
             }
-            case BLAST->{ // wide side view of the beam leaving the back of the well
+            case BEAM->{ // wide side view of the beam leaving the back of the well
                 double k=ease((age-STAMP)/(FIZZLE-STAMP));
                 look=target.plus(f.scale(4)).plus(0,1.5,0);
                 cam=look.plus(s.scale(22+1.5*k)).plus(f.scale(-2)).plus(0,3,0);
@@ -95,8 +95,8 @@ public final class GravityAbyssCameraTimeline {
             }
             default->{ // wide on the crushing vortex
                 double k=ease((age-CRUSH)/(END-CRUSH));
-                look=target.plus(0,4,0);
-                cam=target.plus(f.scale(-17-3*k)).plus(s.scale(12-3*k)).plus(0,3+2*k,0);
+                look=target.plus(0,9,0);
+                cam=target.plus(f.scale(-32-3*k)).plus(s.scale(20-3*k)).plus(0,6+2*k,0);
             }
         }
         double floor=Math.min(actor.y(),target.y()-1)+.35;
