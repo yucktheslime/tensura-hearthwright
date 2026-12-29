@@ -92,6 +92,7 @@ final class CrossReverieTerrain {
         int dx=x-j.center.getX(),dz=z-j.center.getZ();
         int depth=j.rubble?(int)Math.floor(3*(1-far*far)):(int)Math.floor(4*(1-far)*(1-far)); // shallow outer ring, deeper but bounded center
         // A small level pocket at the impact center; the surrounding scar forms its rim.
+        if(!j.rubble&&Math.max(Math.abs(dx),Math.abs(dz))>3&&CrossReverieTerrainPattern.magmaCrack(dx,dz,j.radius,j.center.getX(),j.center.getZ()))depth=Math.min(5,depth+2);
         if(j.radius>=8&&Math.max(Math.abs(dx),Math.abs(dz))<=1)depth=4;
         List<BlockPos> positions=new ArrayList<>();List<BlockState> states=new ArrayList<>();
         for(int k=0;k<=depth;k++){

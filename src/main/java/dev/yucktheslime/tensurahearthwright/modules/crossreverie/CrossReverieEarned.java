@@ -33,6 +33,10 @@ public final class CrossReverieEarned {
             return false;
         }
     };
+    static boolean boss(net.minecraft.world.entity.LivingEntity e){
+        if(e.getType().is(net.neoforged.neoforge.common.Tags.EntityTypes.BOSSES))return true;
+        return e instanceof Mob mob&&ChaosRitualRules.isBoss(BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType()).toString(),false,BOSS_BAR.get(mob.getClass()));
+    }
     private static boolean earned(ServerPlayer p){return p.isAlive()&&!p.isCreative()&&!p.isSpectator()&&CrossReverieAuthority.current(p).filter(s->s.route()==Route.EARNED).isPresent();}
     @SubscribeEvent(priority=EventPriority.LOWEST) public static void death(LivingDeathEvent e){
         if(e.isCanceled()||!(e.getSource().getEntity() instanceof ServerPlayer p)||!earned(p)||!(e.getEntity() instanceof Mob mob)

@@ -35,7 +35,7 @@ public final class CrossReverieChoice {
             if(state.hasRelic(Relic.DEMON_LORD_RING)&&!data.claimedRelic(Relic.DEMON_LORD_RING))answers.add(new StoryTalkPayload.Answer("claim_ring",Component.literal("Retrieve Demon Lord’s Ring"),Component.literal("One-time starter relic; automatic delivery retries when inventory has room. Equip for Magic Reflection.")));
             if(state.hasRelic(Relic.STAFF_OF_CROSS_REVERIE)&&!data.claimedRelic(Relic.STAFF_OF_CROSS_REVERIE))answers.add(new StoryTalkPayload.Answer("claim_staff",Component.literal("Retrieve Cross Reverie Staff"),Component.literal("One-time entitled relic. Mark a Return Magic anchor.")));
             if(answers.isEmpty()){
-                p.displayClientMessage(Component.literal("Demon Lord from Another World: "+state.route()+"; tier "+state.tier()+". No newly available functional relics."),true);return;
+                p.displayClientMessage(Component.literal("Sovereign's Facade: "+state.route()+"; tier "+state.tier()+". No newly available functional relics."),true);return;
             }
             Session session=new Session(PREFIX+UUID.randomUUID(),p.level().getGameTime()+600,false,p.serverLevel());
             OPEN.put(p,session);
@@ -46,7 +46,7 @@ public final class CrossReverieChoice {
         long now=p.level().getGameTime();
         Session session=old!=null&&old.level()==p.serverLevel()&&old.expiry()>=now?old:new Session(PREFIX+UUID.randomUUID(),now+600,data.reserveChoiceProtection(p.getUUID()),p.serverLevel());
         OPEN.put(p,session);
-        PacketDistributor.sendToPlayer(p,new StoryTalkPayload(session.token(),"choose",-1,Component.literal("Demon Lord from Another World"),
+        PacketDistributor.sendToPlayer(p,new StoryTalkPayload(session.token(),"choose",-1,Component.literal("Sovereign's Facade"),
             Component.literal("One permanent path. Crown unlocks common equipment and anime pages at once, with White Nova as its only buster; Reclaim earns every page through EP, genuine bosses and exploration, including the Boss Busters, and reserves two later verified manga abilities. Your first skill remains yours. The Demon Lord’s Ring is granted once when this skill unlocks; the staff is retrieved once after its tier unlocks."),
             List.of(new StoryTalkPayload.Answer("instant",Component.literal("Crown of the False King"),Component.literal("Immediate common entitlements. White Nova is its only buster; no later exclusive pages.")),
                 new StoryTalkPayload.Answer("earned",Component.literal("Reclaim the Throne"),Component.literal("Five earned tiers; every buster page, 1.25x max-tier power and two later reserved manga pages.")))));

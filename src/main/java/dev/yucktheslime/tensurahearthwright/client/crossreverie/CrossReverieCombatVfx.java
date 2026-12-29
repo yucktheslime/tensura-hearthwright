@@ -52,7 +52,9 @@ public final class CrossReverieCombatVfx {
         Map.entry(Page.INFINITY_DETONATION,new Profile(2.60f,10.f, 1.8f,.5f,true)),
         Map.entry(Page.DARK_PRESS,         new Profile(1.65f,3.2f,-2.4f,.45f,true)),
         Map.entry(Page.NARAKU,             new Profile(2.10f,4.0f,-1.7f,.6f,true)),
-        Map.entry(Page.APOCALYPSE_ABYSS,   new Profile(2.90f,9.5f,  .9f,.8f,true))
+        Map.entry(Page.APOCALYPSE_ABYSS,   new Profile(2.90f,9.5f,  .9f,.8f,true)),
+        Map.entry(Page.FLIGHT,            new Profile(1.3f,1.3f, 0f,0f,false)),
+        Map.entry(Page.ABYSSAL_THRONE,    new Profile(3.0f,12f,   .5f,.5f,true))
     );
     private record Stone(CrossReverieCue cue,ClientLevel level,long first,long last){}
     private static final Map<Integer,Stone> STONES=new LinkedHashMap<>();
@@ -83,6 +85,23 @@ public final class CrossReverieCombatVfx {
         while(ACTIVE.size()>24)ACTIVE.remove(ACTIVE.keySet().iterator().next());
     }
     public static void render(RenderLevelStageEvent event){
+        if(event.getStage()==RenderLevelStageEvent.Stage.AFTER_WEATHER){
+            // Drawn after the clouds so the domain sky covers them.
+            Minecraft mc=Minecraft.getInstance();
+            if(mc.level==null)return;
+            float partial=event.getPartialTick().getGameTimeDeltaPartialTick(false);
+            for(Active active:ACTIVE.values()){
+                CrossReverieCue c=active.cue();
+                if(c.page()!=Page.ABYSSAL_THRONE||active.level()!=mc.level)continue;
+                float age=mc.level.getGameTime()-active.start()+partial;
+                var actor=mc.level.getEntity(c.caster());
+                if(actor==null||age<0||age>=DiabloFluidScenes.visualLife(c.page(),c.phase(),c.ticks()))continue;
+                Vec3 feet=c.phase()==CrossReverieCue.CHARGE?actor.getPosition(partial):active.origin().subtract(0,actor.getBbHeight()*.72,0);
+                DiabloFluidRenderer.draw(event,c,age,feet,active.direction(),active.frost());
+                CrossReverieSealRenderer.draw(event,c,age,actor,feet,active.direction());
+            }
+            return;
+        }
         if(event.getStage()!=RenderLevelStageEvent.Stage.AFTER_PARTICLES)return;
         Minecraft mc=Minecraft.getInstance();
         if(mc.level==null){ACTIVE.clear();CrossReverieSealRenderer.renderReleased(event);return;}
@@ -109,6 +128,7 @@ public final class CrossReverieCombatVfx {
             float age=mc.level.getGameTime()-active.start()+partial;
             int visualLife=DiabloFluidScenes.visualLife(c.page(),c.phase(),c.ticks());
             if(active.level()!=mc.level||age<0||age>=visualLife){it.remove();continue;}
+            if(c.page()==Page.ABYSSAL_THRONE)continue;
             {
                 var actor=mc.level.getEntity(c.caster());
                 if(actor==null||!actor.isAlive()){it.remove();continue;}

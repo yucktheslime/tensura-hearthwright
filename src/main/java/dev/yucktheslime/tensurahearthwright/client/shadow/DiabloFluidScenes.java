@@ -19,7 +19,7 @@ public final class DiabloFluidScenes extends GlowPieces {
     public static double whiteFront(double seconds,double radius){return Math.max(.6,Math.min(64,radius))*safe(seconds/24.0);}
     public static double focusedOrb(double time,double duration){return 3.7-2.8*smooth(time/Math.max(1,duration));}
     public static int visualLife(Page page,int phase,int ticks){
-        return phase==3&&page==Page.GRAVITY_ABYSS?Math.max(ticks,44):phase==3&&page.grand?Math.max(ticks,page==Page.WHITE_NOVA?84:page==Page.ANNIHILATION_SPHERE?56:page==Page.APOCALYPSE_ABYSS?CrossReverieAttackProfiles.APOCALYPSE_IMPACT:64):phase==3&&page==Page.SHINING_LANCE?Math.max(ticks,32):phase==3&&(page==Page.ABSOLUTE_ZERO||page==Page.CROSS_BLIZZARD)?Math.max(ticks,100):ticks;
+        return phase==3&&page==Page.GRAVITY_ABYSS?Math.max(ticks,44):phase==3&&page.grand?Math.max(ticks,page==Page.WHITE_NOVA?84:page==Page.ABYSSAL_THRONE?CrossReverieAttackProfiles.THRONE_SHATTER:page==Page.ANNIHILATION_SPHERE?56:page==Page.APOCALYPSE_ABYSS?CrossReverieAttackProfiles.APOCALYPSE_IMPACT:64):phase==3&&page==Page.SHINING_LANCE?Math.max(ticks,32):phase==3&&(page==Page.ABSOLUTE_ZERO||page==Page.CROSS_BLIZZARD)?Math.max(ticks,100):ticks;
     }
     private int hue(Page p){return switch(p){case WHITE_NOVA,SHINING_LANCE->0xC6E7FF;case DARK_ARC_SEEK->0xBA74FF;case BLACK_HOLE_ARROW,GRAVITY_ABYSS->0x8550DD;case ABSOLUTE_ZERO->0x8EDFFF;case FLARE_BURST,INFINITY_DETONATION->FIRE;case DARKNESS_LANCE->0xCE57B5;case ANNIHILATION_SPHERE->AMETHYST;case DARK_PRESS->0xAC75FF;case NARAKU->0x649FCB;case APOCALYPSE_ABYSS->0xDD69F4;default->ICE;};}
     private int deep(Page p){return switch(p){case WHITE_NOVA,SHINING_LANCE->0x728EDC;case DARK_ARC_SEEK,BLACK_HOLE_ARROW,GRAVITY_ABYSS,ANNIHILATION_SPHERE,DARK_PRESS->VOID;case ABSOLUTE_ZERO->0x246FAA;case FLARE_BURST,INFINITY_DETONATION->CRIMSON;case DARKNESS_LANCE->0x420C54;case NARAKU->0x163C70;case APOCALYPSE_ABYSS->0x6720A9;default->COLD;};}
@@ -1589,6 +1589,17 @@ public final class DiabloFluidScenes extends GlowPieces {
             default -> {}
         }
     }
+    /** Tiny opaque twinkling white point. */
+    private void novaPoint(double x,double y,double z,double age,double a){
+        if(a<.01)return;
+        double tw=.75+.25*Math.sin(age*.45),r=.07*(.9+.1*tw);
+        double[] C=p(x,y,z),U=p(rx,ry,rz),W=p(ux,uy,uz);
+        disc(C,U,W,r,0xFFFFFF,a,10);
+        dot(x,y,z,r*2.6,r*2.6,0xFFFFFF,a*tw*.6);
+        double s=.22*tw;
+        beam(LINE,add(C,U,-s),add(C,U,s),.012,0xFFFFFF,a*tw*.7,a*tw*.7);
+        beam(LINE,add(C,W,-s),add(C,W,s),.012,0xFFFFFF,a*tw*.7,a*tw*.7);
+    }
     /** A filled upper hemisphere. Fully opaque during the main explosion, a smooth 5-tick
      * entrance and 24-tick fade. The solid mesh is rendered with alpha blending separately
      * from all additive effects. Reduced-flash mode does not draw this opaque mass at all. */
@@ -1598,7 +1609,7 @@ public final class DiabloFluidScenes extends GlowPieces {
         for(int j=0;j<rows;j++){
             double f=(Math.PI*.5)*j/rows,g=(Math.PI*.5)*(j+1)/rows;
             double low=r*Math.cos(f),high=r*Math.cos(g),y0=y+h*Math.sin(f),y1=y+h*Math.sin(g);
-            int c0=color(mix(0xE6F5FF,0xF8FCFF,Math.sin(f)),a),c1=color(mix(0xE6F5FF,0xF8FCFF,Math.sin(g)),a);
+            int c0=color(0xFFFFFF,a),c1=color(0xFFFFFF,a);
             for(int i=0;i<n;i++){
                 double q=i*6.283185307/n,t=(i+1)*6.283185307/n;
                 quad(GlowMesh.SOLID,FULL,p(x+Math.cos(q)*high,y1,z+Math.sin(q)*high),
@@ -1623,6 +1634,213 @@ public final class DiabloFluidScenes extends GlowPieces {
                     p(x+Math.cos(q)*rr,yy,z+Math.sin(q)*rr),p(x+Math.cos(g)*rr,yy,z+Math.sin(g)*rr),
                     p(x+Math.cos(g)*(rr+w),yy+w,z+Math.sin(g)*(rr+w)),0,1,edge,c,c,edge);
             }
+        }
+    }
+    /** Abyssal Throne visual toggles and nearby enemies, filled by the live renderer. */
+    boolean throneSpace=false,throneSky=true,throneChasm=true,throneMeteors=true,throneShadow=true,throneChains=true,throneShatter=true;
+    double[][] throneVictims=new double[0][];
+    public static double throneSkyHeight(double r){return r*.62;}
+    private static final double[] FLAT={60,188,8};
+    private void solid(double[] a,double[] b,double[] c,double[] d,int rgb,double al){int k=color(rgb,al);quad(GlowMesh.SOLID,FULL,a,b,c,d,0,1,k,k,k,k);}
+    private double[] domeAt(double x,double y,double z,double r,double lat,double lon){return p(x+Math.cos(lon)*Math.cos(lat)*r,y+Math.sin(lat)*r,z+Math.sin(lon)*Math.cos(lat)*r);}
+    private void throneScene(int phase,double age,int ticks,double radius,double ax,double ay,double az,double fx,double fz,double x,double y,double z){
+        double[] H=unit(p(fx,0,fz)),R=p(-H[2],0,H[0]),U=p(0,1,0);
+        double k=calm?.5:1;
+        if(phase==0){
+            double q=smooth(age/72),a=k*smooth((age+1)/6);
+            double[] g=p(ax+H[0]*.5-H[2]*.4,ay+2.6,az+H[2]*.5+H[0]*.4);
+            dot(g[0],g[1],g[2],.4+.8*q,.4+.8*q,0xFF1030,a*.8);
+            ring(ax,ay+.08,az,1+5*q,.12,0xE0102A,a*.8);
+            for(int i=0;i<many(24);i++){double s=(age*.04+rnd(i,3))%1,an=i*2.4+age*.05,d=(1+4*q)*(1-s*.6);dot(ax+Math.cos(an)*d,ay+s*3,az+Math.sin(an)*d,.06,.06,0xFF3040,a);}
+            return;
+        }
+        double r=Math.max(8,Math.min(64,radius>0?radius:48));
+        if(phase==3){
+            if(!throneShatter)return;
+            double s=safe(age/Math.max(1,life)),al=1-smooth((s-.35)/.65);
+            int n=28,rows=9;
+            for(int j=0;j<rows;j++)for(int i=0;i<n;i++){
+                int id=j*n+i;
+                double l0=Math.PI*.5*j/rows,l1=Math.PI*.5*(j+1)/rows,o0=Math.PI*2*i/n,o1=Math.PI*2*(i+1)/n;
+                double[] A=domeAt(x,y,z,r,l0,o0),B=domeAt(x,y,z,r,l1,o0),C=domeAt(x,y,z,r,l1,o1),D=domeAt(x,y,z,r,l0,o1);
+                double[] M=lerp(A,C,.5);
+                double fall=s*s*(18+20*rnd(id,7)),out=s*(4+8*rnd(id,8)),sh=1-.6*s;
+                double[] dir=unit(sub(M,p(x,y,z))),off=p(dir[0]*out,-fall,dir[2]*out);
+                double tw=s*(2+4*rnd(id,9));
+                double[] a2=add(add(M,sub(A,M),sh),off,1),b2=add(add(M,sub(B,M),sh*Math.cos(tw)),off,1),c2=add(add(M,sub(C,M),sh),off,1);
+                solid(a2,b2,c2,c2,mix(0x5A0010,0xFF6070,rnd(id,5)*.5),al*.85);
+                beam(LINE,a2,b2,.08,0xFFD0D8,k*al*.7,k*al*.7);
+                if((i+j)%2==0){double[] d2=add(add(M,sub(D,M),sh*.8),off,1.3);solid(a2,c2,d2,d2,0x2A0008,al*.7);}
+            }
+            double fl=(1-smooth(age/8))*k;
+            ring(x,y+.2,z,r*(.9+.2*s),.6,0xFF8090,fl);
+            return;
+        }
+        double T=age*CrossReverieAttackProfiles.THRONE_DURATION/Math.max(1,ticks);
+        if(throneSpace&&T>=CrossReverieAttackProfiles.THRONE_SPACE&&T<CrossReverieAttackProfiles.THRONE_VERDICT){
+            spaceClimax(safe((T-CrossReverieAttackProfiles.THRONE_SPACE)/(CrossReverieAttackProfiles.THRONE_VERDICT-CrossReverieAttackProfiles.THRONE_SPACE)),k);
+            return;
+        }
+        double close=smooth(T/CrossReverieAttackProfiles.THRONE_CLOSED);
+        if(throneSky){
+            int n=32,rows=10;
+            double reach=Math.PI*.5*close;
+            for(int j=0;j<rows;j++){
+                double l0=Math.PI*.5*j/rows;if(l0>=reach)break;
+                double l1=Math.min(reach,Math.PI*.5*(j+1)/rows);
+                int c0=color(mix(0x70000F,0x140004,Math.sqrt(l0/1.57)),1),c1=color(mix(0x70000F,0x140004,Math.sqrt(l1/1.57)),1);
+                for(int i=0;i<n;i++){
+                    double o0=Math.PI*2*i/n,o1=Math.PI*2*(i+1)/n;
+                    quad(GlowMesh.SOLID,FLAT,domeAt(x,y-1,z,r,l0,o0),domeAt(x,y-1,z,r,l1,o0),domeAt(x,y-1,z,r,l1,o1),domeAt(x,y-1,z,r,l0,o1),0,1,c0,c1,c1,c0);
+                }
+            }
+            if(close<1){double[] e=domeAt(x,y-1,z,r,reach,0);ring(x,e[1],z,Math.cos(reach)*r,.8,0xFF2040,k);}
+            // Black sun and eclipse.
+            double sun=smooth((T-20)/20);
+            if(sun>0){
+                double[] S=add(p(x,y+r*.42,z),H,r*.72),N=unit(sub(p(x,y,z),S)),SU=planeSide(N),SV=unit(cross3(N,SU));
+                double sr=r*.11*sun;
+                int m=32;
+                for(int i=0;i<m;i++){
+                    double g=i*Math.PI*2/m,h=(i+1)*Math.PI*2/m;
+                    double f0=1.5+.35*Math.sin(g*7+clock*.1),f1=1.5+.35*Math.sin(h*7+clock*.1);
+                    int in=color(0xFFB080,k*sun),o=color(0xFF1020,0);
+                    quad(GlowMesh.LIGHT,FULL,planePoint(S,SU,SV,g,sr*.98),planePoint(S,SU,SV,g,sr*f0),planePoint(S,SU,SV,h,sr*f1),planePoint(S,SU,SV,h,sr*.98),0,1,in,o,o,in);
+                    beam(LINE,planePoint(S,SU,SV,g,sr*1.02),planePoint(S,SU,SV,h,sr*1.02),sr*.05,0xFFE0C0,k*sun,k*sun);
+                }
+                disc(add(S,N,.2),SU,SV,sr,0x000000,1,32);
+            }
+        }
+        if(throneChasm){
+            double grow=smooth((T-10)/50);
+            if(grow>0){
+                for(int i=0;i<10;i++){
+                    double an=i*Math.PI/5+.3,len=r*.92*grow;
+                    double[] last=p(x+Math.cos(an)*2,y+.06,z+Math.sin(an)*2);
+                    for(int j=1;j<=8;j++){
+                        double d=2+len*j/8,wob=an+(rnd(i,j+40)-.5)*.25;
+                        double[] nx=p(x+Math.cos(wob)*d,y+.06,z+Math.sin(wob)*d);
+                        double[] dd=unit(sub(nx,last)),sd=p(-dd[2],0,dd[0]);
+                        double w0=(1.6-1.3*(j-1)/8)*grow,w1=(1.6-1.3*j/8)*grow;
+                        solid(add(last,sd,-w0),add(last,sd,w0),add(nx,sd,w1),add(nx,sd,-w1),0x050002,.95);
+                        double[] up=p(0,.03,0);
+                        beam(LINE,add(add(last,sd,-w0),up,1),add(add(nx,sd,-w1),up,1),.12,0xFF1A30,k*.8,k*.8);
+                        beam(LINE,add(add(last,sd,w0),up,1),add(add(nx,sd,w1),up,1),.12,0xFF1A30,k*.8,k*.8);
+                        beam(LINE,add(last,up,1),add(nx,up,1),w0*.35,0xC00020,k*.5,k*.5);
+                        last=nx;
+                    }
+                }
+                flat(GlowMesh.SOLID,SHADE,x,y+.04,z,r*.95*grow,0x100004,.45);
+            }
+        }
+        if(throneShadow){
+            double rise=smooth((T-CrossReverieAttackProfiles.THRONE_SHADOW)/25);
+            if(rise>0)demonShadow(add(p(x,y,z),H,-r*.45),R,U,r*.8,rise);
+        }
+        if(throneMeteors&&T>40){
+            double a=k*smooth((T-40)/15);
+            for(int i=0;i<many(28);i++){
+                double s=(age*.025+rnd(i,60))%1,an=rnd(i,61)*6.283,d=r*(.15+.7*rnd(i,62));
+                double[] top=p(x+Math.cos(an)*d,y+r*.7,z+Math.sin(an)*d),bot=add(p(top[0],y,top[2]),R,r*.25);
+                double[] hd=lerp(top,bot,s),tl=lerp(top,bot,Math.max(0,s-.18));
+                boolean star=i%3==0;
+                beam(STREAK,tl,hd,star?.25:.7,star?0xFFE0E0:0xFF5020,0,a);
+                dot(hd[0],hd[1],hd[2],star?.5:1.3,star?.5:1.3,star?0xFFFFFF:0xFFB060,a);
+            }
+        }
+        if(throneChains&&T>=CrossReverieAttackProfiles.THRONE_LOCK&&T<CrossReverieAttackProfiles.THRONE_VERDICT){
+            double come=smooth((T-CrossReverieAttackProfiles.THRONE_LOCK)/12),fade=1;
+            for(double[] v:throneVictims){
+                double h=v[4],w=Math.max(.8,v[3]);
+                for(int c=0;c<4;c++){
+                    double an=c*Math.PI/2+.4;
+                    double[] base=p(v[0]+Math.cos(an)*w*2.5,Math.max(v[1]+h+6,y+throneSkyHeight(r)*.8),v[2]+Math.sin(an)*w*2.5),top=p(v[0],v[1]+h*(.5+.1*c),v[2]);
+                    double[] end=lerp(base,top,come);
+                    for(int s=0;s<6;s++){
+                        double[] p0=lerp(base,end,s/6.0),p1=lerp(base,end,(s+.8)/6.0);
+                        double[] sd=p(-Math.sin(an)*.07,0,Math.cos(an)*.07);
+                        solid(add(p0,sd,-1),add(p0,sd,1),add(p1,sd,1),add(p1,sd,-1),0x000000,fade);
+                    }
+                    beam(LINE,base,end,.16,0xFF1030,k*fade*.7,k*fade*.9);
+                }
+            }
+        }
+        double verdict=smooth((T-CrossReverieAttackProfiles.THRONE_VERDICT+2)/2)*(1-smooth((T-CrossReverieAttackProfiles.THRONE_VERDICT)/14));
+        if(verdict>0)ring(x,y+.3,z,r*safe((T-CrossReverieAttackProfiles.THRONE_VERDICT+2)/14),1.2,0xFF2040,k*verdict);
+    }
+    private void planet(double[] C,double r,int rgb,double dark,int n,int rows){
+        double[] L=unit(p(-.5,.6,-.6));
+        for(int j=0;j<rows;j++)for(int i=0;i<n;i++){
+            double f=Math.PI*(j/(double)rows-.5),g=Math.PI*((j+1)/(double)rows-.5),u=i*Math.PI*2/n,v=(i+1)*Math.PI*2/n;
+            double[][] N={p(Math.cos(f)*Math.cos(u),Math.sin(f),Math.cos(f)*Math.sin(u)),p(Math.cos(g)*Math.cos(u),Math.sin(g),Math.cos(g)*Math.sin(u)),
+                p(Math.cos(g)*Math.cos(v),Math.sin(g),Math.cos(g)*Math.sin(v)),p(Math.cos(f)*Math.cos(v),Math.sin(f),Math.cos(f)*Math.sin(v))};
+            int[] c=new int[4];double[][] P=new double[4][];
+            for(int q=0;q<4;q++){
+                double[] d=N[q];P[q]=add(C,d,r);
+                double lit=.25+.75*Math.max(0,d[0]*L[0]+d[1]*L[1]+d[2]*L[2]);
+                double land=.5+.5*Math.sin(d[0]*5+d[2]*4+d[1]*3);
+                int base=mix(0x000000,mix(rgb,0xFFFFFF,land*.15),lit);
+                double edge=dark*2.4-1.2+d[1]*.3+.15*Math.sin(d[0]*9+d[2]*7);
+                double cover=safe((edge+d[2]*.5)*4);
+                c[q]=color(mix(base,cover<.9&&cover>.1?0xC00020:0x120004,cover),1);
+            }
+            quad(GlowMesh.SOLID,FLAT,P[0],P[1],P[2],P[3],0,1,c[0],c[1],c[2],c[3]);
+        }
+    }
+    /** Cutscene-only space: darkness swallows the planet, then the others, then space itself. */
+    private void spaceClimax(double s,double k){
+        double[] E=p(camX,camY,camZ),Rr=p(rx,ry,rz),Uu=p(ux,uy,uz),Fw=unit(cross3(Uu,Rr));
+        double fill=smooth((s-.6)/.3);
+        int sky=mix(0x03040C,0x1C0006,fill);
+        for(int j=0;j<8;j++)for(int i=0;i<16;i++){
+            double f=Math.PI*(j/8.0-.5),g=Math.PI*((j+1)/8.0-.5),u=i*Math.PI/8,v=(i+1)*Math.PI/8;
+            solid(domeAt(E[0],E[1],E[2],60,f,u),domeAt(E[0],E[1],E[2],60,g,u),domeAt(E[0],E[1],E[2],60,g,v),domeAt(E[0],E[1],E[2],60,f,v),sky,1);
+        }
+        for(int i=0;i<many(160);i++){
+            double[] st=add(add(add(E,Fw,50),Rr,(rnd(i,1)-.5)*90),Uu,(rnd(i,2)-.5)*60);
+            double z=.12+.15*rnd(i,3);
+            dot(st[0],st[1],st[2],z,z,mix(0xFFFFFF,0xFF2030,fill),k*.9);
+        }
+        double back=smooth(s/.8),dist=14+26*back;
+        double[] home=add(E,Fw,dist);
+        planet(home,6,0x2A6AC8,smooth(s/.35),24,12);
+        int[] cols={0xC87A40,0xD8C080,0x80C0A0,0xA080C0};
+        double[][] at={{-16,6,8},{17,-5,10},{-10,-10,14},{12,10,16}};
+        for(int i=0;i<4;i++){
+            double[] P=add(add(add(home,Rr,at[i][0]),Uu,at[i][1]),Fw,at[i][2]);
+            double d=smooth((s-.3-i*.07)/.2);
+            planet(P,2.5+i*.4,cols[i],d,14,8);
+            if(d>0&&d<1)for(int m=0;m<10;m++){double[] Q=lerp(home,P,(m/10.0+s*6)%1*Math.min(1,d*2));Q=add(add(Q,Uu,(rnd(m,i+90)-.5)*2.5),Fw,(rnd(m,i+95)-.5)*2.5);dot(Q[0],Q[1],Q[2],.9,.9,0x900018,k*.6);}
+        }
+        double white=smooth((s-.85)/.15);
+        if(white>0){double[] W=add(E,Fw,4);dot(W[0],W[1],W[2],8*white,8*white,0xFFFFFF,k*white);}
+    }
+    /** Giant horned, winged demon lord silhouette. */
+    private void demonShadow(double[] O,double[] R,double[] U,double s,double rise){
+        double[] B=add(O,U,-s*(1-rise)*.8);
+        java.util.function.BiFunction<Double,Double,double[]> P=(u,v)->add(add(B,R,u*s),U,v*s);
+        int c=0x060003;double al=.92*rise;
+        java.util.function.Consumer<double[]> Q=q->solid(P.apply(q[0],q[1]),P.apply(q[2],q[3]),P.apply(q[4],q[5]),P.apply(q[6],q[7]),c,al);
+        Q.accept(new double[]{-.16,0,.16,0,.09,.45,-.09,.45});
+        Q.accept(new double[]{-.09,.45,.09,.45,.15,.7,-.15,.7});
+        Q.accept(new double[]{-.05,.7,.05,.7,.045,.82,-.045,.82});
+        double flap=.03*Math.sin(clock*.08);
+        for(int sg=-1;sg<=1;sg+=2){
+            Q.accept(new double[]{sg*.03,.8,sg*.05,.79,sg*.11,.9,sg*.09,.91});
+            Q.accept(new double[]{sg*.09,.91,sg*.11,.9,sg*.1,1.0,sg*.1,1.0});
+            Q.accept(new double[]{sg*.13,.7,sg*.17,.68,sg*.24,.42,sg*.2,.42});
+            double[] root=P.apply(sg*.1,.66),tip=P.apply(sg*.55,.95+flap);
+            double[] prev=tip;
+            solid(root,tip,P.apply(sg*.5,.7+flap),P.apply(sg*.12,.5),c,al);
+            for(int i=0;i<4;i++){
+                double[] e=P.apply(sg*(.55-.1*i),.62-.12*i+flap);
+                solid(P.apply(sg*.2,.75),prev,e,e,c,al);
+                beam(LINE,P.apply(sg*.12,.68),e,s*.004,0xC00020,rise*.35,rise*.2);
+                prev=e;
+            }
+            beam(LINE,root,tip,s*.008,0xFF1030,rise*.6,rise*.6);
+            double[] eye=P.apply(sg*.02,.765);
+            dot(eye[0],eye[1],eye[2],s*.018,s*.01,0xFF2040,rise);
         }
     }
     public void draw(Page page,int phase,int nonce,double age,int ticks,double radius,
@@ -1655,6 +1873,7 @@ public final class DiabloFluidScenes extends GlowPieces {
             return;
         }
         if(page==Page.ABSOLUTE_ZERO&&phase!=0&&radius<16&&pngSeals){encaseScene(phase,age,ax,ay,az,fx0,fz0,x,y,z);return;}
+        if(page==Page.ABYSSAL_THRONE){throneScene(phase,age,ticks,radius,ax,ay,az,fx0,fz0,x,y,z);return;}
         if(page==Page.FLARE_BURST){flareScene(phase,age,ticks,radius,ax,ay,az,fx0,fz0,x,y,z);return;}
         if(page==Page.CROSS_BLIZZARD){blizzardScene(phase,age,ticks,radius,ax,ay,az,fx0,fz0,x,y,z);return;}
         if(page==Page.ANNIHILATION_SPHERE){annihilationScene(phase,age,ticks,radius,ax,ay,az,fx0,fz0,x,y,z);return;}
@@ -1795,9 +2014,7 @@ public final class DiabloFluidScenes extends GlowPieces {
         if(phase==0){
             if(page==Page.WHITE_NOVA){
                 double hx=ax+fx0*.82-fz0*.40,hy=ay+1.52,hz=az+fz0*.82+fx0*.40;
-                double a=fade*smooth((q-.42)/.35),r=.12+.025*Math.sin(age*.38);
-                dot(hx,hy,hz,r,r,0xFFFFFF,a);
-                dot(hx,hy,hz,r*2,r*2,0xD7ECFF,a*.20);
+                novaPoint(hx,hy,hz,age,fade*smooth((q-.42)/.35));
                 return;
             }
             // Actor-first staging: streams curl toward one point above the outstretched hand,
@@ -1820,12 +2037,7 @@ public final class DiabloFluidScenes extends GlowPieces {
                     // Radius is fixed to a small fraction of a block. No tail, streak, column,
                     // ribbons or floor rings during the fall; visual weight is reserved for impact.
                     double[] path=CrossReverieAttackProfiles.whiteNovaPath(age,ticks,ax+fx0*.82-fz0*.40,ay+1.52,az+fz0*.82+fx0*.40,x,y,z);
-                    // Last eight ticks hold the star over the target before the blast.
-                    if(age>ticks-8)path=CrossReverieAttackProfiles.whiteNovaPath(ticks,ticks,ax+fx0*.82-fz0*.40,ay+1.52,az+fz0*.82+fx0*.40,x,y,z);
-                    double px=path[0],py=path[1],pz=path[2],r=.125+.012*Math.sin(age*.38);
-                    double twinkle=.82+.18*Math.sin(age*.34);
-                    dot(px,py,pz,r,r,0xFFFFFF,twinkle);
-                    dot(px,py,pz,r*2.1,r*2.1,0xD7ECFF,fade*.25);
+                    novaPoint(path[0],path[1],path[2],age,1);
                 }
                 case ANNIHILATION_SPHERE -> {
                     double h=.65+12*(1-q),r=focusedOrb(age,ticks);
@@ -1849,29 +2061,23 @@ public final class DiabloFluidScenes extends GlowPieces {
         if(phase!=3)return;
         switch(page){
             case WHITE_NOVA -> {
-                // An opaque light mass, not an Atomic-style transparent ball/tube.
-                // It expands along the server's 64-block damage front, then recedes/fades.
-                double max=Math.max(.6,Math.min(64,radius)),front=Math.max(.6,whiteFront(age,max)),gone=smooth((age-34)/50),open=out3(age/8);
-                double strength=fade*(1-.78*gone),dome=front*.95;
-                double solidAlpha=smooth(age/5)*smooth((duration-age)/24);
-                if(!calm&&dome>.1)solidNovaDome(x,y+.09,z,dome,dome*.79,solidAlpha);
-                if(!calm&&dome>.3)novaCorona(x,y+.1,z,dome*1.018,dome*.79,Math.max(.06,dome*.025),strength*.22);
-                // The edge is translucent and spectral while the interior is solid white.
-                if(dome>.1)ball(x,y+.4,z,dome*1.025,0xC8E8FF,strength*.28,strength*.12,0,age*.008);
-                prismRing(x,y+.24,z,front,Math.max(.20,front*.023),strength);
-                prismRing(x,y+.9,z,front*.985,Math.max(.10,front*.012),strength*.64);
-                plume(x,y+.08,z,front,2+front*.19,28,strength*.38,0xD8EEFF,0x8DC7FF,0xF7FCFF);
-                prismBeam(x,y,z,x,y+Math.min(108,18+max*1.28),z,Math.max(.22,front*.055),strength*.55);
-                // Smoothly swept, restrained spectral rays at the outward edge; no strobe.
-                for(int i=0;i<many(12);i++){
-                    double g=i*6.283/many(12)+rnd(i,77)*.15,d=front*1.04,l=front*(.08+.09*rnd(i,78));
-                    int tint=i%3==0?0xF5C7E8:i%3==1?0xB7E5FF:0xFFFFD5;
-                    beam(STREAK,p(x+Math.cos(g)*d,y+front*.045,z+Math.sin(g)*d),
-                        p(x+Math.cos(g)*(d+l),y+front*.06+l*.3,z+Math.sin(g)*(d+l)),Math.max(.10,front*.009),tint,strength*.37,0);
+                // One huge solid white mass with a restrained prismatic fringe.
+                double max=Math.max(.6,Math.min(64,radius)),front=Math.max(.6,whiteFront(age,max));
+                double shrink=1-smooth((age-40)/40),dome=front*shrink;
+                double strength=fade*(1-smooth((age-36)/40));
+                if(!calm&&dome>.1)solidNovaDome(x,y+.09,z,dome,dome*.79,1);
+                if(dome>.3){
+                    if(!calm)novaCorona(x,y+.1,z,dome*1.01,dome*.79,Math.max(.06,dome*.02),strength*.3);
+                    prismRing(x,y+.24,z,dome*1.01,Math.max(.20,dome*.02),strength*.8);
+                    for(int i=0;i<many(14);i++){
+                        double g=i*6.283/many(14)+rnd(i,77)*.15,d=dome*1.02,l=dome*(.06+.07*rnd(i,78));
+                        int tint=i%3==0?0xF5C7E8:i%3==1?0xB7E5FF:0xFFFFD5;
+                        beam(STREAK,p(x+Math.cos(g)*d,y+dome*.05,z+Math.sin(g)*d),
+                            p(x+Math.cos(g)*(d+l),y+dome*.07+l*.3,z+Math.sin(g)*(d+l)),Math.max(.10,dome*.008),tint,strength*.4,0);
+                    }
                 }
-                double flash=smooth(age/4)*(1-smooth(age/16))*(calm?.16:.28);
-                dot(x,y+2,z,max*.30*open,Math.max(.2,max*.065*open),0xF2FAFF,flash);
-                embers(x,y,z,max,max*.4,fade*.40,rgb,bright);
+                double flash=smooth(age/3)*(1-smooth(age/14))*(calm?.12:.35);
+                dot(x,y+2,z,max*.25*out3(age/8),Math.max(.2,max*.06*out3(age/8)),0xFFFFFF,flash);
             }
             case ANNIHILATION_SPHERE -> {
                 // Large VISUAL burst with focused damage: dark inward collapse before a

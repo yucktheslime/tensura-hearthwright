@@ -10,6 +10,8 @@ public final class CrossReverieCooldowns {
     }
     private final EnumMap<Page,Long> pages=new EnumMap<>(Page.class);
     private long grandUntil;
+    /** Set by the server from config; plain default for tests. */
+    public static volatile long throneCooldown=Page.ABYSSAL_THRONE.cooldownTicks();
     public CrossReverieCooldowns(){}
     public CrossReverieCooldowns(Snapshot state){pages.putAll(state.pages());grandUntil=state.grandUntil();}
     public synchronized Snapshot snapshot(){return new Snapshot(pages,grandUntil);}
@@ -28,9 +30,11 @@ public final class CrossReverieCooldowns {
     /** Commit exactly once after the caller's actual native resource debit; old active grant blocks repeats. */
     public synchronized boolean commit(Page page,long now){
         if(!ready(page,now))return false;
-        long delta=page.cooldownTicks(),until=now>Long.MAX_VALUE-delta?Long.MAX_VALUE:now+delta;
+        long delta=page==Page.ABYSSAL_THRONE?throneCooldown:page.cooldownTicks(),until=now>Long.MAX_VALUE-delta?Long.MAX_VALUE:now+delta;
         pages.put(page,until);
-        if(page.grand)grandUntil=Math.max(grandUntil,until);
+        // The throne's own long cooldown stays on its page; other grand pages wait at most 180 s.
+        long shared=page==Page.ABYSSAL_THRONE&&delta>3600?now+3600:until;
+        if(page.grand)grandUntil=Math.max(grandUntil,shared);
         return true;
     }
 }

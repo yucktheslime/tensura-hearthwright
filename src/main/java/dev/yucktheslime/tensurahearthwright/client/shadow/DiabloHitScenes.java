@@ -19,6 +19,7 @@ public final class DiabloHitScenes extends GlowPieces {
         case LIGHTNING_BULLET->16; case AERO_SHREDDER->30; case MULTIPLEX_MAGIC->CrossReverieAttackProfiles.MULTIPLEX_WOUND_DELAY+128;
         case MATOI_IZUNA->68;
         case HEAVENS_FALL,DARK_BULLET->10;
+        case ABYSSAL_THRONE->30;
         default->0;
     };}
     public static int life(Page page,int coldTicks){return coldTicks==-1?24:coldTicks!=0?Math.abs(coldTicks):life(page);}
@@ -325,6 +326,7 @@ public final class DiabloHitScenes extends GlowPieces {
                 ring(x,y+.1,z,r*(2.5-1.7*ease(age/22)),.14,0xFFE08A,a);
                 fan(x,cy,z,r*2.2,h,a*.8,0xFF8A1E);
             }
+            case ABYSSAL_THRONE -> {wrap(x,y,z,r*1.3,h,a*.8,0xFF1030,1);ring(x,y+.1,z,r*(2-.8*opening),.1,0xFF3040,a*.8);dot(x,cy,z,r,h*.5,0xC00020,a*pulse*.6);}
             case APOCALYPSE_ABYSS -> {
                 // Accepted-hit body envelope; main server-timed domain carries the elemental sequence.
                 for(int i=0;i<4;i++){final double g=i*Math.PI/2;thread(q->{double d=r*(1.8-.9*q);return p(x+Math.cos(g)*d,y+h*Math.sin(q*Math.PI),z+Math.sin(g)*d);},q->a*Math.sin(Math.PI*q),18,.10,0xE392FF);}

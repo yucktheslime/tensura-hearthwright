@@ -6,7 +6,7 @@ import static dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossRev
  * The original Page IDs, tiers, costs and cooldowns remain stable. */
 public final class CrossReverieAttackProfiles {
     private CrossReverieAttackProfiles() {}
-    public enum Motion { GUIDED, ARROW, LIGHT_LANCE, DARK_LANCE, FIELD, WAVE, WHITE_DESCENT, FOCUSED_DESCENT, INFINITY_CHARGE, COMPRESSION, DARK_PRISON, RUNE_FIELD, STRAIGHT_BULLET, STONE_BARRAGE, LIGHTNING_RUSH, GROUND_WARD, ICE_SHARD, ICE_LOCK, MULTIPLEX, BOW_GATE }
+    public enum Motion { GUIDED, ARROW, LIGHT_LANCE, DARK_LANCE, FIELD, WAVE, WHITE_DESCENT, FOCUSED_DESCENT, INFINITY_CHARGE, COMPRESSION, DARK_PRISON, RUNE_FIELD, STRAIGHT_BULLET, STONE_BARRAGE, LIGHTNING_RUSH, GROUND_WARD, ICE_SHARD, ICE_LOCK, MULTIPLEX, BOW_GATE, THRONE_DOMAIN }
 
     public record Profile(Motion motion, double range, double radius, double speed,
                           int delayTicks, int waveTicks, int targetBudget, boolean focused) {
@@ -39,8 +39,16 @@ public final class CrossReverieAttackProfiles {
             case DARK_PRESS -> new Profile(Motion.COMPRESSION,28,1.6,0,18,0,1,true);
             case NARAKU -> new Profile(Motion.FIELD,28,12,0,72,0,64,false);
             case APOCALYPSE_ABYSS -> new Profile(Motion.RUNE_FIELD,40,10,0,APOCALYPSE_DURATION,0,24,true);
+            case ABYSSAL_THRONE -> new Profile(Motion.THRONE_DOMAIN,48,48,0,THRONE_DURATION,0,96,false);
             default -> null;
         };
+    }
+    /** Abyssal Throne domain beats, in ticks after release. */
+    public static final int THRONE_DURATION=200, THRONE_CLOSED=24, THRONE_SEAL=26, THRONE_SHADOW=34, THRONE_LOCK=56, THRONE_CHAINS=66, THRONE_SPACE=100, THRONE_VERDICT=176, THRONE_SHATTER=50;
+    /** Capped true damage for bosses and unprotected players inside the domain. */
+    public static double throneTrueDamage(double amount,double maxHealth,boolean player,double cap){
+        if(!Double.isFinite(amount)||amount<=0||!Double.isFinite(maxHealth)||maxHealth<=0||!Double.isFinite(cap)||cap<=0)return 0;
+        return Math.min(cap,Math.min(amount,maxHealth*(player?.25:.15)));
     }
     public static final int MATOI_HOLD_TICKS=35;
     public static final int LANCE_DARK_HOLD=40, LANCE_ANNIHILATION_HOLD=80;
@@ -193,7 +201,7 @@ public final class CrossReverieAttackProfiles {
     /** Hand-height launch, low floating approach and slow final drop. Shared pure path
      * for the rendered star, the camera and the release sound. No effect before impact. */
     public static double[] whiteNovaPath(double age,double duration,double sx,double sy,double sz,double tx,double ty,double tz){
-        double f=!Double.isFinite(age)||!Double.isFinite(duration)||duration<=0?0:Math.max(0,Math.min(1,age/duration));
+        double f=!Double.isFinite(age)||!Double.isFinite(duration)||duration<=0?0:Math.max(0,Math.min(1,age/(duration*.85)));
         double hover=Math.max(ty+2.4,sy+.6);
         if(f<=.55){
             double q=f/.55,blend=q*q*(3-2*q);

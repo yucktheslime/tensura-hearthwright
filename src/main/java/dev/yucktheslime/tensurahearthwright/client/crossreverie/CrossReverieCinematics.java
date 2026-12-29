@@ -169,7 +169,10 @@ public final class CrossReverieCinematics {
                 &&mc.getCameraEntity()==mc.player&&!ShadowStage.filming()&&!mc.options.hideLightningFlash().get()&&mc.options.screenEffectScale().get()>=.08){
                 cutFilm();restoreCamera(mc);
                 Vec3 hit=new Vec3(cue.x(),cue.y(),cue.z());
-                film=new Film(token,time,mc.level,mc.player.position(),hit,dev.yucktheslime.tensurahearthwright.client.shadow.DiabloFluidRenderer.victimRadius(mc.level,hit,cue.caster()),cue.ticks(),filmEnd(cue));
+                if(cue.page()==Page.ABYSSAL_THRONE){
+                    Vec3 fw=mc.player.getLookAngle().multiply(1,0,1);fw=fw.lengthSqr()<1e-5?Z:fw.normalize();
+                    film=new Film(token,time,mc.level,hit,hit.add(fw.scale(10)),cue.radius(),cue.ticks(),filmEnd(cue));
+                }else film=new Film(token,time,mc.level,mc.player.position(),hit,dev.yucktheslime.tensurahearthwright.client.shadow.DiabloFluidRenderer.victimRadius(mc.level,hit,cue.caster()),cue.ticks(),filmEnd(cue));
                 before=mc.options.getCameraType();
                 forcedThirdPerson=before==CameraType.FIRST_PERSON;
                 if(forcedThirdPerson)mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
@@ -220,7 +223,7 @@ public final class CrossReverieCinematics {
         double va=v==null?0:v.age(mc.level.getGameTime(),0);
         boolean frostCam=v!=null&&staged(v.cue())&&(v.cue().page()!=Page.DARK_ARC_SEEK||va<50)&&(v.cue().page()!=Page.ABSOLUTE_ZERO||va<70)&&(v.cue().page()!=Page.FREEZE_ZONE||va<24);
         boolean dark=v!=null&&dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.darkFamily(v.cue().page());
-        if(v==null||dark&&!frostCam||(!v.cue().page().grand&&!frostCam)||mc.options.hideLightningFlash().get()||mc.options.screenEffectScale().get()<.08)restoreCamera(mc);
+        if(v==null||dark&&!frostCam||v.cue().page()==Page.ABYSSAL_THRONE&&v.cue().phase()!=CrossReverieCue.CHARGE||(!v.cue().page().grand&&!frostCam)||mc.options.hideLightningFlash().get()||mc.options.screenEffectScale().get()<.08)restoreCamera(mc);
         else if(!forcedThird&&mc.options.getCameraType()==CameraType.FIRST_PERSON) {
             priorCamera=mc.options.getCameraType();forcedThird=true;
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
@@ -266,6 +269,7 @@ public final class CrossReverieCinematics {
         return switch(c.page()){
             case MULTIPLEX_MAGIC->(int)GravityAbyssCameraTimeline.END;
             case ANNIHILATION_SPHERE->c.ticks()+56;
+            case ABYSSAL_THRONE->dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.throne(dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.THRONE_CUTSCENE)?c.ticks()+dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.THRONE_SHATTER:0;
             case GRAVITY_ABYSS->dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.WELL_TICKS+44;
             default->0;
         };
@@ -276,6 +280,17 @@ public final class CrossReverieCinematics {
         Vec3 f=aim.subtract(actor).multiply(1,0,1);f=f.lengthSqr()<.5?Z:f.normalize();
         Vec3 side=new Vec3(-f.z,0,f.x);
         Vec3 at,look;
+        if(r.token().page()==Page.ABYSSAL_THRONE){
+            double T=age*200/Math.max(1,r.ticks()),D=r.body();
+            if(age>=r.ticks()){look=actor.add(f.scale(10)).add(0,4,0);at=actor.add(f.scale(-8)).add(side.scale(5)).add(0,3,0);}
+            else if(T<24){look=eyes.add(0,1,0);at=actor.add(f.scale(6)).add(side.scale(3)).add(0,.8,0);}
+            else if(T<36){look=actor.add(f.scale(D*.6)).add(0,D*.4,0);at=actor.add(f.scale(-4)).add(side.scale(3)).add(0,2,0);}
+            else if(T<56){look=actor.add(f.scale(-D*.35)).add(0,D*.45,0);at=actor.add(f.scale(D*.6)).add(side.scale(D*.1)).add(0,2,0);}
+            else if(T<100){double u=smooth((T-66)/34);look=actor.add(f.scale(8)).add(0,1+12*u,0);at=actor.add(f.scale(14)).add(side.scale(10)).add(0,3+6*u,0);}
+            else if(T<176&&dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.throne(dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.THRONE_SPACE)){at=new Vec3(actor.x,Math.max(actor.y+120,400),actor.z);look=at.add(f.scale(10));}
+            else{look=actor.add(f.scale(-D*.4)).add(0,D*.4,0);at=actor.add(f.scale(D*.45)).add(side.scale(-D*.25)).add(0,2,0);}
+            return new Vec3[]{at,look};
+        }
         if(r.token().page()==Page.GRAVITY_ABYSS){
             Vec3 body=aim.add(0,1-dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.WELL_HIGH,0).add(f.scale(-dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.WELL_BEHIND));
             Vec3 face=body.add(f.scale(-r.body()));
@@ -318,7 +333,7 @@ public final class CrossReverieCinematics {
         Minecraft mc=Minecraft.getInstance();
         if(film!=null&&mc.level==film.level()&&mc.player!=null)return filmView(mc,partial);
         Visual v=local(mc,partial);
-        if(v==null||v.cue().page()==Page.MULTIPLEX_MAGIC||v.cue().page()==Page.ANNIHILATION_SPHERE&&v.cue().phase()!=CrossReverieCue.CHARGE||!(v.cue().page().grand||staged(v.cue()))||mc.options.hideLightningFlash().get())return null;
+        if(v==null||v.cue().page()==Page.MULTIPLEX_MAGIC||(v.cue().page()==Page.ANNIHILATION_SPHERE||v.cue().page()==Page.ABYSSAL_THRONE)&&v.cue().phase()!=CrossReverieCue.CHARGE||!(v.cue().page().grand||staged(v.cue()))||mc.options.hideLightningFlash().get())return null;
         double allowed=clamp(mc.options.screenEffectScale().get());
         if(allowed<.08)return null;
         double age=v.age(mc.level.getGameTime(),partial),t=progress(age,v.cue().ticks());
@@ -570,6 +585,7 @@ public final class CrossReverieCinematics {
     }
     /** True while the letterboxed Gravity Abyss cutscene owns the local screen. */
     public static boolean abyssLetterbox(){return film!=null;}
+    public static boolean throneFilm(int caster,int nonce){return film!=null&&film.token().page()==Page.ABYSSAL_THRONE&&film.token().caster()==caster&&film.token().nonce()==nonce;}
     /** With the film on, nothing else is on the screen. */
     private static void onFilmHud(RenderGuiEvent.Pre event){
         if(film==null)return;
@@ -586,6 +602,11 @@ public final class CrossReverieCinematics {
                 g.pose().translate(0,2*h-2*bar,0);
                 g.fill(0,0,w,h,0xFF000000);
             }finally{g.pose().popPose();}
+        }
+        if(film.token().page()==Page.ABYSSAL_THRONE&&dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.throne(dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.THRONE_FLASH)){
+            double T=age*200/Math.max(1,film.ticks());
+            double fl=smooth((T-168)/8)*(1-smooth((T-186)/14));
+            if(fl>.01)g.fill(0,0,w,h,((int)(fl*255)<<24)|0xFFFFFF);
         }
         if(age<60&&bar>12)g.drawCenteredString(mc.font,Component.literal("Sneak to skip"),w/2,h-Math.round(bar/2)-4,0x8A7FA0);
     }

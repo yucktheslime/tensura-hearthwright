@@ -29,10 +29,10 @@
   "biome_buster": [
     "white_nova"
   ],
-  "world_buster": [],
+  "world_buster": ["abyssal_throne"],
   "headliners": {
     "boss_buster": "multiplex_magic",
     "biome_buster": "white_nova",
-    "world_buster": null
+    "world_buster": "abyssal_throne"
   }
 }

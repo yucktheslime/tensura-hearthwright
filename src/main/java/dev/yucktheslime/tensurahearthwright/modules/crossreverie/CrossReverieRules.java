@@ -7,6 +7,7 @@ public final class CrossReverieRules {
     private CrossReverieRules() {}
     public static final String FRAUD_ID="tensura_hearthwright:totally_not_a_fraud";
     public static final String FACADE_ID="tensura_hearthwright:sovereigns_facade";
+    public static final String DEMON_LORD_ID="tensura_hearthwright:demon_lord_from_another_world";
     public enum Origin {
         HUMAN("tensura:human"), LESSER_DAEMON("tensura:lesser_daemon");
         public final String raceId;
@@ -49,7 +50,8 @@ public final class CrossReverieRules {
         CROSS_BLIZZARD(3,false,.24,2,32,.65),
         LIGHTNING_BULLET(4,false,.02,0,20,.85),
         AERO_SHREDDER(5,false,.30,35,45,1.1),
-        MULTIPLEX_MAGIC(4,false,.36,80,50,2.8); // fourth held Gravity Abyss boss-buster
+        MULTIPLEX_MAGIC(4,false,.36,80,50,2.8), // fourth held Gravity Abyss boss-buster
+        ABYSSAL_THRONE(5,true,.80,72,600,6.0); // World Buster domain, cast only from Demon Lord from Another World
         public final int tier,chargeTicks,cooldownSeconds;
         public final boolean grand;
         public final double magiculeFraction,damageFactor;
@@ -67,7 +69,7 @@ public final class CrossReverieRules {
         if(page==null)return UltimateCategory.ORDINARY;
         return switch(page){
             case WHITE_NOVA -> UltimateCategory.BIOME_BUSTER;
-            // WORLD_BUSTER stays a reserved tier with no spell assigned.
+            case ABYSSAL_THRONE -> UltimateCategory.WORLD_BUSTER;
             case ANNIHILATION_SPHERE, MULTIPLEX_MAGIC, APOCALYPSE_ABYSS -> UltimateCategory.BOSS_BUSTER;
             default -> UltimateCategory.ORDINARY;
         };

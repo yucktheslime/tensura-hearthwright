@@ -20,16 +20,18 @@ final class CrossReverieSkill extends Skill {
         return ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID,"textures/skill/"+(facade?"sovereigns_facade":"totally_not_a_fraud")+".png");
     }
     @Override public boolean checkAcquiringRequirement(Player p,double magicules){return false;}
-    @Override public int getModes(ManasSkillInstance skill){return facade?1+CrossReverieRules.Page.values().length:5;}
-    private CrossReverieRules.Page page(int mode){return mode>0&&mode<=CrossReverieRules.Page.values().length?CrossReverieRules.Page.values()[mode-1]:null;}
-    private boolean executable(int mode){return facade?mode==0||CrossReverieSpells.implemented(page(mode)):mode==1||mode==2||mode==4;}
+    /** Facade modes stop before ABYSSAL_THRONE, which belongs to Demon Lord from Another World. */
+    private static final int FACADE_PAGES=CrossReverieRules.Page.ABYSSAL_THRONE.ordinal();
+    @Override public int getModes(ManasSkillInstance skill){return facade?1+FACADE_PAGES:5;}
+    private CrossReverieRules.Page page(int mode){return mode>0&&mode<=FACADE_PAGES?CrossReverieRules.Page.values()[mode-1]:null;}
+    private boolean executable(int mode){return facade?mode==0||page(mode)==CrossReverieRules.Page.FLIGHT||CrossReverieSpells.implemented(page(mode)):mode==1||mode==2||mode==4;}
     private boolean open(LivingEntity who,int mode){
         if(!executable(mode))return false;
         // Client predicts only valid mode indices. Native skills are synchronized by Manas;
         // server alone is permitted to read entitlement and to act.
-        return !(who instanceof ServerPlayer p)||NativeCrossReverie.entitled(p,facade)&&(!facade||mode==0||CrossReverieSpells.available(p,page(mode)));
+        return !(who instanceof ServerPlayer p)||NativeCrossReverie.entitled(p,facade)&&(!facade||mode==0||(page(mode)==CrossReverieRules.Page.FLIGHT?CrossReverieFlight.allowed(p):CrossReverieSpells.available(p,page(mode))));
     }
-    private int first(LivingEntity who){for(int i=0;i<(facade?1+CrossReverieRules.Page.values().length:5);i++)if(open(who,i))return i;return -1;}
+    private int first(LivingEntity who){for(int i=0;i<(facade?1+FACADE_PAGES:5);i++)if(open(who,i))return i;return -1;}
     @Override public boolean canBeSlotted(ManasSkillInstance skill,LivingEntity who,int mode){
         return mode==0?first(who)>=0:open(who,mode);
     }
@@ -63,7 +65,7 @@ final class CrossReverieSkill extends Skill {
     }
     @Override public void onPressed(ManasSkillInstance skill,LivingEntity e,int key,int mode){
         if(!(e instanceof ServerPlayer p)||!open(e,mode)||p.isCreative()||p.isSpectator()||!p.isAlive()||!p.serverLevel().getServer().isSameThread())return;
-        if(facade){if(mode==0)CrossReverieChoice.open(p);else CrossReverieSpells.press(p,page(mode));return;}
+        if(facade){if(mode==0)CrossReverieChoice.open(p);else if(page(mode)==CrossReverieRules.Page.FLIGHT)CrossReverieFlight.toggle(p);else CrossReverieSpells.press(p,page(mode));return;}
         if(getMagiculeCost(e,skill,mode)<=0)return;
         Runnable action=CrossReverieEarly.plan(p,mode);
         if(action==null){p.displayClientMessage(Component.literal("No valid target or safe destination."),true);return;}
@@ -75,11 +77,11 @@ final class CrossReverieSkill extends Skill {
         NativeCrossReverie.reconcile(p);
     }
     @Override public boolean onHeld(ManasSkillInstance skill,LivingEntity e,int held,int mode){
-        if(!facade||mode==0||!executable(mode))return false;
+        if(!facade||mode==0||!executable(mode)||page(mode)==CrossReverieRules.Page.FLIGHT)return false;
         return !(e instanceof ServerPlayer p)||CrossReverieSpells.held(p,page(mode));
     }
     @Override public void onRelease(ManasSkillInstance skill,LivingEntity e,int held,int key,int mode){
-        if(!facade||mode==0||!(e instanceof ServerPlayer p)||!executable(mode))return;
+        if(!facade||mode==0||!(e instanceof ServerPlayer p)||!executable(mode)||page(mode)==CrossReverieRules.Page.FLIGHT)return;
         var selected=page(mode);
         if(CrossReverieSpells.release(p,selected)){
             // Dark Bullet cadence is persisted per shot in server ticks. A native whole-second

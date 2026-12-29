@@ -18,7 +18,7 @@ public final class AttackProfilesProbe {
             check(profiles.add(profile),"Unique choreography "+p);
             check(profile.range()>0&&profile.range()<=64&&profile.radius()>=0&&profile.radius()<=64,"bounded spatial work");
             check(profile.targetBudget()>0&&profile.targetBudget()<=128,"per-cast victim budget");
-            check(profile.flightTicks()+profile.delayTicks()+profile.waveTicks()<=(p==Page.MULTIPLEX_MAGIC?MULTIPLEX_END:p==Page.APOCALYPSE_ABYSS?APOCALYPSE_DURATION:100),"bounded active ticks");
+            check(profile.flightTicks()+profile.delayTicks()+profile.waveTicks()<=(p==Page.MULTIPLEX_MAGIC?MULTIPLEX_END:p==Page.APOCALYPSE_ABYSS?APOCALYPSE_DURATION:p==Page.ABYSSAL_THRONE?THRONE_DURATION:100),"bounded active ticks");
             check(profile.cueImpactTicks()>=16&&profile.cueImpactTicks()<=200,"valid unchanged packet bounds");
             check(!profile.projectile()||profile.focused()||p.rapid()||p==Page.FREEZE_ZONE||p==Page.LIGHTNING_BULLET||p==Page.BLACK_HOLE_ARROW,"projectiles have native target authority");
             check(!profile.projectile()||profile.speed()<=8,"bounded segment speed");
@@ -31,7 +31,8 @@ public final class AttackProfilesProbe {
             }
             if(profile.waveTicks()>0)check(Math.abs(old-profile.radius())<1e-9,"reaches full radius");
         }
-        check(count==22,"Twenty-two native combat pages");
+        check(count==23,"Twenty-three native combat pages");
+        check(Page.ABYSSAL_THRONE.ordinal()==23&&Page.MULTIPLEX_MAGIC.ordinal()==22,"append-only Abyssal Throne");
         check(Page.LIGHTNING_BULLET.ordinal()==20&&Page.AERO_SHREDDER.ordinal()==21,"append-only light and wind");
         check(chargedPage(Page.LIGHTNING_BULLET,34)==Page.LIGHTNING_BULLET&&chargedPage(Page.LIGHTNING_BULLET,35)==Page.MATOI_IZUNA,"held lightning upgrade");
         var lightningCd=new CrossReverieCooldowns();check(!Page.LIGHTNING_BULLET.rapid()&&Page.LIGHTNING_BULLET.cooldownTicks()==5&&lightningCd.commit(Page.LIGHTNING_BULLET,100)&&!lightningCd.ready(Page.MATOI_IZUNA,104)&&!lightningCd.commit(Page.LIGHTNING_BULLET,104)&&lightningCd.commit(Page.LIGHTNING_BULLET,105)&&lightningCd.commit(Page.MATOI_IZUNA,110)&&!lightningCd.ready(Page.LIGHTNING_BULLET,909)&&lightningCd.ready(Page.LIGHTNING_BULLET,910),"rapid tap cadence, shared charged cooldown");
@@ -97,7 +98,7 @@ public final class AttackProfilesProbe {
         check(of(Page.ANNIHILATION_SPHERE).focused()&&of(Page.ANNIHILATION_SPHERE).targetBudget()==1&&of(Page.ANNIHILATION_SPHERE).radius()==0&&category(Page.ANNIHILATION_SPHERE)==UltimateCategory.BOSS_BUSTER,"single boss strike");
         check(category(Page.MULTIPLEX_MAGIC)==UltimateCategory.BOSS_BUSTER&&scaleLabel(Page.MULTIPLEX_MAGIC).equals("Boss Buster"),"gravity abyss boss-buster headliner");
         check(category(Page.DARK_BULLET)==UltimateCategory.ORDINARY&&category(Page.LIGHTNING_BULLET)==UltimateCategory.ORDINARY&&!buster(Page.DARK_BULLET)&&!buster(Page.LIGHTNING_BULLET),"quick casts stay untiered");
-        for(Page tagged:Page.values())check(category(tagged)!=null&&scaleLabel(tagged)!=null&&category(tagged)!=UltimateCategory.WORLD_BUSTER,"every page has a scale tag and World Buster stays reserved");
+        for(Page tagged:Page.values())check(category(tagged)!=null&&scaleLabel(tagged)!=null&&(category(tagged)==UltimateCategory.WORLD_BUSTER)==(tagged==Page.ABYSSAL_THRONE),"every page has a scale tag and Abyssal Throne is the World Buster");
         int[] pulses={1,9,17,24};
         for(int t=1;t<=24;t++){
             boolean expected=false;for(int pulse:pulses)expected|=t==pulse;

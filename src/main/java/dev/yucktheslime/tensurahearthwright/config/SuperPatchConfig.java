@@ -916,6 +916,27 @@ public final class SuperPatchConfig {
         CROSS_REVERIE_TERRAIN=b.comment("White Nova terrain conversion and Apocalypse Abyss's small rubble crater, on eligible loaded natural ground only. Default off until explicitly enabled.").define("whiteNovaTerrain",false);
         CROSS_REVERIE_TRUE_DAMAGE=b.comment("Annihilation Sphere deals a capped share of its damage as true damage that bypasses armor and resistances.").define("annihilationTrueDamage",true);
         CROSS_REVERIE_TRUE_DAMAGE_CAP=b.comment("Maximum true damage per Annihilation Sphere hit.").defineInRange("annihilationTrueDamageCap",400.0,0.0,10000.0);
+        b.push("abyssalThrone");
+        THRONE_ENABLED=b.comment("Grant Demon Lord from Another World and allow Abyssal Throne.").define("enabled",true);
+        THRONE_RADIUS=b.comment("Abyssal Throne domain radius in blocks.").defineInRange("radius",48,8,64);
+        THRONE_COST=b.comment("Fraction of maximum magicules Abyssal Throne costs.").defineInRange("magiculeCost",.80,.05,1.0);
+        THRONE_COOLDOWN=b.comment("Abyssal Throne cooldown in seconds.").defineInRange("cooldownSeconds",600,0,7200);
+        THRONE_INSTANT_KILL=b.comment("Non-boss hostiles inside the domain are defeated outright. Off: they take the spell's ordinary damage.").define("defeatNonBosses",true);
+        THRONE_BOSS_TRUE=b.comment("Bosses take capped true damage. Off: they take the spell's ordinary damage.").define("bossTrueDamage",true);
+        THRONE_TRUE_CAP=b.comment("Maximum true damage per boss or player hit.").defineInRange("trueDamageCap",2000.0,0.0,100000.0);
+        THRONE_PROTECT_PLAYERS=b.comment("Players are never affected by Abyssal Throne. Off: legal PvP targets take capped damage.").define("protectPlayers",true);
+        THRONE_BIND=b.comment("Chains drag enemies inside the domain upward; survivors return to where they stood.").define("bindEnemies",true);
+        THRONE_CUTSCENE=b.comment("Play the Abyssal Throne cutscene.").define("cutscene",true);
+        THRONE_SKY=b.comment("Draw the blood-red dome, black sun and eclipse.").define("domainSky",true);
+        THRONE_CHASM=b.comment("Draw the fake abyssal cracks on the ground. No blocks are ever changed.").define("fakeChasm",true);
+        THRONE_METEORS=b.comment("Draw fake meteors and falling stars.").define("meteors",true);
+        THRONE_SHADOW=b.comment("Draw the giant demon lord shadow.").define("demonShadow",true);
+        THRONE_SEALS=b.comment("Draw the crown-and-throne sky seal and the seals under enemies.").define("seals",true);
+        THRONE_CHAINS=b.comment("Draw the chains of black light.").define("chains",true);
+        THRONE_SPACE=b.comment("Show the space backdrop and planets during the cutscene climax.").define("spaceClimax",true);
+        THRONE_FLASH=b.comment("End the climax in a blinding white flash.").define("whiteFlash",true);
+        THRONE_SHATTER=b.comment("Shatter the domain like glass when it ends.").define("shatter",true);
+        b.pop();
         b.pop();
         SPEC = b.build();
     }
@@ -925,6 +946,10 @@ public final class SuperPatchConfig {
     public enum ShadowDestruction { OFF, LAND, EVERYTHING }
     public static ModConfigSpec.BooleanValue CROSS_REVERIE_TERRAIN, CROSS_REVERIE_TRUE_DAMAGE;
     public static ModConfigSpec.DoubleValue CROSS_REVERIE_TRUE_DAMAGE_CAP;
+    public static ModConfigSpec.BooleanValue THRONE_ENABLED,THRONE_INSTANT_KILL,THRONE_BOSS_TRUE,THRONE_PROTECT_PLAYERS,THRONE_BIND,THRONE_CUTSCENE,THRONE_SKY,THRONE_CHASM,THRONE_METEORS,THRONE_SHADOW,THRONE_SEALS,THRONE_CHAINS,THRONE_SHATTER,THRONE_SPACE,THRONE_FLASH;
+    public static ModConfigSpec.IntValue THRONE_RADIUS,THRONE_COOLDOWN;
+    public static ModConfigSpec.DoubleValue THRONE_COST,THRONE_TRUE_CAP;
+    public static boolean throne(ModConfigSpec.BooleanValue v){return !SPEC.isLoaded()||v.get();}
     public static ModConfigSpec.BooleanValue SHADOW_SLIME;
     public static ModConfigSpec.DoubleValue SHADOW_OWNER_CHANCE, SHADOW_CHANCE, SHADOW_POWER, SHADOW_VOICE_VOLUME, SHADOW_CHARGE_VOLUME, SHADOW_RELEASE_VOLUME, SHADOW_BLAST_VOLUME;
     public static ModConfigSpec.IntValue SHADOW_ATOMIC_SIZE, SHADOW_BOX, SHADOW_BIOME_SIZE, SHADOW_BUDGET, SHADOW_RECOVERY_RING_COLOR;

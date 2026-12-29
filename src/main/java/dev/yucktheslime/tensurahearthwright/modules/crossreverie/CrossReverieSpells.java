@@ -60,6 +60,7 @@ public final class CrossReverieSpells {
             this.damage=damage;this.nonce=nonce;at=aim.center();pos=p.getEyePosition().add(0,page==Page.MULTIPLEX_MAGIC?COMBO_ORIGIN_ELEVATION:0,0);
             dir=aim.point().subtract(pos).normalize(); remaining=profile.range();
         }
+        final Map<UUID,Vec3> lifted=new LinkedHashMap<>();
         void begin(Stage next){stage=next;elapsed=0;}
     }
     private static final Map<ServerPlayer,Charge> CHARGES=new WeakHashMap<>();
@@ -87,7 +88,8 @@ public final class CrossReverieSpells {
     private static boolean serverThread(ServerPlayer p){return p.serverLevel().getServer().isSameThread();}
     static boolean available(ServerPlayer p,Page page){
         return implemented(page)&&p.isAlive()&&!p.isCreative()&&!p.isSpectator()&&!CrossReverieChoice.protectedNow(p)
-            &&CrossReverieAuthority.current(p).filter(s->s.hasPage(page)).isPresent();
+            &&CrossReverieAuthority.current(p).filter(s->s.hasPage(page)).isPresent()
+            &&(page!=Page.ABYSSAL_THRONE||NativeCrossReverie.demonLord(p));
     }
     static void press(ServerPlayer p,Page page){
         if(!serverThread(p))return;
@@ -139,11 +141,13 @@ public final class CrossReverieSpells {
         Aim ranged=page==Page.FREEZE_ZONE&&!wideFreeze?aim(p,of(page),page):null;
         Page actual=iceForm(resolved,held,ranged!=null&&ranged.target()!=null&&closeFreeze(p.getEyePosition().distanceToSqr(ranged.point())));
         Profile profile=page==Page.SHINING_LANCE?of(actual):forCast(actual,held);
+        if(actual==Page.ABYSSAL_THRONE){int r=dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.THRONE_RADIUS.get();profile=new Profile(Motion.THRONE_DOMAIN,r,r,0,THRONE_DURATION,0,profile.targetBudget(),false);}
         if(!available(p,actual)||data.remaining(p.getUUID(),actual,time)!=0)return false;
         double ep=TensuraBridge.getEp(p).orElse(Double.NaN),cost=castCost(actual,page==Page.SHINING_LANCE?0:held,TensuraBridge.getMaxMagicules(p).orElse(Double.NaN));
+        if(actual==Page.ABYSSAL_THRONE){cost=TensuraBridge.getMaxMagicules(p).orElse(Double.NaN)*dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.THRONE_COST.get();CrossReverieCooldowns.throneCooldown=20L*dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.THRONE_COOLDOWN.get();}
         double amount=damage(actual,progress.route(),progress.tier(),ep);
         if(!Double.isFinite(cost)||cost<=0||!Double.isFinite(amount)||amount<=0)return false;
-        Aim aim=wideFreeze&&loaded(p.serverLevel(),p.position())?new Aim(p.position(),p.position(),null):wideFreeze?null:
+        Aim aim=actual==Page.ABYSSAL_THRONE?new Aim(p.position(),p.position(),null):wideFreeze&&loaded(p.serverLevel(),p.position())?new Aim(p.position(),p.position(),null):wideFreeze?null:
             actual==Page.CROSS_BLIZZARD?blizzardAim(p,profile):actual==Page.DARK_ARC_SEEK?bowAim(p):actual==Page.FREEZE_ZONE?ranged:aim(p,profile,actual);
         if(aim==null)return false;
         if(actual==Page.GRAVITY_ABYSS){aim=wellAim(p,aim);if(aim==null)return false;}
@@ -239,7 +243,8 @@ public final class CrossReverieSpells {
     /** Ice alone supports native legal PvP; other pages keep their established hostile-only gate. */
     private static boolean enemy(ServerPlayer p,LivingEntity e,Page page){
         if(enemy(p,e))return true;
-        if(!iceFamily(page)&&page!=Page.CROSS_BLIZZARD)return false;
+        if(page==Page.ABYSSAL_THRONE){if(dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.throne(dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.THRONE_PROTECT_PLAYERS))return false;}
+        else if(!iceFamily(page)&&page!=Page.CROSS_BLIZZARD)return false;
         if(!(e instanceof ServerPlayer other)||other==p||other.level()!=p.level()||!other.isAlive()||other.isRemoved()
             ||other.isInvulnerable()||other.isCreative()||other.isSpectator()||CrossReverieChoice.protectedNow(other))return false;
         return p.serverLevel().getServer().isPvpAllowed()&&p.canHarmPlayer(other)&&other.canHarmPlayer(p)
@@ -418,6 +423,7 @@ public final class CrossReverieSpells {
         ACTIVE.remove(p,a);
     }
     private static void cancelActive(ServerPlayer p,Active a){
+        land(a);
         if(ACTIVE.remove(p,a))
             CrossReverieCue.send(p,a.page,a.nonce,CrossReverieCue.STOP,p.position(),0,0);
     }
@@ -734,7 +740,68 @@ public final class CrossReverieSpells {
         }
         if(wounds.isEmpty())ABYSS_WOUNDS.remove(p,wounds);
     }
+    /** Returns every lifted survivor to where it stood. */
+    private static void land(Active a){
+        for(var en:a.lifted.entrySet()){
+            if(a.level.getEntity(en.getKey()) instanceof LivingEntity e&&e.isAlive()){
+                Vec3 h=en.getValue();e.teleportTo(h.x,h.y,h.z);e.setDeltaMovement(Vec3.ZERO);e.fallDistance=0;e.hurtMarked=true;
+            }
+        }
+        a.lifted.clear();
+    }
+    /** Abyssal Throne: a purely visual domain. Never touches blocks. */
+    private static void throne(ServerPlayer p,Active a){
+        if(a.elapsed>=THRONE_LOCK&&a.elapsed<THRONE_VERDICT&&dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.THRONE_BIND.get()){
+            if(a.elapsed==THRONE_LOCK){
+                for(LivingEntity e:nearest(p,a,a.profile.radius())){
+                    if(a.lifted.size()>=a.profile.targetBudget())break;
+                    if(a.level.mayInteract(p,e.blockPosition()))a.lifted.put(e.getUUID(),e.position());
+                }
+            }
+            double up=Math.max(0,Math.min(1,(a.elapsed-THRONE_CHAINS)/(double)(THRONE_SPACE-THRONE_CHAINS)));
+            for(var en:a.lifted.entrySet()){
+                if(!(a.level.getEntity(en.getKey()) instanceof LivingEntity e)||!e.isAlive())continue;
+                Vec3 home=en.getValue(),to=home.add(0,14*up*up*(3-2*up),0);
+                Vec3 d=to.subtract(e.position());
+                e.fallDistance=0;
+                if(e instanceof ServerPlayer){e.setDeltaMovement(d.scale(.5));e.hurtMarked=true;}
+                else{
+                    // Direct, collision-checked drag: works whether or not the mob's own movement is running.
+                    if(e instanceof net.minecraft.world.entity.Mob mob)mob.getNavigation().stop();
+                    e.move(net.minecraft.world.entity.MoverType.SELF,d);
+                    e.setDeltaMovement(Vec3.ZERO);e.hurtMarked=true;
+                }
+            }
+        }
+        if(a.elapsed==THRONE_VERDICT)land(a);
+        if(a.elapsed==THRONE_VERDICT){
+            for(LivingEntity e:nearest(p,a,a.profile.radius())){
+                if(a.attempted.size()>=a.profile.targetBudget())break;
+                if(!enemy(p,e,a.page)||!loaded(a.level,middle(e))||!a.level.mayInteract(p,e.blockPosition())||!a.attempted.add(e.getUUID()))continue;
+                boolean player=e instanceof ServerPlayer,boss=!player&&CrossReverieEarned.boss(e);
+                DamageSource source=new DamageSource(a.level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(damageType(a.page)),p,p);
+                double amount=a.damage;
+                if(boss||player){
+                    if(dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.THRONE_BOSS_TRUE.get()){amount=throneTrueDamage(a.damage,e.getMaxHealth(),player,dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.THRONE_TRUE_CAP.get());source=LanceDamage.source(a.level,p,LanceDamage.TRUE);}
+                    else if(player)amount=Math.min(amount,e.getMaxHealth()*.25);
+                }else if(dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.THRONE_INSTANT_KILL.get()){
+                    amount=Math.max(amount,(e.getMaxHealth()+e.getAbsorptionAmount())*4.0);
+                    source=LanceDamage.source(a.level,p,LanceDamage.TRUE);
+                }
+                if(amount<=0)continue;
+                float hit=(float)Math.min(Float.MAX_VALUE,amount);
+                if(CrossReverieReflection.nativeSpell(p,e,source,hit,reflected->{}))continue;
+                e.invulnerableTime=0;
+                if(e.hurt(source,hit)&&a.hitVisuals<CrossReverieHitCue.MAX_PER_CAST){a.hitVisuals++;CrossReverieHitCue.send(p,a.page,a.nonce,e,0);}
+            }
+        }
+        if(a.elapsed>=THRONE_DURATION){
+            CrossReverieCue.send(p,a.page,a.nonce,CrossReverieCue.IMPACT,a.at,THRONE_SHATTER,(float)a.profile.radius());
+            finish(p,a);
+        }
+    }
     private static void descent(ServerPlayer p,Active a){
+        if(a.page==Page.ABYSSAL_THRONE){throne(p,a);return;}
         if(a.page==Page.MULTIPLEX_MAGIC){multiplex(p,a);return;}
         if(a.profile.motion()==Motion.ICE_LOCK){closeIceLock(p,a);return;}
         if(a.profile.motion()==Motion.LIGHTNING_RUSH){lightningRush(p,a);return;}
@@ -1178,7 +1245,7 @@ public final class CrossReverieSpells {
         Active a=ACTIVE.get(p);
         if(a!=null){
             if(!available(p,a.page)||p.serverLevel()!=a.level||!loaded(a.level,(a.stage==Stage.PROJECTILE||a.stage==Stage.RISE)?a.pos:a.at)
-                ||++a.life>(a.page==Page.MULTIPLEX_MAGIC?MULTIPLEX_END:a.page==Page.APOCALYPSE_ABYSS?APOCALYPSE_DURATION+10:100)){cancelActive(p,a);}
+                ||++a.life>(a.page==Page.MULTIPLEX_MAGIC?MULTIPLEX_END:a.page==Page.APOCALYPSE_ABYSS?APOCALYPSE_DURATION+10:a.page==Page.ABYSSAL_THRONE?THRONE_DURATION+10:100)){cancelActive(p,a);}
             else{
                 a.elapsed++;
                 switch(a.stage){
@@ -1193,7 +1260,7 @@ public final class CrossReverieSpells {
                 }
             }
         }
-        tickMines(p);tickBow(p);tickWound(p);
+        tickMines(p);tickBow(p);tickWound(p);CrossReverieFlight.tick(p);
         CrossReverieTerrain.tick(p);
     }
     @SubscribeEvent public static void logout(PlayerEvent.PlayerLoggedOutEvent event){

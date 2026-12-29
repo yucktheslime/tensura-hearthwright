@@ -145,7 +145,7 @@ public final class CrossReverieSpellAudio {
             travel=(projectile||falling)?Math.max(1,cue.ticks()):1;
             lifetime=switch(phase){
                 case "charge"->Math.max(1,cue.ticks());
-                case "release"->Math.max(1,Math.min(cue.ticks(),token.page()==Page.APOCALYPSE_ABYSS?160:token.page()==Page.ANNIHILATION_SPHERE?80:token.page()==Page.MATOI_IZUNA?58:42));
+                case "release"->Math.max(1,Math.min(cue.ticks(),token.page()==Page.APOCALYPSE_ABYSS||token.page()==Page.ABYSSAL_THRONE?160:token.page()==Page.ANNIHILATION_SPHERE?80:token.page()==Page.MATOI_IZUNA?58:42));
                 default->token.page().rapid()?8:85;
             };
             Vec3 start=phase.equals("impact")||phase.equals("release")&&travel<=1?to:from;

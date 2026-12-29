@@ -42,7 +42,7 @@ public final class CrossReverieSealRenderer {
             case SHINING_LANCE->"shining_lance_v2";
             case DARKNESS_LANCE->"darkness_lance_v2";
             case ANNIHILATION_SPHERE->"annihilation_hexagram";
-            case WHITE_NOVA,APOCALYPSE_ABYSS,INFINITY_DETONATION,NARAKU,FLARE_BURST->p.id();
+            case ABYSSAL_THRONE,WHITE_NOVA,APOCALYPSE_ABYSS,INFINITY_DETONATION,NARAKU,FLARE_BURST->p.id();
             default->null;
         };
     }
@@ -113,7 +113,7 @@ public final class CrossReverieSealRenderer {
     /** Records a release once per cast so the front seal outlives a very short flight cue. */
     public static void receive(CrossReverieCue c,ClientLevel level,Entity actor,Vec3 feet,Vec3 direction){
         if(actor==null||!replaces(c.page())||c.page()==Page.FLIGHT||c.phase()<CrossReverieCue.DESCENT)return;
-        if(c.page()==Page.FLARE_BURST||c.page()==Page.ABSOLUTE_ZERO||CrossReverieAttackProfiles.darkFamily(c.page())||c.page()==Page.ANNIHILATION_SPHERE||c.page()==Page.CROSS_BLIZZARD)return;
+        if(c.page()==Page.ABYSSAL_THRONE||c.page()==Page.FLARE_BURST||c.page()==Page.ABSOLUTE_ZERO||CrossReverieAttackProfiles.darkFamily(c.page())||c.page()==Page.ANNIHILATION_SPHERE||c.page()==Page.CROSS_BLIZZARD)return;
         long now=level.getGameTime();
         RELEASED.entrySet().removeIf(e->now-e.getValue()>400||now<e.getValue());
         Key k=new Key(c.caster(),c.nonce());
@@ -226,6 +226,26 @@ public final class CrossReverieSealRenderer {
             return;
         }
         if(CrossReverieAttackProfiles.darkFamily(c.page())){dark(event,c,age,feet,flat(heading));return;}
+        if(c.page()==Page.ABYSSAL_THRONE){
+            if(!dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.throne(dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.THRONE_SEALS))return;
+            if(c.phase()==CrossReverieCue.CHARGE){double k=ease(age/20);frame(event,page,age*.4,k).ground(feet.add(0,.08,0),1+5*k,1);return;}
+            if(c.phase()!=CrossReverieCue.DESCENT)return;
+            double T=age*CrossReverieAttackProfiles.THRONE_DURATION/Math.max(1,c.ticks()),r=c.radius();
+            Vec3 at=new Vec3(c.x(),c.y(),c.z());
+            if(T>=CrossReverieAttackProfiles.THRONE_SPACE&&T<CrossReverieAttackProfiles.THRONE_VERDICT&&dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.throne(dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.THRONE_SPACE)&&CrossReverieCinematics.throneFilm(c.caster(),c.nonce()))return;
+            double s=ease((T-CrossReverieAttackProfiles.THRONE_SEAL)/20);
+            if(s>0)frame(event,page,age*.3,s).ground(at.add(0,DiabloFluidScenes.throneSkyHeight(r),0),r*.7*s,1);
+            double l=ease((T-CrossReverieAttackProfiles.THRONE_LOCK)/10)*(1-ease((T-CrossReverieAttackProfiles.THRONE_VERDICT+4)/4));
+            if(l>0){
+                Frame v=frame(event,page,age,l);
+                for(double[] e:dev.yucktheslime.tensurahearthwright.client.shadow.DiabloFluidRenderer.throneVictims(Minecraft.getInstance().level,c,event.getPartialTick().getGameTimeDeltaPartialTick(false))){
+                    double w=Math.max(1.2,e[3]*2);
+                    v.ground(new Vec3(e[0],e[1]+.1,e[2]),w*l,1);
+                    v.ground(new Vec3(e[0],e[1]+e[4]+1,e[2]),w*.7*l,.8);
+                }
+            }
+            return;
+        }
         // Annihilation Sphere charges with the twin lances; its seal flashes only after the pierce.
         if(c.page()==Page.ANNIHILATION_SPHERE&&c.phase()!=CrossReverieCue.DESCENT)return;
         if(c.page()==Page.FLARE_BURST){

@@ -31,6 +31,7 @@ public record CrossReverieCinematicStyle(int color, int core, double size, int g
             case INFINITY_DETONATION -> new CrossReverieCinematicStyle(0xFF384F,0xFFD47B,2,8,"INFINITY DETONATION","Three detonations converge","Recursive compression","Successive detonations");
             case DARK_PRESS -> new CrossReverieCinematicStyle(0x6944BD,0xB8A0FF,1.2,4,"DARK PRESS","Gathering pressure","Descending pressure","Pressure collapse");
             case NARAKU -> new CrossReverieCinematicStyle(0x146D9B,0x87DDF9,1.5,4,"NARAKU","Opening the dark prison","Abyssal enclosure","Prison collapse");
+            case ABYSSAL_THRONE -> new CrossReverieCinematicStyle(0xC4001E,0xFFB0B8,3.2,8,"ABYSSAL THRONE  /  WORLD BUSTER","Raise the staff","The domain closes","The false world shatters");
             case APOCALYPSE_ABYSS -> new CrossReverieCinematicStyle(0xD960EE,0xFFF0FF,2.6,8,"APOCALYPSE ABYSS  /  BOSS BUSTER","Plant the anchors","Thirteen pillars","The sky seal shatters");
         };
     }
@@ -42,6 +43,7 @@ public record CrossReverieCinematicStyle(int color, int core, double size, int g
             case WHITE_NOVA -> charge?-2:impact?8:4;
             case ANNIHILATION_SPHERE -> charge?-3:impact?5:-7;
             case INFINITY_DETONATION -> charge?-2.5:impact?7:-4;
+            case ABYSSAL_THRONE -> charge?-3:impact?6:-5;
             case APOCALYPSE_ABYSS -> charge?-3.5:impact?6:-6;
             default -> 0;
         };

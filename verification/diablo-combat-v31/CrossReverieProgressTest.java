@@ -15,6 +15,8 @@ public final class CrossReverieProgressTest {
         for(Page p:Page.values())check(!base.hasPage(p),"unchosen has no page "+p);
         CrossReverieProgress instant=base.choose(Route.INSTANT);
         CrossReverieProgress earned=base.choose(Route.EARNED);
+        CrossReverieProgress first=earned.creditBoss(UUID.randomUUID(),"first",true,true,false).creditSite("first",true,false);
+        check(first.tier()==1&&first.hasPage(Page.FLIGHT),"tier 1 earned Human has Flight");
         for(int i=0;i<requiredBosses(MAX_TIER);i++)earned=earned.creditBoss(UUID.randomUUID(),"boss"+i,true,true,false);
         for(int i=0;i<requiredSites(MAX_TIER);i++)earned=earned.creditSite("site"+i,true,false);
         check(earned.tier()==MAX_TIER,"earned max tier");
@@ -26,6 +28,8 @@ public final class CrossReverieProgressTest {
             check(earned.hasPage(p),"earned entitlement "+p);
         }
         check(instant.hasPage(Page.WHITE_NOVA),"instant keeps White Nova");
+        check(!instant.hasPage(Page.ABYSSAL_THRONE)&&earned.hasPage(Page.ABYSSAL_THRONE),"Abyssal Throne earned only");
+        check(instant.hasPage(Page.FLIGHT)&&earned.hasPage(Page.FLIGHT),"Flight on both routes");
         check(!instant.hasPage(Page.ANNIHILATION_SPHERE)&&!instant.hasPage(Page.MULTIPLEX_MAGIC)&&!instant.hasPage(Page.APOCALYPSE_ABYSS),"instant locks boss busters");
         for(MangaSlot s:MangaSlot.values())check(earned.mangaSlotReserved(s)&&!instant.mangaSlotReserved(s),"manga slots earned only");
         double a=damage(Page.WHITE_NOVA,Route.INSTANT,MAX_TIER,2_000_000),b=damage(Page.WHITE_NOVA,Route.EARNED,MAX_TIER,2_000_000);

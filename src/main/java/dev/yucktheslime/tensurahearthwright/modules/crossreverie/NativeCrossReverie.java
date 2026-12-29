@@ -18,11 +18,13 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 /** Real optional Manas/Tensura registry linkage, following NativeShadow's exact installed API calls. */
 public final class NativeCrossReverie {
     private NativeCrossReverie(){}
-    private static RegistrySupplier<ManasSkill> FRAUD,FACADE;
+    private static RegistrySupplier<ManasSkill> FRAUD,FACADE,DEMON_LORD;
     public static void register(){
         FRAUD=SkillAPI.getSkillRegistry().register(ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID,"totally_not_a_fraud"),()->new CrossReverieSkill(false));
         FACADE=SkillAPI.getSkillRegistry().register(ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID,"sovereigns_facade"),()->new CrossReverieSkill(true));
+        DEMON_LORD=SkillAPI.getSkillRegistry().register(ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID,"demon_lord_from_another_world"),DemonLordSkill::new);
         SkillEvents.UNLOCK_SKILL.register((instance,who,message)->{
+            if(instance.getSkill() instanceof DemonLordSkill)return who instanceof ServerPlayer p&&demonLord(p)?EventResult.pass():EventResult.interruptFalse();
             if(!(instance.getSkill() instanceof CrossReverieSkill skill))return EventResult.pass();
             return who instanceof ServerPlayer p&&entitled(p,skill.facade())?EventResult.pass():EventResult.interruptFalse();
         });
@@ -41,6 +43,11 @@ public final class NativeCrossReverie {
     static boolean entitled(ServerPlayer p,boolean facade){
         return CrossReverieAuthority.current(p).filter(s->facade?s.ownsFacade():s.ownsFraud()).isPresent();
     }
+    /** Only the Cross Reverie owner who has become a True Demon Lord. */
+    static boolean demonLord(ServerPlayer p){
+        return dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.throne(dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.THRONE_ENABLED)
+            &&entitled(p,false)&&TensuraBridge.isTrueDemonLord(p);
+    }
     private static void give(ServerPlayer p,ManasSkill skill) {
         if(SkillAPI.getSkillsFrom(p).getSkill(skill).isPresent())return;
         var gift=skill.createDefaultInstance();gift.getOrCreateTag().putBoolean("NoMagiculeCost",true);
@@ -52,6 +59,7 @@ public final class NativeCrossReverie {
     public static void reconcile(ServerPlayer p){
         if(FRAUD==null||FACADE==null||!p.serverLevel().getServer().isSameThread()||!entitled(p,false))return;
         give(p,FRAUD.get());
+        if(DEMON_LORD!=null&&demonLord(p))give(p,DEMON_LORD.get());
         if(entitled(p,true)){
             var facade=FACADE.get();
             give(p,facade);
