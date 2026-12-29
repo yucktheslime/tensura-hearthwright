@@ -384,7 +384,7 @@ public final class CrossReverieSpells {
         a.level.sendParticles(type,at.x,at.y,at.z,Math.min(24,count),spread,spread,spread,speed);
     }
     private static void trail(Active a,Vec3 from,Vec3 to){
-        int count=a.page.rapid()?3:Math.min(12,Math.max(2,(int)Math.ceil(from.distanceTo(to)*2)));
+        int count=a.page.rapid()?2:darkFamily(a.page)?Math.min(4,Math.max(1,(int)Math.ceil(from.distanceTo(to)))):Math.min(8,Math.max(2,(int)Math.ceil(from.distanceTo(to)*1.4)));
         Vec3 segment=to.subtract(from);
         for(int i=1;i<=count;i++){
             Vec3 point=from.add(segment.scale(i/(double)count));

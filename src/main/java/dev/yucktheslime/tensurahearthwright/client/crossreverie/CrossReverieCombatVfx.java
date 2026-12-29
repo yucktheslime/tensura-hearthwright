@@ -97,8 +97,9 @@ public final class CrossReverieCombatVfx {
                 if(grandDraws<6){DiabloFluidRenderer.draw(event,c,age,c.phase()==CrossReverieCue.CHARGE?actor.getPosition(partial):active.origin().subtract(0,actor.getBbHeight()*.72,0),active.direction(),active.frost());grandDraws++;}
             }
             if(age>=c.ticks()||c.page()==Page.WHITE_NOVA&&c.phase()==CrossReverieCue.DESCENT)continue;
-            // Rapid fire uses its own small moving orb, never a repeated ground seal/texture.
-            if(c.page().rapid()||c.page()==Page.APOCALYPSE_ABYSS||c.page()==Page.MATOI_IZUNA||c.page()==Page.MAGIC_MINE||c.page()==Page.FREEZE_ZONE||c.page()==Page.CROSS_BLIZZARD||c.page()==Page.LIGHTNING_BULLET||c.page()==Page.AERO_SHREDDER||c.page()==Page.MULTIPLEX_MAGIC||c.page()==Page.DARK_ARC_SEEK||c.page()==Page.BLACK_HOLE_ARROW||c.page()==Page.GRAVITY_ABYSS)continue; // authored procedural lightning sigil
+            // Dark Press keeps its approved PNG seal. Every other page now uses the
+            // original procedural demonic sigils in DiabloSigilScenes. Matoi keeps its lightning sigil.
+            if(c.page()!=Page.DARK_PRESS)continue;
             Profile p=PROFILE.get(c.page());
             if(p==null){it.remove();continue;}
             float t=clamp(age/Math.max(1f,c.ticks()));

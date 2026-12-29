@@ -1,7 +1,9 @@
 name: Tensura Darkness and Hypnos native reflection
 on:
   push:
-    branches: [rodwave/v50-tensura-status-native]
+    branches: [rodwave/v50-tensura-status-native, cursor/diablo-visual-rework-9732]
+  pull_request:
+    branches: [main]
 permissions:
   contents: read
 concurrency:
@@ -93,16 +95,18 @@ jobs:
             src/main/java/dev/yucktheslime/tensurahearthwright/client/crossreverie/CrossReverieCinematicTimeline.java \
             src/main/java/dev/yucktheslime/tensurahearthwright/client/crossreverie/CrossReverieCinematicStyle.java \
             src/main/java/dev/yucktheslime/tensurahearthwright/client/crossreverie/CrossReveriePoseTimeline.java \
-            verification/diablo-combat-v31/{AttackProfilesProbe,CinematicTimelineTest,DiabloPoseTimelineTest,DiabloExtraPoseTimelineTest,CinematicStyleTest,DiabloPoseRestorationTest,DiabloParityProbe}.java
-          for cls in dev.yucktheslime.tensurahearthwright.modules.crossreverie.AttackProfilesProbe CinematicTimelineTest CinematicStyleTest DiabloPoseTimelineTest DiabloExtraPoseTimelineTest dev.yucktheslime.tensurahearthwright.client.crossreverie.DiabloPoseRestorationTest dev.yucktheslime.tensurahearthwright.modules.crossreverie.DiabloParityProbe; do "$JAVA_HOME/bin/java" -cp "$RUNNER_TEMP/diablo-rules" "$cls"; done
+            src/main/java/dev/yucktheslime/tensurahearthwright/client/crossreverie/GravityAbyssCameraTimeline.java \
+            verification/diablo-combat-v31/{AttackProfilesProbe,CinematicTimelineTest,DiabloPoseTimelineTest,DiabloExtraPoseTimelineTest,CinematicStyleTest,DiabloPoseRestorationTest,DiabloParityProbe,GravityAbyssCameraTimelineTest}.java
+          for cls in dev.yucktheslime.tensurahearthwright.modules.crossreverie.AttackProfilesProbe CinematicTimelineTest CinematicStyleTest DiabloPoseTimelineTest DiabloExtraPoseTimelineTest dev.yucktheslime.tensurahearthwright.client.crossreverie.DiabloPoseRestorationTest dev.yucktheslime.tensurahearthwright.modules.crossreverie.DiabloParityProbe dev.yucktheslime.tensurahearthwright.client.crossreverie.GravityAbyssCameraTimelineTest; do "$JAVA_HOME/bin/java" -cp "$RUNNER_TEMP/diablo-rules" "$cls"; done
       - name: Test exact fluid geometry mesh and bounded animation
         run: |
           export JAVA_HOME="$JAVA_HOME_21_X64"
           d=src/main/java/dev/yucktheslime/tensurahearthwright
-          "$JAVA_HOME/bin/javac" -d "$RUNNER_TEMP/diablo-rules" -cp "$RUNNER_TEMP/diablo-rules"             "$d/modules/shadow/Circuit.java" "$d/modules/crossreverie/CrossReverieTerrainOrder.java" "$d/modules/crossreverie/CrossReverieTerrainPattern.java" verification/diablo-combat-v31/DiabloTerrainOrderTest.java "$d/client/shadow/GlowMesh.java" "$d/client/shadow/GlowPieces.java" "$d/client/shadow/DiabloFluidScenes.java" "$d/client/shadow/DiabloHitScenes.java" verification/diablo-combat-v31/DiabloFluidSceneTest.java verification/diablo-combat-v31/DiabloHitSceneTest.java verification/diablo-combat-v31/DarkV48GeometryTest.java verification/diablo-combat-v31/AbyssV49GeometryTest.java
+          "$JAVA_HOME/bin/javac" -d "$RUNNER_TEMP/diablo-rules" -cp "$RUNNER_TEMP/diablo-rules"             "$d/modules/shadow/Circuit.java" "$d/modules/crossreverie/CrossReverieTerrainOrder.java" "$d/modules/crossreverie/CrossReverieTerrainPattern.java" verification/diablo-combat-v31/DiabloTerrainOrderTest.java "$d/client/shadow/GlowMesh.java" "$d/client/shadow/GlowPieces.java" "$d/client/shadow/DiabloFluidScenes.java" "$d/client/shadow/DiabloHitScenes.java" "$d/client/shadow/DiabloSigilScenes.java" verification/diablo-combat-v31/DiabloFluidSceneTest.java verification/diablo-combat-v31/DiabloHitSceneTest.java verification/diablo-combat-v31/DiabloSigilSceneTest.java verification/diablo-combat-v31/DarkV48GeometryTest.java verification/diablo-combat-v31/AbyssV49GeometryTest.java
           "$JAVA_HOME/bin/java" -cp "$RUNNER_TEMP/diablo-rules" dev.yucktheslime.tensurahearthwright.client.shadow.DiabloFluidSceneTest
           "$JAVA_HOME/bin/java" -cp "$RUNNER_TEMP/diablo-rules" dev.yucktheslime.tensurahearthwright.modules.crossreverie.DiabloTerrainOrderTest
           "$JAVA_HOME/bin/java" -cp "$RUNNER_TEMP/diablo-rules" dev.yucktheslime.tensurahearthwright.client.shadow.DiabloHitSceneTest
+          "$JAVA_HOME/bin/java" -cp "$RUNNER_TEMP/diablo-rules" dev.yucktheslime.tensurahearthwright.client.shadow.DiabloSigilSceneTest
           "$JAVA_HOME/bin/java" -cp "$RUNNER_TEMP/diablo-rules" dev.yucktheslime.tensurahearthwright.client.shadow.DarkV48GeometryTest
           "$JAVA_HOME/bin/java" -cp "$RUNNER_TEMP/diablo-rules" dev.yucktheslime.tensurahearthwright.client.shadow.AbyssV49GeometryTest
       - name: Compile clean candidate without test fixtures

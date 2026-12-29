@@ -23,6 +23,8 @@ public final class DiabloFluidRenderer {
     private DiabloFluidRenderer(){}
     private static final GlowMesh MESH=new GlowMesh();
     private static final DiabloFluidScenes SCENE=new DiabloFluidScenes(MESH);
+    private static final GlowMesh SIGIL_MESH=new GlowMesh();
+    private static final DiabloSigilScenes SIGILS=new DiabloSigilScenes(SIGIL_MESH);
     private static final GlowMesh HIT_MESH=new GlowMesh();
     private static final DiabloHitScenes HIT_SCENE=new DiabloHitScenes(HIT_MESH);
     private static final class Types extends RenderStateShard {
@@ -73,6 +75,11 @@ public final class DiabloFluidRenderer {
             }
         }
         SCENE.draw(c.page(),c.phase(),c.nonce(),age,c.ticks(),c.radius(),actor.x,actor.y,actor.z,flat.x,flat.z,c.x(),c.y(),c.z());
+        SIGIL_MESH.clear();
+        SIGILS.camX=cam.x;SIGILS.camY=cam.y;SIGILS.camZ=cam.z;
+        SIGILS.rx=SCENE.rx;SIGILS.ry=SCENE.ry;SIGILS.rz=SCENE.rz;SIGILS.ux=SCENE.ux;SIGILS.uy=SCENE.uy;SIGILS.uz=SCENE.uz;
+        SIGILS.quality=SCENE.quality;SIGILS.calm=SCENE.calm;
+        SIGILS.draw(c.page(),c.phase(),c.nonce(),age,c.ticks(),c.radius(),actor.x,actor.y,actor.z,flat.x,flat.z,c.x(),c.y(),c.z());
         if(!frost.isEmpty()){
             double front=16*Math.min(1,age/(c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.CROSS_BLIZZARD?20:32)),fade=Math.min(1,Math.max(0,(100-age)/20.0));
             int max=particles==2?700:particles==1?1100:1600,n=0;
@@ -83,16 +90,20 @@ public final class DiabloFluidRenderer {
             }
         }
         var buffers=mc.renderBuffers().bufferSource(); Matrix4f m=event.getPoseStack().last().pose();
+        submit(buffers,m,MESH,c,SCENE.calm);
+        submit(buffers,m,SIGIL_MESH,c,SIGILS.calm);
+    }
+    private static void submit(net.minecraft.client.renderer.MultiBufferSource.BufferSource buffers,Matrix4f m,GlowMesh mesh,CrossReverieCue c,boolean calm){
         for(int list: new int[]{GlowMesh.SOLID,GlowMesh.LIGHT}){
-            int count=Math.min(MESH.quads[list],list==GlowMesh.SOLID?2200:5200)*4;
+            int count=Math.min(mesh.quads[list],list==GlowMesh.SOLID?2200:5200)*4;
             if(count<=0)continue;
             boolean additive=list==GlowMesh.LIGHT;
             boolean emissive=c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.WHITE_NOVA||c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.APOCALYPSE_ABYSS||c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.MATOI_IZUNA||c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.MAGIC_MINE;
             var type=additive?Types.LIGHT:emissive?Types.SOLID:Types.MATERIAL;
-            VertexConsumer out=buffers.getBuffer(type);float[] data=MESH.at[list];int[] argb=MESH.argb[list];
+            VertexConsumer out=buffers.getBuffer(type);float[] data=mesh.at[list];int[] argb=mesh.argb[list];
             try{
                 for(int i=0,v=0;v<count;v++,i+=5){
-                    int rgba=argb[v],a=rgba>>>24;if(SCENE.calm&&(additive||!dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.darkFamily(c.page())))a=(int)(a*.55);
+                    int rgba=argb[v],a=rgba>>>24;if(calm&&(additive||!dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.darkFamily(c.page())))a=(int)(a*.55);
                     int k=additive?a:255;
                     var vertex=out.addVertex(m,data[i],data[i+1],data[i+2]).setUv(data[i+3],data[i+4])
                         .setColor((rgba>>16&255)*k/255,(rgba>>8&255)*k/255,(rgba&255)*k/255,additive?255:a);

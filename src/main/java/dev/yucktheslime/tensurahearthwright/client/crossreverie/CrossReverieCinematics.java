@@ -162,7 +162,9 @@ public final class CrossReverieCinematics {
         }
         ACTIVE.put(cue.caster(),new Visual(cue,time));
         if(cue.caster()==local){
-            if(abyssShot!=null&&(!abyssShot.token().equals(token)||cue.phase()!=CrossReverieCue.DESCENT))endAbyss(mc,"new_phase",true);
+            boolean sameCombo=abyssShot!=null&&abyssShot.token().equals(token)&&cue.page()==Page.MULTIPLEX_MAGIC
+                &&(cue.phase()==CrossReverieCue.DESCENT||cue.phase()==CrossReverieCue.IMPACT);
+            if(abyssShot!=null&&!sameCombo)endAbyss(mc,"new_phase",true);
             if(!SKIPPED.containsKey(token)&&GravityAbyssCameraTimeline.starts(true,cue.page()==Page.MULTIPLEX_MAGIC,cue.phase()==CrossReverieCue.DESCENT,abyssPermitted(mc)))startAbyss(mc,token,time,new Vec3(cue.x(),cue.y(),cue.z()));
         }
     }
@@ -205,7 +207,7 @@ public final class CrossReverieCinematics {
         if(forcedThird && mc.options.getCameraType()!=CameraType.THIRD_PERSON_BACK) {
             forcedThird=false;priorCamera=null;skipLocal();return; // user manually changed view
         }
-        boolean combo=v!=null&&abyssShot!=null&&abyssShot.token().equals(v.token())&&v.cue().phase()==CrossReverieCue.DESCENT;
+        boolean combo=v!=null&&abyssShot!=null&&abyssShot.token().equals(v.token())&&(v.cue().phase()==CrossReverieCue.DESCENT||v.cue().phase()==CrossReverieCue.IMPACT);
         if(v==null||(!v.cue().page().grand&&!combo)||mc.options.hideLightningFlash().get()||mc.options.screenEffectScale().get()<.08)restoreCamera(mc);
         else if(!forcedThird&&mc.options.getCameraType()==CameraType.FIRST_PERSON) {
             priorCamera=mc.options.getCameraType();forcedThird=true;
@@ -257,7 +259,7 @@ public final class CrossReverieCinematics {
         double age=world?shot.age(mc.level.getGameTime(),partial):GravityAbyssCameraTimeline.END;
         if(SKIPPED.containsKey(shot.token()))return "skip";
         Visual v=ACTIVE.get(shot.token().caster());
-        if(v==null||!shot.token().equals(v.token())||v.cue().phase()!=CrossReverieCue.DESCENT)return "cue_lost";
+        if(v==null||!shot.token().equals(v.token())||(v.cue().phase()!=CrossReverieCue.DESCENT&&v.cue().phase()!=CrossReverieCue.IMPACT))return "cue_lost";
         return GravityAbyssCameraTimeline.exitReason(age,world,alive,owned,permitted,mc.screen!=null||mc.isPaused(),abyssMovement(mc),changed,displaced);
     }
     private static GravityAbyssCameraTimeline.Point point(Vec3 p){return new GravityAbyssCameraTimeline.Point(p.x,p.y,p.z);}
@@ -415,6 +417,9 @@ public final class CrossReverieCinematics {
     /** Add subtle top framing and titles; deliberately do not cancel the HUD or hide the hotbar. */
     private static void onHud(RenderGuiEvent.Post event) {
         Minecraft mc=Minecraft.getInstance();float partial=event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        if(abyssShot!=null&&abyssExit(mc,partial)==null&&!mc.options.hideGui){
+            drawAbyssHud(event,mc,partial);return;
+        }
         Visual v=local(mc,partial); if(v==null||!v.cue().page().grand||mc.options.hideGui)return;
         int phase=v.cue().phase();double age=v.age(mc.level.getGameTime(),partial);
         double e=envelope(age,v.cue().ticks(),5,8);if(e<.02)return;
@@ -461,6 +466,36 @@ public final class CrossReverieCinematics {
                 }
             }
         }
+    }
+    /** Local Gravity Abyss letterbox and beat titles. Does not hide the hotbar or lock input. */
+    private static void drawAbyssHud(RenderGuiEvent.Post event,Minecraft mc,float partial){
+        var g=event.getGuiGraphics();int w=g.guiWidth(),h=g.guiHeight();
+        if(w<220||h<120)return;
+        double age=abyssShot.age(mc.level.getGameTime(),partial);
+        double e=GravityAbyssCameraTimeline.share(age);if(e<.02)return;
+        var stage=GravityAbyssCameraTimeline.stage(age);
+        int bar=Math.max(22,Math.min(46,(int)(h*.12)));
+        int alpha=(int)(220*e);
+        g.fill(0,0,w,bar,(alpha<<24)|0x07060C);
+        g.fill(0,h-bar,w,h,(alpha<<24)|0x07060C);
+        g.fill(0,bar,w,bar+1,((int)(160*e)<<24)|0xC9A0FF);
+        g.fill(0,h-bar-1,w,h-bar,((int)(160*e)<<24)|0xC9A0FF);
+        int white=((int)(235*e)<<24)|0xF6EFF8;
+        int tint=((int)(225*e)<<24)|0xA62B75;
+        g.drawCenteredString(mc.font,Component.literal("GRAVITY ABYSS  /  BOSS-BUSTER"),w/2,6,white);
+        String subtitle=switch(stage){
+            case MIRROR->"Open the seeker mirror";
+            case ARROW_SEAL->"Load the black arrow";
+            case GRAVITY_WELL->"Tear the well in front of the target";
+            case ARROW_FLIGHT->"Arrow enters the well";
+            case PAUSE->"Hold";
+            case BEAM->"Abyssal beam";
+            case SILENCE->"...";
+            case WOUND->"Delayed abyssal wound";
+            case RETURN->"Return";
+        };
+        g.drawCenteredString(mc.font,Component.literal(subtitle),w/2,18,tint);
+        g.drawCenteredString(mc.font,Component.literal("Sneak to skip"),w/2,h-bar+8,white);
     }
     /** Shared actual 3-D spell staging, visible to other players independently of local cutscene settings. */
     private static void render(RenderLevelStageEvent event) {

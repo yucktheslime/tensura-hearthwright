@@ -61,11 +61,25 @@ public final class CrossReverieRules {
         public long cooldownTicks(){return (this==DARK_BULLET||this==LIGHTNING_BULLET)?5:this==HEAVENS_FALL?7:20L*cooldownSeconds;}
     }
     public enum UltimateCategory { ORDINARY, BIOME_BUSTER, BOSS_BUSTER, WORLD_BUSTER }
+    /** Scale tier for presentation. Unlock {@link Page#tier} stays progression.
+     * Ordinary combat, including Dark Bullet and Lightning Bullet, remains untiered. */
     public static UltimateCategory category(Page page) {
-        if(page==Page.WHITE_NOVA)return UltimateCategory.BIOME_BUSTER;
-        if(page==Page.APOCALYPSE_ABYSS)return UltimateCategory.WORLD_BUSTER;
-        if(page==Page.ANNIHILATION_SPHERE||page==Page.MULTIPLEX_MAGIC)return UltimateCategory.BOSS_BUSTER;
-        return UltimateCategory.ORDINARY;
+        if(page==null)return UltimateCategory.ORDINARY;
+        return switch(page){
+            case WHITE_NOVA -> UltimateCategory.BIOME_BUSTER;
+            case APOCALYPSE_ABYSS -> UltimateCategory.WORLD_BUSTER;
+            case ANNIHILATION_SPHERE, MULTIPLEX_MAGIC -> UltimateCategory.BOSS_BUSTER;
+            default -> UltimateCategory.ORDINARY;
+        };
+    }
+    public static boolean buster(Page page){return category(page)!=UltimateCategory.ORDINARY;}
+    public static String scaleLabel(Page page){
+        return switch(category(page)){
+            case BOSS_BUSTER -> "Boss Buster";
+            case BIOME_BUSTER -> "Biome Buster";
+            case WORLD_BUSTER -> "World Buster";
+            default -> "Ordinary";
+        };
     }
     public enum EarlyMove { FALSE_PRESENCE, PANIC_BLUFF, NERVOUS_SIDESTEP, MUMBLED_INCANTATION, DESPERATE_WARD }
     /** Reserved until exact manga appearance and character own-use are verified. Never castable yet. */

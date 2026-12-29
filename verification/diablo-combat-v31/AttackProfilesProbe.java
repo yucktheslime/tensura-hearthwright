@@ -95,6 +95,9 @@ public final class AttackProfilesProbe {
         check(comboArrowOffset(7)<7-comboWellGap(7)&&comboWellGap(40)==6&&COMBO_ARROW_START<COMBO_ARROW_ARRIVE&&COMBO_ARROW_ARRIVE<MULTIPLEX_BEAM,"ordered spatial bow/arrow/well/beam");
         check(of(Page.WHITE_NOVA).motion()==Motion.WHITE_DESCENT&&of(Page.WHITE_NOVA).radius()==64&&category(Page.WHITE_NOVA)==UltimateCategory.BIOME_BUSTER,"white nova biome");
         check(of(Page.ANNIHILATION_SPHERE).focused()&&of(Page.ANNIHILATION_SPHERE).targetBudget()==1&&of(Page.ANNIHILATION_SPHERE).radius()==0&&category(Page.ANNIHILATION_SPHERE)==UltimateCategory.BOSS_BUSTER,"single boss strike");
+        check(category(Page.MULTIPLEX_MAGIC)==UltimateCategory.BOSS_BUSTER&&scaleLabel(Page.MULTIPLEX_MAGIC).equals("Boss Buster"),"gravity abyss boss-buster headliner");
+        check(category(Page.DARK_BULLET)==UltimateCategory.ORDINARY&&category(Page.LIGHTNING_BULLET)==UltimateCategory.ORDINARY&&!buster(Page.DARK_BULLET)&&!buster(Page.LIGHTNING_BULLET),"quick casts stay untiered");
+        for(Page tagged:Page.values())check(category(tagged)!=null&&scaleLabel(tagged)!=null,"every page has a scale tag");
         int[] pulses={1,9,17,24};
         for(int t=1;t<=24;t++){
             boolean expected=false;for(int pulse:pulses)expected|=t==pulse;

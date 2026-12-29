@@ -399,8 +399,8 @@ public final class DiabloFluidScenes extends GlowPieces {
             quad(GlowMesh.SOLID,FULL,tail,b,c,d,0,1,black,facet,facet,black);
             quad(GlowMesh.SOLID,FULL,d,c,b,tail,0,1,black,facet,facet,black);
         }
-        beam(STREAK,tail,tip,.24*scale,0xD80C37,alpha*.95,alpha*.95);
-        beam(STREAK,tail,tip,.44*scale,0x511582,alpha*.20,alpha*.24);
+        beam(STREAK,tail,tip,.28*scale,0xD80C37,alpha*.98,alpha*.98);
+        beam(STREAK,tail,tip,.52*scale,0x511582,alpha*.28,alpha*.32);
         for(int i=0;i<5;i++){
             double g=i*2.399963+clock*.14;double[] offset=add(add(p(0,0,0),side,Math.cos(g)),up,Math.sin(g));
             beam(STREAK,add(tail,offset,.12*scale),add(tip,offset,.16*scale),.12*scale,0xB50A24,alpha*.75,alpha*.67);
@@ -553,7 +553,7 @@ public final class DiabloFluidScenes extends GlowPieces {
         }
     }
     private void apocalypseScene(int phase,double age,int ticks,double radius,double ax,double ay,double az,double fx,double fz,double x,double y,double z){
-        double scale=calm?.50:1.0;double r=Math.max(7,Math.min(10,radius)),height=13;
+        double scale=calm?.50:1.0;double r=Math.max(7,Math.min(10,radius)),height=16;
         if(phase==0){
             double a=scale*smooth(age/12),grow=.9+3.4*smooth(age/35);
             double cx=ax+fx*.8,cz=az+fz*.8;
@@ -658,7 +658,7 @@ public final class DiabloFluidScenes extends GlowPieces {
         if(a<.01)return;
         // Broad space-lensing arcs lead into an accelerating stream of visual-only stones/dust.
         // Each particle shrinks and disappears at the singularity; no real terrain is removed.
-        for(int i=0;i<many(36);i++){
+        for(int i=0;i<many(18);i++){
             double u=(clock*.032+rnd(i,91))%1,angle=i*2.399963+u*u*8.5;
             double d=extent*Math.pow(1-u,2.05),py=y+.32+2.8*Math.sin(Math.PI*u);
             double px=x+Math.cos(angle)*d,pz=z+Math.sin(angle)*d,size=(.06+.14*rnd(i,92))*(1-.75*u);
@@ -749,7 +749,13 @@ public final class DiabloFluidScenes extends GlowPieces {
                 }
                 return;
             }
-            if(phase==2){mineSeal(x,y,z,Math.min(1,(t+1)/8)*Math.min(1,(life-t)/10));return;}
+            if(phase==2){
+                double a=Math.min(1,(t+1)/8)*Math.min(1,(life-t)/10);
+                mineSeal(x,y,z,a);
+                blackSphere(x,y+.22,z,.16,a,10,5);
+                dot(x,y+.22,z,.10,.10,0xFFFFFF,a*.85);
+                return;
+            }
             double r=Math.max(1,radius)*out3(t/7);
             if(!calm&&t<10)solidNovaDome(x,y+.035,z,r,r*.62,1);
             prismRing(x,y+.07,z,Math.max(.05,r),.09,fade);
@@ -765,10 +771,11 @@ public final class DiabloFluidScenes extends GlowPieces {
             if(phase==2){
                 double u=safe(q),px=hx+(x-hx)*u,py=hy+(y-hy)*u,pz=hz+(z-hz)*u;
                 for(int i=-1;i<=1;i+=2){
-                    beam(LINE,p(px-dz*.42,py-.42*i,pz+dx*.42),p(px+dz*.42,py+.42*i,pz-dx*.42),.21,0x8DDCFF,fade,fade);
-                    beam(LINE,p(px-dz*.31,py-.31*i,pz+dx*.31),p(px+dz*.31,py+.31*i,pz-dx*.31),.075,0xFFFFFF,fade,fade);
+                    beam(LINE,p(px-dz*.52,py-.52*i,pz+dx*.52),p(px+dz*.52,py+.52*i,pz-dx*.52),.26,0x8DDCFF,fade,fade);
+                    beam(LINE,p(px-dz*.38,py-.38*i,pz+dx*.38),p(px+dz*.38,py+.38*i,pz-dx*.38),.09,0xFFFFFF,fade,fade);
                 }
-                dot(px,py,pz,.38,.38,0xDFFFFF,fade*.65);
+                frostSpire(px,py-.35,pz,.22,.85,fade*.92,3);
+                dot(px,py,pz,.28,.28,0xDFFFFF,fade*.45);
             }else{
                 for(int i=0;i<5;i++){double g=i*2.399963;dot(x+Math.cos(g)*.8*out3(t/8),y+.3+t*.04,z+Math.sin(g)*.8*out3(t/8),.1,.23,0xE7FFFF,fade);}
             }
@@ -790,11 +797,11 @@ public final class DiabloFluidScenes extends GlowPieces {
                 beam(LINE,D,C,.18,0xFFFFFF,waveA,waveA);
             }
         }
-        for(int i=0;i<many(65);i++){
+        for(int i=0;i<many(36);i++){
             double g=(rnd(i,22)-.5)*Math.PI/2,dist=radius*Math.sqrt(rnd(i,42));
             if(dist>front)continue;
             double vx=dx*Math.cos(g)-dz*Math.sin(g),vz=dz*Math.cos(g)+dx*Math.sin(g);
-            frostSpire(x+vx*dist,y-.03,z+vz*dist,.18+.38*rnd(i,85),(.5+1.9*rnd(i,33))*smooth((front-dist)/2),tail*.91,i);
+            frostSpire(x+vx*dist,y-.03,z+vz*dist,.22+.46*rnd(i,85),(.7+2.3*rnd(i,33))*smooth((front-dist)/2),tail*.94,i);
         }
     }
     private void ordinary(Page page,int phase,double q,double fade,double ax,double ay,double az,double dx,double dz,double x,double y,double z,double radius){
@@ -865,11 +872,10 @@ public final class DiabloFluidScenes extends GlowPieces {
                 }
                 case ABSOLUTE_ZERO -> {
                     if(radius>=16){
-                        for(int i=0;i<many(110);i++){
+                        for(int i=0;i<many(28);i++){
                             double g=i*2.399963,d=radius*Math.sqrt(rnd(i,77)),drop=(q*1.65+rnd(i,79))%1;
                             double sx=x+Math.cos(g)*d,sz=z+Math.sin(g)*d,sy=y+8*(1-drop);
-                            dot(sx,sy,sz,.095,.20,0xDFFFFF,fade*.80);
-                            beam(STREAK,p(sx,sy+.8,sz),p(sx,sy,sz),.055,0xD0F5FF,fade*.12,fade*.70);
+                            frostSpire(sx,sy-.4,sz,.08,.55,fade*.55,i);
                         }
                     }
                 }
@@ -917,9 +923,9 @@ public final class DiabloFluidScenes extends GlowPieces {
                     double h=(wide?.9:1.1)+(wide?3.8:1.4)*rnd(j,82);
                     frostSpire(x+Math.cos(angle)*dist,y-.05,z+Math.sin(angle)*dist,.22+.47*rnd(j,83),h*spikeGrowth,frozen*.89,j);
                 }
-                if(wide&&t<42)for(int i=0;i<many(100);i++){
+                if(wide&&t<42)for(int i=0;i<many(24);i++){
                     double g=i*2.399963,d=max*Math.sqrt(rnd(i,77)),drop=(t*.07+rnd(i,79))%1;
-                    dot(x+Math.cos(g)*d,y+8*(1-drop),z+Math.sin(g)*d,.095,.16,0xDFFBFF,a*.85);
+                    frostSpire(x+Math.cos(g)*d,y+7.2*(1-drop),z+Math.sin(g)*d,.07,.42,a*.70,i);
                 }
                 if(t<22)flat(GlowMesh.LIGHT,DOT,x,y+.025,z,rr,0x99DFFF,a*.20);
             }
@@ -1013,8 +1019,10 @@ public final class DiabloFluidScenes extends GlowPieces {
                 double dx=x-sx,dy=y-sy,dz=z-sz,len=Math.max(.01,Math.sqrt(dx*dx+dy*dy+dz*dz));
                 double trail=Math.min(3.8,len*u),a=scale*(.9-.20*u);
                 double[] A=p(px-dx/len*trail,py-dy/len*trail,pz-dz/len*trail),B=p(px,py,pz);
-                beam(STREAK,A,B,.63,0xF260D2,a*.66,a*.12);beam(STREAK,A,B,.28,0xFFD2F4,a,a*.72);beam(STREAK,A,B,.11,0xFFFFFF,a,a);
-                dot(px,py,pz,.39,.39,0xFFE5FA,a*.74);
+                beam(STREAK,A,B,.78,0xF260D2,a*.72,a*.18);beam(STREAK,A,B,.34,0xFFD2F4,a,a*.80);beam(STREAK,A,B,.14,0xFFFFFF,a,a);
+                double[] tip=p(px+dx/len*.42,py+dy/len*.42,pz+dz/len*.42);
+                beam(STREAK,B,tip,.22,0xFFF8FF,a,a*.4);
+                dot(px,py,pz,.28,.28,0xFFFFFF,a*.88);
             }else if(phase==3){
                 double a=scale*(1-smooth(age/11)),r=.25+1.3*out3(age/6);
                 dot(x,y,z,r,r,0xFFD1F3,a*.58);dot(x,y,z,r*.4,r*.4,0xFFFFFF,a);
@@ -1090,12 +1098,12 @@ public final class DiabloFluidScenes extends GlowPieces {
                 double side=radius>0?((nonce&1)==0?1.15:-1.15):0;
                 double sx=ax-fz0*side,sy=ay+1.62,sz=az+fx0*side;
                 double px=sx+(x-sx)*u,py=sy+(y-sy)*u-(1-rise)*1.2,pz=sz+(z-sz)*u;
-                boulder(px,py,pz,.48+.08*rnd(0,17),age*.53,1);
+                boulder(px,py,pz,.92+.12*rnd(0,17),age*.53,1);
             }else if(phase==3){
                 double end=1-safe(age/duration);
                 for(int i=0;i<7;i++){
                     double g=i*2.399963+rnd(i,60),d=(1-end)*(.8+rnd(i,30));
-                    boulder(x+Math.cos(g)*d,y+Math.sin(age*.38)*(.4+rnd(i,9)),z+Math.sin(g)*d,.06+.10*rnd(i,20),age*.42+i,end);
+                    boulder(x+Math.cos(g)*d,y+Math.sin(age*.38)*(.4+rnd(i,9)),z+Math.sin(g)*d,.10+.16*rnd(i,20),age*.42+i,end);
                 }
             }
             return;
@@ -1109,9 +1117,13 @@ public final class DiabloFluidScenes extends GlowPieces {
                 double dx=x-sx,dy=y-sy,dz=z-sz,len=Math.max(.01,Math.sqrt(dx*dx+dy*dy+dz*dz));
                 double tail=Math.min(.8,len*u);
                 if(u<.45){double flash=1-u/.45;dot(sx,sy,sz,.24,.24,0xFF477D,flash*.95);dot(sx,sy,sz,.10,.10,0xFFF2F4,flash);}
-                blackSphere(px,py,pz,.085,1,8,4);
-                dot(px,py,pz,.15,.15,0x7A1849,.35);
-                if(tail>.02)beam(STREAK,p(px-dx/len*tail,py-dy/len*tail,pz-dz/len*tail),p(px,py,pz),.065,0x6F254F,.08,.55);
+                blackSphere(px,py,pz,.13,1,10,5);
+                // Dark swirl rings from the approved still. Distinct from Dark Press accretion rings.
+                ring(px,py,pz,.22,.028,0x2A1020,0.92);
+                ring(px,py+.01,pz,.30,.022,0x6A1838,0.70);
+                ring(px,py-.01,pz,.18,.018,0x12080E,0.85);
+                dot(px,py,pz,.08,.08,0x050308,.55);
+                if(tail>.02)beam(STREAK,p(px-dx/len*tail,py-dy/len*tail,pz-dz/len*tail),p(px,py,pz),.045,0x3A1024,.04,.28);
             }else if(phase==3){
                 double end=1-safe(age/duration),r=.12+.30*out3(age/4);
                 dot(x,y,z,r,r,0xDB4876,end*.65);
@@ -1151,6 +1163,8 @@ public final class DiabloFluidScenes extends GlowPieces {
                     // Radius is fixed to a small fraction of a block. No tail, streak, column,
                     // ribbons or floor rings during the fall; visual weight is reserved for impact.
                     double[] path=CrossReverieAttackProfiles.whiteNovaPath(age,ticks,ax+fx0*.82-fz0*.40,ay+1.52,az+fz0*.82+fx0*.40,x,y,z);
+                    // Last eight ticks hold the star over the target before the blast.
+                    if(age>ticks-8)path=CrossReverieAttackProfiles.whiteNovaPath(ticks,ticks,ax+fx0*.82-fz0*.40,ay+1.52,az+fz0*.82+fx0*.40,x,y,z);
                     double px=path[0],py=path[1],pz=path[2],r=.125+.012*Math.sin(age*.38);
                     double twinkle=.82+.18*Math.sin(age*.34);
                     dot(px,py,pz,r,r,0xFFFFFF,twinkle);
@@ -1186,21 +1200,21 @@ public final class DiabloFluidScenes extends GlowPieces {
                 if(!calm&&dome>.1)solidNovaDome(x,y+.09,z,dome,dome*.79,solidAlpha);
                 if(!calm&&dome>.3)novaCorona(x,y+.1,z,dome*1.018,dome*.79,Math.max(.06,dome*.025),strength*.22);
                 // The edge is translucent and spectral while the interior is solid white.
-                if(dome>.1)ball(x,y+.4,z,dome*1.025,0xC8E8FF,strength*.35,strength*.15,0,age*.008);
+                if(dome>.1)ball(x,y+.4,z,dome*1.025,0xC8E8FF,strength*.28,strength*.12,0,age*.008);
                 prismRing(x,y+.24,z,front,Math.max(.20,front*.023),strength);
                 prismRing(x,y+.9,z,front*.985,Math.max(.10,front*.012),strength*.64);
-                plume(x,y+.08,z,front,2+front*.19,62,strength*.50,0xD8EEFF,0x8DC7FF,0xF7FCFF);
+                plume(x,y+.08,z,front,2+front*.19,28,strength*.38,0xD8EEFF,0x8DC7FF,0xF7FCFF);
                 prismBeam(x,y,z,x,y+Math.min(108,18+max*1.28),z,Math.max(.22,front*.055),strength*.55);
                 // Smoothly swept, restrained spectral rays at the outward edge; no strobe.
-                for(int i=0;i<many(20);i++){
-                    double g=i*6.283/many(20)+rnd(i,77)*.15,d=front*1.04,l=front*(.08+.09*rnd(i,78));
+                for(int i=0;i<many(12);i++){
+                    double g=i*6.283/many(12)+rnd(i,77)*.15,d=front*1.04,l=front*(.08+.09*rnd(i,78));
                     int tint=i%3==0?0xF5C7E8:i%3==1?0xB7E5FF:0xFFFFD5;
                     beam(STREAK,p(x+Math.cos(g)*d,y+front*.045,z+Math.sin(g)*d),
                         p(x+Math.cos(g)*(d+l),y+front*.06+l*.3,z+Math.sin(g)*(d+l)),Math.max(.10,front*.009),tint,strength*.37,0);
                 }
-                double flash=smooth(age/4)*(1-smooth(age/16))*(calm?.16:.32);
+                double flash=smooth(age/4)*(1-smooth(age/16))*(calm?.16:.28);
                 dot(x,y+2,z,max*.30*open,Math.max(.2,max*.065*open),0xF2FAFF,flash);
-                embers(x,y,z,max,max*.4,fade*.65,rgb,bright);
+                embers(x,y,z,max,max*.4,fade*.40,rgb,bright);
             }
             case ANNIHILATION_SPHERE -> {
                 // Large VISUAL burst with focused damage: dark inward collapse before a

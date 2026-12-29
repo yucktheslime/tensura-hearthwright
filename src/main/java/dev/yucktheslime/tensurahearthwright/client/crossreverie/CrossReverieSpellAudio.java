@@ -154,8 +154,8 @@ public final class CrossReverieSpellAudio {
             looping=false;delay=0;pitch=token.page()==Page.HEAVENS_FALL?.70f:token.page()==Page.DARK_BULLET?1.35f:token.page()==Page.MATOI_IZUNA?.78f:1f;
             volume=switch(phase){
                 case "charge"->token.page().grand?.78f:.68f;
-                case "release"->token.page()==Page.HEAVENS_FALL?.45f:token.page()==Page.DARK_BULLET?.36f:token.page()==Page.WHITE_NOVA?.28f:token.page().grand?.95f:.86f;
-                default->token.page()==Page.HEAVENS_FALL?.62f:token.page()==Page.DARK_BULLET?.50f:token.page()==Page.MATOI_IZUNA?1.15f:token.page().grand?1.08f:.96f;
+                case "release"->token.page()==Page.HEAVENS_FALL?.62f:token.page()==Page.DARK_BULLET?.42f:token.page()==Page.WHITE_NOVA?.22f:token.page()==Page.MULTIPLEX_MAGIC?.90f:token.page().grand?.95f:.86f;
+                default->token.page()==Page.HEAVENS_FALL?.88f:token.page()==Page.DARK_BULLET?.58f:token.page()==Page.MATOI_IZUNA?1.15f:token.page()==Page.WHITE_NOVA?1.18f:token.page()==Page.MULTIPLEX_MAGIC?1.16f:token.page().grand?1.08f:.96f;
             };
         }
         void finish(){stop();}
