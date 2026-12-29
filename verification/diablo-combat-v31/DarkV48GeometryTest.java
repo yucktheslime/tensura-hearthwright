@@ -33,8 +33,12 @@ public final class DarkV48GeometryTest{
   scene.ladderRelease=true;draw(dark[3],2,2,144,8,0,1.62,18);check(q()>solo+100,"ladder release did not fire every sigil");scene.ladderRelease=false;
   double[][] five=new double[8][];for(int i=0;i<8;i++)five[i]=new double[]{(i-3.5)*3,1,18};
   scene.copies=five;
-  for(int age=0;age<144;age++){draw(Page.MULTIPLEX_MAGIC,2,age,144,8.5,0,1,18);if(age>70&&age<100)check(span(0)>15,"copies missing");if(age>=117&&age<140)check(q()==0,"multiplex pause");peak=Math.max(peak,q());count++;}
-  for(int age=0;age<130;age++){draw(Page.MULTIPLEX_MAGIC,3,age,130,8.5,0,1,18);if(age>8&&age<100)check(black()>50,"copy tendrils missing");peak=Math.max(peak,q());count++;}
+  for(int age=0;age<28;age++){draw(Page.MULTIPLEX_MAGIC,2,age,144,8.5,0,1,18);if(age>12)check(m.quads[1]>20&&max(2)<6,"portal missing");peak=Math.max(peak,q());count++;}
+  for(int s=0;s<46;s++){scene.sinceSplit=s;draw(Page.MULTIPLEX_MAGIC,2,28+s,144,8.5,0,1,18);if(s>16&&s<26)check(span(0)>10,"copies missing "+span(0)+" "+s);peak=Math.max(peak,q());count++;}
+  scene.sinceSplit=-1;
+  scene.chainVictims=five;
+  for(int age=0;age<74;age++){draw(Page.MULTIPLEX_MAGIC,3,age,74,8.5,0,1,18);check(m.quads[1]==0,"multiplex aftermath draws wells or tendrils");peak=Math.max(peak,q());count++;}
+  scene.chainVictims=new double[0][];
   scene.copies=new double[0][];
   System.out.println("PASS "+count+" samples: chant glow, overhead gate, sky-launched arrow, gravity chain gate/arrow/orb/Black Well/beam, fizzle beat, tendrils and abyss vortex. peak "+peak+" quads.");
  }

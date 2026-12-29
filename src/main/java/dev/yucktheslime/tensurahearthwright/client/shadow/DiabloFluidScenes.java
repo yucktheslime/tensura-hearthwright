@@ -300,6 +300,7 @@ public final class DiabloFluidScenes extends GlowPieces {
     public boolean ladderRelease;
     /** Live targets of the Multiplex Magic copies, main target first. */
     public double[][] copies=new double[0][];
+    public double sinceSplit=-1;
     /** Sky vortex anchor above the caster, shared with the seal renderer and cameras. */
     public static double[] skyVortex(double ax,double ay,double az,double fx,double fz){return new double[]{ax+fx*2,ay+CrossReverieAttackProfiles.SKY_VORTEX_HEIGHT,az+fz*2};}
     public static double[] staffGem(double ax,double ay,double az,double fx,double fz){return new double[]{ax+fx*.75-fz*.4,ay+1.5,az+fz*.75+fx*.4};}
@@ -796,121 +797,80 @@ public final class DiabloFluidScenes extends GlowPieces {
         }
         hoop(C,U,V,r*.25,Math.max(.04,r*.03),col,a);
     }
-    /** Lighter Black Well for each Multiplex copy. */
-    private void copyWell(double[] W,double[] H,double r,double a,double charge){
-        if(a<.01||r<.05)return;
-        double glow=(calm?.5:1)*a;
-        double[] U=p(-H[2],0,H[0]),V=p(0,1,0),toCam=sub(p(camX,camY,camZ),W);
-        double facing=toCam[0]*H[0]+toCam[2]*H[2],dist=Math.max(.5,Math.abs(facing));
-        double[] face=add(W,H,facing>=0?.03:-.03);
-        disc(W,U,V,r,0x000000,a,24);
-        double cu=toCam[0]*U[0]+toCam[2]*U[2],cv=toCam[1];
-        for(int layer=0;layer<3;layer++){
-            double k=dist/(dist+r*(.8+layer*1.5));
-            for(int i=0;i<14;i++){
-                int id=layer*50+i;double g=rnd(id,201)*6.283+clock*.006,d=r*1.4*Math.sqrt(rnd(id,202));
-                double pu=cu+(Math.cos(g)*d-cu)*k,pv=cv+(Math.sin(g)*d-cv)*k;
-                if(pu*pu+pv*pv>r*r*.8)continue;
-                double[] P=add(add(face,U,pu),V,pv);
-                dot(P[0],P[1],P[2],.1,.1,i%3==0?0xFF80C0:0xD0C0FF,glow*(1-.2*layer));
-            }
+    /** Upright Multiplex portal: a swirling violet doorway framed by mirrored sigils. */
+    private void multiplexPortal(double[] C,double[] H,double open,double a,double flash){
+        if(a<.01||open<.02)return;
+        double glow=(calm?.5:1)*a,r=CrossReverieAttackProfiles.PORTAL_RADIUS*open;
+        double[] U=p(-H[2],0,H[0]),V=p(0,1,0);
+        int n=Math.max(24,many(48));
+        int in=color(0x0A0018,a*.85),out=color(0x300060,a*.6);
+        for(int i=0;i<n;i++){
+            double g=i*Math.PI*2/n,h=(i+1)*Math.PI*2/n;
+            quad(GlowMesh.SOLID,FULL,C,planePoint(C,U,V,g,r),planePoint(C,U,V,h,r),C,0,1,in,out,out,in);
         }
-        for(int i=0;i<16;i++){
-            if(rnd(i,301)<.2)continue;
-            double g=i*Math.PI/8;
-            double[] A=planePoint(face,U,V,g,r),B=planePoint(face,U,V,g+.17,r*(1.12+.1*rnd(i,304))),E=planePoint(face,U,V,g+.34,r*1.03);
-            int col=i%2==0?0xFF2050:0xB040FF;
-            beam(LINE,A,B,r*.1,col,glow,glow);beam(LINE,B,E,r*.1,col,glow,glow);
-            if(i%2==0){double[] M=planePoint(face,U,V,g+.1,r*1.5),T=planePoint(face,U,V,g-.05,r*(1.8+.4*rnd(i,402)));
-                beam(LINE,A,M,r*.08,col,glow,glow*.7);beam(LINE,M,T,r*.05,col,glow*.7,0);}
-        }
-        if(charge>0)hoop(face,U,V,r*(1.5-.45*charge),r*.08,0xF0C0FF,glow*charge);
-    }
-    private void copyBeam(double[] W,double[] tgt,double[] H,double L,double a){
-        double glow=(calm?.5:1)*a;
-        double[] back=add(W,H,.1),end=add(p(tgt[0],W[1],tgt[2]),H,4),tip=lerp(back,end,out3((L+1)/3));
-        double r=.45*(.4+.6*a);
-        double[] sd=planeSide(H),up=p(0,1,0);
-        int c=color(0x000000,a);
-        for(int k=0;k<10;k++){
-            double g=k*Math.PI/5,h=(k+1)*Math.PI/5;
-            quad(GlowMesh.SOLID,FULL,planePoint(back,sd,up,g,r),planePoint(tip,sd,up,g,r*.6),planePoint(tip,sd,up,h,r*.6),planePoint(back,sd,up,h,r),0,1,c,c,c,c);
-        }
-        double[] view=unit(sub(lerp(back,tip,.5),p(camX,camY,camZ))),side=unit(cross3(H,view));
         for(int s=-1;s<=1;s+=2){
-            double[] P=add(add(back,side,s*r*1.2),view,-r*.5),Q=add(add(tip,side,s*r*.8),view,-r*.5);
-            beam(STREAK,P,Q,.9,0xC030FF,glow,glow*.6);
-            beam(LINE,P,Q,.25,0xFF60D0,glow,glow*.6);
+            double[] face=add(C,H,.05*s);
+            for(int i=0;i<6;i++){
+                final double g0=i*1.047;final int sd=s;
+                thread(q->planePoint(face,U,V,g0+sd*(q*2.4-clock*.15),r*(.95-.85*q)),q->glow*.8*Math.sin(Math.PI*q),10,r*.04,i%2==0?0xA040FF:0xFF40C0);
+            }
+            hoop(face,U,V,r,r*.08,0xC060FF,glow);
         }
-        dot(tgt[0],tgt[1],tgt[2],1.8,1.8,0xD060FF,glow*.6);
+        multiplexSigil(add(C,H,-.12),U,V,r*1.35,glow,1);
+        multiplexSigil(add(C,H,.12),U,V,r*1.2,glow*.7,-1);
+        for(int i=0;i<8;i++){
+            double g=i*Math.PI/4+clock*.02;
+            double[] A=planePoint(C,U,V,g,r*1.35),B=planePoint(C,U,V,g+.1,r*1.6);
+            beam(LINE,A,B,r*.06,0xFF40C0,glow,0);
+        }
+        if(flash>0){
+            dot(C[0],C[1],C[2],r*1.3,r*1.3,0xF0C0FF,glow*flash);
+            hoop(C,U,V,r*(.2+.9*(1-flash)),r*.12,0xFFFFFF,glow*flash);
+        }
     }
-    private void multiplexSplit(double T,double ax,double ay,double az,double x,double y,double z){
+    private void portalScene(double T,double S,double ax,double ay,double az,double x,double y,double z){
         double scale=calm?.5:1;
         double[] H=Math.hypot(x-ax,z-az)<1e-4?p(0,0,1):unit(p(x-ax,0,z-az)),U=p(-H[2],0,H[0]),V=p(0,1,0);
-        double[] core=CrossReverieAttackProfiles.multiplexCore(ax,ay,az,x,z);
-        int SP=CrossReverieAttackProfiles.MULTIPLEX_SPLIT,FA=CrossReverieAttackProfiles.MULTIPLEX_FAN,AR=CrossReverieAttackProfiles.MULTIPLEX_ARRIVE,
-            BM=CrossReverieAttackProfiles.MULTIPLEX_BEAM,PA=CrossReverieAttackProfiles.CHAIN_PAUSE,EF=CrossReverieAttackProfiles.CHAIN_EFFECT;
-        int END=CrossReverieAttackProfiles.MULTIPLEX_END+CrossReverieAttackProfiles.ABYSS_AFTERMATH;
+        double[] P0=CrossReverieAttackProfiles.multiplexPortal(ax,ay,az,x,z);
+        int SH=CrossReverieAttackProfiles.PORTAL_SHOT,SP=CrossReverieAttackProfiles.PORTAL_SPLIT,FL=CrossReverieAttackProfiles.PORTAL_FLIGHT,CL=CrossReverieAttackProfiles.PORTAL_CLOSE;
+        if(S<0){
+            multiplexPortal(P0,H,out3((T+1)/10),1,0);
+            double[] hand=staffGem(ax,ay,az,H[0],H[2]);
+            if(T<SH){double k=smooth(T/SH);dot(hand[0],hand[1],hand[2],.2+.4*k,.2+.4*k,0xC050FF,scale*k);}
+            else{
+                double u=safe((T-SH)/(SP-SH));
+                comet(lerp(hand,P0,u),unit(sub(P0,hand)),1.1,1);
+            }
+            return;
+        }
+        double close=1-smooth((S-FL*.6)/(CL+FL*.4));
+        double flash=1-smooth(S/10);
+        if(close>0)multiplexPortal(P0,H,.4+.6*close,close,flash);
+        if(S<12){double k=S/12;hoop(add(P0,H,.3),U,V,1+4*out3(k),.25,0xE080FF,scale*(1-k));}
         double[][] targets=copies.length>0?copies:new double[][]{p(x,y,z)};
         int n=targets.length;
-        double form=out3((T+1)/14),coreA=1-smooth((T-SP-4)/10);
-        if(coreA>0){
-            multiplexSigil(core,U,V,2.6*form,scale*coreA,1);
-            multiplexSigil(add(core,H,-.6),U,V,1.8*form,scale*coreA*.6,-1);
-            if(T<SP){
-                double g=out3(T/SP);
-                voidOrb(add(core,H,.3),.3+.7*g,0xC050FF,1);
-                for(int i=0;i<many(16);i++){double k=(T*.06+rnd(i,5))%1;double[] P=planePoint(core,U,V,i*2.4,2.6*(1-k));dot(P[0],P[1],P[2],.1,.1,0xFF70E0,scale);}
-            }
-        }
-        if(T>=SP&&T<SP+12){
-            double k=(T-SP)/12;
-            dot(core[0],core[1],core[2],2+4*k,2+4*k,0xF0B0FF,scale*(1-k));
-            hoop(core,U,V,1+5*out3(k),.25,0xFF60E0,scale*(1-k));
-        }
-        if(T>=SP&&T<PA){
-            double q0=quality;
-            quality=Math.max(.2,q0/Math.max(1,n*.6));
-            for(int i=0;i<n;i++){
-                double[] tgt=targets[i];
-                double[] D=Math.hypot(tgt[0]-core[0],tgt[2]-core[2])<1e-3?H:unit(p(tgt[0]-core[0],0,tgt[2]-core[2]));
-                double gap=Math.min(CrossReverieAttackProfiles.MULTIPLEX_WELL_GAP,Math.hypot(tgt[0]-core[0],tgt[2]-core[2])*.5);
-                double spread=n==1?0:(i/(double)(n-1)-.5)*2;
-                double[] W=add(add(p(tgt[0],tgt[1]+.8+(i%2)*.9,tgt[2]),D,-gap),U,spread*1.2);
-                D=Math.hypot(tgt[0]-W[0],tgt[2]-W[2])<1e-3?D:unit(p(tgt[0]-W[0],0,tgt[2]-W[2]));
-                double[] fan=add(add(add(core,U,spread*Math.min(7,1.6*n)),V,1.2+1.5*(1-Math.abs(spread))),H,1.5);
-                double[] SU=p(-D[2],0,D[0]);
-                double mirror=i%2==0?1:-1;
-                if(T<AR){
-                    double u=out3((T-SP)/(FA-SP)),v=safe((T-FA)/(AR-FA));
-                    double[] P=T<FA?lerp(core,fan,u):lerp(fan,W,v*v*(3-2*v));
-                    double link=1-smooth((T-FA)/(AR-FA));
-                    beam(STREAK,core,P,.7,0xC040FF,scale*link*.8,scale*link);
-                    beam(LINE,core,P,.15,0xFF80E0,scale*link,scale*link);
-                    multiplexSigil(add(P,D,-.2),SU,V,1.1*u,scale,mirror);
-                    voidOrb(P,.5,0xD050FF,1);
-                }else{
-                    double open=out3((T-AR)/10),fade=T<BM?1:1-smooth((T-BM-8)/(PA-BM-8));
-                    if(T>=BM)copyBeam(W,tgt,D,T-BM,fade);
-                    double sig=1-smooth((T-AR-6)/10);
-                    if(sig>0)multiplexSigil(add(W,D,-.3),SU,V,1.1+1.2*open,scale*sig,mirror);
-                    copyWell(W,D,(i==0?1.6:1.3)*open,fade,T<BM?smooth((T-BM+12)/12):0);
+        for(int i=0;i<n;i++){
+            double[] tgt=targets[i];
+            double side=(tgt[0]-P0[0])*U[0]+(tgt[2]-P0[2])*U[2];
+            double spread=n==1?0:Math.abs(side)>.5?Math.max(-1,Math.min(1,side/6)):(i%2==0?1:-1)*.5;
+            double[] exit=add(add(P0,H,.4),U,spread*1.2);
+            double[] bend=add(add(lerp(exit,tgt,.4),U,spread*4),V,2.2+.8*(1-Math.abs(spread)));
+            java.util.function.DoubleFunction<double[]> path=u->lerp(lerp(exit,bend,u),lerp(bend,tgt,u),u);
+            if(S<FL){
+                double u=safe(S/FL);u=u*u*.6+u*.4;
+                double[] head=path.apply(u),last=head;
+                for(int j=1;j<=8;j++){
+                    double[] nx=path.apply(Math.max(0,u-j*.04));
+                    double w=1-j/9.0;
+                    beam(STREAK,last,nx,1.4*w,0xA040FF,scale*.9*w,scale*.8*w);
+                    beam(LINE,last,nx,.25*w,0xE0A0FF,scale*w,scale*.8*w);
+                    last=nx;
                 }
-            }
-            quality=q0;
-        }
-        if(T>=EF){
-            double[][] victims=chainVictims.length>0?chainVictims:targets;
-            double tw=T-EF,grow=out3((tw+1)/8),fadeT=1-smooth((T-(END-14))/14);
-            int each=Math.max(2,Math.min(6,12/victims.length));
-            for(int k=0;k<victims.length;k++){
-                double[] v=victims[k];
-                dot(v[0],v[1],v[2],1.3*grow,1.7*grow,0xFF1030,scale*fadeT*.45);
-                for(int i=0;i<each;i++){
-                    double g=i*2*Math.PI/each+k*.7+clock*.02,len=(2+1.2*rnd(i,k+80))*grow;
-                    double[] out=p(v[0]+Math.cos(g)*len,v[1]+(.2+2*rnd(i,k+90))*grow,v[2]+Math.sin(g)*len);
-                    tendril(v,out,.26,fadeT,300+k*11+i,.7);
-                }
+                voidOrb(head,i==0?.7:.55,0xC050FF,1);
+            }else if(S<FL+10){
+                double k=(S-FL)/10;
+                dot(tgt[0],tgt[1],tgt[2],1+2*k,1+2*k,0xB040FF,scale*(1-k)*.8);
+                ring(tgt[0],tgt[1]-.8,tgt[2],.5+2*k,.12,0xD080FF,scale*(1-k));
             }
         }
     }
@@ -939,8 +899,19 @@ public final class DiabloFluidScenes extends GlowPieces {
             return;
         }
         if(page==Page.MULTIPLEX_MAGIC){
-            if(phase==2)multiplexSplit(age,ax,ay,az,x,y,z);
-            else if(phase==3)multiplexSplit(CrossReverieAttackProfiles.MULTIPLEX_END+age,ax,ay,az,x,y,z);
+            if(phase==2){
+                double S=sinceSplit>=0?sinceSplit:copies.length==0&&age>=CrossReverieAttackProfiles.PORTAL_SPLIT?age-CrossReverieAttackProfiles.PORTAL_SPLIT:-1;
+                portalScene(age,S,ax,ay,az,x,y,z);
+            }else if(phase==3){
+                // Keep a faint void haze over each marked target while the lingering damage runs.
+                double a=scale*(1-smooth((age-(ticks-12))/12));
+                for(double[] v:chainVictims){
+                    ring(v[0],v[1]-.9,v[2],1+.15*Math.sin(age*.3),.15,0xA040FF,a);
+                    dot(v[0],v[1],v[2],1.3,1.6,0x7020E0,a*.5);
+                    for(int i=0;i<3;i++){final double g0=i*2.094+age*.12;
+                        thread(q->p(v[0]+Math.cos(g0+q*4)*.8,v[1]-.9+q*2.4,v[2]+Math.sin(g0+q*4)*.8),q->a*Math.sin(Math.PI*q),10,.12,0xB060FF);}
+                }
+            }
             return;
         }
         if(phase==2&&age<14){

@@ -61,7 +61,7 @@ public final class CrossReverieSpells {
             dir=aim.point().subtract(pos).normalize(); remaining=profile.range();
         }
         final Map<UUID,Vec3> lifted=new LinkedHashMap<>();
-        List<UUID> copies=List.of();
+        List<UUID> copies=List.of(); Vec3 portal,portalNormal; int splitAt=-1; boolean fed;
         void begin(Stage next){stage=next;elapsed=0;}
     }
     private static final Map<ServerPlayer,Charge> CHARGES=new WeakHashMap<>();
@@ -75,7 +75,7 @@ public final class CrossReverieSpells {
         int accepted,applied,copies;boolean stopped;UUID arc;long arcAt=ARC_LAUNCH;Runnable settle;
         BowGate(ServerPlayer p,Aim aim,double damage,int nonce){level=p.serverLevel();at=aim.center();heading=horizontalForward(p);normal=heading.scale(BOW_NORMAL_FORWARD).add(0,BOW_NORMAL_UP,0).normalize();targetPoint=aim.point();target=aim.target();this.damage=damage;this.nonce=nonce;opened=now(p);}
     }
-    private record Wound(Active cast,UUID victim,long starts,double share){Wound(Active cast,UUID victim,long starts){this(cast,victim,starts,1);}}
+    private record Wound(Active cast,UUID victim,long starts){}
     private static final ResourceKey<DamageType> BLEED_DAMAGE=ResourceKey.create(Registries.DAMAGE_TYPE,ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID,"cross_reverie_bleed"));
     private static final class MineField {
         final List<Active> wards=new ArrayList<>();
@@ -756,10 +756,27 @@ public final class CrossReverieSpells {
             CrossReverieCue.send(p,a.page,a.nonce,CrossReverieCue.IMPACT,a.at,ABYSS_AFTERMATH,(float)a.profile.radius());finish(p,a);
         }
     }
-    /** Multiplex Magic: one copy per nearby enemy, each with its own beam and delayed wound. */
+    private record VoidMark(Active cast,UUID victim,long starts,double share){}
+    private static final Map<ServerPlayer,List<VoidMark>> VOID_MARKS=new WeakHashMap<>();
+    private static DamageSource voidSource(ServerPlayer p,ServerLevel level){
+        var types=level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE);
+        for(String id:new String[]{"space_elemental","darkness_elemental","magic"}){
+            var holder=types.getHolder(ResourceKey.create(Registries.DAMAGE_TYPE,ResourceLocation.fromNamespaceAndPath("tensura",id)));
+            if(holder.isPresent())return new DamageSource(holder.get(),p,p);
+        }
+        return new DamageSource(types.getHolderOrThrow(VOID_DAMAGE),p,p);
+    }
+    /** Multiplex Magic: the shot enters the portal and leaves as homing copies. */
     private static void splitCopies(ServerPlayer p,Active a){
         if(a.pos.distanceToSqr(p.getEyePosition())>44*44){cancelActive(p,a);return;}
-        if(a.elapsed==MULTIPLEX_SPLIT){
+        if(a.portal==null){
+            Vec3 feet=a.pos.subtract(0,p.getEyeHeight(),0);
+            double[] c=multiplexPortal(feet.x,feet.y,feet.z,a.at.x,a.at.z);
+            a.portal=new Vec3(c[0],c[1],c[2]);
+            Vec3 flat=a.at.subtract(feet).multiply(1,0,1);
+            a.portalNormal=flat.lengthSqr()<1e-6?horizontalForward(p):flat.normalize();
+        }
+        if(a.splitAt<0&&(a.fed||a.elapsed>=PORTAL_SPLIT)){
             LivingEntity main=a.target!=null&&a.level.getEntity(a.target) instanceof LivingEntity l&&enemy(p,l)?l:null;
             if(main!=null)a.at=middle(main);
             List<MultiplexCandidate<UUID>> near=new ArrayList<>();
@@ -771,26 +788,54 @@ public final class CrossReverieSpells {
             UUID first=main!=null?main.getUUID():near.isEmpty()?null:near.get(0).id();
             a.copies=multiplexTargets(first,near,dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.multiplexCopies());
             if(a.copies.isEmpty()){cancelActive(p,a);return;}
+            a.splitAt=a.elapsed;
         }
-        if(a.elapsed>=MULTIPLEX_SPLIT&&a.elapsed<=MULTIPLEX_BEAM&&(a.elapsed-MULTIPLEX_SPLIT)%4==0||a.elapsed==MULTIPLEX_BEAM){
+        if(a.splitAt<0)return;
+        int since=a.elapsed-a.splitAt;
+        if(since<=PORTAL_FLIGHT&&(since%2==0||since==PORTAL_FLIGHT)){
             for(int i=0;i<a.copies.size();i++)
                 if(a.level.getEntity(a.copies.get(i)) instanceof LivingEntity e&&e.isAlive())
                     CrossReverieCue.send(p,a.page,a.nonce,CrossReverieCue.DESCENT,middle(e),0,i+1);
         }
-        if(a.elapsed==MULTIPLEX_BEAM){
-            List<Wound> wounds=new ArrayList<>();
+        if(since==PORTAL_FLIGHT){
+            List<VoidMark> marks=new ArrayList<>();
             a.pulseAttempted.clear();
             for(int i=0;i<a.copies.size();i++){
-                if(!(a.level.getEntity(a.copies.get(i)) instanceof LivingEntity e)||!enemy(p,e)||!clearLine(p,p.getEyePosition(),middle(e)))continue;
+                if(!(a.level.getEntity(a.copies.get(i)) instanceof LivingEntity e)||!enemy(p,e)||!clearLine(p,a.portal,middle(e)))continue;
                 double share=multiplexShare(i);
-                if(applyAccepted(p,a,e,a.damage*share*beamFraction(),true)&&e.isAlive())
-                    wounds.add(new Wound(a,e.getUUID(),now(p)+MULTIPLEX_WOUND_DELAY,share));
+                if(applyAccepted(p,a,e,a.damage*share*PORTAL_IMPACT,true)&&e.isAlive())
+                    marks.add(new VoidMark(a,e.getUUID(),now(p),share));
             }
-            if(!wounds.isEmpty())ABYSS_WOUNDS.put(p,wounds);
+            if(!marks.isEmpty())VOID_MARKS.put(p,marks);
         }
-        if(a.elapsed>=MULTIPLEX_END){
-            CrossReverieCue.send(p,a.page,a.nonce,CrossReverieCue.IMPACT,a.at,ABYSS_AFTERMATH,(float)a.profile.radius());finish(p,a);
+        if(since>=PORTAL_FLIGHT+PORTAL_CLOSE){
+            CrossReverieCue.send(p,a.page,a.nonce,CrossReverieCue.IMPACT,a.at,VOID_DURATION-PORTAL_CLOSE+4,(float)a.profile.radius());finish(p,a);
         }
+    }
+    private static void tickVoid(ServerPlayer p){
+        List<VoidMark> marks=VOID_MARKS.get(p);if(marks==null)return;
+        for(Iterator<VoidMark> it=marks.iterator();it.hasNext();){
+            VoidMark mark=it.next();Active cast=mark.cast();long age=now(p)-mark.starts();
+            if(age>VOID_DURATION||!available(p,cast.page)||p.serverLevel()!=cast.level){it.remove();continue;}
+            if(!(cast.level.getEntity(mark.victim()) instanceof LivingEntity target)||!enemy(p,target)||!loaded(cast.level,middle(target))
+                ||!cast.level.mayInteract(p,target.blockPosition())||target.distanceToSqr(p)>64*64){it.remove();continue;}
+            if(age%5==0)point(cast,ParticleTypes.REVERSE_PORTAL,middle(target),6,.4,.02);
+            if(!voidPulse(age))continue;
+            DamageSource source=voidSource(p,cast.level);
+            float amount=(float)Math.min(Float.MAX_VALUE,cast.damage*mark.share()*VOID_PULSE);
+            if(!CrossReverieReflection.nativeSpell(p,target,source,amount,ignored->{})){Vec3 motion=target.getDeltaMovement();target.invulnerableTime=0;if(target.hurt(source,amount))target.setDeltaMovement(motion);}
+            if(age>=VOID_DURATION||!target.isAlive())it.remove();
+        }
+        if(marks.isEmpty())VOID_MARKS.remove(p,marks);
+    }
+    /** A real projectile shot into an open Multiplex portal becomes its input. */
+    private static void feedPortal(net.minecraft.world.entity.projectile.Projectile shot){
+        if(!(shot.getOwner() instanceof ServerPlayer p)||shot.level()!=p.serverLevel()||shot.isRemoved())return;
+        Active a=ACTIVE.get(p);
+        if(a==null||a.page!=Page.MULTIPLEX_MAGIC||a.portal==null||a.splitAt>=0||a.fed||a.level!=shot.level())return;
+        Vec3 s=shot.getPosition(0),e=shot.position();
+        if(s.distanceToSqr(e)>16*16)return;
+        if(portalCross(s.x,s.y,s.z,e.x,e.y,e.z,a.portal.x,a.portal.y,a.portal.z,a.portalNormal.x,a.portalNormal.z)){a.fed=true;shot.discard();}
     }
     private static void tickWound(ServerPlayer p){
         List<Wound> wounds=ABYSS_WOUNDS.get(p);if(wounds==null)return;
@@ -803,10 +848,10 @@ public final class CrossReverieSpells {
             int stage=woundPulse((int)age);if(stage<0)continue;
             cast.pulseAttempted.clear();
             boolean accepted;
-            if(stage%2==0)accepted=applyAccepted(p,cast,target,cast.damage*wound.share()*woundFraction(stage),false);
+            if(stage%2==0)accepted=applyAccepted(p,cast,target,cast.damage*woundFraction(stage),false);
             else{
                 var source=new DamageSource(cast.level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(BLEED_DAMAGE),p,p);
-                float amount=(float)Math.min(Float.MAX_VALUE,cast.damage*wound.share()*woundFraction(stage));
+                float amount=(float)Math.min(Float.MAX_VALUE,cast.damage*woundFraction(stage));
                 accepted=!CrossReverieReflection.nativeSpell(p,target,source,amount,ignored->{})&&target.hurt(source,amount);
             }
             if(accepted&&target.isAlive()){
@@ -1264,7 +1309,7 @@ public final class CrossReverieSpells {
         shot.setDeltaMovement(direction.scale(speed));shot.hurtMarked=true;
     }
     @SubscribeEvent public static void gateProjectileTick(net.neoforged.neoforge.event.tick.EntityTickEvent.Post event){
-        if(event.getEntity() instanceof net.minecraft.world.entity.projectile.Projectile shot)checkBowCross(shot,shot.position());
+        if(event.getEntity() instanceof net.minecraft.world.entity.projectile.Projectile shot){feedPortal(shot);checkBowCross(shot,shot.position());}
     }
     // The target may move or a neutral may step into the emitted path. Never let a
     // mirror output deliver its copied magic to arbitrary/now-protected living entities.
@@ -1371,13 +1416,13 @@ public final class CrossReverieSpells {
                 }
             }
         }
-        tickMines(p);tickBow(p);tickWound(p);CrossReverieFlight.tick(p);
+        tickMines(p);tickBow(p);tickWound(p);tickVoid(p);CrossReverieFlight.tick(p);
         CrossReverieTerrain.tick(p);
     }
     @SubscribeEvent public static void logout(PlayerEvent.PlayerLoggedOutEvent event){
-        if(event.getEntity() instanceof ServerPlayer p){cancel(p);cancelMines(p);cancelBow(p);ABYSS_WOUNDS.remove(p);CrossReverieTerrain.clear(p);}
+        if(event.getEntity() instanceof ServerPlayer p){cancel(p);cancelMines(p);cancelBow(p);ABYSS_WOUNDS.remove(p);VOID_MARKS.remove(p);CrossReverieTerrain.clear(p);}
     }
     @SubscribeEvent public static void death(LivingDeathEvent event){
-        if(event.getEntity() instanceof ServerPlayer p){cancel(p);cancelMines(p);cancelBow(p);ABYSS_WOUNDS.remove(p);CrossReverieTerrain.clear(p);}
+        if(event.getEntity() instanceof ServerPlayer p){cancel(p);cancelMines(p);cancelBow(p);ABYSS_WOUNDS.remove(p);VOID_MARKS.remove(p);CrossReverieTerrain.clear(p);}
     }
 }

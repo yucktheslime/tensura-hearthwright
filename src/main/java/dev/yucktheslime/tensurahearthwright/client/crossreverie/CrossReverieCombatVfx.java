@@ -62,22 +62,28 @@ public final class CrossReverieCombatVfx {
     private static final Map<Key,Long> LADDER=new LinkedHashMap<>();
     /** Whether this cast was charged on the Dark Arc Seek hold ladder. */
     public static boolean ladderRelease(int caster,int nonce){return LADDER.containsKey(new Key(caster,nonce));}
-    private static final Map<Key,double[][]> COPIES=new LinkedHashMap<>();
+    private record Copies(double[][] at,long split){}
+    private static final Map<Key,Copies> COPIES=new LinkedHashMap<>();
     /** Stores a Multiplex Magic copy position; such cues are never drawn on their own. */
     public static boolean copyCue(CrossReverieCue cue){
         if(cue.page()!=Page.MULTIPLEX_MAGIC||cue.phase()!=CrossReverieCue.DESCENT||cue.ticks()!=0)return false;
+        ClientLevel level=Minecraft.getInstance().level;
         int i=(int)cue.radius()-1,max=dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.MULTIPLEX_MAX_COPIES;
-        if(i<0||i>=max)return true;
-        Key k=new Key(cue.caster(),cue.nonce());
-        double[][] list=COPIES.computeIfAbsent(k,x->new double[max][]);
-        list[i]=new double[]{cue.x(),cue.y(),cue.z()};
+        if(level==null||i<0||i>=max)return true;
+        Copies list=COPIES.computeIfAbsent(new Key(cue.caster(),cue.nonce()),x->new Copies(new double[max][],level.getGameTime()));
+        list.at()[i]=new double[]{cue.x(),cue.y(),cue.z()};
         while(COPIES.size()>16)COPIES.remove(COPIES.keySet().iterator().next());
         return true;
     }
     public static double[][] copies(int caster,int nonce){
-        double[][] list=COPIES.get(new Key(caster,nonce));
+        Copies list=COPIES.get(new Key(caster,nonce));
         if(list==null)return new double[0][];
-        return java.util.Arrays.stream(list).filter(java.util.Objects::nonNull).toArray(double[][]::new);
+        return java.util.Arrays.stream(list.at()).filter(java.util.Objects::nonNull).toArray(double[][]::new);
+    }
+    /** Ticks since the portal split, or -1 before it has. */
+    public static double sinceSplit(int caster,int nonce,float partial){
+        Copies list=COPIES.get(new Key(caster,nonce));ClientLevel level=Minecraft.getInstance().level;
+        return list==null||level==null?-1:Math.max(0,level.getGameTime()-list.split()+partial);
     }
     public static void receive(CrossReverieCue cue){
         ClientLevel here=Minecraft.getInstance().level;

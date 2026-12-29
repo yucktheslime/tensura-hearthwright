@@ -22,8 +22,16 @@ public final class MultiplexCopiesTest{
   check(multiplexShare(0)==1&&multiplexShare(1)==.5&&multiplexShare(4)==.5,"copy damage share");
   double total=0;for(int i=0;i<MULTIPLEX_DEFAULT_COPIES;i++)total+=multiplexShare(i);
   check(total==3,"five copies total three full spells");
-  check(MULTIPLEX_SPLIT<MULTIPLEX_FAN&&MULTIPLEX_FAN<MULTIPLEX_ARRIVE&&MULTIPLEX_ARRIVE<MULTIPLEX_BEAM,"split order");
-  double[] core=multiplexCore(0,0,0,0,20);check(core[0]==0&&core[2]==3&&core[1]==3,"core in front of caster");
-  System.out.println("PASS multiplex copies: cap 5, nearest targets, main 100%, copies 50%");
+  check(PORTAL_SHOT<PORTAL_SPLIT&&PORTAL_SPLIT+PORTAL_FLIGHT+PORTAL_CLOSE<MULTIPLEX_END,"portal order");
+  double[] gate=multiplexPortal(0,0,0,0,20);check(gate[0]==0&&gate[2]==PORTAL_DISTANCE&&gate[1]==2.4,"portal in front of caster");
+  check(portalCross(0,2.4,3,0,2.4,5,gate[0],gate[1],gate[2],0,1),"projectile feeds the portal");
+  check(!portalCross(0,2.4,5,0,2.4,3,gate[0],gate[1],gate[2],0,1),"backward shot ignored");
+  check(!portalCross(4,2.4,3,4,2.4,5,gate[0],gate[1],gate[2],0,1),"shot beside the portal ignored");
+  double sum=PORTAL_IMPACT;int pulses=0;
+  for(int t=-1;t<=VOID_DURATION+20;t++)if(voidPulse(t)){pulses++;sum+=VOID_PULSE;}
+  check(pulses==VOID_PULSES&&Math.abs(sum-1)<1e-9,"impact plus void equals one full spell");
+  check(VOID_DURATION>=80&&VOID_DURATION<=100,"void lingers four to five seconds");
+  check(VOID_DURATION-PORTAL_CLOSE+4<=200,"aftermath cue bound");
+  System.out.println("PASS multiplex copies: cap 5, nearest targets, main 100%, copies 50%, 40% impact and 60% lingering void");
  }
 }

@@ -16,7 +16,7 @@ public final class DiabloHitScenes extends GlowPieces {
         case BLACK_HOLE_ARROW,BLACK_WELL,DARKNESS_LANCE,NARAKU->44;
         case DARK_PRESS,APOCALYPSE_ABYSS,SHINING_LANCE,ANNIHILATION_SPHERE->36;
         case WHITE_NOVA,DARK_ARC_SEEK->28;
-        case LIGHTNING_BULLET->16; case AERO_SHREDDER->30; case MULTIPLEX_MAGIC,GRAVITY_ABYSS->CrossReverieAttackProfiles.MULTIPLEX_WOUND_DELAY+128;
+        case LIGHTNING_BULLET->16; case AERO_SHREDDER->30; case GRAVITY_ABYSS->CrossReverieAttackProfiles.MULTIPLEX_WOUND_DELAY+128; case MULTIPLEX_MAGIC->CrossReverieAttackProfiles.VOID_DURATION+10;
         case MATOI_IZUNA->68;
         case HEAVENS_FALL,DARK_BULLET->10;
         case ABYSSAL_THRONE->30;
@@ -84,7 +84,19 @@ public final class DiabloHitScenes extends GlowPieces {
         switch(page){
             case LIGHTNING_BULLET -> {dot(x,cy,z,r*.8,h*.3,0xFFF1FA,a*pulse);fan(x,cy,z,r*1.45,h*.55,a,0xFFD9ED);}
             case AERO_SHREDDER -> {wrap(x,y,z,r*1.4,h,a*.75,0xDDF39B,1);slash(x,y,z,r*1.5,h,a*.8,0xF6FFD7,1);fan(x,cy,z,r*1.5,h,a*.6,0xBDD45C);}
-            case MULTIPLEX_MAGIC,GRAVITY_ABYSS -> {
+            case MULTIPLEX_MAGIC -> {
+                // Lingering void aura that clings to the target for the whole damage over time.
+                if(!survived&&age>16)break;
+                double tick=1-(age%CrossReverieAttackProfiles.VOID_INTERVAL)/CrossReverieAttackProfiles.VOID_INTERVAL;
+                dot(x,cy,z,r*1.7,h*.8,0x6A20D0,a*(.5+.25*tick));
+                wrap(x,y,z,r*1.3,h*1.1,a,0xA040FF,1);
+                ring(x,y+.08,z,r*(1.2+.4*(1-tick)),.08,0xC070FF,a*(.4+.5*tick));
+                for(int i=0;i<10;i++){
+                    double k=(age*.04+rnd(i,7))%1,g=rnd(i,8)*6.283+age*.05;
+                    dot(x+Math.cos(g)*r*1.1,y+h*1.2*k,z+Math.sin(g)*r*1.1,.12,.12,0xD090FF,a*Math.sin(Math.PI*k));
+                }
+            }
+            case GRAVITY_ABYSS -> {
                 // Accepted, survived native target only: deliberate pause before eruption.
                 if(!survived||age<CrossReverieAttackProfiles.MULTIPLEX_WOUND_DELAY)break;
                 double local=age-CrossReverieAttackProfiles.MULTIPLEX_WOUND_DELAY,age48=local+20;

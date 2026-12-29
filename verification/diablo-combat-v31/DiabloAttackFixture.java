@@ -397,7 +397,8 @@ public final class DiabloAttackFixture {
     private static int minDelay(Page page){
         return switch(page){
             case AERO_SHREDDER -> 7;
-            case MULTIPLEX_MAGIC,GRAVITY_ABYSS -> CrossReverieAttackProfiles.MULTIPLEX_BEAM-1;
+            case GRAVITY_ABYSS -> CrossReverieAttackProfiles.MULTIPLEX_BEAM-1;
+            case MULTIPLEX_MAGIC -> CrossReverieAttackProfiles.PORTAL_FLIGHT;
             case MATOI_IZUNA -> CrossReverieAttackProfiles.MATOI_WRAP_TICKS-1;
             case BLACK_HOLE_ARROW -> 8;
             case ABSOLUTE_ZERO,FLARE_BURST -> 3;

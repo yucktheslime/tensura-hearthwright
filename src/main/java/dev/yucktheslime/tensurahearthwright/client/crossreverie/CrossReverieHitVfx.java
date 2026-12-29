@@ -30,7 +30,7 @@ public final class CrossReverieHitVfx {
     private static void prune(ClientLevel l,long time){
         if(l!=level||time<previousTime)reset(l);
         previousTime=time;
-        SEEN.entrySet().removeIf(e->time-e.getValue()>Math.max(160,DiabloHitScenes.life(dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.MULTIPLEX_MAGIC)));
+        SEEN.entrySet().removeIf(e->time-e.getValue()>Math.max(160,DiabloHitScenes.life(dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.GRAVITY_ABYSS)));
         ACTIVE.entrySet().removeIf(e->time-e.getValue().start>=DiabloHitScenes.life(e.getValue().cue.page(),e.getValue().cue.coldTicks()));
     }
     public static void receive(CrossReverieHitCue cue){
