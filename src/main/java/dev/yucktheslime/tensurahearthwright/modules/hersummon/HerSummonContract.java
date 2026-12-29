@@ -7,11 +7,11 @@ import java.util.random.RandomGenerator;
 public final class HerSummonContract {
     public enum Phase { UNBOUND, PREPARING_FIRST, MANIFESTED, DISMISSED, PREPARING_RETURN, LOCKED }
     public enum LearnedMove { MAGICAL_BLADE, MANA_STRIKE }
-    public enum EarthItem { LASER_POINTER, LIGHTER, BANDAGE, PHARMACY_KIT, SPRAY, BATTERY_MOUSE }
+    public enum EarthItem { LASER_POINTER, LIGHTER, BANDAGE, PHARMACY_KIT, SPRAY, BATTERY_MOUSE, MOSQUITO_COIL, ENERGY_TONIC }
     // Gameplay adaptation based on established story utility objects; order and durability are not canon numbers.
-    public static final List<EarthItem> ORDER=List.of(EarthItem.SPRAY,EarthItem.BATTERY_MOUSE,EarthItem.LIGHTER,EarthItem.BANDAGE,EarthItem.LASER_POINTER,EarthItem.PHARMACY_KIT);
+    public static final List<EarthItem> ORDER=List.of(EarthItem.SPRAY,EarthItem.BATTERY_MOUSE,EarthItem.LIGHTER,EarthItem.BANDAGE,EarthItem.LASER_POINTER,EarthItem.PHARMACY_KIT,EarthItem.MOSQUITO_COIL,EarthItem.ENERGY_TONIC);
     public static final int MAX_TIER=ORDER.size()+1;
-    public static int durability(EarthItem item){return switch(item){case SPRAY->8;case BATTERY_MOUSE->6;case LIGHTER->10;case BANDAGE->5;case LASER_POINTER->6;case PHARMACY_KIT->3;};}
+    public static int durability(EarthItem item){return switch(item){case SPRAY->8;case BATTERY_MOUSE->6;case LIGHTER->10;case BANDAGE->5;case LASER_POINTER->6;case PHARMACY_KIT->3;case MOSQUITO_COIL->4;case ENERGY_TONIC->5;};}
     public record State(Phase phase,UUID owner,UUID actor,long generation,List<EarthItem> supplies,int tier,int uses,boolean legendary,boolean permanent) {
         public State {
             Objects.requireNonNull(phase);supplies=List.copyOf(supplies);
@@ -34,6 +34,15 @@ public final class HerSummonContract {
         public boolean mastered(){return tier==MAX_TIER;}
         public int appearance(){return Math.max(1,tier);}
         public boolean randomReturnEligible(){return phase==Phase.MANIFESTED&&!mastered()&&uses==0;}
+    }
+    /** Upgrade the prior seven-stage mastered contract without resetting gear, generation or stay. */
+    public static State restore(int schema,Phase phase,UUID owner,UUID actor,long generation,List<EarthItem> items,int tier,int uses,boolean legendary,boolean permanent){
+        // Schema 0 predates the battery stage; keep existing migration but recognize genuine old mastery.
+        if(schema==0&&tier>=2){tier++;if(tier==7&&legendary&&uses==0)items=ORDER.subList(0,6);}
+        if(schema<3&&tier==7&&legendary&&uses==0&&items.equals(ORDER.subList(0,6))){
+            tier=MAX_TIER;items=ORDER;
+        }
+        return new State(phase,owner,actor,generation,items,tier,uses,legendary,permanent);
     }
     private static State copy(State s,Phase p){return new State(p,s.owner,s.actor,s.generation,s.supplies,s.tier,s.uses,s.legendary,s.permanent);}
     public static State start(State s,UUID owner,UUID actor,boolean eligible){
@@ -76,7 +85,7 @@ public final class HerSummonContract {
     /** Pure random check, only after exhaustion and never after mastery/permanent stay. */
     public static boolean randomReturn(State s,RandomGenerator random){return s.randomReturnEligible()&&random.nextInt(30)==0;}
     /** User-approved native EP balance. Actual max magicule/aura are set by native attributes. */
-    public static double baseEp(int tier){return switch(Math.max(1,tier)){case 1->500000;case 2->800000;case 3->1250000;case 4->2000000;case 5->3000000;case 6->4000000;default->5000000;};}
+    public static double baseEp(int tier){return switch(Math.max(1,tier)){case 1->500000;case 2->800000;case 3->1250000;case 4->2000000;case 5->3000000;case 6->4000000;case 7->4350000;case 8->4650000;default->5000000;};}
     public static double resistance(double attackerEp,double actorEp){
         if(!Double.isFinite(attackerEp)||!Double.isFinite(actorEp)||actorEp<=0)return 1;
         double ratio=Math.max(0,attackerEp)/actorEp;

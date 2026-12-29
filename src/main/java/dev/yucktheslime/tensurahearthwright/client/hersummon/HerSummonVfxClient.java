@@ -72,7 +72,7 @@ public final class HerSummonVfxClient {
             var glow=buffers.getBuffer(energy);Vec3 start=d.from(),end=d.to();
             if(d.phase()==0){
                 var entity=mc.level.getEntity(d.actor());if(entity!=null)start=entity.position().add(0,entity.getBbHeight()*.68,0).add(entity.getLookAngle().scale(.45));
-                int rgb=switch(d.kind()){case LASER_POINTER->0xff4048;case SPRAY->0xffe99f;case BATTERY_MOUSE->0xb8d3ff;case LIGHTER->0xffa044;case BANDAGE,PHARMACY_KIT->0x77dfff;};
+                int rgb=switch(d.kind()){case LASER_POINTER->0xff4048;case SPRAY->0xffe99f;case BATTERY_MOUSE->0xb8d3ff;case LIGHTER->0xffa044;case BANDAGE,PHARMACY_KIT->0x77dfff;case MOSQUITO_COIL->0xe6c64f;case ENERGY_TONIC->0x46c6ff;};
                 Vec3 dir=end.subtract(start).normalize();if(dir.lengthSqr()<.1)dir=new Vec3(0,1,0);
                 if(d.kind()==dev.yucktheslime.tensurahearthwright.modules.hersummon.HerSummonContract.EarthItem.SPRAY){
                     // Soft aerosol stream, not a solid laser: diverging tiny wisps during the windup.
@@ -190,6 +190,57 @@ public final class HerSummonVfxClient {
                     flare(soft,pose,end,camera,1.55,0xffa329,(int)(110*envelope));
                     buffers.endBatch(SOFT);glow=buffers.getBuffer(energy);
                     sparks(glow,pose,end,dir,t,0xffb21f,16);
+                }
+                case MOSQUITO_COIL -> {
+                    // Original gold hexagonal protective field, spinning coil crest, cascading internal pulses.
+                    Vec3 ground=end,up=new Vec3(0,1,0);
+                    double radius=8*Math.min(1,t*5),rise=5*Math.min(1,t*6),fader=Math.min(1,t*8)*Math.min(1,(1-t)*5);
+                    for(int k=0;k<6;k++){
+                        double a=k*Math.PI/3,b=(k+1)*Math.PI/3;
+                        Vec3 x=ground.add(radius*Math.cos(a),0,radius*Math.sin(a)),y=ground.add(radius*Math.cos(b),0,radius*Math.sin(b));
+                        tube(glow,pose,x,y,.055,.055,0xffd160,(int)(185*fader),5);
+                        tube(glow,pose,x.add(0,rise,0),y.add(0,rise,0),.037,.037,0xffd96e,(int)(140*fader),5);
+                        quad(glow,pose,x,y,y.add(0,rise,0),x.add(0,rise,0),0xffca37,(int)(22*fader));
+                        tube(glow,pose,x,x.add(0,rise,0),.025,.025,0xffd07a,(int)(130*fader),5);
+                    }
+                    for(int k=0;k<3;k++){double f=(t*2+k/3d)%1;ring(glow,pose,ground.add(0,f*rise,0),up,radius*.98,.035,0xffcb55,(int)(125*fader*(1-f)),60);}
+                    Vec3 prev=ground.add(0,1.8,0);
+                    for(int j=1;j<=70;j++){
+                        double f=j/70d,a=f*Math.PI*6+t*1.4,r=f*.95;
+                        Vec3 next=ground.add(Math.cos(a)*r,1.8,Math.sin(a)*r);
+                        tube(glow,pose,prev,next,.038,.038,0xe3d96a,(int)(190*fader),6);prev=next;
+                    }
+                    // Six deterministic pulse events coincide with the field's sustained damage.
+                    double pulse=(age%12)/12d;
+                    for(int j=0;j<7;j++){
+                        double a=j*2.399+Math.floor(age/12)*.8;
+                        Vec3 point=ground.add(Math.cos(a)*radius*.68,0,Math.sin(a)*radius*.68);
+                        ring(glow,pose,point,up,.15+1.55*pulse,.04,0xffdf8a,(int)(150*fader*(1-pulse)),28);
+                        sparks(glow,pose,point.add(0,.2,0),up,pulse,0xffba4c,8);
+                    }
+                }
+                case ENERGY_TONIC -> {
+                    var tonicActor=mc.level.getEntity(d.actor());Vec3 torso=tonicActor==null?start:tonicActor.position().add(0,tonicActor.getBbHeight()*.5,0);
+                    Vec3 dir=end.subtract(start).normalize();if(dir.lengthSqr()<.1)dir=new Vec3(0,1,0);
+                    Vec3 up=new Vec3(0,1,0),u=orthogonal(dir),w=dir.cross(u);
+                    for(int k=0;k<3;k++){
+                        Vec3 prev=torso.add(0,-.9,0);
+                        for(int j=1;j<=22;j++){double f=j/22d,a=f*Math.PI*3+k*2.094+t*12,r=.35+.38*Math.sin(f*Math.PI);
+                            Vec3 next=torso.add(Math.cos(a)*r,-.9+2.2*f,Math.sin(a)*r);
+                            tube(glow,pose,prev,next,.045*(1-f)+.018,.02,0x4798ff,(int)(160*envelope),6);prev=next;}
+                    }
+                    double front=Math.min(1,t*4.5);
+                    if(t<.52){
+                        Vec3 tip=start.lerp(end,front);
+                        for(int j=0;j<7;j++){double a=j*2.399+t*3;Vec3 off=u.scale(Math.cos(a)*.46*front).add(w.scale(Math.sin(a)*.46*front));
+                            tube(glow,pose,tip.subtract(dir.scale(.45+front*1.4)).add(off),tip.add(off),.065,.016,0x8edfff,(int)(200*envelope),8);}
+                        ring(glow,pose,tip,dir,.45+front, .05,0x7cdfff,(int)(180*envelope),36);
+                    }
+                    if(t>.18)ring(glow,pose,end,dir,.3+3.4*t,.045,0x70d5ff,(int)(160*(1-t)),48);
+                    var soft=buffers.getBuffer(SOFT);
+                    flare(soft,pose,torso,camera,.95,0x2580ff,(int)(65*envelope));
+                    if(t>.18)flare(soft,pose,end,camera,1.6*(1-t)+.1,0x90dfff,(int)(100*envelope));
+                    buffers.endBatch(SOFT);glow=buffers.getBuffer(energy);
                 }
                 case BANDAGE,PHARMACY_KIT -> {
                     Vec3 feet=end.add(0,-1.2,0),up=new Vec3(0,1,0);

@@ -37,9 +37,9 @@ public final class HerSummonSavedData extends SavedData {
             for(int i=0;i<list.size();i++)items.add(EarthItem.valueOf(list.getString(i)));
             if(tag.contains("Tier")){
                 int tier=tag.getInt("Tier");
-                // Earlier CI candidate had five levels. Shift old progress without refill or resetting identity.
-                if(!tag.contains("ProgressionSchema")&&tier>=2){tier++;if(tier==MAX_TIER)items=new ArrayList<>(ORDER);}
-                d.state=new State(phase,owner,actor,tag.getLong("Generation"),items,tier,tag.getInt("Uses"),tag.getBoolean("Legendary"),tag.getBoolean("Permanent"));
+                int schema=tag.contains("ProgressionSchema")?tag.getInt("ProgressionSchema"):0;
+                d.state=restore(schema,phase,owner,actor,tag.getLong("Generation"),items,tier,tag.getInt("Uses"),tag.getBoolean("Legendary"),tag.getBoolean("Permanent"));
+                if(schema<3)d.setDirty();
             } else if(phase==Phase.UNBOUND) d.state=State.empty();
             else if(phase==Phase.LOCKED) d.state=State.locked(owner,actor);
             else if(phase==Phase.PREPARING_FIRST) d.state=new State(phase,owner,actor,0,List.of(),0,0,false,false);
@@ -57,7 +57,7 @@ public final class HerSummonSavedData extends SavedData {
         tag.putString("Phase",state.phase().name());
         if(state.owner()!=null)tag.putUUID("Owner",state.owner());
         if(state.actor()!=null)tag.putUUID("Actor",state.actor());
-        tag.putLong("Generation",state.generation());tag.putInt("ProgressionSchema",2);tag.putInt("Tier",state.tier());tag.putInt("Uses",state.uses());tag.putBoolean("Legendary",state.legendary());tag.putBoolean("Permanent",state.permanent());
+        tag.putLong("Generation",state.generation());tag.putInt("ProgressionSchema",3);tag.putInt("Tier",state.tier());tag.putInt("Uses",state.uses());tag.putBoolean("Legendary",state.legendary());tag.putBoolean("Permanent",state.permanent());
         ListTag items=new ListTag();state.supplies().forEach(i->items.add(StringTag.valueOf(i.name())));tag.put("Supplies",items);
         if(!dormant.isEmpty())tag.put("Dormant",dormant.copy());
         return tag;

@@ -31,6 +31,11 @@ public class ContractProbe {
         }
         ok(start(State.locked(woman,actor),woman,actor,true).phase()==Phase.LOCKED);
         ok(baseEp(1)==500000&&baseEp(MAX_TIER)==5000000);
+        State legacy=restore(2,Phase.MANIFESTED,woman,actor,18,ORDER.subList(0,6),7,0,true,true);
+        ok(legacy.mastered()&&legacy.permanent()&&legacy.generation()==18&&legacy.owner().equals(woman)&&legacy.actor().equals(actor)&&legacy.supplies().equals(ORDER));
+        State previous=restore(2,Phase.MANIFESTED,woman,actor,4,List.of(EarthItem.PHARMACY_KIT),6,2,false,false);
+        ok(previous.tier()==6&&previous.uses()==2&&previous.supplies().equals(List.of(EarthItem.PHARMACY_KIT)));
+        ok(commit(start(dismiss(restore(2,Phase.MANIFESTED,woman,actor,6,List.of(),6,0,true,false),woman,actor),woman,actor,true),woman,actor,rng).supplies().equals(List.of(EarthItem.MOSQUITO_COIL)));
         for(int i=2;i<=MAX_TIER;i++)ok(baseEp(i)>baseEp(i-1));
         ok(resistance(1000,500000)<.04&&resistance(500000,500000)==1&&resistance(1200000,500000)==1);
         ok(resistance(Double.NaN,500000)==1);

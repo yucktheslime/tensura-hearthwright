@@ -39,7 +39,8 @@ public final class HerSummonCombat {
     private static final Map<VillagerEntityMCA,Combat> ACTIVE=new WeakHashMap<>();
     private record Threat(UUID target,long expires){}
     private record Cast(EarthItem item,LearnedMove learned,UUID target,long release,long expire,long generation){}
-    private static final class Combat {Threat threat;Cast cast;long cooldown;int cursor;}
+    private record CoilField(Vec3 center,long expires,long generation){}
+    private static final class Combat {Threat threat;Cast cast;CoilField field;long cooldown;int cursor;}
     private HerSummonCombat(){}
     /** Initial adaptation values, not invented canon EP claims. Never reset progress on recall. */
     public static void initialize(VillagerEntityMCA actor){
@@ -104,6 +105,11 @@ public final class HerSummonCombat {
         ServerPlayer owner=owner(level,state);
         if(owner==null||owner.level()!=level||!owner.isAlive()||owner.isSpectator())return;
         Combat c=ACTIVE.computeIfAbsent(actor,v->new Combat());long now=level.getGameTime();
+        if(c.field!=null){
+            CoilField field=c.field;
+            if(now>=field.expires()||field.generation()!=state.generation()||actor.distanceToSqr(field.center())>16*16)c.field=null;
+            else if((field.expires()-now)%12==0)coilPulse(level,actor,owner,field.center());
+        }
         if(c.cast!=null){
             Cast cast=c.cast;
             if(cast.generation()!=state.generation()||now>cast.expire()||actor.distanceToSqr(owner)>LEASH*LEASH){c.cast=null;return;}
@@ -111,7 +117,7 @@ public final class HerSummonCombat {
             if(target==null||!target.isAlive()){c.cast=null;return;}
             actor.getNavigation().stop();actor.getLookControl().setLookAt(target,40,40);
             if(now>=cast.release()){
-                c.cast=null;c.cooldown=now+55;
+                c.cast=null;c.cooldown=now+(cast.item()==EarthItem.MOSQUITO_COIL?85:55);
                 if(cast.learned()!=null)releaseLearned(level,state,actor,owner,target,cast.learned());
                 else release(level,data,state,actor,owner,target,cast.item());
             }
@@ -127,7 +133,7 @@ public final class HerSummonCombat {
         if(state.mastered()){
             if(heal!=null&&energy(actor,cost(EarthItem.PHARMACY_KIT)))item=EarthItem.PHARMACY_KIT;
             else if(enemy!=null){
-                int rotation=Math.floorMod(c.cursor++,5);
+                int rotation=Math.floorMod(c.cursor++,7);
                 if(rotation==0&&energy(actor,3500)&&actor.getSensing().hasLineOfSight(enemy)){
                     LearnedMove move=null;
                     if(actor.distanceToSqr(enemy)<=24*24&&equipLegendary(actor))move=LearnedMove.MAGICAL_BLADE;
@@ -142,7 +148,7 @@ public final class HerSummonCombat {
                         return;
                     }
                 }
-                EarthItem[] attacks={EarthItem.SPRAY,EarthItem.BATTERY_MOUSE,EarthItem.LIGHTER,EarthItem.LASER_POINTER};item=attacks[Math.max(0,rotation-1)];
+                EarthItem[] attacks={EarthItem.SPRAY,EarthItem.BATTERY_MOUSE,EarthItem.LIGHTER,EarthItem.LASER_POINTER,EarthItem.MOSQUITO_COIL,EarthItem.ENERGY_TONIC};item=attacks[Math.max(0,rotation-1)];
             }
             else item=null;
         }
@@ -151,7 +157,7 @@ public final class HerSummonCombat {
               &&(intended==actor||actor.getSensing().hasLineOfSight(intended))&&energy(actor,cost(item))){
             if(enemy!=null)McaBridge.clearAttackTargetIfMatches(actor,enemy.getUUID());
             actor.getNavigation().stop();actor.getLookControl().setLookAt(intended,30,30);
-            int charge=switch(item){case LASER_POINTER->24;case SPRAY->30;case BATTERY_MOUSE->34;case LIGHTER->28;case BANDAGE->16;case PHARMACY_KIT->36;};
+            int charge=switch(item){case LASER_POINTER->24;case SPRAY->30;case BATTERY_MOUSE->34;case LIGHTER->28;case BANDAGE->16;case PHARMACY_KIT->36;case MOSQUITO_COIL->34;case ENERGY_TONIC->25;};
             c.cast=new Cast(item,null,intended.getUUID(),now+charge,now+charge+5,state.generation());
             HerSummonCastPayload.send(level,actor,item,0,charge,actor.getEyePosition(),intended.getEyePosition());
             level.playSound(null,actor.blockPosition(),SoundEvents.AMETHYST_BLOCK_CHIME,SoundSource.NEUTRAL,.7f,.8f);
@@ -186,8 +192,8 @@ public final class HerSummonCombat {
         @Override public boolean canUse(){return valid()&&super.canUse();}
         @Override public boolean canContinueToUse(){return valid()&&super.canContinueToUse();}
     }
-    private static double range(EarthItem item){return switch(item){case LASER_POINTER->28;case SPRAY->20;case BATTERY_MOUSE->24;case LIGHTER->14;case BANDAGE->3.5;case PHARMACY_KIT->8;};}
-    private static double cost(EarthItem item){return switch(item){case LASER_POINTER->1200;case SPRAY->1400;case BATTERY_MOUSE->1700;case LIGHTER->1600;case BANDAGE->250;case PHARMACY_KIT->1800;};}
+    private static double range(EarthItem item){return switch(item){case LASER_POINTER->28;case SPRAY->20;case BATTERY_MOUSE->24;case LIGHTER->14;case BANDAGE->3.5;case PHARMACY_KIT->8;case MOSQUITO_COIL->10;case ENERGY_TONIC->18;};}
+    private static double cost(EarthItem item){return switch(item){case LASER_POINTER->1200;case SPRAY->1400;case BATTERY_MOUSE->1700;case LIGHTER->1600;case BANDAGE->250;case PHARMACY_KIT->1800;case MOSQUITO_COIL->2400;case ENERGY_TONIC->2200;};}
     private static boolean energy(VillagerEntityMCA actor,double cost){
         var e=TensuraStorages.getExistenceFrom(actor);
         return e!=null&&Double.isFinite(e.getMagicule())&&e.getMagicule()>=cost;
@@ -218,6 +224,23 @@ public final class HerSummonCombat {
             for(LivingEntity hit:level.getEntitiesOfClass(LivingEntity.class,target.getBoundingBox().inflate(4),e->safeHostile(actor,owner,e)&&e.distanceToSqr(target)<16&&actor.getSensing().hasLineOfSight(e)))
                 nativeHit(level,actor,hit,TensuraDamageTypes.LIGHTNING_ELEMENTAL,power(actor,310));
             level.playSound(null,target.blockPosition(),SoundEvents.LIGHTNING_BOLT_THUNDER,SoundSource.NEUTRAL,1.1f,.8f);
+        }else if(item==EarthItem.MOSQUITO_COIL){
+            // Ch11-12: bounded golden field around the summoner's defender, not terrain destruction.
+            to=actor.position().add(0,.12,0);
+            ACTIVE.computeIfAbsent(actor,v->new Combat()).field=new CoilField(to,level.getGameTime()+80,s.generation());
+            coilPulse(level,actor,owner,to);
+            level.playSound(null,actor.blockPosition(),SoundEvents.GENERIC_EXPLODE.value(),SoundSource.NEUTRAL,1f,.55f);
+        }else if(item==EarthItem.ENERGY_TONIC){
+            // Ch18: temporary cyan aura, aerial burst and concentrated magical breath; no permanent flight.
+            actor.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED,140,2));
+            actor.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_BOOST,140,2));
+            actor.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOW_FALLING,140,0));
+            actor.setDeltaMovement(actor.getDeltaMovement().add(0,.65,0));
+            actor.hurtMarked=true;
+            for(LivingEntity hit:level.getEntitiesOfClass(LivingEntity.class,target.getBoundingBox().inflate(3),
+                e->safeHostile(actor,owner,e)&&e.distanceToSqr(target)<=9&&actor.getSensing().hasLineOfSight(e)))
+                nativeHit(level,actor,hit,TensuraDamageTypes.MAGIC_GENERIC,power(actor,345));
+            level.playSound(null,actor.blockPosition(),SoundEvents.PLAYER_ATTACK_SWEEP,SoundSource.NEUTRAL,1.2f,.7f);
         }else if(item==EarthItem.LASER_POINTER){
             nativeHit(level,actor,target,TensuraDamageTypes.LIGHT_ELEMENTAL,90);
             level.playSound(null,actor.blockPosition(),SoundEvents.BEACON_ACTIVATE,SoundSource.NEUTRAL,1.2f,1.5f);
@@ -234,7 +257,13 @@ public final class HerSummonCombat {
             }
             level.playSound(null,actor.blockPosition(),SoundEvents.BLAZE_SHOOT,SoundSource.NEUTRAL,1.3f,.55f);
         }
-        HerSummonCastPayload.send(level,actor,item,1,switch(item){case LASER_POINTER->20;case SPRAY->42;case BATTERY_MOUSE->55;case LIGHTER->35;case BANDAGE->24;case PHARMACY_KIT->60;},from,to);
+        HerSummonCastPayload.send(level,actor,item,1,switch(item){case LASER_POINTER->20;case SPRAY->42;case BATTERY_MOUSE->55;case LIGHTER->35;case BANDAGE->24;case PHARMACY_KIT->60;case MOSQUITO_COIL->80;case ENERGY_TONIC->70;},from,to);
+    }
+    private static void coilPulse(ServerLevel level,VillagerEntityMCA actor,ServerPlayer owner,Vec3 center){
+        var box=new net.minecraft.world.phys.AABB(center.x-8,center.y-2,center.z-8,center.x+8,center.y+7,center.z+8);
+        for(LivingEntity hit:level.getEntitiesOfClass(LivingEntity.class,box,e->safeHostile(actor,owner,e)&&e.distanceToSqr(center)<=64&&actor.getSensing().hasLineOfSight(e))){
+            nativeHit(level,actor,hit,TensuraDamageTypes.FIRE_ELEMENTAL,power(actor,78));
+        }
     }
     /** Move the actual gifted sword, never manufacture a duplicate or overwrite held gear. */
     private static boolean equipLegendary(VillagerEntityMCA actor){

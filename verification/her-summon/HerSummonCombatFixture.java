@@ -33,7 +33,7 @@ public final class HerSummonCombatFixture {
     @SubscribeEvent public static void commands(RegisterCommandsEvent event){
         if(!Boolean.getBoolean("hearthwright.her.summon.fixture"))return;
         var root=Commands.literal("hersummoncombatfixture").requires(s->s.hasPermission(2));
-        for(String name:List.of("start","ranged","mouse","mousecheck","lighter","lightercheck","heal","finish","pharmacy","pharmacycheck","legendary","master","blade","bladecheck","mana","manacheck")){
+        for(String name:List.of("start","ranged","mouse","mousecheck","lighter","lightercheck","heal","finish","pharmacy","pharmacycheck","coil","coilcheck","tonic","toniccheck","legendary","master","blade","bladecheck","mana","manacheck")){
             root.then(Commands.literal(name).executes(c->{
                 try{String value=action(c.getSource().getPlayerOrException(),name);c.getSource().sendSuccess(()->Component.literal(value),false);return 1;}
                 catch(Throwable t){t.printStackTrace();c.getSource().sendFailure(Component.literal("FAIL Her Summon combat "+t));return 0;}
@@ -134,7 +134,35 @@ public final class HerSummonCombatFixture {
             need(p.getHealth()>healingStart&&p.isAlive(),"pharmacy native healing");
             return "PASS Her Summon pharmacy native health";
         }
+        if(step.equals("coil")||step.equals("tonic")){
+            boolean coil=step.equals("coil");if(target!=null)target.discard();
+            EarthItem utility=coil?EarthItem.MOSQUITO_COIL:EarthItem.ENERGY_TONIC;
+            State next=new State(s.phase(),s.owner(),s.actor(),s.generation(),List.of(utility),ORDER.indexOf(utility)+1,durability(utility),false,false);
+            data.change(next);HerSummonNative.applyAppearance(actor,next);
+            Vec3 a=actor.position();Zombie nextTarget=EntityType.ZOMBIE.create(level);need(nextTarget!=null,"canon utility native target");
+            nextTarget.setPos(a.x,a.y,a.z+6);nextTarget.setNoAi(true);nextTarget.setPersistenceRequired();
+            nextTarget.getAttribute(Attributes.MAX_HEALTH).setBaseValue(4000);nextTarget.setHealth(nextTarget.getMaxHealth());
+            need(level.addFreshEntity(nextTarget),"canon utility target spawn");targetId=nextTarget.getUUID();
+            p.teleportTo(a.x+6.8,a.y+1.3,a.z+2);p.lookAt(EntityAnchorArgument.Anchor.EYES,a.add(0,1.2,3));
+            nextTarget.hurt(p.damageSources().playerAttack(p),1);hp=nextTarget.getHealth();mana=TensuraStorages.getExistenceFrom(actor).getMagicule();
+            return coil?"STARTED mosquito coil":"STARTED energy tonic";
+        }
+        if(step.equals("coilcheck")||step.equals("toniccheck")){
+            boolean coil=step.equals("coilcheck");EarthItem item=coil?EarthItem.MOSQUITO_COIL:EarthItem.ENERGY_TONIC;
+            need(s.tier()==ORDER.indexOf(item)+1&&s.uses()<durability(item)&&s.uses()>0,"new utility finite durability");
+            need(target!=null&&target.isAlive()&&target.getHealth()<hp,"actual new utility damage");
+            need(TensuraStorages.getExistenceFrom(actor).getMagicule()<mana,"new utility magicule cost");
+            need(neutral!=null&&neutral.getHealth()==neutralHp,"neutral preserved");
+            if(!coil)need(actor.hasEffect(net.minecraft.world.effect.MobEffects.SLOW_FALLING),"native tonic aerial safety and boost");
+            return coil?"PASS Her Summon Mosquito Terror Field":"PASS Her Summon energy tonic";
+        }
         if(step.equals("legendary")){
+            var legacy=new net.minecraft.nbt.CompoundTag();
+            legacy.putString("Phase","MANIFESTED");legacy.putUUID("Owner",s.owner());legacy.putUUID("Actor",s.actor());legacy.putLong("Generation",s.generation());
+            legacy.putInt("ProgressionSchema",2);legacy.putInt("Tier",7);legacy.putInt("Uses",0);legacy.putBoolean("Legendary",true);legacy.putBoolean("Permanent",true);
+            var oldItems=new net.minecraft.nbt.ListTag();ORDER.subList(0,6).forEach(i->oldItems.add(net.minecraft.nbt.StringTag.valueOf(i.name())));legacy.put("Supplies",oldItems);
+            State upgraded=HerSummonSavedData.load(legacy,level.registryAccess()).state();
+            need(upgraded.mastered()&&upgraded.permanent()&&upgraded.actor().equals(s.actor())&&upgraded.owner().equals(s.owner())&&upgraded.generation()==s.generation(),"native schema 2 mastery migration");
             State next=new State(s.phase(),s.owner(),s.actor(),s.generation(),List.of(),ORDER.size(),0,false,false);
             // Set pre-gate fixture then give a real tagged sword through the native inventory.
             data.change(next);HerSummonNative.applyAppearance(actor,next);

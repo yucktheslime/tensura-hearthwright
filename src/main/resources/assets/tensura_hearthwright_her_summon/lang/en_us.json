@@ -1,12 +1,14 @@
 {
-  "tensura_hearthwright.skill.her_summon": "Her Summon — Kang Jinkyung",
+  "tensura_hearthwright.skill.her_summon": "Her Summon \u2014 Kang Jinkyung",
   "tensura_hearthwright.skill.her_summon.description": "A rare otherworldly contract. Only a woman who has completed MCA character setup can learn it. One permanent summoner in the world.",
-  "tensura.skill.her_summon": "Her Summon — Kang Jinkyung",
+  "tensura.skill.her_summon": "Her Summon \u2014 Kang Jinkyung",
   "tensura.skill.her_summon.description": "A rare otherworldly contract with Kang Jinkyung.",
   "trait.tensura_hearthwright.her_summon": "Her Summon",
   "traitDescription.tensura_hearthwright.her_summon": "A rare native summoning magic learned from an Otherworlder tome.",
   "item.tensura_hearthwright.her_summon_laser_pointer": "Earth Laser Pointer (Jinkyung)",
   "item.tensura_hearthwright.her_summon_lighter": "Earth Lighter (Jinkyung)",
   "item.tensura_hearthwright.her_summon_bandage": "Earth Bandage (Jinkyung)",
-  "item.tensura_hearthwright.her_summon_pharmacy_kit": "Earth Pharmacy Kit (Jinkyung)"
+  "item.tensura_hearthwright.her_summon_pharmacy_kit": "Earth Pharmacy Kit (Jinkyung)",
+  "item.tensura_hearthwright.her_summon_mosquito_coil": "Mosquito Coil (Jinkyung)",
+  "item.tensura_hearthwright.her_summon_energy_tonic": "Energy Tonic (Jinkyung)"
 }
