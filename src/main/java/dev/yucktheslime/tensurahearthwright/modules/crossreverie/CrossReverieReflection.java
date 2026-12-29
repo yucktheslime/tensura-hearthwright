@@ -124,6 +124,50 @@ public final class CrossReverieReflection {
         }
     }
     static boolean explicitMagicDamage(ServerPlayer holder,LivingEntity caster,DamageSource source,float amount){return returnDamage(holder,caster,source,amount,null,true);}
+    /** Exact Sun's Blessing hit paths. Only native Mowzie call-site mixins invoke these:
+     * mobProjectile and source-less onFire are never globally classified as magic. */
+    public static boolean mowzieSunstrike(Entity target,LivingEntity caster,DamageSource source,float amount,boolean fire){
+        if(RETURNING.get()||!(target instanceof ServerPlayer holder)||!equipped(holder))return false;
+        if(caster==holder)return false;
+        if(canReturn(holder,caster)){
+            returnDamage(holder,caster,source,amount,accepted->{
+                // Native Sunstrike clears i-frames after successful first hit and ignites
+                // for three seconds only if its second fire hit succeeds.
+                if(fire)accepted.igniteForSeconds(3.0f);
+                else accepted.invulnerableTime=0;
+            },true);
+        }
+        return true;
+    }
+    @FunctionalInterface
+    public interface NativeMixedSunDamage{
+        boolean apply(LivingEntity target,DamageSource projectile,float projectileAmount,DamageSource fire,float fireAmount);
+    }
+    /** For Solar Beam and Supernova, re-run native Mowzie DamageUtil exactly once on the real caster.
+     * This preserves both independently mitigated damage components and native mixed-hit bookkeeping. */
+    public static boolean mowzieMixedSun(LivingEntity target,DamageSource projectile,float projectileAmount,
+                                       DamageSource fire,float fireAmount,boolean supernova,NativeMixedSunDamage damage){
+        if(RETURNING.get()||!(target instanceof ServerPlayer holder)||!equipped(holder))return false;
+        LivingEntity caster=originalCaster(projectile.getEntity());
+        if(caster==holder)return false;
+        // Native DamageUtil is a no-op for allies. No phantom attack on an allied or invalid caster.
+        if(!canReturn(holder,caster)||target.isAlliedTo(caster))return true;
+        if(!Float.isFinite(projectileAmount)||!Float.isFinite(fireAmount)||projectileAmount<=0||fireAmount<=0)return true;
+        remember(holder,caster);
+        RETURNING.set(true);
+        try {
+            // Preserve native source-less fire component so native DamageUtil does not add
+            // attacker knockback which was not present in the original spell.
+            boolean hitFire=damage.apply(caster,returnedSource(projectile,holder),projectileAmount,fire,fireAmount);
+            if(supernova&&hitFire&&caster.isAlive()){
+                var away=caster.position().subtract(holder.position()).normalize();
+                caster.knockback(0.4,-away.x,-away.z);
+                caster.igniteForSeconds(5.0f);
+            }
+            show(holder,caster);
+        }finally{RETURNING.remove();}
+        return true;
+    }
     /** Mowzie 1.8.2 uses vanilla source-less freeze damage followed by native FrozenData.
      * Only the exact Ice Breath / Ice Ball invocation supplies original caster provenance. */
     public static boolean mowzieIce(Entity effect,Entity target,DamageSource source,float amount,float freeze){

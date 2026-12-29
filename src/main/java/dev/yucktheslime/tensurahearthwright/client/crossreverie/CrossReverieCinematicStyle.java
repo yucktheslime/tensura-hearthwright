@@ -23,7 +23,7 @@ public record CrossReverieCinematicStyle(int color, int core, double size, int g
             case BLACK_HOLE_ARROW -> new CrossReverieCinematicStyle(0x482187,0xC5ABFF,1.3,6,"BLACK HOLE ARROW","Seal the singularity","Arrow released","Gravity collapse");
             case ABSOLUTE_ZERO -> new CrossReverieCinematicStyle(0x48BFF1,0xD8FAFF,1.35,6,"ABSOLUTE ZERO","Cold crystallizes","Frozen frontier","Crystalline aftermath");
             case FLARE_BURST -> new CrossReverieCinematicStyle(0xFF5420,0xFFCA63,1.2,8,"FLARE BURST","Concentrating fire","Flame released","Ember rain");
-            case GRAVITY_ABYSS -> new CrossReverieCinematicStyle(0x3827A7,0xB98EFF,1.7,5,"GRAVITY ABYSS","Bending the field","Gravity contraction","Abyssal collapse");
+            case GRAVITY_ABYSS -> new CrossReverieCinematicStyle(0x3827A7,0xB98EFF,1.7,5,"GRAVITY WELL","Tear the plane","Slow inward creep","Lingering fractures");
             case WHITE_NOVA -> new CrossReverieCinematicStyle(0xB2DFFF,0xE9F5FF,2.2,8,"WHITE NOVA  /  BIOME-BUSTER","Gathering a spark","Quiet descent","The widening nova");
             case SHINING_LANCE -> new CrossReverieCinematicStyle(0xF6BB48,0xFFF2B7,1.05,4,"SHINING LANCE","Forging the light","Lance released","Light fracture");
             case DARKNESS_LANCE -> new CrossReverieCinematicStyle(0x83246E,0xEB81CB,1.1,4,"DARKNESS LANCE","Forging the dark","Lance released","Dark fracture");
