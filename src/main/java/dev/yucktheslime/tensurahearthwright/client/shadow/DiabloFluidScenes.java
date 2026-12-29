@@ -19,11 +19,11 @@ public final class DiabloFluidScenes extends GlowPieces {
     public static double whiteFront(double seconds,double radius){return Math.max(.6,Math.min(64,radius))*safe(seconds/24.0);}
     public static double focusedOrb(double time,double duration){return 3.7-2.8*smooth(time/Math.max(1,duration));}
     public static int visualLife(Page page,int phase,int ticks){
-        return phase==3&&page==Page.GRAVITY_ABYSS?Math.max(ticks,44):phase==3&&page.grand?Math.max(ticks,page==Page.WHITE_NOVA?84:page==Page.ABYSSAL_THRONE?CrossReverieAttackProfiles.THRONE_SHATTER:page==Page.ANNIHILATION_SPHERE?56:page==Page.APOCALYPSE_ABYSS?CrossReverieAttackProfiles.APOCALYPSE_IMPACT:64):phase==3&&page==Page.SHINING_LANCE?Math.max(ticks,32):phase==3&&(page==Page.ABSOLUTE_ZERO||page==Page.CROSS_BLIZZARD)?Math.max(ticks,100):ticks;
+        return phase==3&&page.grand?Math.max(ticks,page==Page.WHITE_NOVA?84:page==Page.ABYSSAL_THRONE?CrossReverieAttackProfiles.THRONE_SHATTER:page==Page.ANNIHILATION_SPHERE?56:page==Page.APOCALYPSE_ABYSS?CrossReverieAttackProfiles.APOCALYPSE_IMPACT:64):phase==3&&page==Page.SHINING_LANCE?Math.max(ticks,32):phase==3&&(page==Page.ABSOLUTE_ZERO||page==Page.CROSS_BLIZZARD)?Math.max(ticks,100):ticks;
     }
-    private int hue(Page p){return switch(p){case WHITE_NOVA,SHINING_LANCE->0xC6E7FF;case DARK_ARC_SEEK->0xBA74FF;case BLACK_HOLE_ARROW,GRAVITY_ABYSS->0x8550DD;case ABSOLUTE_ZERO->0x8EDFFF;case FLARE_BURST,INFINITY_DETONATION->FIRE;case DARKNESS_LANCE->0xCE57B5;case ANNIHILATION_SPHERE->AMETHYST;case DARK_PRESS->0xAC75FF;case NARAKU->0x649FCB;case APOCALYPSE_ABYSS->0xDD69F4;default->ICE;};}
-    private int deep(Page p){return switch(p){case WHITE_NOVA,SHINING_LANCE->0x728EDC;case DARK_ARC_SEEK,BLACK_HOLE_ARROW,GRAVITY_ABYSS,ANNIHILATION_SPHERE,DARK_PRESS->VOID;case ABSOLUTE_ZERO->0x246FAA;case FLARE_BURST,INFINITY_DETONATION->CRIMSON;case DARKNESS_LANCE->0x420C54;case NARAKU->0x163C70;case APOCALYPSE_ABYSS->0x6720A9;default->COLD;};}
-    private int core(Page p){return switch(p){case WHITE_NOVA,SHINING_LANCE->0xEDF8FF;case ABSOLUTE_ZERO->0xEDFAFF;case DARK_ARC_SEEK,BLACK_HOLE_ARROW,GRAVITY_ABYSS,ANNIHILATION_SPHERE,DARK_PRESS->VIOLET_LIGHT;case NARAKU->0xBBF1F5;case DARKNESS_LANCE->0xF1AFE6;default->PALE;};}
+    private int hue(Page p){return switch(p){case WHITE_NOVA,SHINING_LANCE->0xC6E7FF;case DARK_ARC_SEEK->0xBA74FF;case BLACK_HOLE_ARROW,BLACK_WELL,GRAVITY_ABYSS->0x8550DD;case ABSOLUTE_ZERO->0x8EDFFF;case FLARE_BURST,INFINITY_DETONATION->FIRE;case DARKNESS_LANCE->0xCE57B5;case ANNIHILATION_SPHERE->AMETHYST;case DARK_PRESS->0xAC75FF;case NARAKU->0x649FCB;case APOCALYPSE_ABYSS->0xDD69F4;default->ICE;};}
+    private int deep(Page p){return switch(p){case WHITE_NOVA,SHINING_LANCE->0x728EDC;case DARK_ARC_SEEK,BLACK_HOLE_ARROW,BLACK_WELL,GRAVITY_ABYSS,ANNIHILATION_SPHERE,DARK_PRESS->VOID;case ABSOLUTE_ZERO->0x246FAA;case FLARE_BURST,INFINITY_DETONATION->CRIMSON;case DARKNESS_LANCE->0x420C54;case NARAKU->0x163C70;case APOCALYPSE_ABYSS->0x6720A9;default->COLD;};}
+    private int core(Page p){return switch(p){case WHITE_NOVA,SHINING_LANCE->0xEDF8FF;case ABSOLUTE_ZERO->0xEDFAFF;case DARK_ARC_SEEK,BLACK_HOLE_ARROW,BLACK_WELL,GRAVITY_ABYSS,ANNIHILATION_SPHERE,DARK_PRESS->VIOLET_LIGHT;case NARAKU->0xBBF1F5;case DARKNESS_LANCE->0xF1AFE6;default->PALE;};}
     private double alpha(double at,double duration,double in,double tail){return smooth(at/in)*smooth((duration-at)/tail);}
     /** Deterministic curved strands with tapered tips, moving pulse and broad source-specific palette. */
     private void ribbons(double x,double y,double z,double r,double height,int count,double shrink,double a,int rgb,int inner){
@@ -296,6 +296,8 @@ public final class DiabloFluidScenes extends GlowPieces {
     boolean pngSeals; Page drawing;
     /** Live body centers of the enemies the chain's beam hit. */
     double[][] chainVictims=new double[0][];
+    /** True when this release came off the Dark Arc Seek hold ladder. */
+    public boolean ladderRelease;
     /** Sky vortex anchor above the caster, shared with the seal renderer and cameras. */
     public static double[] skyVortex(double ax,double ay,double az,double fx,double fz){return new double[]{ax+fx*2,ay+CrossReverieAttackProfiles.SKY_VORTEX_HEIGHT,az+fz*2};}
     public static double[] staffGem(double ax,double ay,double az,double fx,double fz){return new double[]{ax+fx*.75-fz*.4,ay+1.5,az+fz*.75+fx*.4};}
@@ -372,7 +374,7 @@ public final class DiabloFluidScenes extends GlowPieces {
             double q=j/(double)n,env=Math.sin(Math.PI*q);
             double[] P=planePoint(lerp(A,B,q),sd,up,rnd(seedI,3)*6.283+(rnd(seedI*13+j,4)-.5)*1.2+Math.sin(clock*.1+j)*.2,bend*env*(.6+.4*rnd(seedI*13+j,5)));
             double w0=w*(1-.6*(q-1.0/n)),w1=w*(1-.6*q);
-            if(drawing==Page.MULTIPLEX_MAGIC){beam(STREAK,last,P,w0*4.5,0xFF0028,a,a);beam(LINE,last,P,w0*3,0xFF2040,a,a);}
+            if(CrossReverieAttackProfiles.abyssChain(drawing)){beam(STREAK,last,P,w0*4.5,0xFF0028,a,a);beam(LINE,last,P,w0*3,0xFF2040,a,a);}
             else beam(LINE,last,P,w0*2.4,0xFF1030,a*.85,a*.85);
             darkTube(last,P,w0,w1,4,0x000000,0x1A0004,a);
             last=P;
@@ -428,7 +430,7 @@ public final class DiabloFluidScenes extends GlowPieces {
                 tendril(face,lerp(end,add(tgt,up,6*size),merge*.6),.55*size,tail*(1-merge),i,1.6*size);
             }
         }
-        if(merge>0&&drawing==Page.GRAVITY_ABYSS)abyssVortex(tgt,H,w,span,size*CrossReverieAttackProfiles.ABYSS_VORTEX_SCALE,merge,tail);
+        
     }
     /** The round red abyss vortex that closes the Gravity Abyss aftermath. */
     private void abyssVortex(double[] tgt,double[] H,double w,double span,double size,double merge,double tail){
@@ -540,53 +542,147 @@ public final class DiabloFluidScenes extends GlowPieces {
             double[] E=add(G,H,r*.9);dot(E[0],E[1],E[2],r*.7,r*.7,0xA040FF,glow*feed*.5);
         }
     }
-    /** Black Well: a round black hole with a crimson-purple accretion rim and a faint lensing ring. */
+    /** Black Well: a flat disc that opens into deep space, rimmed by a broken, cracked ring. */
     private void blackWell(double[] W,double[] H,double r,double a,double charge){
         if(a<.01||r<.05)return;
         double glow=(calm?.5:1)*a;
-        double[] U=p(rx,ry,rz),V=p(ux,uy,uz),up=p(0,1,0),S=p(-H[2],0,H[0]);
-        int n=Math.max(32,many(72));
-        // Accretion halo around the hole.
-        for(int i=0;i<n;i++){
-            double g=i*Math.PI*2/n,h=(i+1)*Math.PI*2/n;
-            double w0=1+.12*Math.sin(g*5-clock*.3),w1=1+.12*Math.sin(h*5-clock*.3);
-            int in=color(mix(0xFF2060,0xA040FF,.5+.5*Math.sin(g*2+clock*.1)),glow*.85),out=color(0x400060,0);
-            quad(GlowMesh.LIGHT,FULL,planePoint(W,U,V,g,r*1.0),planePoint(W,U,V,g,r*1.9*w0),planePoint(W,U,V,h,r*1.9*w1),planePoint(W,U,V,h,r*1.0),0,1,in,out,out,in);
-        }
-        // Tilted accretion disk.
-        double[] D2=unit(add(add(p(0,0,0),H,1),up,.25));
-        for(int i=0;i<n;i++){
-            double g=i*Math.PI*2/n+clock*.08,h=(i+1)*Math.PI*2/n+clock*.08;
-            double k=.6+.4*Math.sin(g*3);
-            double[] mid=planePoint(W,S,D2,g,r*1.6),toCam=unit(sub(p(camX,camY,camZ),W)),rel=sub(mid,W);
-            double depth=rel[0]*toCam[0]+rel[1]*toCam[1]+rel[2]*toCam[2];
-            double lateral=Math.sqrt(Math.max(0,rel[0]*rel[0]+rel[1]*rel[1]+rel[2]*rel[2]-depth*depth));
-            if(lateral<r*1.25)continue;
-            int in=color(0xE030A0,glow*.7*k),out=color(0x6000A0,0);
-            quad(GlowMesh.LIGHT,FULL,planePoint(W,S,D2,g,r*1.15),planePoint(W,S,D2,g,r*2.3),planePoint(W,S,D2,h,r*2.3),planePoint(W,S,D2,h,r*1.15),0,1,in,out,out,in);
-        }
+        double[] U=p(-H[2],0,H[0]),V=p(0,1,0);
+        double[] cam=p(camX,camY,camZ),toCam=sub(cam,W);
+        double facing=toCam[0]*H[0]+toCam[2]*H[2];
+        double[] N=facing>=0?H:p(-H[0],0,-H[2]);
+        double dist=Math.max(.5,Math.abs(facing));
+        int n=Math.max(32,many(64));
         disc(W,U,V,r,0x000000,a,n);
-        hoop(W,U,V,r*1.02,r*.06,0xFF80D0,glow);
-        hoop(W,U,V,r*1.12,r*.1,0xC040FF,glow*.7);
-        // Faint lensing ring.
-        hoop(W,U,V,r*1.55,r*.025,0xE0D0FF,glow*.35);
-        hoop(W,U,V,r*1.62,r*.05,0xA080FF,glow*.15);
-        for(int i=0;i<many(18);i++){
-            final double g0=i*2.399963;
-            thread(q->planePoint(W,U,V,g0+q*2.4-clock*.12,r*(2.6-1.55*q)),q->glow*.75*Math.sin(Math.PI*q),12,r*.03,i%2==0?0xFF3070:0xB050FF);
+        double[] face=add(W,N,.03);
+        // Parallax: each layer sits deeper behind the disc and is projected back onto it.
+        double cu=toCam[0]*U[0]+toCam[2]*U[2],cv=toCam[1];
+        for(int layer=0;layer<4;layer++){
+            double depth=r*(.6+layer*1.3),k=dist/(dist+depth);
+            int stars=Math.max(30,many(60));
+            for(int i=0;i<stars;i++){
+                int id=layer*100+i;
+                double g=rnd(id,201)*6.283+clock*(.004+.003*layer),d=r*1.6*Math.sqrt(rnd(id,202));
+                double su=Math.cos(g)*d,sv=Math.sin(g)*d;
+                double pu=cu+(su-cu)*k,pv=cv+(sv-cv)*k;
+                if(pu*pu+pv*pv>r*r*.86)continue;
+                double[] P=add(add(face,U,pu),V,pv);
+                double tw=.6+.4*Math.sin(clock*.2+id),sz=(.07+.08*rnd(id,203))*(1-.12*layer)*Math.max(.8,r/2);
+                dot(P[0],P[1],P[2],sz,sz,i%4==0?0xFF80C0:i%4==1?0xC0A0FF:0xE8E0FF,glow*tw*(1-.15*layer));
+            }
+            // Receding void rings give the hole its depth.
+            double rr=r*(.85-.18*layer)*k,ou=cu*(1-k),ov=cv*(1-k);
+            int m=Math.max(20,many(40));
+            for(int i=0;i<m;i++){
+                double g0=i*Math.PI*2/m,g1=(i+1)*Math.PI*2/m;
+                double x0=ou+Math.cos(g0)*rr,y0=ov+Math.sin(g0)*rr,x1=ou+Math.cos(g1)*rr,y1=ov+Math.sin(g1)*rr;
+                if(x0*x0+y0*y0>r*r*.9||x1*x1+y1*y1>r*r*.9)continue;
+                double al=glow*(.7-.12*layer);
+                beam(LINE,add(add(face,U,x0),V,y0),add(add(face,U,x1),V,y1),r*.035,layer%2==0?0x9A40FF:0xFF3070,al,al);
+            }
         }
-        for(int i=0;i<many(40);i++){
-            double k=(clock*.045+rnd(i,61))%1,g=rnd(i,62)*6.283+k*3,d=r*(3.2-2.2*k);
-            double[] P=p(W[0]+Math.cos(g)*d,W[1]+(rnd(i,63)-.3)*r*2*(1-k),W[2]+Math.sin(g)*d);
-            dot(P[0],P[1],P[2],.12,.12,i%2==0?0xFF70B0:0xC890FF,glow*Math.sin(Math.PI*k));
+        // Nebula haze deep inside.
+        for(int i=0;i<6;i++){
+            double depth=r*3,k=dist/(dist+depth),g=i*1.047+clock*.01;
+            double pu=cu+(Math.cos(g)*r*.5-cu)*k,pv=cv+(Math.sin(g)*r*.5-cv)*k;
+            if(pu*pu+pv*pv>r*r*.4)continue;
+            double[] P=add(add(face,U,pu),V,pv);
+            dot(P[0],P[1],P[2],r*.35,r*.35,i%2==0?0x7020E0:0xC02060,glow*.4);
         }
-        if(charge>0)hoop(W,U,V,r*(1.5-.45*charge),r*(.05+.1*charge),0xF0C0FF,glow*charge);
+        // Cracked, jagged rim.
+        int segs=28;
+        for(int i=0;i<segs;i++){
+            if(rnd(i,301)<.18)continue;
+            double g0=i*Math.PI*2/segs,g1=(i+.8)*Math.PI*2/segs,gm=(g0+g1)/2;
+            double r0=r*(1+.06*(rnd(i,302)-.3)),r1=r*(1.04+.1*rnd(i,303)),rm=r*(1.1+.12*rnd(i,304));
+            double[] A=planePoint(face,U,V,g0,r0),B=planePoint(face,U,V,gm,rm),C2=planePoint(face,U,V,g1,r1);
+            int col=i%2==0?0xFF2050:0xB040FF;
+            double fl=glow*(.75+.25*Math.sin(clock*.3+i));
+            beam(STREAK,A,B,r*.2,col,fl,fl);beam(STREAK,B,C2,r*.2,col,fl,fl);
+            beam(LINE,A,B,r*.08,col,fl,fl);beam(LINE,B,C2,r*.08,col,fl,fl);
+            beam(FULL,A,B,r*.012,0xFF70B0,fl,fl);beam(FULL,B,C2,r*.012,0xFF70B0,fl,fl);
+            // Broken shard of void on the rim.
+            int c=color(0x000000,a);
+            quad(GlowMesh.SOLID,FULL,planePoint(W,U,V,g0,r*.95),A,B,planePoint(W,U,V,gm,r*.95),0,1,c,c,c,c);
+        }
+        // Crack lines spreading outward.
+        int cracks=14;
+        for(int i=0;i<cracks;i++){
+            double g=i*2*Math.PI/cracks+rnd(i,401)*.3,len=r*(.5+.9*rnd(i,402));
+            double[] last=planePoint(face,U,V,g,r);
+            int col=i%2==0?0xFF3060:0xC050FF;
+            for(int j=1;j<=5;j++){
+                double q=j/5.0;
+                g+=(rnd(i*10+j,403)-.5)*.18;
+                double[] P=planePoint(face,U,V,g,r+len*q);
+                double w=r*.06*(1-.7*q),al=glow*(1-.5*q);
+                beam(LINE,last,P,w*2,col,al*.6,al*.6);
+                beam(FULL,last,P,w*.35,0xFF60A0,al,al);
+                if(j==2||j==3){
+                    double[] Br=planePoint(face,U,V,g+(j==2?.15:-.15),r+len*(q+.2));
+                    beam(LINE,P,Br,w*1.4,col,al*.6,0);
+                }
+                last=P;
+            }
+        }
+        // Motes pulled into the hole.
+        for(int i=0;i<many(28);i++){
+            double k=(clock*.04+rnd(i,61))%1,g=rnd(i,62)*6.283+k*2,d=r*(2.6-1.6*k);
+            double[] P=add(planePoint(W,U,V,g,d),N,r*1.5*(1-k)*rnd(i,63));
+            dot(P[0],P[1],P[2],.09,.09,i%2==0?0xFF70B0:0xC890FF,glow*Math.sin(Math.PI*k));
+        }
+        if(charge>0)hoop(face,U,V,r*(1.6-.55*charge),r*(.04+.08*charge),0xF0C0FF,glow*charge);
+    }
+    /** One of the four demonic sigils of the dark ladder. */
+    private void demonSigil(int charge,double[] C,double[] U,double[] V,double r,double a){
+        if(a<.01||r<.05)return;
+        int col=switch(charge){case 1->0xFF3050;case 2->0xE040E0;case 3->0xA040FF;default->0xFF1030;};
+        double turn=clock*(charge%2==0?-.04:.04);
+        sigHoop(C,U,V,r,r*.035,col,a);
+        sigHoop(C,U,V,r*.88,r*.018,mix(col,0xFFFFFF,.3),a*.8);
+        switch(charge){
+            case 1->{ // horned eye
+                for(int i=0;i<3;i++){double g=turn+i*2.094;sigLine(planePoint(C,U,V,g,r*.85),planePoint(C,U,V,g+2.094,r*.85),r*.025,col,a,a);}
+                for(int i=0;i<8;i++){double g=turn+i*.785;sigLine(planePoint(C,U,V,g,r),planePoint(C,U,V,g+.12,r*1.18),r*.03,col,a,0);}
+            }
+            case 2->{ // inverted pentagram
+                for(int i=0;i<5;i++){double g=turn+i*1.2566;sigLine(planePoint(C,U,V,g,r*.86),planePoint(C,U,V,g+2.5133,r*.86),r*.025,col,a,a);}
+                for(int i=0;i<5;i++){double g=turn+i*1.2566;sigHoop(planePoint(C,U,V,g,r*.86),U,V,r*.07,r*.015,col,a);}
+            }
+            case 3->{ // broken well ring with inward spikes
+                for(int i=0;i<12;i++){double g=turn+i*.5236;sigLine(planePoint(C,U,V,g,r*.88),planePoint(C,U,V,g+.2,r*(i%2==0?.45:.65)),r*.025,col,a,a*.3);}
+                sigHoop(C,U,V,r*.4,r*.03,col,a);
+            }
+            default->{ // hexagram crown with fangs
+                for(int t2=0;t2<2;t2++)for(int i=0;i<3;i++){double g=turn+t2*1.047+i*2.094;sigLine(planePoint(C,U,V,g,r*.86),planePoint(C,U,V,g+2.094,r*.86),r*.022,col,a,a);}
+                for(int i=0;i<16;i++){double g=-turn+i*.3927;sigLine(planePoint(C,U,V,g,r),planePoint(C,U,V,g,r*(i%2==0?1.2:1.1)),r*.025,col,a,0);}
+                sigHoop(C,U,V,r*.5,r*.02,0xFF6080,a);
+            }
+        }
+    }
+    private void sigHoop(double[] C,double[] U,double[] V,double r,double w,int rgb,double a){hoop(C,U,V,r,Math.max(.06,w*2.4),rgb,a);}
+    private void sigLine(double[] A,double[] B,double w,int rgb,double a0,double a1){beam(LINE,A,B,Math.max(.05,w*2.6),rgb,a0,a1);beam(FULL,A,B,Math.max(.012,w*.4),mix(rgb,0xFFFFFF,.2),a0*.7,a1*.7);}
+    /** Stacked sigils in front of the caster: each later charge is a larger ring set further out. */
+    private void sigilStack(int first,int last,double[] feet,double[] F,double a,double[] grow,double fire){
+        double[] U=p(-F[2],0,F[0]),V=p(0,1,0);
+        double[] base=add(p(feet[0],feet[1]+2.1,feet[2]),F,1.8);
+        for(int c=first;c<=last;c++){
+            double k=grow==null?1:grow[c-1];
+            if(k<=0)continue;
+            int slot=c-first;
+            double r=(.6+.45*(c-1))*(.35+.65*k)*(1+.3*fire);
+            double[] C=add(base,F,.8*slot+1.2*fire);
+            demonSigil(c,C,U,V,r,a*k);
+            if(fire>0){
+                double[] tip=add(C,F,3+5*fire);
+                beam(STREAK,C,tip,r*.5,c==4?0xFF1030:0xC040FF,a*.6,0);
+            }
+        }
     }
     /** Straight, level black beam with a bright purple rim leaving the center of the Black Well's back. */
     private void chainBlast(double L,double[] W,double[] tgt,double[] H,double a){
         if(a<.01)return;
         double glow=(calm?.5:1)*a;
-        double[] back=add(W,H,1.0),end=add(p(tgt[0],W[1],tgt[2]),H,16);
+        double[] back=add(W,H,.15),end=add(p(tgt[0],W[1],tgt[2]),H,16);
         double reach=out3((L+1)/3),r=1.1*(.4+.6*a);
         double[] tip=lerp(back,end,reach);
         double[] mid=lerp(back,tip,.5),view=unit(sub(mid,p(camX,camY,camZ))),side=unit(cross3(H,view));
@@ -656,28 +752,25 @@ public final class DiabloFluidScenes extends GlowPieces {
         if(T>=WE&&T<PA){
             double open=out3((T-WE)/14),fade=T<BM?1:1-smooth((T-BM-8)/(PA-BM-8));
             if(T>=BM)chainBlast(T-BM,W,tgt,H,fade);
-            double core=T<BM?.9+.7*open:1.6*(1-.25*out3((T-BM)/4));
-            double[] face=T<BM?W:add(W,unit(sub(p(camX,camY,camZ),W)),1.3);
-            blackWell(face,H,core,fade,T<BM?smooth((T-BM+12)/12):0);
+            double core=T<BM?.8+1.4*open:2.2*(1-.2*out3((T-BM)/4));
+            blackWell(W,H,core,fade,T<BM?smooth((T-BM+12)/12):0);
         }
         if(T>=CrossReverieAttackProfiles.CHAIN_EFFECT){
-            int WD=CrossReverieAttackProfiles.MULTIPLEX_WOUND_DELAY;
             double[][] victims=chainVictims.length>0?chainVictims:new double[][]{tgt};
             double[] sum=p(0,0,0);
             for(double[] v:victims)sum=add(sum,v,1.0/victims.length);
-            abyssPayoff(T-BM,WD,END-BM,victims[0],H,H,1);
             double tw=T-CrossReverieAttackProfiles.CHAIN_EFFECT,tspan=END-CrossReverieAttackProfiles.CHAIN_EFFECT;
-            double grow=out3(tw/14),fadeT=1-smooth((T-(END-14))/14);
-            int each=Math.max(1,Math.min(4,8/Math.max(1,victims.length-1)));
-            for(int k=1;k<victims.length;k++){
+            double grow=out3((tw+1)/8),fadeT=1-smooth((T-(END-14))/14),gather=smooth((tw-tspan*.38)/(tspan*.18));
+            int each=Math.max(3,Math.min(8,18/victims.length));
+            double[] hub=add(sum,p(0,1,0),2+3*gather);
+            for(int k=0;k<victims.length;k++){
                 double[] v=victims[k];
+                dot(v[0],v[1],v[2],1.6*grow,2*grow,0xFF1030,scale*fadeT*.45);
                 for(int i=0;i<each;i++){
-                    double g=i*2*Math.PI/each+k+clock*.03,len=(2.2+1.2*rnd(i,k+80))*grow;
-                    double[] out=p(v[0]+Math.cos(g)*len,v[1]+1+1.5*rnd(i,k+90)*grow,v[2]+Math.sin(g)*len);
-                    tendril(v,out,.28,fadeT,200+k*7+i,.7);
+                    double g=i*2*Math.PI/each+k*.7+clock*.02,len=(2.6+1.6*rnd(i,k+80))*grow;
+                    double[] out=p(v[0]+Math.cos(g)*len,v[1]+(.2+2.4*rnd(i,k+90))*grow,v[2]+Math.sin(g)*len);
+                    tendril(v,lerp(out,hub,gather*.6),.32,fadeT,200+k*11+i,.8);
                 }
-                double[] hub=add(sum,p(0,1,0),2+3*smooth((tw-tspan*.38)/(tspan*.18)));
-                beam(LINE,v,hub,.3,0xFF1030,scale*fadeT*grow,scale*fadeT*grow);
             }
             double w=T-CrossReverieAttackProfiles.CHAIN_EFFECT,span=END-CrossReverieAttackProfiles.CHAIN_EFFECT;
             double merge=smooth((w-span*.38)/(span*.18)),tail=1-smooth((T-(END-14))/14);
@@ -692,7 +785,24 @@ public final class DiabloFluidScenes extends GlowPieces {
             double a=scale*smooth((age+1)/4);
             dot(gem[0],gem[1],gem[2],.25+.1*Math.sin(age*.4),.25+.1*Math.sin(age*.4),0xFF2040,a*.8);
             for(int i=0;i<many(12);i++){double k=(age*.05+rnd(i,2))%1,g=i*2.4;dot(gem[0]+Math.cos(g)*.8*(1-k),gem[1]+(rnd(i,3)-.5)*(1-k),gem[2]+Math.sin(g)*.8*(1-k),.04,.04,0xFF5070,a);}
+            double[] feet=p(ax,ay,az),grow=new double[4];
+            if(page==Page.DARK_ARC_SEEK){
+                double held=CrossReverieAttackProfiles.cappedHold(page,age,radius);
+                int n=CrossReverieAttackProfiles.darkCharges(CrossReverieAttackProfiles.darkForm(page,(long)held));
+                for(int c=1;c<=n;c++)grow[c-1]=out3((held-CrossReverieAttackProfiles.darkChargeStart(c)+1)/6);
+                sigilStack(1,n,feet,forward,scale,grow,0);
+            }else{
+                int n=CrossReverieAttackProfiles.darkCharges(page);
+                grow[n-1]=out3((age+1)/Math.max(4,Math.min(12,page.chargeTicks)));
+                sigilStack(n,n,feet,forward,scale,grow,0);
+            }
             return;
+        }
+        if(phase==2&&age<14){
+            int n=CrossReverieAttackProfiles.darkCharges(page);
+            double fire=out3((age+1)/12),sa=scale*(1-smooth((age-6)/8));
+            double[] F2=page==Page.DARK_ARC_SEEK||Math.hypot(x-ax,z-az)<1e-3?forward:unit(p(x-ax,0,z-az));
+            sigilStack(ladderRelease?1:n,n,p(ax,ay,az),F2,sa,null,fire);
         }
         double[] sky=skyVortex(ax,ay,az,forward[0],forward[2]);
         double SR=CrossReverieAttackProfiles.SKY_VORTEX_RADIUS;
@@ -741,18 +851,22 @@ public final class DiabloFluidScenes extends GlowPieces {
             }
             return;
         }
-        if(page==Page.GRAVITY_ABYSS){
-            double T=phase==3?CrossReverieAttackProfiles.WELL_TICKS+age:age;
-            double[] H=unit(p(x-ax,0,z-az));
-            // The server anchors the well behind and above the victim; the payoff plays on the victim.
-            double[] body=add(p(x,y-CrossReverieAttackProfiles.WELL_HIGH+1,z),H,-CrossReverieAttackProfiles.WELL_BEHIND);
-            double[] g2=staffGem(ax,ay,az,H[0],H[2]),D=unit(sub(body,g2));
-            rearGlow(ax,ay,az,H,smooth(T/3)*(1-smooth((T-18)/8)),4.5);
-            if(T>=6&&T<18)comet(lerp(g2,body,safe((T-6)/12)),D,1,scale);
-            if(T>=18)abyssPayoff(T-18,24,CrossReverieAttackProfiles.WELL_TICKS+44-18,body,D,H,.75);
+        if(page==Page.BLACK_WELL){
+            double[] H=Math.hypot(x-ax,z-az)<1e-3?forward:unit(p(x-ax,0,z-az));
+            double[] W=p(x,y+2.6,z);
+            if(phase==2){
+                double open=out3((age+1)/10);
+                if(age<8){double[] g2=staffGem(ax,ay,az,H[0],H[2]);comet(lerp(g2,W,safe(age/8)),unit(sub(W,g2)),.8,scale);}
+                double pulse=(age%18)/18;
+                blackWell(W,H,2.4*open,1,age>=18?1-pulse:0);
+                ring(x,y+.1,z,Math.max(1,radius*(1-((age*.03)%1))),.15,0xC040FF,scale*.5*open);
+            }else if(phase==3){
+                double a=1-smooth(age/Math.max(1,ticks));
+                blackWell(W,H,2.4*a,a,0);
+            }
             return;
         }
-        if(page==Page.MULTIPLEX_MAGIC){
+        if(CrossReverieAttackProfiles.abyssChain(page)){
             if(phase==2)abyssCombo(age,ax,ay,az,x,y,z);
             else if(phase==3)abyssCombo(CrossReverieAttackProfiles.MULTIPLEX_END+age,ax,ay,az,x,y,z);
         }
@@ -1240,7 +1354,7 @@ public final class DiabloFluidScenes extends GlowPieces {
             case MAGIC_MINE->holdGauge(G[0],G[1],G[2],F0[0],F0[2],age,new int[]{CrossReverieAttackProfiles.SUPER_MINE_HOLD},new int[]{0xC8D8FF,0xFFD060});
             case DARK_PRESS->holdGauge(G[0],G[1],G[2],F0[0],F0[2],age,new int[]{CrossReverieAttackProfiles.DARK_PRESS_GREATER_HOLD},new int[]{0xE2CFB0,0xFFB040});
             case SHINING_LANCE->holdGauge(G[0],G[1],G[2],F0[0],F0[2],age,new int[]{CrossReverieAttackProfiles.LANCE_DARK_HOLD,CrossReverieAttackProfiles.LANCE_ANNIHILATION_HOLD},new int[]{0xFFC93C,0xC040FF,0xFF4FB0});
-            case DARK_ARC_SEEK->holdGauge(G[0],G[1],G[2],F0[0],F0[2],age,new int[]{CrossReverieAttackProfiles.DARK_ARROW_HOLD,CrossReverieAttackProfiles.DARK_GRAVITY_HOLD,CrossReverieAttackProfiles.DARK_MULTIPLEX_HOLD},new int[]{0xFF3050,0xE040E0,0xA040FF,0xFF1030});
+            case DARK_ARC_SEEK->holdGauge(G[0],G[1],G[2],F0[0],F0[2],age,new int[]{CrossReverieAttackProfiles.DARK_ARROW_HOLD,CrossReverieAttackProfiles.DARK_WELL_HOLD,CrossReverieAttackProfiles.DARK_GRAVITY_HOLD},new int[]{0xFF3050,0xE040E0,0xA040FF,0xFF1030});
             default->{}
         }
     }
@@ -2197,6 +2311,7 @@ public final class DiabloFluidScenes extends GlowPieces {
         int rgb=hue(page),dark=deep(page),bright=core(page);
         double q=safe(age/ticks),fade=alpha(age,duration,phase==3?1.5:4,phase==3?20:5);
         double held=phase==0?CrossReverieAttackProfiles.cappedHold(page,age,radius):age;
+        double cap=radius;
         if(phase==0&&(page==Page.SHINING_LANCE||page==Page.DARK_ARC_SEEK))radius=0;
         if(phase==0&&pngSeals)holdTier(page,held,ax,ay,az,fx0,fz0);
         if(phase==0&&page==Page.SHINING_LANCE){
@@ -2209,7 +2324,7 @@ public final class DiabloFluidScenes extends GlowPieces {
                 dust(A,B,a*(1-.6*full),0xC04BFF);darknessLance(A,B,.06+.08*full,a);return;
             }
         }
-        if(page==Page.DARK_ARC_SEEK||page==Page.BLACK_HOLE_ARROW||page==Page.GRAVITY_ABYSS||page==Page.MULTIPLEX_MAGIC){darkFamilyScene(page,phase,age,ticks,radius,ax,ay,az,fx0,fz0,x,y,z);return;}
+        if(CrossReverieAttackProfiles.darkFamily(page)){darkFamilyScene(page,phase,age,ticks,cap,ax,ay,az,fx0,fz0,x,y,z);return;}
         if(phase==0&&pngSeals&&(page==Page.ABSOLUTE_ZERO||page==Page.FREEZE_ZONE&&closeIce)){
             iceAura(ax,ay,az,age);
             double[] F0=unit(p(fx0,0,fz0)),S=add(palm(ax,ay,az,F0[0],F0[2]),F0,.6);

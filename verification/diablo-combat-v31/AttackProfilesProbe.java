@@ -18,7 +18,7 @@ public final class AttackProfilesProbe {
             check(profiles.add(profile),"Unique choreography "+p);
             check(profile.range()>0&&profile.range()<=64&&profile.radius()>=0&&profile.radius()<=64,"bounded spatial work");
             check(profile.targetBudget()>0&&profile.targetBudget()<=128,"per-cast victim budget");
-            check(profile.flightTicks()+profile.delayTicks()+profile.waveTicks()<=(p==Page.MULTIPLEX_MAGIC?MULTIPLEX_END:p==Page.APOCALYPSE_ABYSS?APOCALYPSE_DURATION:p==Page.ABYSSAL_THRONE?THRONE_DURATION:100),"bounded active ticks");
+            check(profile.flightTicks()+profile.delayTicks()+profile.waveTicks()<=(abyssChain(p)?MULTIPLEX_END:p==Page.APOCALYPSE_ABYSS?APOCALYPSE_DURATION:p==Page.ABYSSAL_THRONE?THRONE_DURATION:100),"bounded active ticks");
             check(profile.cueImpactTicks()>=16&&profile.cueImpactTicks()<=200,"valid unchanged packet bounds");
             check(!profile.projectile()||profile.focused()||p.rapid()||p==Page.FREEZE_ZONE||p==Page.LIGHTNING_BULLET||p==Page.BLACK_HOLE_ARROW,"projectiles have native target authority");
             check(!profile.projectile()||profile.speed()<=8,"bounded segment speed");
@@ -31,8 +31,8 @@ public final class AttackProfilesProbe {
             }
             if(profile.waveTicks()>0)check(Math.abs(old-profile.radius())<1e-9,"reaches full radius");
         }
-        check(count==23,"Twenty-three native combat pages");
-        check(Page.ABYSSAL_THRONE.ordinal()==23&&Page.MULTIPLEX_MAGIC.ordinal()==22,"append-only Abyssal Throne");
+        check(count==24,"Twenty-four native combat pages");
+        check(Page.ABYSSAL_THRONE.ordinal()==23&&Page.MULTIPLEX_MAGIC.ordinal()==22&&Page.BLACK_WELL.ordinal()==24,"append-only Abyssal Throne and Black Well");
         check(Page.LIGHTNING_BULLET.ordinal()==20&&Page.AERO_SHREDDER.ordinal()==21,"append-only light and wind");
         check(chargedPage(Page.LIGHTNING_BULLET,34)==Page.LIGHTNING_BULLET&&chargedPage(Page.LIGHTNING_BULLET,35)==Page.MATOI_IZUNA,"held lightning upgrade");
         var lightningCd=new CrossReverieCooldowns();check(!Page.LIGHTNING_BULLET.rapid()&&Page.LIGHTNING_BULLET.cooldownTicks()==5&&lightningCd.commit(Page.LIGHTNING_BULLET,100)&&!lightningCd.ready(Page.MATOI_IZUNA,104)&&!lightningCd.commit(Page.LIGHTNING_BULLET,104)&&lightningCd.commit(Page.LIGHTNING_BULLET,105)&&lightningCd.commit(Page.MATOI_IZUNA,110)&&!lightningCd.ready(Page.LIGHTNING_BULLET,909)&&lightningCd.ready(Page.LIGHTNING_BULLET,910),"rapid tap cadence, shared charged cooldown");
@@ -82,8 +82,8 @@ public final class AttackProfilesProbe {
         check(of(Page.DARK_ARC_SEEK).motion()==Motion.BOW_GATE&&!of(Page.DARK_ARC_SEEK).projectile()&&of(Page.DARK_ARC_SEEK).delayTicks()==100,"bow gate never auto-projectiles");
         check(gateCross(-1,0,0,2,0,0,0,0,0,1,0,0,3)&&!gateCross(2,0,0,-1,0,0,0,0,0,1,0,0,3)&&!gateCross(-1,4,0,2,4,0,0,0,0,1,0,0,3)&&!gateCross(-1,0,0,-.5,0,0,0,0,0,1,0,0,3)&&!gateCross(Double.NaN,0,0,2,0,0,0,0,0,1,0,0,3),"finite forward gate crossing disk, no reverse/outside/noncrossing");
         check(Page.MULTIPLEX_MAGIC.ordinal()==22&&of(Page.MULTIPLEX_MAGIC).motion()==Motion.MULTIPLEX&&of(Page.MULTIPLEX_MAGIC).targetBudget()==12,"appended bounded combo");
-        check(darkForm(Page.DARK_ARC_SEEK,0)==Page.DARK_ARC_SEEK&&darkForm(Page.DARK_ARC_SEEK,17)==Page.DARK_ARC_SEEK&&darkForm(Page.DARK_ARC_SEEK,18)==Page.BLACK_HOLE_ARROW&&darkForm(Page.DARK_ARC_SEEK,39)==Page.BLACK_HOLE_ARROW&&darkForm(Page.DARK_ARC_SEEK,40)==Page.GRAVITY_ABYSS&&darkForm(Page.DARK_ARC_SEEK,79)==Page.GRAVITY_ABYSS&&darkForm(Page.DARK_ARC_SEEK,80)==Page.MULTIPLEX_MAGIC,"four exclusive dark charge boundaries");
-        check(chargedPage(Page.DARK_ARC_SEEK,80)==Page.MULTIPLEX_MAGIC&&forCast(Page.DARK_ARC_SEEK,80).motion()==Motion.MULTIPLEX&&Math.abs(castCost(Page.DARK_ARC_SEEK,80,100)-CrossReverieRules.magiculeCost(Page.MULTIPLEX_MAGIC,100))<1e-9,"actual held combo resolution/cost");
+        check(darkForm(Page.DARK_ARC_SEEK,0)==Page.DARK_ARC_SEEK&&darkForm(Page.DARK_ARC_SEEK,17)==Page.DARK_ARC_SEEK&&darkForm(Page.DARK_ARC_SEEK,18)==Page.BLACK_HOLE_ARROW&&darkForm(Page.DARK_ARC_SEEK,39)==Page.BLACK_HOLE_ARROW&&darkForm(Page.DARK_ARC_SEEK,40)==Page.BLACK_WELL&&darkForm(Page.DARK_ARC_SEEK,64)==Page.BLACK_WELL&&darkForm(Page.DARK_ARC_SEEK,65)==Page.GRAVITY_ABYSS,"four exclusive dark charge boundaries");
+        check(chargedPage(Page.DARK_ARC_SEEK,80)==Page.GRAVITY_ABYSS&&forCast(Page.DARK_ARC_SEEK,80).motion()==Motion.MULTIPLEX&&Math.abs(castCost(Page.DARK_ARC_SEEK,80,100)-CrossReverieRules.magiculeCost(Page.GRAVITY_ABYSS,100))<1e-9,"actual held combo resolution/cost");
         var darkCooldown=new CrossReverieCooldowns();
         check(darkCooldown.commit(Page.MULTIPLEX_MAGIC,100)&&!darkCooldown.ready(Page.DARK_ARC_SEEK,101)&&!darkCooldown.ready(Page.BLACK_HOLE_ARROW,101)&&!darkCooldown.ready(Page.GRAVITY_ABYSS,101)&&darkCooldown.ready(Page.DARK_ARC_SEEK,1100),"persisted family deadline forbids legacy bypass");
         double comboTotal=beamFraction();int phases=0;for(int tick=0;tick<=MULTIPLEX_WOUND_DURATION+1;tick++){int stage=woundPulse(tick);if(stage>=0){check(stage==phases++,"delayed wound pulse order");comboTotal+=woundFraction(stage);}}
@@ -91,7 +91,7 @@ public final class AttackProfilesProbe {
         check(of(Page.BLACK_HOLE_ARROW).motion()==Motion.ARROW&&of(Page.BLACK_HOLE_ARROW).delayTicks()==ARROW_DELAY&&of(Page.BLACK_HOLE_ARROW).speed()==.85&&of(Page.BLACK_HOLE_ARROW).targetBudget()==1,"seal windup then visible direct piercing arrow");
         check(of(Page.SHINING_LANCE).speed()>of(Page.DARKNESS_LANCE).speed(),"light lance distinct speed");
         check(of(Page.ABSOLUTE_ZERO).waveTicks()!=of(Page.FLARE_BURST).waveTicks(),"freeze vs fire timing");
-        check(of(Page.GRAVITY_ABYSS).motion()==Motion.FIELD&&of(Page.GRAVITY_ABYSS).delayTicks()==72&&wellPulse(18)&&wellPulse(36)&&wellPulse(54)&&wellPulse(72)&&!wellPulse(73),"lingering planar gravity well");
+        check(of(Page.BLACK_WELL).motion()==Motion.FIELD&&of(Page.BLACK_WELL).delayTicks()==72&&wellPulse(18)&&wellPulse(36)&&wellPulse(54)&&wellPulse(72)&&!wellPulse(73),"lingering planar gravity well");
         check(BOW_VERTICAL>=3&&BOW_FORWARD==0&&BOW_NORMAL_UP==-1&&Math.abs(BOW_NORMAL_FORWARD*BOW_NORMAL_FORWARD+BOW_NORMAL_UP*BOW_NORMAL_UP-1)<1e-6,"overhead downward gate normal");
         check(comboArrowOffset(7)<7-comboWellGap(7)&&comboWellGap(40)==6&&COMBO_ARROW_START<COMBO_ARROW_ARRIVE&&COMBO_ARROW_ARRIVE<MULTIPLEX_BEAM,"ordered spatial bow/arrow/well/beam");
         check(of(Page.WHITE_NOVA).motion()==Motion.WHITE_DESCENT&&of(Page.WHITE_NOVA).radius()==64&&category(Page.WHITE_NOVA)==UltimateCategory.BIOME_BUSTER,"white nova biome");

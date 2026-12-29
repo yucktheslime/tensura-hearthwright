@@ -13,10 +13,10 @@ public final class DiabloHitScenes extends GlowPieces {
         case FREEZE_ZONE->60;
         case MAGIC_MINE->20;
         case FLARE_BURST,INFINITY_DETONATION->60;
-        case BLACK_HOLE_ARROW,GRAVITY_ABYSS,DARKNESS_LANCE,NARAKU->44;
+        case BLACK_HOLE_ARROW,BLACK_WELL,DARKNESS_LANCE,NARAKU->44;
         case DARK_PRESS,APOCALYPSE_ABYSS,SHINING_LANCE,ANNIHILATION_SPHERE->36;
         case WHITE_NOVA,DARK_ARC_SEEK->28;
-        case LIGHTNING_BULLET->16; case AERO_SHREDDER->30; case MULTIPLEX_MAGIC->CrossReverieAttackProfiles.MULTIPLEX_WOUND_DELAY+128;
+        case LIGHTNING_BULLET->16; case AERO_SHREDDER->30; case MULTIPLEX_MAGIC,GRAVITY_ABYSS->CrossReverieAttackProfiles.MULTIPLEX_WOUND_DELAY+128;
         case MATOI_IZUNA->68;
         case HEAVENS_FALL,DARK_BULLET->10;
         case ABYSSAL_THRONE->30;
@@ -84,7 +84,7 @@ public final class DiabloHitScenes extends GlowPieces {
         switch(page){
             case LIGHTNING_BULLET -> {dot(x,cy,z,r*.8,h*.3,0xFFF1FA,a*pulse);fan(x,cy,z,r*1.45,h*.55,a,0xFFD9ED);}
             case AERO_SHREDDER -> {wrap(x,y,z,r*1.4,h,a*.75,0xDDF39B,1);slash(x,y,z,r*1.5,h,a*.8,0xF6FFD7,1);fan(x,cy,z,r*1.5,h,a*.6,0xBDD45C);}
-            case MULTIPLEX_MAGIC -> {
+            case MULTIPLEX_MAGIC,GRAVITY_ABYSS -> {
                 // Accepted, survived native target only: deliberate pause before eruption.
                 if(!survived||age<CrossReverieAttackProfiles.MULTIPLEX_WOUND_DELAY)break;
                 double local=age-CrossReverieAttackProfiles.MULTIPLEX_WOUND_DELAY,age48=local+20;
@@ -280,7 +280,7 @@ public final class DiabloHitScenes extends GlowPieces {
                 }
                 if(page==Page.INFINITY_DETONATION)for(int i=0;i<3;i++){double q=clamp((age-i*8)/13);if(q>0&&q<1)ring(x,y+.12+i*.16,z,r*(1+1.7*q),.09,0xFF8135,a*(1-q));}
             }
-            case GRAVITY_ABYSS -> {
+            case BLACK_WELL -> {
                 // Broad pressure bands visibly descend, ending at a dark fracture
                 // decal under the feet; no destructive world mutation.
                 pressureFractures(x,y,z,r*1.9,a);

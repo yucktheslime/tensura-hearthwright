@@ -18,7 +18,8 @@ public final class CrossReverieAttackProfiles {
         if(page==null||page==Page.FLIGHT)return null;
         return switch(page){
             case DARK_ARC_SEEK -> new Profile(Motion.BOW_GATE,28,BOW_GATE_RADIUS,0,BOW_GATE_TICKS,0,BOW_GATE_MAX*3,false);
-            case MULTIPLEX_MAGIC -> new Profile(Motion.MULTIPLEX,40,8,0,MULTIPLEX_END,0,12,true);
+            case MULTIPLEX_MAGIC -> new Profile(Motion.MULTIPLEX,40,8.5,0,MULTIPLEX_END,0,12,true);
+            case BLACK_WELL -> new Profile(Motion.FIELD,28,9,0,WELL_TICKS,0,24,false);
             case DARK_BULLET -> new Profile(Motion.STRAIGHT_BULLET,26,0,8,0,0,1,false);
             case HEAVENS_FALL -> new Profile(Motion.STONE_BARRAGE,24,0,8,2,0,1,false);
             case MATOI_IZUNA -> new Profile(Motion.LIGHTNING_RUSH,32,5,0,MATOI_FINAL_TICKS,0,4,true);
@@ -30,7 +31,7 @@ public final class CrossReverieAttackProfiles {
             case LIGHTNING_BULLET -> new Profile(Motion.LIGHT_LANCE,32,0,8,0,0,1,false);
             case AERO_SHREDDER -> new Profile(Motion.FIELD,28,10,0,48,0,16,false);
             case FLARE_BURST -> new Profile(Motion.WAVE,28,7,0,FLARE_BEAM,8,48,false);
-            case GRAVITY_ABYSS -> new Profile(Motion.FIELD,28,10,0,WELL_TICKS,0,48,true);
+            case GRAVITY_ABYSS -> new Profile(Motion.MULTIPLEX,40,8,0,MULTIPLEX_END,0,12,true);
             case WHITE_NOVA -> new Profile(Motion.WHITE_DESCENT,64,64,0,64,24,128,false);
             case SHINING_LANCE -> new Profile(Motion.LIGHT_LANCE,28,0,3.2,0,0,1,true);
             case DARKNESS_LANCE -> new Profile(Motion.DARK_LANCE,28,0,2.6,0,0,1,true);
@@ -88,8 +89,8 @@ public final class CrossReverieAttackProfiles {
         return java.util.List.copyOf(result);
     }
     public static final double MAGIC_MINE_TRIGGER=1.35;
-    public static final int DARK_ARROW_HOLD=18,DARK_GRAVITY_HOLD=40,DARK_MULTIPLEX_HOLD=80;
-    public static final int MULTIPLEX_END=144,MULTIPLEX_BEAM=100,MULTIPLEX_WOUND_DELAY=42,MULTIPLEX_WOUND_INTERVAL=20,MULTIPLEX_WOUND_DURATION=100;
+    public static final int DARK_ARROW_HOLD=18,DARK_WELL_HOLD=40,DARK_GRAVITY_HOLD=65;
+    public static final int MULTIPLEX_END=144,MULTIPLEX_BEAM=100,MULTIPLEX_WOUND_DELAY=40,MULTIPLEX_WOUND_INTERVAL=20,MULTIPLEX_WOUND_DURATION=100;
     public static final int FLARE_BEAM=12, FLARE_AFTERMATH=70;
     public static final int ARROW_DELAY=8, ABYSS_AFTERMATH=130, ABYSS_ARROW=20, ABYSS_REAR=34, ABYSS_COMET=68;
     public static final double SKY_VORTEX_HEIGHT=14, SKY_VORTEX_RADIUS=7;
@@ -147,7 +148,7 @@ public final class CrossReverieAttackProfiles {
     }
     public static Page darkForm(Page page,long held){
         if(page!=Page.DARK_ARC_SEEK)return page;
-        return held>=DARK_MULTIPLEX_HOLD?Page.MULTIPLEX_MAGIC:held>=DARK_GRAVITY_HOLD?Page.GRAVITY_ABYSS:held>=DARK_ARROW_HOLD?Page.BLACK_HOLE_ARROW:Page.DARK_ARC_SEEK;
+        return held>=DARK_GRAVITY_HOLD?Page.GRAVITY_ABYSS:held>=DARK_WELL_HOLD?Page.BLACK_WELL:held>=DARK_ARROW_HOLD?Page.BLACK_HOLE_ARROW:Page.DARK_ARC_SEEK;
     }
     /** Highest held stage the holder may release; locked upper stages fall back down the ladder. */
     public static Page unlockedForm(Page page,Page resolved,java.util.function.Predicate<Page> open){
@@ -155,8 +156,8 @@ public final class CrossReverieAttackProfiles {
             if(resolved==Page.ANNIHILATION_SPHERE&&!open.test(resolved))resolved=Page.DARKNESS_LANCE;
             if(resolved==Page.DARKNESS_LANCE&&!open.test(resolved))resolved=Page.SHINING_LANCE;
         }else if(page==Page.DARK_ARC_SEEK){
-            if(resolved==Page.MULTIPLEX_MAGIC&&!open.test(resolved))resolved=Page.GRAVITY_ABYSS;
-            if(resolved==Page.GRAVITY_ABYSS&&!open.test(resolved))resolved=Page.BLACK_HOLE_ARROW;
+            if(resolved==Page.GRAVITY_ABYSS&&!open.test(resolved))resolved=Page.BLACK_WELL;
+            if(resolved==Page.BLACK_WELL&&!open.test(resolved))resolved=Page.BLACK_HOLE_ARROW;
             if(resolved==Page.BLACK_HOLE_ARROW&&!open.test(resolved))resolved=Page.DARK_ARC_SEEK;
         }
         return resolved;
@@ -168,8 +169,8 @@ public final class CrossReverieAttackProfiles {
             return top==Page.ANNIHILATION_SPHERE?0:top==Page.DARKNESS_LANCE?2:1;
         }
         if(page==Page.DARK_ARC_SEEK){
-            Page top=unlockedForm(page,Page.MULTIPLEX_MAGIC,open);
-            return top==Page.MULTIPLEX_MAGIC?0:top==Page.GRAVITY_ABYSS?3:top==Page.BLACK_HOLE_ARROW?2:1;
+            Page top=unlockedForm(page,Page.GRAVITY_ABYSS,open);
+            return top==Page.GRAVITY_ABYSS?0:top==Page.BLACK_WELL?3:top==Page.BLACK_HOLE_ARROW?2:1;
         }
         return 0;
     }
@@ -177,10 +178,15 @@ public final class CrossReverieAttackProfiles {
         int c=(int)cap;
         if(c<=0)return held;
         if(page==Page.SHINING_LANCE)return Math.min(held,(c==1?LANCE_DARK_HOLD:LANCE_ANNIHILATION_HOLD)-1);
-        if(page==Page.DARK_ARC_SEEK)return Math.min(held,(c==1?DARK_ARROW_HOLD:c==2?DARK_GRAVITY_HOLD:DARK_MULTIPLEX_HOLD)-1);
+        if(page==Page.DARK_ARC_SEEK)return Math.min(held,(c==1?DARK_ARROW_HOLD:c==2?DARK_WELL_HOLD:DARK_GRAVITY_HOLD)-1);
         return held;
     }
-    public static boolean darkFamily(Page p){return p==Page.DARK_ARC_SEEK||p==Page.BLACK_HOLE_ARROW||p==Page.GRAVITY_ABYSS||p==Page.MULTIPLEX_MAGIC;}
+    public static boolean darkFamily(Page p){return p==Page.DARK_ARC_SEEK||p==Page.BLACK_HOLE_ARROW||p==Page.BLACK_WELL||p==Page.GRAVITY_ABYSS||p==Page.MULTIPLEX_MAGIC;}
+    /** Pages that run the full Gravity Abyss chain. */
+    public static boolean abyssChain(Page p){return p==Page.GRAVITY_ABYSS||p==Page.MULTIPLEX_MAGIC;}
+    /** Number of dark charges, and so stacked sigils, a dark cast carries. */
+    public static int darkCharges(Page p){return p==null?0:switch(p){case DARK_ARC_SEEK->1;case BLACK_HOLE_ARROW->2;case BLACK_WELL->3;case GRAVITY_ABYSS,MULTIPLEX_MAGIC->4;default->0;};}
+    public static int darkChargeStart(int charge){return switch(charge){case 1->0;case 2->DARK_ARROW_HOLD;case 3->DARK_WELL_HOLD;default->DARK_GRAVITY_HOLD;};}
     public static int multiplexPulse(int tick){return tick==MULTIPLEX_BEAM?0:-1;}
     public static double multiplexFraction(int pulse){return pulse==0?beamFraction():0;}
     public static final int FREEZIA_HOLD_TICKS=65;

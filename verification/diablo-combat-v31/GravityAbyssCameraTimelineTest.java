@@ -5,7 +5,7 @@ public final class GravityAbyssCameraTimelineTest {
  static void finite(Point p){check(Double.isFinite(p.x())&&Double.isFinite(p.y())&&Double.isFinite(p.z()),"nonfinite camera");}
  public static void main(String[] args){
   for(int mask=0;mask<8;mask++)check(restoreOriginal((mask&1)!=0,(mask&2)!=0,(mask&4)!=0)==(mask==7),"camera overwrote manual perspective");
-  check(WOUND_START==142,"wound clock drifted from server beam+delay");
+  check(WOUND_START==140,"wound clock drifted from server beam+delay");
   check(END>WOUND_START+100,"cutscene must hold through the crush");
   check(bars(0)==0&&bars(20)>.09&&bars(END)<1e-9,"letterbox envelope");
   int n=0;double greatest=0;
@@ -26,7 +26,7 @@ public final class GravityAbyssCameraTimelineTest {
    check(gate.stage()==Stage.GATE&&gate.focus().y()>actor.y()+3&&Math.hypot(gate.focus().x()-actor.x(),gate.focus().z()-actor.z())<1e-6,"overhead gate shot");
    check(frame(ARROW+3,actor,target).stage()==Stage.ARROW&&frame(FIRE+3,actor,target).stage()==Stage.ORB,"arrow and orb shots");
    check(frame(COMET+3,actor,target).stage()==Stage.BLACK_WELL&&frame(STAMP+1,actor,target).stage()==Stage.BEAM,"Black Well and beam shots");
-   Frame crack=frame(WOUND_START+4,actor,target);check(crack.camera().minus(crack.focus()).length()<3,"crack close-up missing");
+   Frame crack=frame(WOUND_START+4,actor,target);double cd=crack.camera().minus(crack.focus()).length();check(cd>4&&cd<8,"tendril onset shot missing");
   }
   System.out.println("PASS "+n+" camera samples through "+Stage.values().length+" ordered shots. max movement/0.1t="+greatest);
  }

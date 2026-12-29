@@ -32,7 +32,7 @@ public final class CrossReverieRules {
         BLACK_HOLE_ARROW(1,false,.12,18,15,.3),
         ABSOLUTE_ZERO(2,false,.15,25,20,.45),
         FLARE_BURST(2,false,.15,25,20,.45),
-        GRAVITY_ABYSS(3,false,.20,35,30,.6),
+        GRAVITY_ABYSS(4,false,.36,35,50,2.8), // fourth dark charge: the ultimate chain
         WHITE_NOVA(3,true,.60,60,180,2.25),
         SHINING_LANCE(3,false,.20,10,30,.55),
         DARKNESS_LANCE(4,false,.20,30,30,.55),
@@ -50,8 +50,9 @@ public final class CrossReverieRules {
         CROSS_BLIZZARD(3,false,.24,2,32,.65),
         LIGHTNING_BULLET(4,false,.02,0,20,.85),
         AERO_SHREDDER(5,false,.30,35,45,1.1),
-        MULTIPLEX_MAGIC(4,false,.36,80,50,2.8), // fourth held Gravity Abyss boss-buster
-        ABYSSAL_THRONE(5,true,.80,72,600,6.0); // World Buster domain, cast only from Demon Lord from Another World
+        MULTIPLEX_MAGIC(4,false,.36,80,50,2.8), // standalone boss-buster page
+        ABYSSAL_THRONE(5,true,.80,72,600,6.0), // World Buster domain, cast only from Demon Lord from Another World
+        BLACK_WELL(2,false,.18,30,25,.6); // third dark charge
         public final int tier,chargeTicks,cooldownSeconds;
         public final boolean grand;
         public final double magiculeFraction,damageFactor;
@@ -70,7 +71,7 @@ public final class CrossReverieRules {
         return switch(page){
             case WHITE_NOVA -> UltimateCategory.BIOME_BUSTER;
             case ABYSSAL_THRONE -> UltimateCategory.WORLD_BUSTER;
-            case ANNIHILATION_SPHERE, MULTIPLEX_MAGIC, APOCALYPSE_ABYSS -> UltimateCategory.BOSS_BUSTER;
+            case ANNIHILATION_SPHERE, MULTIPLEX_MAGIC, GRAVITY_ABYSS, APOCALYPSE_ABYSS -> UltimateCategory.BOSS_BUSTER;
             default -> UltimateCategory.ORDINARY;
         };
     }

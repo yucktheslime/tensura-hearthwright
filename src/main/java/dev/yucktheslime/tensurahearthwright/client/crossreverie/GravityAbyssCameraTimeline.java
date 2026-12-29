@@ -71,12 +71,12 @@ public final class GravityAbyssCameraTimeline {
             case BLACK_WELL->{ // slow push in on the opening Black Well
                 double k=ease((age-COMET)/(STAMP-COMET));
                 look=well;
-                cam=well.plus(f.scale(-8+1.2*k)).plus(s.scale(6-.8*k)).plus(0,1.2,0);
+                cam=well.plus(f.scale(-8.5+1.2*k)).plus(s.scale(-3.5+7*k)).plus(0,1.2,0);
             }
             case BEAM->{ // wide side view of the beam leaving the back of the well
                 double k=ease((age-STAMP)/(FIZZLE-STAMP));
                 look=target.plus(f.scale(4)).plus(0,1.5,0);
-                cam=look.plus(s.scale(22+1.5*k)).plus(f.scale(-2)).plus(0,3,0);
+                cam=look.plus(s.scale(13+1.5*k)).plus(f.scale(-20)).plus(0,4,0);
             }
             case FIZZLE->{ // the quiet: nothing happens
                 double k=ease((age-FIZZLE)/(WOUND_START-FIZZLE));
@@ -86,7 +86,7 @@ public final class GravityAbyssCameraTimeline {
             case CRACK->{ // extreme close-up on the red crack
                 double k=ease((age-WOUND_START)/(TENDRILS-WOUND_START));
                 look=face;
-                cam=face.plus(f.scale(-2.2+.5*k)).plus(s.scale(.5)).plus(0,.1,0);
+                cam=face.plus(f.scale(-5.5+.5*k)).plus(s.scale(2.5)).plus(0,.8,0);
             }
             case TENDRILS->{ // wide as the tendrils wrap
                 double k=ease((age-TENDRILS)/(CRUSH-TENDRILS));

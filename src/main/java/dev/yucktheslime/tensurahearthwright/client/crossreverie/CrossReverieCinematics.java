@@ -250,7 +250,7 @@ public final class CrossReverieCinematics {
     private static TalkCamera.View filmView(Minecraft mc,float partial){
         Film r=film;
         Vec3 at,look;
-        if(r.token().page()==Page.MULTIPLEX_MAGIC){
+        if(dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.abyssChain(r.token().page())){
             double age=r.age(partial);Vec3 focus=r.target();
             if(age>=GravityAbyssCameraTimeline.FIZZLE){
                 double[][] live=CrossReverieHitVfx.chainVictims(r.token().caster(),r.token().nonce(),partial);
@@ -280,11 +280,11 @@ public final class CrossReverieCinematics {
      * Blend back to normal view at every cue boundary and clip against blocking walls. */
     private static int filmEnd(CrossReverieCue c){
         return switch(c.page()){
-            case MULTIPLEX_MAGIC->(int)GravityAbyssCameraTimeline.END;
+            case MULTIPLEX_MAGIC,GRAVITY_ABYSS->(int)GravityAbyssCameraTimeline.END;
             case ANNIHILATION_SPHERE->c.ticks()+56;
             case APOCALYPSE_ABYSS->c.ticks()+dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.APOCALYPSE_IMPACT;
             case ABYSSAL_THRONE->dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.throne(dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.THRONE_CUTSCENE)?c.ticks()+dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.THRONE_SHATTER:0;
-            case GRAVITY_ABYSS->dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.WELL_TICKS+44;
+            case BLACK_WELL->dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.WELL_TICKS+20;
             default->0;
         };
     }
@@ -309,14 +309,10 @@ public final class CrossReverieCinematics {
             else{look=actor.add(f.scale(-D*.5)).add(0,D*.42,0);at=actor.add(f.scale(D*.62)).add(side.scale(-D*.12)).add(0,D*.2,0);}
             return new Vec3[]{at,look};
         }
-        if(r.token().page()==Page.GRAVITY_ABYSS){
-            Vec3 body=aim.add(0,1-dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.WELL_HIGH,0).add(f.scale(-dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.WELL_BEHIND));
-            Vec3 face=body.add(f.scale(-r.body()));
-            if(age<10){look=actor.add(f.scale(-1)).add(0,3.2,0);at=actor.add(f.scale(10)).add(side.scale(4)).add(0,1.4,0);}
-            else if(age<18){look=eyes.lerp(body,(age-6)/12);at=look.add(side.scale(7)).add(0,.8,0);}
-            else if(age<42){look=face;at=face.add(f.scale(-5)).add(side.scale(4)).add(0,-.2,0);}
-            else if(age<50){look=face;at=face.add(f.scale(-2.2)).add(side.scale(.6)).add(0,.2,0);}
-            else{double k=smooth((age-50)/(r.end()-50));look=body.add(0,2.5,0);at=body.add(f.scale(-12-5*k)).add(side.scale(9+3*k)).add(0,2.5+2*k,0);}
+        if(r.token().page()==Page.BLACK_WELL){
+            Vec3 well=aim.add(0,2.6,0);
+            if(age<12){look=actor.add(f.scale(2)).add(0,1.8,0);at=actor.add(f.scale(6)).add(side.scale(4)).add(0,1.2,0);}
+            else{double k=smooth((age-12)/(r.end()-12));look=well;at=well.add(f.scale(-8+1.5*k)).add(side.scale(-5+10*k)).add(0,.8,0);}
             if(at.y<actor.y+.3)at=new Vec3(at.x,actor.y+.3,at.z);
             return new Vec3[]{at,look};
         }
@@ -351,7 +347,7 @@ public final class CrossReverieCinematics {
         Minecraft mc=Minecraft.getInstance();
         if(film!=null&&mc.level==film.level()&&mc.player!=null)return filmView(mc,partial);
         Visual v=local(mc,partial);
-        if(v==null||v.cue().page()==Page.MULTIPLEX_MAGIC||(v.cue().page()==Page.ANNIHILATION_SPHERE||v.cue().page()==Page.ABYSSAL_THRONE)&&v.cue().phase()!=CrossReverieCue.CHARGE||!(v.cue().page().grand||staged(v.cue()))||mc.options.hideLightningFlash().get())return null;
+        if(v==null||dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.abyssChain(v.cue().page())||v.cue().page()==Page.BLACK_WELL||(v.cue().page()==Page.ANNIHILATION_SPHERE||v.cue().page()==Page.ABYSSAL_THRONE)&&v.cue().phase()!=CrossReverieCue.CHARGE||!(v.cue().page().grand||staged(v.cue()))||mc.options.hideLightningFlash().get())return null;
         double allowed=clamp(mc.options.screenEffectScale().get());
         if(allowed<.08)return null;
         double age=v.age(mc.level.getGameTime(),partial),t=progress(age,v.cue().ticks());
@@ -399,19 +395,6 @@ public final class CrossReverieCinematics {
                     desired=target.add(rt.scale(7)).add(0,1,0);
                 }
             }
-            if(desired.y<actor.y+.3)desired=new Vec3(desired.x,actor.y+.3,desired.z);
-        }else if(v.cue().page()==Page.GRAVITY_ABYSS){
-            var P=dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.WELL_TICKS;
-            double T=phase==CrossReverieCue.IMPACT?P+age:age,E=P+44;
-            e=smooth(T/3)*smooth((E-T)/8)*allowed;
-            if(e<.01)return null;
-            Vec3 body=aim.add(0,1-dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.WELL_HIGH,0).add(facing.scale(-dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.WELL_BEHIND));
-            Vec3 face=body.add(facing.scale(-dev.yucktheslime.tensurahearthwright.client.shadow.DiabloFluidRenderer.victimRadius(mc.level,body,v.cue().caster())));
-            if(T<10){target=actor.add(facing.scale(-1)).add(0,3.2,0);desired=actor.add(facing.scale(10)).add(side.scale(4)).add(0,1.4,0);}
-            else if(T<18){target=eyes.lerp(body,(T-6)/12);desired=target.add(side.scale(7)).add(0,.8,0);}
-            else if(T<42){target=face;desired=face.add(facing.scale(-5)).add(side.scale(4)).add(0,-.2,0);}
-            else if(T<50){target=face;desired=face.add(facing.scale(-2.2)).add(side.scale(.6)).add(0,.2,0);}
-            else{target=body.add(0,2.5,0);desired=body.add(facing.scale(-12)).add(side.scale(9)).add(0,2.5,0);}
             if(desired.y<actor.y+.3)desired=new Vec3(desired.x,actor.y+.3,desired.z);
         }else if(v.cue().page()==Page.ABSOLUTE_ZERO||v.cue().page()==Page.FREEZE_ZONE){
             boolean wide=v.cue().radius()>=16,close=v.cue().page()==Page.ABSOLUTE_ZERO&&!wide;
@@ -613,7 +596,7 @@ public final class CrossReverieCinematics {
         Minecraft mc=Minecraft.getInstance();
         var g=event.getGuiGraphics();int w=g.guiWidth(),h=g.guiHeight();
         double age=film.age(event.getPartialTick().getGameTimeDeltaPartialTick(false));
-        float bar=(float)(h*(film.token().page()==Page.MULTIPLEX_MAGIC?GravityAbyssCameraTimeline.bars(age):.095*smooth(age/9)*(1-smooth((age-(film.end()-12))/12))));
+        float bar=(float)(h*(dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.abyssChain(film.token().page())?GravityAbyssCameraTimeline.bars(age):.095*smooth(age/9)*(1-smooth((age-(film.end()-12))/12))));
         if(bar>.1f){
             g.pose().pushPose();
             try{
@@ -633,7 +616,7 @@ public final class CrossReverieCinematics {
             if(wo>.01)g.fill(0,0,w,h,((int)(245*wo)<<24)|0xFFFFFF);
         }
         if(age<60&&bar>12)g.drawCenteredString(mc.font,Component.literal("Sneak to skip"),w/2,h-Math.round(bar/2)-4,0x8A7FA0);
-        if(film.token().page()==Page.MULTIPLEX_MAGIC&&bar>12&&GravityAbyssCameraTimeline.stage(age)==GravityAbyssCameraTimeline.Stage.BLACK_WELL)
+        if(dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.abyssChain(film.token().page())&&bar>12&&GravityAbyssCameraTimeline.stage(age)==GravityAbyssCameraTimeline.Stage.BLACK_WELL)
             g.drawCenteredString(mc.font,Component.translatable("tensura_hearthwright.cross_reverie.stage.black_well"),w/2,h-Math.round(bar/2)-4,0xD070C0);
     }
     private static void onFog(ViewportEvent.RenderFog event){
@@ -802,7 +785,7 @@ public final class CrossReverieCinematics {
                 for(int i=0;i<10;i++){Vec3 foot=point(c,X,Z,radius*.78,i*Math.PI*.2+age*.05);
                     link(out,m,cam,foot,foot.add(0,1.3*(1-p),0),.06,core,e*.65);}
             }
-            case GRAVITY_ABYSS, BLACK_HOLE_ARROW -> {
+            case GRAVITY_ABYSS, BLACK_WELL, BLACK_HOLE_ARROW -> {
                 double rr=page==Page.BLACK_HOLE_ARROW?Math.max(2,r):r;
                 double radius=impact?rr*(1-.78*smooth(p)):rr*(1-.84*smooth(p));
                 for(int j=0;j<3;j++)ring(out,m,cam,c.add(0,j*.55,0),X,Z,Math.max(.3,radius*(1-j*.20)),.07,col,e*(.8-j*.16),age*(j%2==0?.08:-.09),n);

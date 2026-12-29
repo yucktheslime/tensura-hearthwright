@@ -34,7 +34,7 @@ public final class CrossReverieSealRenderer {
         if(p==null)return null;
         return switch(p){
             case FLIGHT->"flight_magic";
-            case MULTIPLEX_MAGIC,GRAVITY_ABYSS->"gravity_abyss_hexagram";
+            case MULTIPLEX_MAGIC,GRAVITY_ABYSS,BLACK_WELL->"gravity_abyss_hexagram";
             case DARK_ARC_SEEK->"dark_arc_seek_sky";
             case BLACK_HOLE_ARROW->"black_hole_arrow_pentagram";
             case CROSS_BLIZZARD->"cross_blizzard";
@@ -61,6 +61,7 @@ public final class CrossReverieSealRenderer {
         if(form==page)return age;
         double at=switch(form){
             case BLACK_HOLE_ARROW->CrossReverieAttackProfiles.DARK_ARROW_HOLD;
+            case BLACK_WELL->CrossReverieAttackProfiles.DARK_WELL_HOLD;
             case GRAVITY_ABYSS->CrossReverieAttackProfiles.DARK_GRAVITY_HOLD;
             case ABSOLUTE_ZERO->CrossReverieAttackProfiles.FREEZIA_HOLD_TICKS;
             default->0;
@@ -79,7 +80,7 @@ public final class CrossReverieSealRenderer {
                 case BLACK_HOLE_ARROW->1.6;
                 case ABSOLUTE_ZERO,FLARE_BURST->1.7;
                 case SHINING_LANCE,DARKNESS_LANCE->1.8;
-                case GRAVITY_ABYSS->2.0;
+                case BLACK_WELL->2.0;
                 case NARAKU->2.4;
                 case INFINITY_DETONATION->2.9;
                 default->1.3;
@@ -373,17 +374,10 @@ public final class CrossReverieSealRenderer {
      * giant rear seal and impact stamp for Gravity Abyss, and the chain's gate, arrow and well seals for Multiplex. */
     private static void dark(RenderLevelStageEvent event,CrossReverieCue c,double age,Vec3 feet,Vec3 f){
         Page page=c.page();
-        int AR=CrossReverieAttackProfiles.ABYSS_ARROW,RE=CrossReverieAttackProfiles.ABYSS_REAR,BM=CrossReverieAttackProfiles.MULTIPLEX_BEAM;
-        if(c.phase()==CrossReverieCue.CHARGE){
-            Page form=page==Page.DARK_ARC_SEEK?CrossReverieAttackProfiles.darkForm(page,(long)CrossReverieAttackProfiles.cappedHold(page,age,c.radius())):page;
-            double start=page!=Page.DARK_ARC_SEEK?0:form==Page.MULTIPLEX_MAGIC?80:form==Page.GRAVITY_ABYSS?40:form==Page.BLACK_HOLE_ARROW?18:0;
-            double next=page!=Page.DARK_ARC_SEEK?Math.max(1,page.chargeTicks):form==Page.MULTIPLEX_MAGIC?110:form==Page.GRAVITY_ABYSS?80:form==Page.BLACK_HOLE_ARROW?40:18;
-            double base=form==Page.MULTIPLEX_MAGIC?2.2:form==Page.GRAVITY_ABYSS?1.6:form==Page.BLACK_HOLE_ARROW?1.1:.6;
-            frame(event,form,age,ease((age-start+1)/3)).layer(feet.add(f.scale(1.2+base*.5)).add(0,Math.max(1.4,base*.8),0),f,base*(.8+.25*ease((age-start)/(next-start))),.9);
-            return;
-        }
+        int AR=CrossReverieAttackProfiles.ABYSS_ARROW,RE=CrossReverieAttackProfiles.ABYSS_REAR;
+        // Charge sigils are the stacked demonic sigils drawn by the fluid scene.
+        if(c.phase()==CrossReverieCue.CHARGE)return;
         Vec3 t=new Vec3(c.x(),c.y(),c.z());
-        Vec3 h=page==Page.GRAVITY_ABYSS||page==Page.MULTIPLEX_MAGIC?flat(t.subtract(feet)):f;
         if(c.phase()!=CrossReverieCue.DESCENT)return;
         switch(page){
             case DARK_ARC_SEEK->{
@@ -394,32 +388,16 @@ public final class CrossReverieSealRenderer {
                 double k=ease((age+1)/4)*(1-ease((age-CrossReverieAttackProfiles.ARROW_DELAY-8)/8));
                 frame(event,page,age,k).ground(feet.add(0,.07,0),2.2*(.3+.7*k),1);
             }
-            case GRAVITY_ABYSS->{
-                double k=ease((age+1)/3)*(1-ease((age-18)/8));
-                if(k>0)frame(event,page,age,k).layer(feet.add(h.scale(-3)).add(0,4.5,0),h,4.5*(.5+.5*k),1);
-                Vec3 body=t.add(0,1-CrossReverieAttackProfiles.WELL_HIGH,0).add(h.scale(-CrossReverieAttackProfiles.WELL_BEHIND));
-                stamp(event,age-18,24,body.add(h.scale(-dev.yucktheslime.tensurahearthwright.client.shadow.DiabloFluidRenderer.victimRadius(Minecraft.getInstance().level,body,c.caster()))),h,1.3);
-            }
-            case MULTIPLEX_MAGIC->{
+            case MULTIPLEX_MAGIC,GRAVITY_ABYSS->{
                 double[] g0=CrossReverieAttackProfiles.chainGate(feet.x,feet.y,feet.z,t.x,t.z);
                 double s=ease((age+1)/8)*(1-ease((age-CrossReverieAttackProfiles.COMBO_ARROW_START-6)/10));
                 if(s>0)frame(event,Page.DARK_ARC_SEEK,age,s*.6).layer(new Vec3(g0[0],g0[1]+.15,g0[2]),new Vec3(0,-1,0),CrossReverieAttackProfiles.BOW_GATE_RADIUS*1.3*(.4+.6*s),1);
                 double g=ease((age-AR+4)/3)*(1-ease((age-RE)/6));
                 if(g>0)frame(event,Page.BLACK_HOLE_ARROW,age,g).ground(feet.add(0,.07,0),2.2*(.3+.7*g),1);
-                int WE=CrossReverieAttackProfiles.ABYSS_COMET;
-                double k=ease((age-WE)/8)*(1-ease((age-BM-6)/10));
-                if(k>0){double[] w=CrossReverieAttackProfiles.chainWell(feet.x,feet.y,feet.z,t.x,t.y,t.z);
-                    frame(event,Page.GRAVITY_ABYSS,age,k).ground(new Vec3(w[0],Math.min(feet.y,t.y-1)+.08,w[2]),4*(.4+.6*k),1);}
             }
             default->{}
         }
     }
-    private static void stamp(RenderLevelStageEvent event,double L,double W,Vec3 at,Vec3 h,double r){
-        if(L<0)return;
-        double s=ease((L+1)/2)*(1-ease((L-W*.2)/(W*.2)));
-        if(s>0)frame(event,Page.GRAVITY_ABYSS,L,s).layer(at,h,r*1.6*(1.4-.4*ease(L/3)),1);
-    }
-
     static ResourceLocation texture(String id){return tex(id);}
     public static boolean closeTarget(Entity actor){
         Vec3 eye=actor.getEyePosition(),look=actor.getLookAngle();

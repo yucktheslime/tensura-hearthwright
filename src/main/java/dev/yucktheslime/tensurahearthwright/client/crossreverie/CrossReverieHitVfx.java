@@ -48,7 +48,7 @@ public final class CrossReverieHitVfx {
         var l=Minecraft.getInstance().level;if(l==null||l!=level)return new double[0][];
         List<double[]> out=new ArrayList<>();
         for(Active a:ACTIVE.values()){
-            if(a.cue.caster()!=caster||a.cue.nonce()!=nonce||!a.cue.survived()||a.cue.page()!=dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.MULTIPLEX_MAGIC)continue;
+            if(a.cue.caster()!=caster||a.cue.nonce()!=nonce||!a.cue.survived()||!dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.abyssChain(a.cue.page()))continue;
             var e=l.getEntity(a.cue.target());
             if(!(e instanceof LivingEntity v)||!v.isAlive()||!a.cue.uuid().equals(v.getUUID()))continue;
             Vec3 at=v.getPosition(partial);
@@ -68,7 +68,7 @@ public final class CrossReverieHitVfx {
         while(it.hasNext()){
             Active a=it.next();
             var e=l.getEntity(a.cue.target());
-            boolean abyss=a.cue.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.MULTIPLEX_MAGIC;
+            boolean abyss=dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.abyssChain(a.cue.page());
             // Long wound belongs only to the actual surviving entity. Stop if it dies,
             // unloads or its network ID was reused; never leave a stationary ghost.
             if(abyss&&a.cue.survived()&&(!(e instanceof LivingEntity living)||!living.isAlive()||!a.cue.uuid().equals(living.getUUID()))){it.remove();continue;}

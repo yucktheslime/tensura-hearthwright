@@ -17,7 +17,7 @@ public final class AbyssV49GeometryTest {
    hit.camX=9;hit.camY=4;hit.camZ=-9;hit.rx=1;hit.uy=1;hit.quality=.55;
    scene.camX=9;scene.camY=4;scene.camZ=-9;scene.rx=1;scene.uy=1;scene.quality=.55;
    int delay=CrossReverieAttackProfiles.MULTIPLEX_WOUND_DELAY,duration=DiabloHitScenes.life(Page.MULTIPLEX_MAGIC);
-   assertThat(delay==42&&duration==170,"shared quiet/linger duration wrong");
+   assertThat(delay==40&&duration==168&&DiabloHitScenes.life(Page.GRAVITY_ABYSS)==168,"shared quiet/linger duration wrong");
    int count=0,peak=0;
    for(int seed=0;seed<8;seed++)for(double[] size:new double[][]{{.25,.35},{.65,1.8},{3,5},{8,12}})for(int age=0;age<duration;age+=2){
       draw(seed,age,size[0],size[1],true);assertThat(q()<=320,"per-victim draw limit");peak=Math.max(peak,q());
@@ -33,7 +33,7 @@ public final class AbyssV49GeometryTest {
    draw(42,delay+38,8,12,true);double giant=span(0)+span(2);assertThat(giant>small*6,"wounds not entity-scaled");
    draw(42,delay+38,8,12,false);assertThat(q()==0,"defeated target wound");draw(42,duration,2,4,true);assertThat(q()==0,"wound never closes");
    for(int age=0;age<144;age++){mesh.clear();scene.draw(Page.MULTIPLEX_MAGIC,2,41,age,144,8,0,0,0,0,1,0,1.4,20);finite();
-     if(age>=117&&age<142)assertThat(q()==0,"quiet beat after sequence");count++;}
-   System.out.println("PASS "+count+" samples; longest per-victim "+peak+" quads; delayed onset42, lifetime170, deterministic variation/scaling, quiet beat after the comet.");
+     if(age>=117&&age<140)assertThat(q()==0,"quiet beat after sequence");count++;}
+   System.out.println("PASS "+count+" samples; longest per-victim "+peak+" quads; delayed onset40, lifetime168, deterministic variation/scaling, quiet beat after the comet.");
  }
 }

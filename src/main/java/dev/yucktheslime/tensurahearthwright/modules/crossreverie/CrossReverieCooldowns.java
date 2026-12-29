@@ -21,7 +21,7 @@ public final class CrossReverieCooldowns {
         if(CrossReverieAttackProfiles.iceFamily(page))expiry=Math.max(expiry,pages.getOrDefault(page==Page.ABSOLUTE_ZERO?Page.FREEZE_ZONE:Page.ABSOLUTE_ZERO,0L));
         if(page==Page.MATOI_IZUNA||page==Page.LIGHTNING_BULLET)expiry=Math.max(expiry,pages.getOrDefault(page==Page.MATOI_IZUNA?Page.LIGHTNING_BULLET:Page.MATOI_IZUNA,0L));
         if(CrossReverieAttackProfiles.darkFamily(page)){
-            for(Page sibling:new Page[]{Page.DARK_ARC_SEEK,Page.BLACK_HOLE_ARROW,Page.GRAVITY_ABYSS,Page.MULTIPLEX_MAGIC})
+            for(Page sibling:new Page[]{Page.DARK_ARC_SEEK,Page.BLACK_HOLE_ARROW,Page.BLACK_WELL,Page.GRAVITY_ABYSS,Page.MULTIPLEX_MAGIC})
                 expiry=Math.max(expiry,pages.getOrDefault(sibling,0L));
         }
         return Math.max(0,expiry-now);
@@ -29,9 +29,9 @@ public final class CrossReverieCooldowns {
     public synchronized boolean ready(Page page,long now){return remaining(page,now)==0;}
     /** Extends an open gate's cooldown to the full chain once a Black Hole Arrow feeds it. */
     public synchronized void chain(long now){
-        long until=now+Page.MULTIPLEX_MAGIC.cooldownTicks();
-        pages.put(Page.MULTIPLEX_MAGIC,Math.max(until,pages.getOrDefault(Page.MULTIPLEX_MAGIC,0L)));
-        if(Page.MULTIPLEX_MAGIC.grand)grandUntil=Math.max(grandUntil,until);
+        long until=now+Page.GRAVITY_ABYSS.cooldownTicks();
+        pages.put(Page.GRAVITY_ABYSS,Math.max(until,pages.getOrDefault(Page.GRAVITY_ABYSS,0L)));
+        if(Page.GRAVITY_ABYSS.grand)grandUntil=Math.max(grandUntil,until);
     }
     /** Commit exactly once after the caller's actual native resource debit; old active grant blocks repeats. */
     public synchronized boolean commit(Page page,long now){

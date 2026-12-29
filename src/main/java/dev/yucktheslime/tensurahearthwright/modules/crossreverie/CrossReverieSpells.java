@@ -154,8 +154,7 @@ public final class CrossReverieSpells {
         Aim aim=actual==Page.ABYSSAL_THRONE?new Aim(p.position(),p.position(),null):wideFreeze&&loaded(p.serverLevel(),p.position())?new Aim(p.position(),p.position(),null):wideFreeze?null:
             actual==Page.CROSS_BLIZZARD?blizzardAim(p,profile):actual==Page.DARK_ARC_SEEK?bowAim(p):actual==Page.FREEZE_ZONE?ranged:aim(p,profile,actual);
         if(aim==null)return false;
-        if(actual==Page.GRAVITY_ABYSS){aim=wellAim(p,aim);if(aim==null)return false;}
-        if(actual==Page.MULTIPLEX_MAGIC){aim=comboAim(p,aim);if(aim==null)return false;}
+        if(abyssChain(actual)){aim=comboAim(p,aim);if(aim==null)return false;}
         List<Aim> mines=actual==Page.MAGIC_MINE?mineAims(p,profile,aim,held):List.of();
         if(actual==Page.MAGIC_MINE&&mines.size()<(superMine(held)?2:1))return false;
         if(!TensuraBridge.spendMagicules(p,cost)||!data.commitCast(p.getUUID(),actual,time))return false;
@@ -201,7 +200,7 @@ public final class CrossReverieSpells {
         if(page!=Page.DARK_ARC_SEEK&&page!=Page.BLACK_HOLE_ARROW)return null;
         BowGate gate=BOW_GATES.get(p);
         if(gate==null||gate.stopped||gate.level!=p.serverLevel()||now(p)-gate.opened>=BOW_GATE_TICKS
-            ||!available(p,Page.BLACK_HOLE_ARROW)||!available(p,Page.MULTIPLEX_MAGIC))return null;
+            ||!available(p,Page.BLACK_HOLE_ARROW)||!available(p,Page.GRAVITY_ABYSS))return null;
         return gate;
     }
     static boolean deferGateCooldown(ServerPlayer p,Runnable settle){
@@ -226,18 +225,18 @@ public final class CrossReverieSpells {
         }
         if(aim==null)return false;
         double max=TensuraBridge.getMaxMagicules(p).orElse(Double.NaN);
-        double cost=castCost(Page.MULTIPLEX_MAGIC,0,max)-castCost(Page.DARK_ARC_SEEK,0,max);
-        double amount=damage(Page.MULTIPLEX_MAGIC,progress.route(),progress.tier(),TensuraBridge.getEp(p).orElse(Double.NaN));
+        double cost=castCost(Page.GRAVITY_ABYSS,0,max)-castCost(Page.DARK_ARC_SEEK,0,max);
+        double amount=damage(Page.GRAVITY_ABYSS,progress.route(),progress.tier(),TensuraBridge.getEp(p).orElse(Double.NaN));
         if(!Double.isFinite(cost)||cost<=0||!Double.isFinite(amount)||amount<=0)return false;
         if(!TensuraBridge.spendMagicules(p,cost)||!data.chainCast(p.getUUID(),time))return false;
         cancelBow(p);
         Vec3 d=aim.center().subtract(eye);
         float yaw=(float)(Math.toDegrees(Math.atan2(d.z,d.x))-90),pitch=(float)-Math.toDegrees(Math.atan2(d.y,Math.hypot(d.x,d.z)));
         p.connection.teleport(p.getX(),p.getY(),p.getZ(),yaw,pitch);
-        Profile profile=of(Page.MULTIPLEX_MAGIC);
-        Active spell=new Active(p,Page.MULTIPLEX_MAGIC,profile,aim,amount,nonce);
+        Profile profile=of(Page.GRAVITY_ABYSS);
+        Active spell=new Active(p,Page.GRAVITY_ABYSS,profile,aim,amount,nonce);
         ACTIVE.put(p,spell);spell.begin(Stage.DESCENT);
-        CrossReverieCue.send(p,Page.MULTIPLEX_MAGIC,spell.nonce,CrossReverieCue.DESCENT,spell.at,profile.delayTicks(),(float)profile.radius());
+        CrossReverieCue.send(p,Page.GRAVITY_ABYSS,spell.nonce,CrossReverieCue.DESCENT,spell.at,profile.delayTicks(),(float)profile.radius());
         return true;
     }
 
@@ -403,14 +402,6 @@ public final class CrossReverieSpells {
         Vec3 destination=target.victim()!=null?middle(target.victim()):eye.add(heading.scale(28));
         return new Aim(destination,at,target.victim()!=null?target.victim().getUUID():null);
     }
-    private static Aim wellAim(ServerPlayer p,Aim raw){
-        if(raw.target()==null||!(p.serverLevel().getEntity(raw.target()) instanceof LivingEntity victim)||!enemy(p,victim))return null;
-        Vec3 behind=victim.position().subtract(p.position()).multiply(1,0,1).normalize();
-        if(behind.lengthSqr()<1e-6)behind=horizontalForward(p);
-        Vec3 center=victim.position().add(behind.scale(WELL_BEHIND)).add(0,WELL_HIGH,0);
-        if(!loaded(p.serverLevel(),center)||!clearLine(p,p.getEyePosition(),center)||!p.serverLevel().mayInteract(p,BlockPos.containing(center)))return null;
-        return new Aim(center,center,raw.target());
-    }
     private static Aim comboAim(ServerPlayer p,Aim raw){
         if(raw.target()==null||!(p.serverLevel().getEntity(raw.target()) instanceof LivingEntity victim)||!enemy(p,victim))return null;
         Vec3 body=middle(victim),origin=p.getEyePosition();
@@ -429,7 +420,7 @@ public final class CrossReverieSpells {
             case ABSOLUTE_ZERO,FREEZE_ZONE,CROSS_BLIZZARD -> ParticleTypes.SNOWFLAKE;
             case FLARE_BURST -> ParticleTypes.FLAME;
             case INFINITY_DETONATION -> ParticleTypes.FLAME;
-            case DARK_BULLET,GRAVITY_ABYSS,BLACK_HOLE_ARROW,NARAKU,DARK_PRESS -> ParticleTypes.REVERSE_PORTAL;
+            case DARK_BULLET,GRAVITY_ABYSS,BLACK_WELL,BLACK_HOLE_ARROW,NARAKU,DARK_PRESS -> ParticleTypes.REVERSE_PORTAL;
             case DARK_ARC_SEEK,APOCALYPSE_ABYSS -> ParticleTypes.SOUL_FIRE_FLAME;
             case DARKNESS_LANCE -> ParticleTypes.WITCH;
             case ANNIHILATION_SPHERE,SHINING_LANCE -> ParticleTypes.WAX_ON;
@@ -542,15 +533,16 @@ public final class CrossReverieSpells {
         }
     }
     private static void field(ServerPlayer p,Active a){
-        if(a.page==Page.GRAVITY_ABYSS){
-            if(a.elapsed%4==0){
+        if(a.page==Page.BLACK_WELL){
+            if(a.elapsed%2==0){
                 int cap=16;
                 for(LivingEntity e:nearest(p,a,a.profile.radius())){
                     if(cap--<=0)break;
                     if(!clearLine(p,a.at.add(0,.15,0),middle(e))||!a.level.mayInteract(p,e.blockPosition())||e instanceof ServerPlayer holder&&CrossReverieReflection.equipped(holder))continue;
                     Vec3 direction=a.at.subtract(e.position()).multiply(1,0,1);if(direction.lengthSqr()<.25)continue;
                     direction=direction.normalize();Vec3 motion=e.getDeltaMovement();
-                    e.setDeltaMovement(motion.x*.82+direction.x*.035,motion.y,motion.z*.82+direction.z*.035);e.hurtMarked=true;
+                    e.setDeltaMovement(motion.x*.7+direction.x*.16,motion.y,motion.z*.7+direction.z*.16);e.hurtMarked=true;
+                    if(e instanceof net.minecraft.world.entity.Mob mob&&mob.isNoAi())e.move(net.minecraft.world.entity.MoverType.SELF,direction.scale(.2));
                 }
             }
             if(wellPulse(a.elapsed)){
@@ -561,7 +553,7 @@ public final class CrossReverieSpells {
                     double factor=falloff(distance,a.profile.radius());if(factor>0)apply(p,a,e,a.damage*.25*factor);
                 }
             }
-            if(a.elapsed>=WELL_TICKS){CrossReverieCue.send(p,a.page,a.nonce,CrossReverieCue.IMPACT,a.at,44,(float)a.profile.radius());finish(p,a);}
+            if(a.elapsed>=WELL_TICKS){CrossReverieCue.send(p,a.page,a.nonce,CrossReverieCue.IMPACT,a.at,20,(float)a.profile.radius());finish(p,a);}
             return;
         }
         if(a.page==Page.AERO_SHREDDER){
@@ -852,7 +844,7 @@ public final class CrossReverieSpells {
     }
     private static void descent(ServerPlayer p,Active a){
         if(a.page==Page.ABYSSAL_THRONE){throne(p,a);return;}
-        if(a.page==Page.MULTIPLEX_MAGIC){multiplex(p,a);return;}
+        if(abyssChain(a.page)){multiplex(p,a);return;}
         if(a.profile.motion()==Motion.ICE_LOCK){closeIceLock(p,a);return;}
         if(a.profile.motion()==Motion.LIGHTNING_RUSH){lightningRush(p,a);return;}
         if(a.page==Page.APOCALYPSE_ABYSS){apocalypseDomain(p,a);return;}
@@ -948,7 +940,7 @@ public final class CrossReverieSpells {
     }
     private static void apply(ServerPlayer p,Active a,LivingEntity e,double amount){applyAccepted(p,a,e,amount,true);}
     private static boolean applyAccepted(ServerPlayer p,Active a,LivingEntity e,double amount,boolean emit){
-        boolean domain=a.page==Page.APOCALYPSE_ABYSS||a.page==Page.MATOI_IZUNA||a.page==Page.MULTIPLEX_MAGIC||a.page==Page.GRAVITY_ABYSS,repeated=a.page==Page.NARAKU||domain;
+        boolean domain=a.page==Page.APOCALYPSE_ABYSS||a.page==Page.MATOI_IZUNA||a.page==Page.MULTIPLEX_MAGIC||a.page==Page.GRAVITY_ABYSS||a.page==Page.BLACK_WELL,repeated=a.page==Page.NARAKU||domain;
         if(!enemy(p,e,a.page)||!available(p,a.page)||!loaded(a.level,middle(e))||!Double.isFinite(amount)||amount<=0)return false;
         boolean seen=a.attempted.contains(e.getUUID());
         if(seen&&!repeated||!seen&&a.attempted.size()>=a.profile.targetBudget())return false;
@@ -1046,7 +1038,7 @@ public final class CrossReverieSpells {
             case LIGHTNING_BULLET -> {double sign=reflected?1:-1;e.knockback(2.8,sign*a.dir.x,sign*a.dir.z);e.hurtMarked=true;}
             case MATOI_IZUNA -> {if(a.elapsed==MATOI_WRAP_TICKS)e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,48,3),source);else if(a.elapsed==MATOI_FINAL_TICKS&&e.isAlive())e.addEffect(new MobEffectInstance(TensuraMobEffects.getReference(TensuraMobEffects.PARALYSIS),120,4,false,false,true),source);}
             case FLARE_BURST,INFINITY_DETONATION -> e.igniteForSeconds(5);
-            case GRAVITY_ABYSS -> e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,28,0));
+            case BLACK_WELL -> e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,28,0));
             case BLACK_HOLE_ARROW -> {}
             case DARKNESS_LANCE -> {
                 e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS,80,1));
@@ -1060,7 +1052,7 @@ public final class CrossReverieSpells {
                 e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,14,2));
                 e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS,40,0));
             }
-            case MULTIPLEX_MAGIC -> {} // accepted surviving boss receives delayed wound separately
+            case MULTIPLEX_MAGIC,GRAVITY_ABYSS -> {} // accepted surviving boss receives delayed wound separately
             case APOCALYPSE_ABYSS -> {
                 int pulse=apocalypsePulse(a.elapsed);Vec3 away=e.position().subtract(a.at).multiply(1,0,1).normalize();
                 switch(pulse){
@@ -1326,7 +1318,7 @@ public final class CrossReverieSpells {
         Active a=ACTIVE.get(p);
         if(a!=null){
             if(!available(p,a.page)||p.serverLevel()!=a.level||!loaded(a.level,(a.stage==Stage.PROJECTILE||a.stage==Stage.RISE)?a.pos:a.at)
-                ||++a.life>(a.page==Page.MULTIPLEX_MAGIC?MULTIPLEX_END:a.page==Page.APOCALYPSE_ABYSS?APOCALYPSE_DURATION+10:a.page==Page.ABYSSAL_THRONE?THRONE_DURATION+10:100)){cancelActive(p,a);}
+                ||++a.life>(abyssChain(a.page)?MULTIPLEX_END:a.page==Page.APOCALYPSE_ABYSS?APOCALYPSE_DURATION+10:a.page==Page.ABYSSAL_THRONE?THRONE_DURATION+10:100)){cancelActive(p,a);}
             else{
                 a.elapsed++;
                 switch(a.stage){

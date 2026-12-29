@@ -35,11 +35,11 @@ public final class CrossReverieProgressTest {
         double a=damage(Page.WHITE_NOVA,Route.INSTANT,MAX_TIER,2_000_000),b=damage(Page.WHITE_NOVA,Route.EARNED,MAX_TIER,2_000_000);
         check(Math.abs(b-a*1.25)<1e-6,"earned 1.25x");
         check(unlockedForm(Page.SHINING_LANCE,chargedPage(Page.SHINING_LANCE,LANCE_ANNIHILATION_HOLD),instant::hasPage)==Page.DARKNESS_LANCE,"instant lance fallback");
-        check(unlockedForm(Page.DARK_ARC_SEEK,chargedPage(Page.DARK_ARC_SEEK,DARK_MULTIPLEX_HOLD),instant::hasPage)==Page.GRAVITY_ABYSS,"instant dark fallback");
+        check(unlockedForm(Page.DARK_ARC_SEEK,chargedPage(Page.DARK_ARC_SEEK,DARK_GRAVITY_HOLD),instant::hasPage)==Page.BLACK_WELL,"instant dark fallback");
         check(unlockedForm(Page.SHINING_LANCE,chargedPage(Page.SHINING_LANCE,LANCE_ANNIHILATION_HOLD),earned::hasPage)==Page.ANNIHILATION_SPHERE,"earned lance top");
-        check(unlockedForm(Page.DARK_ARC_SEEK,chargedPage(Page.DARK_ARC_SEEK,DARK_MULTIPLEX_HOLD),earned::hasPage)==Page.MULTIPLEX_MAGIC,"earned dark top");
+        check(unlockedForm(Page.DARK_ARC_SEEK,chargedPage(Page.DARK_ARC_SEEK,DARK_GRAVITY_HOLD),earned::hasPage)==Page.GRAVITY_ABYSS,"earned dark top");
         check(lanceForm(Page.SHINING_LANCE,(long)cappedHold(Page.SHINING_LANCE,150,holdCap(Page.SHINING_LANCE,instant::hasPage)))==Page.DARKNESS_LANCE,"lance preview cap");
-        check(darkForm(Page.DARK_ARC_SEEK,(long)cappedHold(Page.DARK_ARC_SEEK,150,holdCap(Page.DARK_ARC_SEEK,instant::hasPage)))==Page.GRAVITY_ABYSS,"dark preview cap");
+        check(darkForm(Page.DARK_ARC_SEEK,(long)cappedHold(Page.DARK_ARC_SEEK,150,holdCap(Page.DARK_ARC_SEEK,instant::hasPage)))==Page.BLACK_WELL,"dark preview cap");
         check(holdCap(Page.SHINING_LANCE,earned::hasPage)==0&&holdCap(Page.DARK_ARC_SEEK,earned::hasPage)==0,"no earned cap");
         CrossReverieProgress reloaded=new CrossReverieProgress(instant.origin(),instant.facade(),instant.route(),instant.peakBareEp(),instant.earlyCasts(),instant.survivedEncounters(),instant.bosses(),instant.visitedSites(),instant.tier());
         check(reloaded.equals(instant),"save shape unchanged");

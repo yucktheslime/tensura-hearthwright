@@ -6,7 +6,7 @@
     "black_hole_arrow",
     "absolute_zero",
     "flare_burst",
-    "gravity_abyss",
+    "black_well",
     "shining_lance",
     "darkness_lance",
     "infinity_detonation",
@@ -24,6 +24,7 @@
   "boss_buster": [
     "annihilation_sphere",
     "multiplex_magic",
+    "gravity_abyss",
     "apocalypse_abyss"
   ],
   "biome_buster": [
@@ -31,7 +32,7 @@
   ],
   "world_buster": ["abyssal_throne"],
   "headliners": {
-    "boss_buster": "multiplex_magic",
+    "boss_buster": "gravity_abyss",
     "biome_buster": "white_nova",
     "world_buster": "abyssal_throne"
   }

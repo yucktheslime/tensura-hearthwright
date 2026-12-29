@@ -61,7 +61,7 @@ public final class CrossReverieSavedData extends SavedData {
         return progress(actor).filter(s->s.hasPage(page)).isEmpty()?Long.MAX_VALUE:cooldowns.remaining(page,now);
     }
     synchronized boolean chainCast(UUID actor,long now){
-        if(progress(actor).filter(s->s.hasPage(Page.MULTIPLEX_MAGIC)).isEmpty())return false;
+        if(progress(actor).filter(s->s.hasPage(Page.GRAVITY_ABYSS)).isEmpty())return false;
         cooldowns.chain(now);setDirty();return true;
     }
     synchronized boolean commitCast(UUID actor,Page page,long now){

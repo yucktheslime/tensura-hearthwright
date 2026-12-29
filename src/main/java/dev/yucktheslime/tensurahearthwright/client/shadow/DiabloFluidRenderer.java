@@ -66,13 +66,9 @@ public final class DiabloFluidRenderer {
             SCENE.closeIce=caster!=null&&dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieSealRenderer.closeTarget(caster);
         }
         SCENE.victimRadius=.5;
-        SCENE.chainVictims=c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.MULTIPLEX_MAGIC&&c.phase()!=CrossReverieCue.CHARGE?dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieHitVfx.chainVictims(c.caster(),c.nonce(),event.getPartialTick().getGameTimeDeltaPartialTick(false)):new double[0][];
+        SCENE.chainVictims=dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.abyssChain(c.page())&&c.phase()!=CrossReverieCue.CHARGE?dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieHitVfx.chainVictims(c.caster(),c.nonce(),event.getPartialTick().getGameTimeDeltaPartialTick(false)):new double[0][];
         if(mc.level!=null&&c.phase()!=CrossReverieCue.CHARGE&&dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.darkFamily(c.page())){
             Vec3 at=new Vec3(c.x(),c.y(),c.z());
-            if(c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.GRAVITY_ABYSS){
-                Vec3 h=at.subtract(actor).multiply(1,0,1).normalize();
-                at=at.add(0,1-dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.WELL_HIGH,0).subtract(h.scale(dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.WELL_BEHIND));
-            }
             SCENE.victimRadius=victimRadius(mc.level,at,c.caster());
         }
         if(c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.ABYSSAL_THRONE){
@@ -91,6 +87,7 @@ public final class DiabloFluidRenderer {
                 double d=mid.distanceToSqr(fixed);if(d<best){best=d;aimAt=mid;}
             }
         }
+        SCENE.ladderRelease=c.phase()==CrossReverieCue.DESCENT&&dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieCombatVfx.ladderRelease(c.caster(),c.nonce());
         SCENE.draw(c.page(),c.phase(),c.nonce(),age,c.ticks(),c.radius(),actor.x,actor.y,actor.z,flat.x,flat.z,aimAt.x,aimAt.y,aimAt.z);
         SIGIL_MESH.clear();
         SIGILS.camX=cam.x;SIGILS.camY=cam.y;SIGILS.camZ=cam.z;
@@ -211,7 +208,7 @@ public final class DiabloFluidRenderer {
         HIT_SCENE.calm=mc.options.hideLightningFlash().get()||mc.options.screenEffectScale().get()<.35;
         // The same cast nonce covers multiple corridor targets; mix a stable UUID
         // only for Gravity Abyss so each victim has its own reproducible wound.
-        int hitSeed=c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.MULTIPLEX_MAGIC
+        int hitSeed=dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.abyssChain(c.page())
             ?c.nonce()^Integer.rotateLeft(c.uuid().hashCode(),11):c.nonce();
         HIT_SCENE.playerVictim=mc.level!=null&&mc.level.getEntity(c.target()) instanceof net.minecraft.world.entity.player.Player;
         HIT_SCENE.draw(c.page(),hitSeed,age,target.x,target.y,target.z,c.width(),c.height(),c.survived(),c.coldTicks());

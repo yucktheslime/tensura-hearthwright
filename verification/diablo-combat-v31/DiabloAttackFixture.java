@@ -352,11 +352,11 @@ public final class DiabloAttackFixture {
         Vec3 forward=p.getLookAngle().multiply(1,0,1).normalize();
         if(forward.lengthSqr()<.5)return "FAIL horizontal aim";
         Vec3 side=new Vec3(-forward.z,0,forward.x);
-        int hold=switch(label){case "FREEZIA"->65;case "SUPER_MINE"->CrossReverieAttackProfiles.SUPER_MINE_HOLD;case "GREATER_DARK_PRESS"->55;case "CHARGED_LIGHTNING"->CrossReverieAttackProfiles.MATOI_HOLD_TICKS;case "BLACK_HOLE_ARROW"->CrossReverieAttackProfiles.DARK_ARROW_HOLD;case "GRAVITY_ABYSS"->CrossReverieAttackProfiles.DARK_GRAVITY_HOLD;case "MULTIPLEX_MAGIC"->CrossReverieAttackProfiles.DARK_MULTIPLEX_HOLD;default->page.chargeTicks;};
+        int hold=switch(label){case "FREEZIA"->65;case "SUPER_MINE"->CrossReverieAttackProfiles.SUPER_MINE_HOLD;case "GREATER_DARK_PRESS"->55;case "CHARGED_LIGHTNING"->CrossReverieAttackProfiles.MATOI_HOLD_TICKS;case "BLACK_HOLE_ARROW"->CrossReverieAttackProfiles.DARK_ARROW_HOLD;case "GRAVITY_ABYSS"->CrossReverieAttackProfiles.DARK_GRAVITY_HOLD;case "BLACK_WELL"->CrossReverieAttackProfiles.DARK_WELL_HOLD;default->page.chargeTicks;};
         Vec3 center=p.position().add(forward.scale(page==Page.ABSOLUTE_ZERO||label.equals("FREEZE_CLOSE")?2.0:7));
         // Separate hostile and neutral targets both within all area-effect radii.
         Mob hostile=spawn(p,EntityType.ZOMBIE,center);
-        Mob secondary=spawn(p,EntityType.ZOMBIE,label.equals("FREEZIA")||page==Page.MULTIPLEX_MAGIC?center.add(forward.scale(5)):center.add(side.scale(page==Page.MAGIC_MINE?4.8:2.8)));
+        Mob secondary=spawn(p,EntityType.ZOMBIE,label.equals("FREEZIA")||CrossReverieAttackProfiles.abyssChain(page)?center.add(forward.scale(5)):center.add(side.scale(page==Page.MAGIC_MINE?4.8:2.8)));
         Mob neutral=spawn(p,EntityType.PIG,center.add(side.scale(-1.8)));
         if(hostile==null||secondary==null||neutral==null){
             if(hostile!=null)hostile.discard();
@@ -368,7 +368,7 @@ public final class DiabloAttackFixture {
             hostile.discard();secondary.discard();neutral.discard();return "FAIL native hostile/neutral guards";
         }
         Run run=new Run(page,label,hold,hostile,secondary,neutral,now(p));
-        if(page==Page.MULTIPLEX_MAGIC){run.offBeam=spawn(p,EntityType.ZOMBIE,center.add(side.scale(6)));if(run.offBeam==null||!WeaponTraitHandler.eligibleEnemy(p,run.offBeam)){run.cleanup();return "FAIL off-corridor native target";}run.offBeamHealth=run.offBeam.getHealth();}
+        if(CrossReverieAttackProfiles.abyssChain(page)){run.offBeam=spawn(p,EntityType.ZOMBIE,center.add(side.scale(6)));if(run.offBeam==null||!WeaponTraitHandler.eligibleEnemy(p,run.offBeam)){run.cleanup();return "FAIL off-corridor native target";}run.offBeamHealth=run.offBeam.getHealth();}
         if(page==Page.APOCALYPSE_ABYSS){var floor=net.minecraft.core.BlockPos.containing(center).below();for(int x=-10;x<=10;x+=2)for(int z=-10;z<=10;z+=2)for(int y=0;y<=2;y++){var pos=floor.offset(x,y,z);run.apocalypseBlocks.put(pos,p.serverLevel().getBlockState(pos));}}
         RUNS.put(p.getUUID(),run);
         LAST.remove(p.getUUID());return null;
@@ -392,16 +392,16 @@ public final class DiabloAttackFixture {
     private static Page inputPage(Run r){
         if(r.label.equals("CHARGED_LIGHTNING"))return Page.LIGHTNING_BULLET;
         if(r.label.equals("FREEZIA"))return Page.FREEZE_ZONE;
-        return switch(r.page){case BLACK_HOLE_ARROW,GRAVITY_ABYSS,MULTIPLEX_MAGIC->Page.DARK_ARC_SEEK;default->r.page;};
+        return switch(r.page){case BLACK_HOLE_ARROW,BLACK_WELL,GRAVITY_ABYSS->Page.DARK_ARC_SEEK;default->r.page;};
     }
     private static int minDelay(Page page){
         return switch(page){
             case AERO_SHREDDER -> 7;
-            case MULTIPLEX_MAGIC -> CrossReverieAttackProfiles.MULTIPLEX_BEAM-1;
+            case MULTIPLEX_MAGIC,GRAVITY_ABYSS -> CrossReverieAttackProfiles.MULTIPLEX_BEAM-1;
             case MATOI_IZUNA -> CrossReverieAttackProfiles.MATOI_WRAP_TICKS-1;
             case BLACK_HOLE_ARROW -> 8;
             case ABSOLUTE_ZERO,FLARE_BURST -> 3;
-            case GRAVITY_ABYSS -> 17;
+            case BLACK_WELL -> 17;
             case ANNIHILATION_SPHERE -> 23;
             case WHITE_NOVA -> 63;
             case INFINITY_DETONATION -> 17;
@@ -482,7 +482,7 @@ public final class DiabloAttackFixture {
     }
     @SubscribeEvent public static void countBleed(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post event){
         if(!enabled()||event.getNewDamage()<=0||!(event.getSource().getEntity() instanceof ServerPlayer p))return;
-        Run r=RUNS.get(p.getUUID());if(r==null||r.page!=Page.MULTIPLEX_MAGIC||(event.getEntity()!=r.hostile&&event.getEntity()!=r.secondary))return;
+        Run r=RUNS.get(p.getUUID());if(r==null||!CrossReverieAttackProfiles.abyssChain(r.page)||(event.getEntity()!=r.hostile&&event.getEntity()!=r.secondary))return;
         var key=net.minecraft.resources.ResourceKey.create(Registries.DAMAGE_TYPE,ResourceLocation.fromNamespaceAndPath("tensura_hearthwright","cross_reverie_bleed"));
         if(event.getSource().is(key)){if(event.getEntity()==r.hostile)r.bleedHits++;else r.secondaryBleedHits++;}
     }
@@ -593,16 +593,16 @@ public final class DiabloAttackFixture {
         Page actual=r.label.equals("FREEZE_CLOSE")?Page.ABSOLUTE_ZERO:r.page;
         var profile=CrossReverieAttackProfiles.forCast(actual,r.hold);
         if(r.page==Page.MATOI_IZUNA&&age>=CrossReverieAttackProfiles.MATOI_WRAP_TICKS+3&&age<CrossReverieAttackProfiles.MATOI_FINAL_TICKS-3&&!Float.isFinite(r.matoiEarlyHealth))r.matoiEarlyHealth=r.hostile.getHealth();
-        if(r.page==Page.MULTIPLEX_MAGIC){
+        if(CrossReverieAttackProfiles.abyssChain(r.page)){
             if(r.offBeam==null||damaged(r.offBeam,r.offBeamHealth)){fail(p,r,"off-corridor hostile hit");return;}
             if(age>=CrossReverieAttackProfiles.MULTIPLEX_BEAM+4&&age<CrossReverieAttackProfiles.MULTIPLEX_BEAM+CrossReverieAttackProfiles.MULTIPLEX_WOUND_DELAY&&!Float.isFinite(r.beamHealth)){r.beamHealth=r.hostile.getHealth();r.secondBeamHealth=r.secondary.getHealth();}
             if(age>=CrossReverieAttackProfiles.MULTIPLEX_BEAM+CrossReverieAttackProfiles.MULTIPLEX_WOUND_DELAY){var effect=io.github.manasmods.tensura.registry.effect.TensuraMobEffects.getReference(io.github.manasmods.tensura.registry.effect.TensuraMobEffects.PARALYSIS);
                 r.woundBlindness|=r.hostile.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS);r.woundParalysis|=r.hostile.hasEffect(effect);
                 r.secondBlindness|=r.secondary.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS);r.secondParalysis|=r.secondary.hasEffect(effect);}
         }
-        int end=r.page==Page.MULTIPLEX_MAGIC?CrossReverieAttackProfiles.MULTIPLEX_BEAM+CrossReverieAttackProfiles.MULTIPLEX_WOUND_DELAY+CrossReverieAttackProfiles.MULTIPLEX_WOUND_DURATION+35:profile.flightTicks()+profile.delayTicks()+profile.waveTicks()+12;
+        int end=CrossReverieAttackProfiles.abyssChain(r.page)?CrossReverieAttackProfiles.MULTIPLEX_BEAM+CrossReverieAttackProfiles.MULTIPLEX_WOUND_DELAY+CrossReverieAttackProfiles.MULTIPLEX_WOUND_DURATION+35:profile.flightTicks()+profile.delayTicks()+profile.waveTicks()+12;
         if(age<end)return;
-        if(r.page==Page.MULTIPLEX_MAGIC&&(!Float.isFinite(r.beamHealth)||r.beamHealth>=r.hostileHealth-.01f||r.hostile.getHealth()>=r.beamHealth-.01f||r.bleedHits==0||!r.woundBlindness||!r.woundParalysis||!Float.isFinite(r.secondBeamHealth)||r.secondBeamHealth>=r.secondaryHealth-.01f||r.secondary.getHealth()>=r.secondBeamHealth-.01f||r.secondaryBleedHits==0||!r.secondBlindness||!r.secondParalysis)){fail(p,r,"missing two accepted corridor beam/delayed native bleed/void/blindness/paralysis survivors");return;}
+        if(CrossReverieAttackProfiles.abyssChain(r.page)&&(!Float.isFinite(r.beamHealth)||r.beamHealth>=r.hostileHealth-.01f||r.hostile.getHealth()>=r.beamHealth-.01f||r.bleedHits==0||!r.woundBlindness||!r.woundParalysis||!Float.isFinite(r.secondBeamHealth)||r.secondBeamHealth>=r.secondaryHealth-.01f||r.secondary.getHealth()>=r.secondBeamHealth-.01f||r.secondaryBleedHits==0||!r.secondBlindness||!r.secondParalysis)){fail(p,r,"missing two accepted corridor beam/delayed native bleed/void/blindness/paralysis survivors");return;}
         if(r.page==Page.MATOI_IZUNA&&(!Float.isFinite(r.matoiEarlyHealth)||r.matoiEarlyHealth>=r.hostileHealth-.01f||r.hostile.getHealth()>=r.matoiEarlyHealth-.01f)){fail(p,r,"Matoi missing first electrocution or final pillar damage");return;}
         if(r.page==Page.MATOI_IZUNA&&r.hostile.isAlive()){
             var effect=io.github.manasmods.tensura.registry.effect.TensuraMobEffects.getReference(io.github.manasmods.tensura.registry.effect.TensuraMobEffects.PARALYSIS);

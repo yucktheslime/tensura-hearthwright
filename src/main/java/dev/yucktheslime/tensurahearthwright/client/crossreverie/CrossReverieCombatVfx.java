@@ -44,7 +44,8 @@ public final class CrossReverieCombatVfx {
         Map.entry(Page.BLACK_HOLE_ARROW,    new Profile(1.45f,3.0f,-5.5f,.2f,true)),
         Map.entry(Page.ABSOLUTE_ZERO,       new Profile(1.80f,5.5f, .55f,.0f,true)),
         Map.entry(Page.FLARE_BURST,         new Profile(1.75f,5.0f, 3.4f,.4f,true)),
-        Map.entry(Page.GRAVITY_ABYSS,       new Profile(2.20f,8.0f,-3.2f,.3f,true)),
+        Map.entry(Page.GRAVITY_ABYSS,       new Profile(2.7f,8f,0f,0f,false)),
+        Map.entry(Page.BLACK_WELL,          new Profile(2.20f,8.0f,-3.2f,.3f,true)),
         Map.entry(Page.WHITE_NOVA,         new Profile(3.10f,12.f, .65f,.6f,true)),
         Map.entry(Page.SHINING_LANCE,      new Profile(1.55f,2.3f, 1.1f,.0f,false)),
         Map.entry(Page.DARKNESS_LANCE,     new Profile(1.65f,2.8f,-1.3f,.0f,false)),
@@ -58,8 +59,16 @@ public final class CrossReverieCombatVfx {
     );
     private record Stone(CrossReverieCue cue,ClientLevel level,long first,long last){}
     private static final Map<Integer,Stone> STONES=new LinkedHashMap<>();
+    private static final Map<Key,Long> LADDER=new LinkedHashMap<>();
+    /** Whether this cast was charged on the Dark Arc Seek hold ladder. */
+    public static boolean ladderRelease(int caster,int nonce){return LADDER.containsKey(new Key(caster,nonce));}
     public static void receive(CrossReverieCue cue){
         ClientLevel here=Minecraft.getInstance().level;
+        if(here!=null&&cue.page()==Page.DARK_ARC_SEEK&&cue.phase()==CrossReverieCue.CHARGE){
+            long now=here.getGameTime();
+            LADDER.values().removeIf(at->now-at>600||now<at);
+            LADDER.put(new Key(cue.caster(),cue.nonce()),now);
+        }
         if(here!=null&&cue.page()==Page.HEAVENS_FALL&&cue.phase()==CrossReverieCue.DESCENT){
             long now=here.getGameTime();Stone old=STONES.get(cue.caster());
             STONES.put(cue.caster(),new Stone(cue,here,old!=null&&old.level()==here&&now-old.last()<20?old.first():now,now));
@@ -69,7 +78,7 @@ public final class CrossReverieCombatVfx {
         Key key=new Key(cue.caster(),cue.nonce());
         if(cue.phase()==CrossReverieCue.STOP){ACTIVE.remove(key);return;}
         if(!PROFILE.containsKey(cue.page()))return;
-        ACTIVE.entrySet().removeIf(entry->entry.getKey().caster()==cue.caster()&&!entry.getKey().equals(key)&&entry.getValue().cue().page()!=Page.MAGIC_MINE&&cue.page()!=Page.MAGIC_MINE&&!(entry.getValue().cue().phase()==CrossReverieCue.DESCENT&&(entry.getValue().cue().page()==Page.DARK_ARC_SEEK||entry.getValue().cue().page()==Page.GRAVITY_ABYSS)));
+        ACTIVE.entrySet().removeIf(entry->entry.getKey().caster()==cue.caster()&&!entry.getKey().equals(key)&&entry.getValue().cue().page()!=Page.MAGIC_MINE&&cue.page()!=Page.MAGIC_MINE&&!(entry.getValue().cue().phase()==CrossReverieCue.DESCENT&&(entry.getValue().cue().page()==Page.DARK_ARC_SEEK||entry.getValue().cue().page()==Page.BLACK_WELL)));
         var actor=level.getEntity(cue.caster());
         Vec3 origin=actor==null?new Vec3(cue.x(),cue.y(),cue.z()):actor.position().add(0,actor.getBbHeight()*.72,0);
         Vec3 rawDirection=actor==null?new Vec3(0,0,1):actor.getLookAngle();
@@ -205,7 +214,7 @@ public final class CrossReverieCombatVfx {
                 // detonations expand quickly. A hard client cap limits rendering to 12 blocks.
                 float max=Math.min(12f,Math.max(p.impact(),Math.min(12,c.radius())));
                 float scale=switch(c.page()){
-                    case GRAVITY_ABYSS,BLACK_HOLE_ARROW,DARK_PRESS,NARAKU,APOCALYPSE_ABYSS -> 1f-.58f*ease(t);
+                    case GRAVITY_ABYSS,BLACK_WELL,BLACK_HOLE_ARROW,DARK_PRESS,NARAKU,APOCALYPSE_ABYSS -> 1f-.58f*ease(t);
                     case ABSOLUTE_ZERO -> .45f+.55f*ease(t);
                     case FLARE_BURST,INFINITY_DETONATION,WHITE_NOVA -> .36f+.64f*ease(clamp(t*2.6f));
                     default -> .62f+.38f*ease(t);

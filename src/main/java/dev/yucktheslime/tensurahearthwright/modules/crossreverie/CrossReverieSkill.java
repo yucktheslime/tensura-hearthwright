@@ -22,8 +22,8 @@ final class CrossReverieSkill extends Skill {
     @Override public boolean checkAcquiringRequirement(Player p,double magicules){return false;}
     /** Facade modes stop before ABYSSAL_THRONE, which belongs to Demon Lord from Another World. */
     private static final int FACADE_PAGES=CrossReverieRules.Page.ABYSSAL_THRONE.ordinal();
-    @Override public int getModes(ManasSkillInstance skill){return facade?1+FACADE_PAGES:5;}
-    private CrossReverieRules.Page page(int mode){return mode>0&&mode<=FACADE_PAGES?CrossReverieRules.Page.values()[mode-1]:null;}
+    @Override public int getModes(ManasSkillInstance skill){return facade?2+FACADE_PAGES:5;}
+    private CrossReverieRules.Page page(int mode){return mode>0&&mode<=FACADE_PAGES?CrossReverieRules.Page.values()[mode-1]:mode==FACADE_PAGES+1?CrossReverieRules.Page.BLACK_WELL:null;}
     private boolean executable(int mode){return facade?mode==0||page(mode)==CrossReverieRules.Page.FLIGHT||CrossReverieSpells.implemented(page(mode)):mode==1||mode==2||mode==4;}
     private boolean open(LivingEntity who,int mode){
         if(!executable(mode))return false;
@@ -31,7 +31,7 @@ final class CrossReverieSkill extends Skill {
         // server alone is permitted to read entitlement and to act.
         return !(who instanceof ServerPlayer p)||NativeCrossReverie.entitled(p,facade)&&(!facade||mode==0||(page(mode)==CrossReverieRules.Page.FLIGHT?CrossReverieFlight.allowed(p):CrossReverieSpells.available(p,page(mode))));
     }
-    private int first(LivingEntity who){for(int i=0;i<(facade?1+FACADE_PAGES:5);i++)if(open(who,i))return i;return -1;}
+    private int first(LivingEntity who){for(int i=0;i<(facade?2+FACADE_PAGES:5);i++)if(open(who,i))return i;return -1;}
     @Override public boolean canBeSlotted(ManasSkillInstance skill,LivingEntity who,int mode){
         return mode==0?first(who)>=0:open(who,mode);
     }
@@ -48,7 +48,7 @@ final class CrossReverieSkill extends Skill {
         int count=getModes(skill);
         for(int i=1;i<=count;i++){int next=Math.floorMod(mode+(reverse?-i:i),count);if(facade){
             var candidate=page(next);
-            if(candidate==CrossReverieRules.Page.MATOI_IZUNA||candidate==CrossReverieRules.Page.MULTIPLEX_MAGIC)continue;
+            if(candidate==CrossReverieRules.Page.MATOI_IZUNA)continue;
             if(candidate==CrossReverieRules.Page.ABSOLUTE_ZERO&&open(who,CrossReverieRules.Page.FREEZE_ZONE.ordinal()+1))continue;
         }if(open(who,next))return next;}
         return mode;

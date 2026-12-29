@@ -244,7 +244,7 @@ public final class CrossReveriePoseTimeline {
         Map.entry("matoi_izuna",LIGHTNING),Map.entry("lightning_bullet",BULLET),Map.entry("aero_shredder",GRAVITY),Map.entry("freeze_zone",ICE),Map.entry("cross_blizzard",ICE),Map.entry("magic_mine",FIRE),
         Map.entry("dark_bullet",BULLET),Map.entry("dark_arc_seek",ARC),Map.entry("black_hole_arrow",ARROW),
         Map.entry("absolute_zero",BRACE),Map.entry("flare_burst",PALM),
-        Map.entry("gravity_abyss",GRAVITY),Map.entry("gravity_abyssal",GRAVITY),
+        Map.entry("gravity_abyss",MULTIPLEX),Map.entry("black_well",GRAVITY),Map.entry("gravity_abyssal",GRAVITY),
         Map.entry("white_nova",WHITE),Map.entry("shining_lance",SHINING),
         Map.entry("darkness_lance",DARK_LANCE),Map.entry("annihilation_sphere",SPHERE),
         Map.entry("annihilation_spear",SPHERE),Map.entry("infinity_detonation",INFINITY),

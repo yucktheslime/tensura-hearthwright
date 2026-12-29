@@ -16,7 +16,7 @@ public final class DiabloSigilScenes extends GlowPieces {
         if(page==null||page==Page.FLIGHT||page==Page.MATOI_IZUNA||page==Page.DARK_PRESS)return;
         if(page==Page.LIGHTNING_BULLET&&phase==0&&age>=CrossReverieAttackProfiles.MATOI_HOLD_TICKS)return;
         if(page==Page.WHITE_NOVA&&phase==2)return; // quiet descent keeps the tiny star alone
-        if(page==Page.MULTIPLEX_MAGIC&&phase==2&&age>=116)return; // silence beat
+        if(CrossReverieAttackProfiles.abyssChain(page)&&phase==2&&age>=116)return; // silence beat
         if(!Double.isFinite(age)||age<0||ticks<=0)return;
         int life=DiabloFluidScenes.visualLife(page,phase,ticks);
         if(age>=life)return;
@@ -33,7 +33,7 @@ public final class DiabloSigilScenes extends GlowPieces {
 
     static double scale(Page page){
         return switch(CrossReverieRules.category(page)){
-            case BOSS_BUSTER -> page==Page.MULTIPLEX_MAGIC?3.15:2.55;
+            case BOSS_BUSTER -> CrossReverieAttackProfiles.abyssChain(page)?3.15:2.55;
             case BIOME_BUSTER -> 4.4;
             case WORLD_BUSTER -> 6.2;
             default -> page.rapid()?.62:page==Page.LIGHTNING_BULLET?.78:1.15;
@@ -42,7 +42,7 @@ public final class DiabloSigilScenes extends GlowPieces {
 
     private double[] anchor(Page page,int phase,double ax,double ay,double az,double fx,double fz,double x,double y,double z){
         if(phase==0)return p(ax+fx*1.15,ay+1.55,az+fz*1.15);
-        if(page==Page.MULTIPLEX_MAGIC&&phase==2)return p(ax+fx*.2,ay+1.62+CrossReverieAttackProfiles.COMBO_ORIGIN_ELEVATION,az+fz*.2);
+        if(CrossReverieAttackProfiles.abyssChain(page)&&phase==2)return p(ax+fx*.2,ay+1.62+CrossReverieAttackProfiles.COMBO_ORIGIN_ELEVATION,az+fz*.2);
         if(phase==3||page==Page.WHITE_NOVA||page==Page.APOCALYPSE_ABYSS||page==Page.ANNIHILATION_SPHERE)
             return p(x,y+.08,z);
         return p(x,y+.12,z);
@@ -109,8 +109,8 @@ public final class DiabloSigilScenes extends GlowPieces {
             case HEAVENS_FALL -> cracked(x,y,z,r,spin,a,ink,glow);
             case DARK_ARC_SEEK -> eye(x,y,z,fx,fz,r,spin,a,ink,glow);
             case BLACK_HOLE_ARROW -> arrowMark(x,y,z,fx,fz,r,a,ink,blood);
-            case GRAVITY_ABYSS -> maw(x,y,z,r,spin,a,ink,blood);
-            case MULTIPLEX_MAGIC -> abyssCrown(x,y,z,r,spin,a,ink,glow,blood);
+            case BLACK_WELL -> maw(x,y,z,r,spin,a,ink,blood);
+            case MULTIPLEX_MAGIC,GRAVITY_ABYSS -> abyssCrown(x,y,z,r,spin,a,ink,glow,blood);
             case WHITE_NOVA -> hexBrand(x,y,z,r,spin,a,glow,0xFFFFFF);
             case ANNIHILATION_SPHERE -> blackSun(x,y,z,r,spin,a,ink,glow);
             case APOCALYPSE_ABYSS -> domainCross(x,y,z,r,spin,a,glow,blood);
@@ -257,7 +257,7 @@ public final class DiabloSigilScenes extends GlowPieces {
         return switch(page){
             case WHITE_NOVA -> 6;
             case APOCALYPSE_ABYSS -> 8;
-            case MULTIPLEX_MAGIC,ANNIHILATION_SPHERE -> 10;
+            case MULTIPLEX_MAGIC,GRAVITY_ABYSS,ANNIHILATION_SPHERE -> 10;
             case DARK_BULLET,LIGHTNING_BULLET -> 5;
             default -> 7;
         };

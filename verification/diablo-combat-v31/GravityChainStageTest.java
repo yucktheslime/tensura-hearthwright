@@ -5,7 +5,7 @@ public final class GravityChainStageTest{
  static void check(boolean b,String m){if(!b)throw new AssertionError(m);}
  public static void main(String[] args){
   ChainStage[] order={ChainStage.GATE,ChainStage.ARROW,ChainStage.ORB,ChainStage.BLACK_WELL,ChainStage.BEAM,ChainStage.PAUSE,ChainStage.EFFECT};
-  int[] at={0,20,34,68,100,117,142};
+  int[] at={0,20,34,68,100,117,140};
   check(java.util.Arrays.equals(order,ChainStage.values()),"chain order");
   for(int i=0;i<order.length;i++){
    check(chainStart(order[i])==at[i],order[i]+" timing");
@@ -26,11 +26,13 @@ public final class GravityChainStageTest{
   check(overheadCross(0,g[1]-1,0,0,g[1]+1,0,g[0],g[1],g[2]),"upward shot crosses gate");
   check(!overheadCross(0,g[1]+1,0,0,g[1]-1,0,g[0],g[1],g[2]),"downward shot ignored");
   check(!overheadCross(4,g[1]-1,0,4,g[1]+1,0,g[0],g[1],g[2]),"shot outside gate ignored");
-  var pose=dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReveriePoseTimeline.release("multiplex_magic",ABYSS_ARROW,null);
+  var pose=dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReveriePoseTimeline.release("gravity_abyss",ABYSS_ARROW,null);
+  check(MULTIPLEX_WOUND_DELAY==40,"tendrils about two seconds after the blast");
+  check(abyssChain(CrossReverieRules.Page.GRAVITY_ABYSS)&&of(CrossReverieRules.Page.GRAVITY_ABYSS).motion()==Motion.MULTIPLEX&&CrossReverieRules.Page.GRAVITY_ABYSS.damageFactor==2.8,"Gravity Abyss runs the chain at the same damage");
   check(pose.pose().dominant().pitch()<-165&&pose.weight()>.9,"hand raised for the upward shot");
   check(BLACK_WELL_NAME.equals("Black Well")&&CHAIN_WELL_LIFT<1&&ABYSS_VORTEX_SCALE==1.7,"Black Well naming and scale");
   var cam=new GravityAbyssCameraTimeline.Stage[]{GravityAbyssCameraTimeline.Stage.GATE,GravityAbyssCameraTimeline.Stage.ARROW,GravityAbyssCameraTimeline.Stage.ORB,GravityAbyssCameraTimeline.Stage.BLACK_WELL,GravityAbyssCameraTimeline.Stage.BEAM,GravityAbyssCameraTimeline.Stage.FIZZLE,GravityAbyssCameraTimeline.Stage.CRACK};
   for(int i=0;i<at.length;i++)check(GravityAbyssCameraTimeline.stage(at[i])==cam[i],"camera "+order[i]);
-  System.out.println("PASS gravity chain: gate 0, arrow 20, orb 34, Black Well 68, beam 100, pause 117, effect 142");
+  System.out.println("PASS gravity chain: gate 0, arrow 20, orb 34, Black Well 68, beam 100, pause 117, effect 140");
  }
 }
