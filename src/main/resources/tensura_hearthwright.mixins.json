@@ -52,6 +52,7 @@
     "TensuraEarthJailReflectionMixin",
     "TensuraElementalStatusReflectionMixin",
     "TensuraHerSummonMixin",
+    "McaJinkyungSkinValidityMixin",
     "McaOnlyCitizenManagerMixin",
     "McaOnlyReproductionMixin",
     "McaOnlyTavernMixin",
@@ -90,7 +91,9 @@
     "client.ToiDuplicateDialogueHudMixin",
     "client.McaShadowChargePoseMixin",
     "client.VanillaDiabloCastPoseMixin",
-    "client.McaDiabloCastPoseMixin"
+    "client.McaDiabloCastPoseMixin",
+    "client.McaJinkyungLayerMixin",
+    "client.McaJinkyungStitchedSkinMixin"
   ],
   "injectors": {
     "defaultRequire": 0

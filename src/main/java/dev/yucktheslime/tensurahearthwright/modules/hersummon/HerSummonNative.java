@@ -5,6 +5,7 @@ import com.mojang.brigadier.Command;
 import dev.yucktheslime.tensurahearthwright.TensuraHearthwrightMod;
 import dev.yucktheslime.tensurahearthwright.compat.ModCompat;
 import io.github.manasmods.manascore.skill.api.ManasSkillInstance;
+import io.github.manasmods.manascore.skill.api.SkillAPI;
 import io.github.manasmods.tensura.storage.TensuraStorages;
 import net.conczin.mca.entity.VillagerEntityMCA;
 import net.conczin.mca.entity.ai.Traits;
@@ -45,45 +46,31 @@ public final class HerSummonNative {
     public static void registerTrait(){
         if(enabled()&&trait==null)trait=Traits.get(TRAIT_ID).orElseGet(()->Traits.register(TRAIT_ID,0,0,true));
     }
-    private static boolean adultFemale(LivingEntity actor){
-        if(actor==null||!actor.isAlive()||actor.isSpectator())return false;
-        if(actor instanceof ServerPlayer p){
-            if(p.isCreative())return false;
-            PlayerSaveData d=PlayerSaveData.get(p);
-            if(!d.isEntityDataSet()||d.getGender()!=Gender.FEMALE)return false;
-            // MCA's unset age is its ordinary adult-sized player model; explicitly juvenile forms are denied.
-            int age=d.getEntityData().getInt("AgeState");
-            return age==AgeState.UNASSIGNED.ordinal()||age==AgeState.ADULT.ordinal();
-        }
-        return actor instanceof VillagerEntityMCA v&&v.getGenetics().getGender()==Gender.FEMALE&&v.getAgeState()==AgeState.ADULT&&!v.isBaby();
+    /** Final, server-authoritative MCA player setup and completed Great Sage; race does not enter the check. */
+    public static boolean eligible(LivingEntity entity){
+        if(!enabled()||!(entity instanceof ServerPlayer p)||!p.isAlive()||p.isSpectator()||p.isCreative())return false;
+        var tensura=TensuraStorages.getPlayerDataFrom(p);
+        if(tensura==null||tensura.getInResetProgress()!=0)return false;
+        PlayerSaveData d=PlayerSaveData.get(p);
+        if(!d.isEntityDataSet()||d.getGender()!=Gender.FEMALE)return false;
+        int age=d.getEntityData().getInt("AgeState");
+        return age==AgeState.UNASSIGNED.ordinal()||age==AgeState.ADULT.ordinal();
     }
-    private static boolean hasTrait(LivingEntity actor){
-        if(trait==null)return false;
-        if(actor instanceof ServerPlayer p)return PlayerSaveData.get(p).getEntityData().getCompound("Traits").getBoolean(TRAIT_ID.toString());
-        return actor instanceof VillagerEntityMCA v&&v.getTraits().hasTrait(trait);
+    public static boolean mayAcquire(LivingEntity actor){
+        if(!eligible(actor)||!(actor.level() instanceof ServerLevel level))return false;
+        State state=HerSummonSavedData.get(level).state();
+        return state.phase()==Phase.UNBOUND||state.owns(actor.getUUID());
     }
-    public static boolean eligible(LivingEntity entity){return enabled()&&adultFemale(entity)&&hasTrait(entity);}
-    private static void roll(LivingEntity entity){
-        if(!enabled()||trait==null||!adultFemale(entity)||!(entity.level() instanceof ServerLevel level))return;
-        if(HerSummonSavedData.get(level).state().phase()!=Phase.UNBOUND)return;
-        CompoundTag record=entity.getPersistentData();
-        if(entity instanceof ServerPlayer)record=record.getCompound(PERSISTED);
-        if(record.getBoolean(ROLLED))return;
-        record.putBoolean(ROLLED,true);
-        if(entity instanceof ServerPlayer)entity.getPersistentData().put(PERSISTED,record);
-        if(hasTrait(entity)||entity.getRandom().nextDouble()>=HerSummonConfig.TRAIT_CHANCE.get())return;
-        if(entity instanceof ServerPlayer p){
-            PlayerSaveData d=PlayerSaveData.get(p);CompoundTag n=d.getEntityData(),t=n.getCompound("Traits");
-            t.putBoolean(TRAIT_ID.toString(),true);n.put("Traits",t);d.setEntityData(n);
-            p.displayClientMessage(Component.literal("A rare bond awakens: Her Summon."),false);
-        }else if(entity instanceof VillagerEntityMCA v)v.getTraits().addTrait(trait);
+    public static boolean authorized(ManasSkillInstance skill,LivingEntity actor){
+        if(!(skill.getSkill() instanceof HerSummonMagic)||!mayAcquire(actor))return false;
+        return SkillAPI.getSkillsFrom(actor).getSkill(skill.getSkill()).filter(x->x.getMastery()>=0&&!x.isTemporarySkill()).isPresent();
     }
     @SubscribeEvent public static void onPlayerTick(PlayerTickEvent.Post event){
-        if(event.getEntity() instanceof ServerPlayer p&&p.tickCount%100==0)roll(p);
-    }
-    @SubscribeEvent public static void onEntityTick(EntityTickEvent.Post event){
-        if(!enabled()||!(event.getEntity() instanceof VillagerEntityMCA v)||v.level().isClientSide||v.tickCount%100!=0)return;
-        if(!v.getPersistentData().getBoolean(ACTOR))roll(v);
+        if(!(event.getEntity() instanceof ServerPlayer p)||p.tickCount%100!=0||!enabled()||trait==null||!eligible(p))return;
+        // The native tome/learning path grants the skill. Reflection of that unlock in MCA is descriptive, not another loot roll.
+        if(SkillAPI.getSkillsFrom(p).getSkill(HerSummonRegistration.skill()).filter(x->x.getMastery()>=0&&!x.isTemporarySkill()).isEmpty())return;
+        PlayerSaveData data=PlayerSaveData.get(p);CompoundTag n=data.getEntityData();CompoundTag t=n.getCompound("Traits");
+        if(!t.getBoolean(TRAIT_ID.toString())){t.putBoolean(TRAIT_ID.toString(),true);n.put("Traits",t);data.setEntityData(n);}
     }
     private static boolean tagged(Entity e,State s){
         return e!=null&&s.actor()!=null&&s.actor().equals(e.getUUID())&&e.getPersistentData().getBoolean(ACTOR)
@@ -103,10 +90,11 @@ public final class HerSummonNative {
     /** Only invoked from the fully charged native Summon Otherworlder onHeld create call.
      * Foreign/non-trait casters are left entirely to normal Tensura. */
     public static boolean prepare(ManasSkillInstance instance,LivingEntity caster,int mode,Vec3 position,String summonId){
-        if(!enabled()||!(caster.level() instanceof ServerLevel level)||!eligible(caster))return false;
+        if(!(instance.getSkill() instanceof HerSummonMagic))return false;
+        if(!enabled()||!(caster.level() instanceof ServerLevel level)||!authorized(instance,caster))return true;
         HerSummonSavedData data=HerSummonSavedData.get(level);State before=data.state();
         if(before.phase()==Phase.LOCKED){message(caster,"Her Summon contract is unavailable.");return true;}
-        if(before.phase()!=Phase.UNBOUND&&!before.owns(caster.getUUID()))return false;
+        if(before.phase()!=Phase.UNBOUND&&!before.owns(caster.getUUID()))return true;
         if(before.phase()==Phase.MANIFESTED){
             Entity existing=loaded(level.getServer(),before.actor());
             if(existing instanceof VillagerEntityMCA v&&v.isAlive()&&tagged(v,before)&&v.level()==level&&safeStanding(level,v,position)){
@@ -134,6 +122,7 @@ public final class HerSummonNative {
             actor.setPersistenceRequired();
         }
         if(!safeStanding(level,actor,position))return true;
+        actor.setSkin(HerSummonModels.SKIN);actor.setSkinDye(0xffffffff);actor.setClothingLocked(true);
         actor.getPersistentData().putBoolean(ACTOR,true);actor.getPersistentData().putUUID(OWNER,caster.getUUID());
         actor.getPersistentData().putLong(GENERATION,before.generation()+1);
         actor.setNoAi(true);actor.noPhysics=true;
@@ -160,7 +149,7 @@ public final class HerSummonNative {
     }
     /** Native callForthSummon flips noAi off at tick 40 only after its own successful checks. */
     public static void afterHeld(ManasSkillInstance instance,LivingEntity caster){
-        if(!(caster.level() instanceof ServerLevel level))return;
+        if(!(instance.getSkill() instanceof HerSummonMagic)||!(caster.level() instanceof ServerLevel level))return;
         HerSummonSavedData data=HerSummonSavedData.get(level);State s=data.state();
         if(!s.pending()||!s.owns(caster.getUUID())||!instance.getOrCreateTag().hasUUID("SummonUUID"))return;
         UUID actorId=instance.getOrCreateTag().getUUID("SummonUUID");
@@ -174,13 +163,13 @@ public final class HerSummonNative {
         }
     }
     public static boolean pendingLoaded(ManasSkillInstance instance,LivingEntity caster){
-        if(!(caster.level() instanceof ServerLevel level))return false;
+        if(!(instance.getSkill() instanceof HerSummonMagic)||!(caster.level() instanceof ServerLevel level))return false;
         State s=HerSummonSavedData.get(level).state();
         return s.pending()&&s.owns(caster.getUUID())&&instance.getOrCreateTag().hasUUID("SummonUUID")&&s.actor().equals(instance.getOrCreateTag().getUUID("SummonUUID"))&&tagged(level.getEntity(s.actor()),s);
     }
     public static void afterFailed(ManasSkillInstance instance,LivingEntity caster,boolean loadedBefore){
         if(!loadedBefore)return;
-        if(!(caster.level() instanceof ServerLevel level))return;
+        if(!(instance.getSkill() instanceof HerSummonMagic)||!(caster.level() instanceof ServerLevel level))return;
         HerSummonSavedData data=HerSummonSavedData.get(level);State s=data.state();
         if(!s.pending()||!s.owns(caster.getUUID()))return;
         // Native removal clears the exact UUID; do not interpret chunk unload as cancellation.
@@ -189,7 +178,7 @@ public final class HerSummonNative {
     }
     /** Dismissal writes native identity and inventory before the actor leaves; no death or drops. */
     public static boolean dismiss(LivingEntity caster){
-        if(!enabled()||!(caster.level() instanceof ServerLevel level)||!eligible(caster))return false;
+        if(!enabled()||!(caster.level() instanceof ServerLevel level))return false;
         HerSummonSavedData data=HerSummonSavedData.get(level);State s=data.state();
         if(s.phase()!=Phase.MANIFESTED||!s.owns(caster.getUUID()))return false;
         Entity e=loaded(level.getServer(),s.actor());
@@ -231,7 +220,7 @@ public final class HerSummonNative {
             ctx.getSource().sendSuccess(()->Component.literal("Jinkyung returned to Earth."),false);return Command.SINGLE_SUCCESS;
         })).then(Commands.literal("status").executes(ctx->{
             ServerPlayer p=ctx.getSource().getPlayerOrException();State s=HerSummonSavedData.get(p.serverLevel()).state();
-            ctx.getSource().sendSuccess(()->Component.literal(s.owns(p.getUUID())?"Her Summon: "+s.phase()+", supplies "+s.supplies():(eligible(p)?"Her Summon trait awakened.":"Her Summon trait unavailable.")),false);return Command.SINGLE_SUCCESS;
+            ctx.getSource().sendSuccess(()->Component.literal(s.owns(p.getUUID())?"Her Summon: "+s.phase()+", supplies "+s.supplies():(eligible(p)?"Eligible for the rare Her Summon magic tome.":"Not eligible: finalize female MCA character setup.")),false);return Command.SINGLE_SUCCESS;
         })));
     }
 }

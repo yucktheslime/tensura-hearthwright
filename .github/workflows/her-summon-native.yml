@@ -10,7 +10,10 @@ concurrency:
 jobs:
   contract:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
+    env:
+      DISPLAY: ":99"
+      LIBGL_ALWAYS_SOFTWARE: "1"
     steps:
       - uses: actions/checkout@v5
       - name: Pure permanent identity and item lifecycle checks
@@ -19,6 +22,12 @@ jobs:
           mkdir -p "$RUNNER_TEMP/her-rules"
           "$JAVA_HOME/bin/javac" -d "$RUNNER_TEMP/her-rules" src/main/java/dev/yucktheslime/tensurahearthwright/modules/hersummon/HerSummonContract.java verification/her-summon/ContractProbe.java
           "$JAVA_HOME/bin/java" -cp "$RUNNER_TEMP/her-rules" ContractProbe
+      - name: Set up graphical display
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb imagemagick libgl1-mesa-dri
+          Xvfb :99 -screen 0 1280x720x24 -nolisten tcp > "$RUNNER_TEMP/xvfb.log" 2>&1 &
+          sleep 3
       - name: Fetch pinned compile and runtime mods
         run: |
           HEARTHWRIGHT_STAGED_MODS=.github/v29-compile-mods.json python3 .github/scripts/fetch_mods.py "$RUNNER_TEMP/hearthwright-deps" all
@@ -31,6 +40,16 @@ jobs:
           dependencies { runtimeOnly fileTree(dir: System.getenv('RUNNER_TEMP') + '/hearthwright-runtime', include: ['*.jar']) }
           neoForge {
               runs {
+                  client {
+                      gameDirectory = project.file('her-client')
+                      programArgument '--quickPlayMultiplayer'
+                      programArgument '127.0.0.1:25565'
+                      programArgument '--width'
+                      programArgument '1280'
+                      programArgument '--height'
+                      programArgument '720'
+                      jvmArgument '-Xmx4G'
+                  }
                   server {
                       gameDirectory = project.file('her-server')
                       jvmArgument '-Xmx3G'
@@ -60,7 +79,8 @@ jobs:
       - name: Native isolated ritual and persistence
         run: |
           export JAVA_HOME="$JAVA_HOME_21_X64"
-          mkdir -p her-server
+          mkdir -p her-server her-client screenshots
+          printf "renderDistance:5\nsimulationDistance:5\nmaxFps:30\nenableVsync:false\nfullscreen:false\nskipMultiplayerWarning:true\nonboardAccessibility:false\n" > her-client/options.txt
           printf 'eula=true\n' > her-server/eula.txt
           cat > her-server/server.properties <<'PROPS'
           server-ip=127.0.0.1
@@ -83,8 +103,9 @@ jobs:
             sleep 3
           done
           grep -q 'Done (' server.log || { tail -120 server.log; exit 1; }
+          ./gradlew runClient -Pneo_version=21.1.268 --max-workers=2 --no-daemon --console=plain > client.log 2>&1 &
           python3 - <<'PY'
-          import socket,struct,time
+          import socket,struct,time,subprocess,pathlib
           def packet(s,typ,i,body):
               p=struct.pack('<ii',i,typ)+body.encode()+b'\0\0'
               s.sendall(struct.pack('<i',len(p))+p)
@@ -101,15 +122,29 @@ jobs:
           def cmd(body):
               with socket.create_connection(('127.0.0.1',25575),30) as s:
                   s.settimeout(90);packet(s,3,1,'ephemeral-local-fixture');r=packet(s,2,2,body);print(body,'=>',r,flush=True);return r
+          for i in range(180):
+              if 'There are 1 of' in cmd('list'): break
+              if 'BUILD FAILED' in pathlib.Path('client.log').read_text(errors='replace'):raise RuntimeError('Client failed')
+              time.sleep(2)
+          else:raise RuntimeError('No native player joined')
           cmd('gamerule doMobSpawning false')
           cmd('forceload add -16 -16 16 16')
           time.sleep(3)
           cmd('fill -12 98 -8 12 99 12 minecraft:stone')
-          result=cmd('execute in minecraft:overworld positioned 0.5 100 0.5 run hersummonfixture')
-          assert 'PASS Her Summon native charged ritual' in result,result
+          cmd('tp @a 0.5 100 0.5 facing 0.5 100 4.5')
+          result=cmd('execute as @a at @s run hersummonfixture')
+          assert 'PASS Her Summon native Summoning tag' in result,result
+          time.sleep(3)
+          subprocess.run(['import','-window','root','screenshots/her-summon-native.png'],check=True,timeout=20)
           PY
       - name: Diagnostics
         if: always()
         run: |
-          for f in clean-build.log fixture-build.log server.log; do if test -f "$f"; then tail -100 "$f"; fi; done
+          for f in clean-build.log fixture-build.log server.log client.log; do if test -f "$f"; then tail -100 "$f"; fi; done
           grep 'HER_SUMMON' server.log || true
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: her-summon-native-model-proof
+          path: screenshots/
+          retention-days: 3

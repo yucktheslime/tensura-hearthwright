@@ -2,24 +2,30 @@ package dev.yucktheslime.tensurahearthwright.modules.hersummon;
 
 import dev.yucktheslime.tensurahearthwright.TensuraHearthwrightMod;
 import io.github.manasmods.manascore.skill.api.ManasSkillInstance;
+import io.github.manasmods.manascore.skill.api.SkillAPI;
+import io.github.manasmods.tensura.ability.SkillHelper;
 import io.github.manasmods.tensura.ability.magic.summon.SummonOtherworlderMagic;
 import io.github.manasmods.tensura.entity.magic.MagicCircle;
 import io.github.manasmods.tensura.registry.magic.SummoningMagics;
+import io.github.manasmods.tensura.item.misc.MagicTomeItem;
+import io.github.manasmods.tensura.storage.TensuraStorages;
 import net.conczin.mca.entity.VillagerEntityMCA;
-import net.conczin.mca.entity.ai.Traits;
 import net.conczin.mca.entity.ai.relationship.AgeState;
-import net.conczin.mca.registry.EntitiesMCA;
+import net.conczin.mca.entity.ai.relationship.Gender;
 import net.conczin.mca.server.world.data.FamilyTree;
+import net.conczin.mca.server.world.data.PlayerSaveData;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
-import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -29,27 +35,22 @@ import java.util.*;
 
 @EventBusSubscriber(modid=TensuraHearthwrightMod.MOD_ID)
 public final class HerSummonFixture {
-    private static final ResourceLocation ID=ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID,"her_summon");
     private static void need(boolean b,String message){if(!b)throw new AssertionError(message);}
     @SubscribeEvent public static void commands(RegisterCommandsEvent event){
         if(!Boolean.getBoolean("hearthwright.her.summon.fixture"))return;
         event.getDispatcher().register(Commands.literal("hersummonfixture").requires(s->s.hasPermission(2)).executes(c->{
             try{
-                String result=run(c.getSource().getLevel(),c.getSource().getPosition());c.getSource().sendSuccess(()->Component.literal(result),false);return 1;
+                String result=run(c.getSource().getPlayerOrException());c.getSource().sendSuccess(()->Component.literal(result),false);return 1;
             }catch(Throwable error){error.printStackTrace();c.getSource().sendFailure(Component.literal("FAIL Her Summon "+error));return 0;}
         }));
     }
-    private static VillagerEntityMCA villager(ServerLevel level,Vec3 pos,boolean female){
-        VillagerEntityMCA v=(female?EntitiesMCA.FEMALE_VILLAGER:EntitiesMCA.MALE_VILLAGER).create(level);
-        need(v!=null,"MCA native create");v.setPos(pos.x,pos.y,pos.z);
-        v.finalizeSpawn(level,level.getCurrentDifficultyAt(BlockPos.containing(pos)),MobSpawnType.TRIGGERED,null);
-        v.setAge(0);v.setAgeState(AgeState.ADULT);v.setNoAi(true);
-        need(level.addFreshEntity(v),"MCA native add");return v;
+    private static void setSetup(ServerPlayer p,Gender gender,AgeState age,boolean complete){
+        var player=PlayerSaveData.get(p);var n=player.getEntityData();
+        n.putInt("Gender",gender.ordinal());n.putInt("AgeState",age.ordinal());
+        player.setEntityData(n);player.setEntityDataSet(complete);
     }
-    /** Use the real native magic circle, precharged in this isolated fixture. The actual native
-     * onHeld ritual completes the 40-step animation/callback. Initial mana debit is not asserted here. */
-    private static void cast(ServerLevel level,VillagerEntityMCA woman,Vec3 circlePos,SummonOtherworlderMagic skill,ManasSkillInstance instance){
-        instance.getOrCreateTag().remove("SummonUUID");instance.markDirty();
+    private static void cast(ServerLevel level,ServerPlayer woman,Vec3 circlePos,SummonOtherworlderMagic skill,ManasSkillInstance instance){
+        instance.getOrCreateTag().remove("SummonUUID");instance.setCoolDowns(0);instance.markDirty();
         skill.summonMagicCircle(instance,woman,circlePos,0,0);
         MagicCircle circle=level.getEntitiesOfClass(MagicCircle.class,new AABB(circlePos,circlePos).inflate(2),x->x.getOwner()==woman&&x.getChargedEnergy()==0).stream().findFirst().orElseThrow();
         circle.setChargedEnergy(SummonOtherworlderMagic.CONFIG.magiculeCostTotal);
@@ -58,40 +59,62 @@ public final class HerSummonFixture {
         System.out.println("HER_SUMMON native circle="+circle.getChargedEnergy()+" tag="+instance.getOrCreateTag());
         circle.discard();
     }
-    private static String run(ServerLevel level,Vec3 base){
+    private static String run(ServerPlayer p){
+        ServerLevel level=p.serverLevel();
         HerSummonSavedData data=HerSummonSavedData.get(level);
         need(data.state().phase()==HerSummonContract.Phase.UNBOUND,"isolated empty ledger");
-        var nativeTrait=Traits.get(ID).orElseThrow();
-        VillagerEntityMCA woman=villager(level,base,true),other=villager(level,base.add(-4,0,0),true);
-        VillagerEntityMCA man=villager(level,base.add(-6,0,0),false);
-        VillagerEntityMCA child=villager(level,base.add(-8,0,0),true);child.setBaby(true);
-        for(VillagerEntityMCA v:List.of(woman,other,man,child))v.getTraits().addTrait(nativeTrait);
-        need(HerSummonNative.eligible(woman)&&HerSummonNative.eligible(other)&&!HerSummonNative.eligible(man)&&!HerSummonNative.eligible(child),"female/adult gate");
-        SummonOtherworlderMagic skill=(SummonOtherworlderMagic)SummoningMagics.SUMMON_OTHERWORLDER.get();
-        ManasSkillInstance instance=skill.createDefaultInstance();
-        Vec3 pos=base.add(0,0,4);
-        cast(level,woman,pos,skill,instance);
-        var first=data.state();need(first.phase()==HerSummonContract.Phase.MANIFESTED&&first.owner().equals(woman.getUUID()),"native first permanent bind "+first);
+        p.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+        TensuraStorages.getPlayerDataFrom(p).setInResetProgress(0);
+        HerSummonMagic skill=(HerSummonMagic)HerSummonRegistration.skill();
+        var storage=SkillAPI.getSkillsFrom(p);
+        var registry=level.registryAccess().registryOrThrow(SkillAPI.getSkillRegistry().key());
+        var summoningTag=TagKey.create(SkillAPI.getSkillRegistry().key(),ResourceLocation.fromNamespaceAndPath("tensura","summoning_magic"));
+        var epicTag=TagKey.create(SkillAPI.getSkillRegistry().key(),ResourceLocation.fromNamespaceAndPath("tensura","epic_tome_wizard_tower"));
+        need(registry.getTag(summoningTag).orElseThrow().stream().anyMatch(h->h.value()==skill),"native Summoning tag");
+        need(registry.getTag(epicTag).orElseThrow().stream().anyMatch(h->h.value()==skill),"native epic wizard tower tome tag");
+        setSetup(p,Gender.FEMALE,AgeState.ADULT,false);need(!HerSummonNative.eligible(p),"uncommitted editor denial");
+        setSetup(p,Gender.FEMALE,AgeState.CHILD,true);need(!HerSummonNative.eligible(p),"juvenile denial");
+        setSetup(p,Gender.MALE,AgeState.ADULT,true);need(!HerSummonNative.eligible(p),"male denial");
+        ItemStack rejected=MagicTomeItem.createForMagic(skill);
+        ((MagicTomeItem)rejected.getItem()).releaseUsing(rejected,level,p,0);
+        need(storage.getSkill(skill).isEmpty(),"male native tome rejects acquisition");
+        setSetup(p,Gender.FEMALE,AgeState.ADULT,true);need(HerSummonNative.eligible(p),"female native setup");
+        ItemStack tome=MagicTomeItem.createForMagic(skill);
+        ((MagicTomeItem)tome.getItem()).releaseUsing(tome,level,p,0);
+        var studied=storage.getSkill(skill).orElseThrow();
+        // Fixture completes mastery so the native summon ritual can be tested; normal gameplay uses native learning progression.
+        var learned=skill.createDefaultInstance();learned.setMastery(0);
+        if(studied.getMastery()<0)need(SkillHelper.learnSkill(p,learned),"native learning completion");
+        ManasSkillInstance instance=storage.getSkill(skill).orElseThrow();
+        need(HerSummonNative.authorized(instance,p),"native registered authorization");
+        Vec3 pos=p.position().add(0,0,4);
+        var ordinary=SummoningMagics.SUMMON_OTHERWORLDER.get().createDefaultInstance();
+        need(!HerSummonNative.prepare(ordinary,p,0,pos,"SummonUUID"),"ordinary Otherworlder remains untouched");
+        cast(level,p,pos,skill,instance);
+        var first=data.state();need(first.phase()==HerSummonContract.Phase.MANIFESTED&&first.owner().equals(p.getUUID()),"native first permanent bind "+first);
         var actor=(VillagerEntityMCA)level.getEntity(first.actor());
-        need(actor!=null&&actor.getGenetics().getGender()==net.conczin.mca.entity.ai.relationship.Gender.MALE&&actor.getAgeState()==AgeState.ADULT,"native MCA actor identity");
-        var family=FamilyTree.get(level).getOrCreate(actor);UUID familyId=family.id();
+        need(actor!=null&&actor.getGenetics().getGender()==Gender.MALE&&actor.getAgeState()==AgeState.ADULT,"native MCA actor identity");
+        need(HerSummonModels.SKIN.equals(actor.getSkin()),"native exact Jinkyung skin marker");
+        UUID familyId=FamilyTree.get(level).getOrCreate(actor).id();
         need(familyId.equals(first.actor()),"native family node UUID");
         actor.setItemSlot(EquipmentSlot.MAINHAND,new ItemStack(Items.IRON_SWORD));
-        need(!HerSummonNative.dismiss(other),"foreign dismissal rejection");
-        need(HerSummonNative.dismiss(woman),"authorized dismissal");
+        setSetup(p,Gender.MALE,AgeState.ADULT,true);
+        need(!HerSummonNative.authorized(instance,p),"copied/changed gender activation denied");
+        setSetup(p,Gender.FEMALE,AgeState.ADULT,true);need(HerSummonNative.dismiss(p),"authorized dismissal");
         need(data.state().phase()==HerSummonContract.Phase.DISMISSED&&data.state().supplies().equals(first.supplies()),"dismissal does not reroll");
         need(level.getEntity(first.actor())==null||level.getEntity(first.actor()).isRemoved(),"no live duplicate");
-        // Serialize actual SavedData, not a fabricated state.
         var saved=data.save(new net.minecraft.nbt.CompoundTag(),level.registryAccess());
         var loaded=HerSummonSavedData.load(saved,level.registryAccess());
         need(loaded.state().equals(data.state())&&loaded.dormant().getUUID("UUID").equals(first.actor()),"persist dormant identity");
-        ManasSkillInstance recall=skill.createDefaultInstance();
-        cast(level,woman,pos,skill,recall);
+        cast(level,p,pos,skill,instance);
         var again=data.state();need(again.phase()==HerSummonContract.Phase.MANIFESTED&&again.generation()==2&&again.actor().equals(first.actor()),"same UUID resummon "+again);
         var restored=(VillagerEntityMCA)level.getEntity(again.actor());
         need(restored!=null&&restored.getMainHandItem().is(Items.IRON_SWORD),"local gear persists");
         need(FamilyTree.get(level).getOrCreate(restored).id().equals(familyId),"native family node preserved");
         need(again.supplies().size()>=3&&again.supplies().size()<=5,"genuine return randomized supplies");
-        return "PASS Her Summon native charged ritual, one permanent MCA owner, age/sex gate, dormant save and same UUID recall, local gear and family identity";
+        need(HerSummonModels.SKIN.equals(restored.getSkin()),"native skin marker unchanged");
+        restored.setNoAi(true);restored.setItemSlot(EquipmentSlot.MAINHAND,HerSummonModels.visual(HerSummonContract.EarthItem.LASER_POINTER));
+        restored.lookAt(p,180,180);p.lookAt(EntityAnchorArgument.Anchor.EYES,restored.getEyePosition());
+        return "PASS Her Summon native Summoning tag, wizard tower tome, female finalized MCA setup, charged ritual, same UUID recall, gear family and skin marker";
     }
 }
