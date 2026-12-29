@@ -962,7 +962,7 @@ public final class CrossReverieSpells {
     private static class IronBow {
         static boolean supported(net.minecraft.world.entity.projectile.Projectile shot){return shot.getClass()==io.redspace.ironsspellbooks.entity.spells.magic_missile.MagicMissileProjectile.class;}
         static net.minecraft.world.entity.projectile.Projectile copy(ServerPlayer p){return new io.redspace.ironsspellbooks.entity.spells.magic_missile.MagicMissileProjectile(p.serverLevel(),p);}
-        static void redirectHoming(net.minecraft.world.entity.projectile.Projectile shot,LivingEntity target){if(shot instanceof io.redspace.ironsspellbooks.entity.spells.AbstractMagicProjectile magic){magic.setCursorHoming(false);magic.setHomingTarget(target);}}
+        static void stopNativeHoming(net.minecraft.world.entity.projectile.Projectile shot){if(shot instanceof io.redspace.ironsspellbooks.entity.spells.AbstractMagicProjectile magic){magic.setCursorHoming(false);magic.stopEntityHoming();}}
     }
     private record MirrorOutput(LivingEntity target,Vec3 origin){}
     private static boolean mirrorPath(ServerPlayer p,Vec3 origin,LivingEntity target){
@@ -985,7 +985,7 @@ public final class CrossReverieSpells {
         for(LivingEntity target:candidates){
             for(double offset:new double[]{0,-1.4,1.4,-2.2,2.2}){
                 Vec3 origin=gate.at.add(side.scale(offset)).add(gate.heading.scale(.18));
-                if(clearLine(p,end,origin)&&mirrorPath(p,origin,target)){outputs.add(new MirrorOutput(target,origin));break;}
+                if(outputs.stream().noneMatch(other->other.origin().distanceToSqr(origin)<.75*.75)&&clearLine(p,end,origin)&&mirrorPath(p,origin,target)){outputs.add(new MirrorOutput(target,origin));break;}
             }
             if(outputs.size()==3)break;
         }
@@ -1005,10 +1005,11 @@ public final class CrossReverieSpells {
     }
     private static void aimMirrorOutput(net.minecraft.world.entity.projectile.Projectile shot,MirrorOutput output,double speed){
         shot.getPersistentData().putUUID("hearthwright_mirror_target",output.target().getUUID());
+        shot.getPersistentData().putDouble("hearthwright_mirror_speed",speed);
         Vec3 direction=middle(output.target()).subtract(output.origin()).normalize();
         shot.setPos(output.origin());shot.setDeltaMovement(direction.scale(speed));shot.hurtMarked=true;
-        if(shot instanceof io.github.manasmods.tensura.entity.projectile.TensuraFlyingProjectile flying)flying.setHomingTarget(output.target());
-        else if(net.neoforged.fml.ModList.get().isLoaded("irons_spellbooks"))IronBow.redirectHoming(shot,output.target());
+        if(shot instanceof io.github.manasmods.tensura.entity.projectile.TensuraFlyingProjectile flying)flying.setHomingTarget(null);
+        else if(net.neoforged.fml.ModList.get().isLoaded("irons_spellbooks"))IronBow.stopNativeHoming(shot);
     }
     private static void checkBowCross(net.minecraft.world.entity.projectile.Projectile shot,Vec3 end){
         if(!(shot.getOwner() instanceof ServerPlayer p)||shot.level()!=p.serverLevel()||!serverThread(p)||shot.isRemoved())return;
@@ -1034,6 +1035,36 @@ public final class CrossReverieSpells {
         }
         CrossReverieCue.send(p,Page.DARK_ARC_SEEK,gate.nonce^shot.getUUID().hashCode(),CrossReverieCue.IMPACT,gate.at,14,(float)BOW_GATE_RADIUS);
     }
+    /** Native Iron slerp feeds an unclamped dot to acos; an exactly aligned output can
+     * become NaN before its own raycast. Steer the existing projectile before its engine
+     * tick instead. No damage or effect is simulated here. */
+    @SubscribeEvent public static void gateProjectileSteer(net.neoforged.neoforge.event.tick.EntityTickEvent.Pre event){
+        if(!(event.getEntity() instanceof net.minecraft.world.entity.projectile.Projectile shot)||shot.level().isClientSide
+            ||!shot.getPersistentData().hasUUID("hearthwright_mirror_target")||shot.isRemoved())return;
+        if(!(shot.getOwner() instanceof ServerPlayer p)||!serverThread(p)){shot.discard();return;}
+        BowGate gate=BOW_GATES.get(p);
+        UUID id=gate==null?null:gate.outputs.get(shot.getUUID());
+        if(id==null||gate.level!=p.serverLevel()||!available(p,Page.DARK_ARC_SEEK)
+            ||!id.equals(shot.getPersistentData().getUUID("hearthwright_mirror_target"))
+            ||!(gate.level.getEntity(id) instanceof LivingEntity target)||!enemy(p,target)
+            ||!gate.level.mayInteract(p,target.blockPosition())||!loaded(gate.level,shot.position())||!loaded(gate.level,middle(target))
+            ||shot.distanceToSqr(p)>64*64){shot.discard();return;}
+        Vec3 delta=middle(target).subtract(shot.position());
+        double speed=shot.getPersistentData().getDouble("hearthwright_mirror_speed");
+        if(!Double.isFinite(speed)||speed<.05||speed>16||!Double.isFinite(delta.lengthSqr())){shot.discard();return;}
+        Vec3 direction=delta.lengthSqr()>1e-8?delta.normalize():shot.getDeltaMovement().normalize();
+        if(direction.lengthSqr()<1e-8)direction=gate.heading;
+        // Preserve actual native flight and wall collisions; do not jump through a block.
+        // Recheck the nearby swept path, including targets that move after mirror emission.
+        Vec3 to=shot.position().add(direction.scale(Math.min(speed,Math.max(.05,delta.length()))));
+        if(!loaded(gate.level,to)||!gate.level.mayInteract(p,BlockPos.containing(to))){shot.discard();return;}
+        if(shot instanceof io.github.manasmods.tensura.entity.projectile.TensuraFlyingProjectile){
+            for(LivingEntity other:gate.level.getEntitiesOfClass(LivingEntity.class,new AABB(shot.position(),to).inflate(.9),e->e!=target&&e!=p&&e.isAlive())){
+                if(other.getBoundingBox().inflate(.6).clip(shot.position(),to).isPresent()){shot.discard();return;}
+            }
+        }
+        shot.setDeltaMovement(direction.scale(speed));shot.hurtMarked=true;
+    }
     @SubscribeEvent public static void gateProjectileTick(net.neoforged.neoforge.event.tick.EntityTickEvent.Post event){
         if(event.getEntity() instanceof net.minecraft.world.entity.projectile.Projectile shot)checkBowCross(shot,shot.position());
     }
@@ -1041,12 +1072,14 @@ public final class CrossReverieSpells {
     // mirror output deliver its copied magic to arbitrary/now-protected living entities.
     @SubscribeEvent public static void gateOutputImpact(net.neoforged.neoforge.event.entity.ProjectileImpactEvent event){
         var shot=event.getProjectile();
-        if(!shot.getPersistentData().hasUUID("hearthwright_mirror_target"))return;
+        if(shot.level().isClientSide||!shot.getPersistentData().hasUUID("hearthwright_mirror_target"))return;
         if(!(shot.getOwner() instanceof ServerPlayer p)||!serverThread(p)){event.setCanceled(true);shot.discard();return;}
         BowGate gate=BOW_GATES.get(p);
         UUID intended=gate==null?null:gate.outputs.get(shot.getUUID());
         if(intended==null){event.setCanceled(true);shot.discard();return;}
         if(event.getRayTraceResult() instanceof EntityHitResult hit){
+            // Two native copies emitted together are not each other's hostile target.
+            if(hit.getEntity() instanceof net.minecraft.world.entity.projectile.Projectile sibling&&gate.outputs.containsKey(sibling.getUUID())){event.setCanceled(true);return;}
             LivingEntity target=victim(p,hit.getEntity(),Page.DARK_ARC_SEEK);
             if(target==null||!intended.equals(target.getUUID())||!gate.level.mayInteract(p,target.blockPosition())){
                 event.setCanceled(true);shot.discard();

@@ -500,7 +500,7 @@ public final class DiabloAttackFixture {
         }
         if(r.bowStage==1&&age>=58){
             int[] counts=CrossReverieSpells.bowCounts(p);
-            if(counts[0]!=1||counts[1]!=2||counts[2]<4||counts[3]!=1||!damaged(r.hostile,r.hostileHealth)||!damaged(r.secondary,r.secondaryHealth)){fail(p,r,"one Iron input, two distinct accepted native outputs and sustained void missing "+Arrays.toString(counts));return;}
+            if(counts[0]!=1||counts[1]!=2||counts[2]<4||counts[3]!=1||!damaged(r.hostile,r.hostileHealth)||!damaged(r.secondary,r.secondaryHealth)){fail(p,r,"one Iron input, two distinct accepted native outputs and sustained void missing "+Arrays.toString(counts)+" health="+r.hostile.getHealth()+"/"+r.secondary.getHealth());return;}
             var spell=io.github.manasmods.tensura.registry.magic.SpiritualMagics.FIRE_BOLT.get();
             var bolt=new io.github.manasmods.tensura.entity.projectile.magic.FireBoltProjectile(p.serverLevel(),p);
             bolt.setSkill(p,spell.createDefaultInstance(),spell,0);bolt.setDamage(10);bolt.setBurnTicks(40);bolt.setSpeed(1.2f);bolt.setNoGravity(true);

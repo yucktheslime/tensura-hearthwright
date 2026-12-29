@@ -112,9 +112,9 @@ jobs:
           sha256sum candidate/*.jar
       - uses: actions/upload-artifact@v6
         with:
-          name: hearthwright-v44-diablo-development-candidate-NOT-release
+          name: hearthwright-v48-seeker-development-candidate-NOT-release
           path: candidate/*.jar
-          retention-days: 1
+          retention-days: 3
       - name: Install disposable graphical and native attack fixtures
         run: |
           cp verification/diablo-combat-v31/DiabloGraphicsFixture.java src/main/java/dev/yucktheslime/tensurahearthwright/modules/crossreverie/
@@ -426,7 +426,7 @@ jobs:
           shader_log=[line for line in pathlib.Path('client.log').read_text(errors='replace').splitlines() if 'shaderpack' in line.lower() or 'shader' in line.lower() and ('failed' in line.lower() or 'error' in line.lower())]
           (out/'shader-log.txt').write_text('\n'.join(shader_log)+'\n')
           if any('falling back to normal rendering' in line.lower() or 'failed to compile shaders' in line.lower() for line in shader_log): raise RuntimeError('Shader fallback/compile error detected')
-          (out/'verification.txt').write_text('Hostile display targets have increased fixture-only native health and survive. All real hits emit target effects; music disabled. White Nova terrain mode enabled in disposable world only; footage shows actual accelerated terrain cleanup (tick sprint) and switches to daylight only after combat for crater inspection. Actual Minecraft 1.21.1 NeoForge client, Iris/Sodium and verified MakeUp Ultra Fast shader pack. Native video and PulseAudio game sound captured together, music disabled. Native clips are actual fluid casts with seeded disposable progression. Small spell forms use a disposable closer side observer camera only for recording; the gameplay camera remains unchanged. Graphics fixtures are not shipped. Inspect audio and images before claims.\n')
+          (out/'verification.txt').write_text('Hostile display targets have increased fixture-only native health and survive. All real hits emit target effects; music disabled. Four revised dark-family forms verified; native Iron Missile and Tensura Fire Bolt are used for the mirror fixture. Actual Minecraft 1.21.1 NeoForge client, Iris/Sodium and verified MakeUp Ultra Fast shader pack. Native video and PulseAudio game sound captured together, music disabled. Native clips are actual fluid casts with seeded disposable progression. Small spell forms use a disposable closer side observer camera only for recording; the gameplay camera remains unchanged. Graphics fixtures are not shipped. Inspect audio and images before claims.\n')
           PY
       - name: Show bounded diagnostics
         if: always()
@@ -437,8 +437,8 @@ jobs:
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: diablo-v44-canon-reflection-footage
+          name: diablo-v48-seeker-native-footage
           path: screenshots/
-          retention-days: 1
+          retention-days: 3
           if-no-files-found: warn
 
