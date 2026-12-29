@@ -29,10 +29,13 @@ public final class JinkyungModelLayer extends RenderLayer<VillagerEntityMCA,Vill
     private static final List<String> BONES=List.of("head","body","rightArm","leftArm","rightLeg","leftLeg");
     private static final ResourceLocation TEXTURE=ResourceLocation.fromNamespaceAndPath("tensura_hearthwright","textures/entity/her_summon/jinkyung_geometry.png");
     private static volatile boolean ready;
+    private static final ResourceLocation HD_TEX=ResourceLocation.fromNamespaceAndPath("tensura_hearthwright","textures/vfx/her_summon/white.png");
+    private static final java.util.Set<java.util.UUID> HD_RENDERED=new java.util.HashSet<>();
+    private final JinkyungHdMesh hd;
     private final ModelPart authored;
     private static final java.util.Set<java.util.UUID> RENDERED=new java.util.HashSet<>();
     public JinkyungModelLayer(RenderLayerParent<VillagerEntityMCA,VillagerEntityModelMCA<VillagerEntityMCA>> parent){
-        super(parent);authored=bake();ready=authored!=null;
+        super(parent);authored=bake();hd=JinkyungHdMesh.load();ready=authored!=null||hd!=null;
     }
     public static boolean ready(){return ready;}
     private static float[] vec(JsonObject o,String key){
@@ -63,9 +66,12 @@ public final class JinkyungModelLayer extends RenderLayer<VillagerEntityMCA,Vill
         }
     }
     @Override public void render(PoseStack pose,MultiBufferSource buffer,int light,VillagerEntityMCA actor,float limb,float limbAmount,float delta,float age,float yaw,float pitch){
-        if(authored==null||!HerSummonModels.SKIN.equals(actor.getSkin())||actor.isInvisible())return;
+        if((authored==null&&hd==null)||!HerSummonModels.SKIN.equals(actor.getSkin())||actor.isInvisible())return;
         if(RENDERED.add(actor.getUUID())) dev.yucktheslime.tensurahearthwright.TensuraHearthwrightMod.LOGGER.info("HER_SUMMON custom model rendered actor={}",actor.getUUID());
-        var model=getParentModel();var consumer=buffer.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));
+        var model=getParentModel();var viewer=Minecraft.getInstance().player;
+        boolean high=hd!=null&&(authored==null||viewer==null||actor.distanceToSqr(viewer)<36*36);
+        if(high&&HD_RENDERED.add(actor.getUUID()))dev.yucktheslime.tensurahearthwright.TensuraHearthwrightMod.LOGGER.info("HER_SUMMON HD mesh rendered actor={}",actor.getUUID());
+        var consumer=buffer.getBuffer(RenderType.entityCutoutNoCull(high?HD_TEX:TEXTURE));
         int overlay=LivingEntityRenderer.getOverlayCoords(actor,0);
         HerSummonVfxClient.Cue cue=HerSummonVfxClient.current(actor.getId());
         float lift=0;
@@ -79,7 +85,7 @@ public final class JinkyungModelLayer extends RenderLayer<VillagerEntityMCA,Vill
                 if(bone.equals("leftArm"))pose.mulPose(Axis.XP.rotationDegrees(-18*lift));
                 if(bone.equals("body"))pose.mulPose(Axis.YP.rotationDegrees(-9*lift));
             }
-            authored.getChild(bone).render(pose,consumer,light,overlay,0xffffffff);
+            if(high)hd.render(bone,pose.last(),consumer,light,overlay);else authored.getChild(bone).render(pose,consumer,light,overlay,0xffffffff);
             pose.popPose();
         }
         if(cue!=null){
