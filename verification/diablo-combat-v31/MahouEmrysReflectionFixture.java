@@ -497,6 +497,7 @@ final class MahouEmrysReflectionFixture {
         var resistanceSkill=io.github.manasmods.tensura.registry.skill.ResistanceSkills.EARTH_ATTACK_RESISTANCE.get();
         var nullifySkill=io.github.manasmods.tensura.registry.skill.ResistanceSkills.EARTH_ATTACK_NULLIFICATION.get();
         var resistance=resistanceSkill.createDefaultInstance();var nullify=nullifySkill.createDefaultInstance();
+        var resistanceConfig=(io.github.manasmods.tensura.config.ability.skill.ResistanceConfig)io.github.manasmods.manascore.config.ConfigRegistry.getConfig(io.github.manasmods.tensura.config.ability.skill.ResistanceConfig.class);
         var cfg=((io.github.manasmods.tensura.config.ability.magic.SpiritualMagicConfig)io.github.manasmods.manascore.config.ConfigRegistry.getConfig(io.github.manasmods.tensura.config.ability.magic.SpiritualMagicConfig.class)).EarthJail;
         var pData=io.github.manasmods.tensura.storage.TensuraStorages.getPlayerDataFrom(p);
         var payerData=io.github.manasmods.tensura.storage.TensuraStorages.getPlayerDataFrom(payer);
@@ -531,14 +532,40 @@ final class MahouEmrysReflectionFixture {
                 NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST,true,net.neoforged.neoforge.event.entity.living.MobEffectEvent.Applicable.class,statusObserver);
                 java.util.Map<Holder<MobEffect>,ElementalStatusSample> baseline=null;double debitBaseline=-1;
                 try{
-                    for(int mode=0;mode<(solar?3:5);mode++){
+                    for(int mode=0;mode<(solar?3:6);mode++){
                         boolean ward=mode!=0,protectedCaster=mode==2;
                         ring(p,ward);payer.gameMode.changeGameModeForPlayer(protectedCaster?GameType.CREATIVE:GameType.SURVIVAL);payer.setInvulnerable(false);
-                        if(mode==3){learnedResistance=storage.learnSkill(resistance,null);resistance.setToggled(true);
-                            if(!learnedResistance||!io.github.manasmods.tensura.ability.SkillUtils.isSkillToggled(payer,resistanceSkill))return "FAIL Earth Jail native resistance setup";}
-                        if(mode==4){learnedNullify=storage.learnSkill(nullify,null);nullify.setToggled(true);
-                            if(!learnedNullify||!io.github.manasmods.tensura.ability.SkillUtils.isSkillToggled(payer,nullifySkill))return "FAIL Earth Jail native nullification setup";}
+                        if(mode==3){
+                            // Native combat may already have created an incompletely learned resistance.
+                            // Complete/toggle the ACTUAL stored native instance on the disposable payer.
+                            var existing=storage.getSkill(resistance.getSkillId()).orElse(null);
+                            if(existing==null){learnedResistance=storage.learnSkill(resistance,null);existing=storage.getSkill(resistance.getSkillId()).orElse(null);}
+                            if(existing==null)return "FAIL Earth Jail native resistance stored instance missing";
+                            System.out.println("DIABLO_REFLECTION Earth Jail native resistance setup newlyLearned="+learnedResistance+" priorMastery="+existing.getMastery()+" priorToggle="+existing.isToggled());
+                            existing.setMastery(Math.max(0,existing.getMastery()));existing.setToggled(true);storage.updateSkill(existing,true);
+                            if(!io.github.manasmods.tensura.ability.SkillUtils.isSkillToggled(payer,resistanceSkill))return "FAIL Earth Jail native resistance active stored instance";
+                        }
+                        if(mode==5){
+                            var existing=storage.getSkill(nullify.getSkillId()).orElse(null);
+                            if(existing==null){learnedNullify=storage.learnSkill(nullify,null);existing=storage.getSkill(nullify.getSkillId()).orElse(null);}
+                            if(existing==null)return "FAIL Earth Jail native nullification stored instance missing";
+                            System.out.println("DIABLO_REFLECTION Earth Jail native nullification setup newlyLearned="+learnedNullify+" priorMastery="+existing.getMastery()+" priorToggle="+existing.isToggled());
+                            existing.setMastery(Math.max(0,existing.getMastery()));existing.setToggled(true);storage.updateSkill(existing,true);
+                            if(!io.github.manasmods.tensura.ability.SkillUtils.isSkillToggled(payer,nullifySkill))return "FAIL Earth Jail native nullification active stored instance";
+                        }
                         for(LivingEntity e:participants){for(var effect:allEffects)e.removeEffect(effect);e.setHealth(e.getMaxHealth());e.invulnerableTime=0;}
+                        if(!solar&&mode==4){
+                            // Native resistance rejects small hits relative to CURRENT HP. The high-HP
+                            // mode 3 must reject; mode 4 uses a real vulnerable current HP that naturally
+                            // admits the configured native reduced hit. Neither changes resistance/config.
+                            double threshold=resistanceConfig.hpDamageBypassResistance,multiplier=resistanceConfig.resistanceDamageMultiplier;
+                            double min=cfg.jailDamage*multiplier+2,max=cfg.jailDamage/threshold-1;
+                            if(threshold<=0||multiplier<=0||max<=min)return "FAIL native resistance config has no surviving accepted-hit window";
+                            float current=(float)Math.min(payer.getMaxHealth(),(min+max)/2);
+                            if(current<=min||cfg.jailDamage<=current*threshold)return "FAIL native accepted resistance HP fixture range";
+                            payer.setHealth(current);
+                            System.out.println("DIABLO_REFLECTION Earth Jail native resistance accepted HP="+current+" threshold="+threshold+" multiplier="+multiplier);
+                        }
                         if(pData!=null){pData.setDodgeInvulnerability(0);pData.markDirty();}
                         if(payerData!=null){payerData.setDodgeInvulnerability(0);payerData.markDirty();}
                         payer.connection.teleport(p.getX()+4,p.getY(),p.getZ(),90,0);payer.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,p.getEyePosition());
@@ -560,14 +587,16 @@ final class MahouEmrysReflectionFixture {
                             if(mode==1&&(payer.getHealth()>=casterHp||returnedHits[0]!=1||!casterStatuses.equals(baseline)||Math.abs(debitBaseline-debit)>.001))
                                 return "FAIL native elemental return accepted/status values/single debit "+instance.getSkillId();
                             if(protectedCaster&&(payer.getHealth()!=casterHp||!casterStatuses.isEmpty()))return "FAIL native elemental caster protection "+instance.getSkillId();
-                            if(mode==3){
+                            if(mode==3&&(payer.getHealth()!=casterHp||!casterStatuses.isEmpty()||Math.abs(debitBaseline-debit)>.001))
+                                return "FAIL Earth Jail native resistance rejected-hit gate at high HP";
+                            if(mode==4){
                                 var expected=new java.util.HashMap<>(baseline);var orig=expected.get(movement);
                                 if(orig==null)return "FAIL Earth Jail baseline movement interference missing";
                                 expected.put(movement,new ElementalStatusSample(orig.duration(),orig.amplifier()-cfg.jailSpeedResisted));
                                 if(payer.getHealth()>=casterHp||returnedHits[0]!=1||!casterStatuses.equals(expected)||Math.abs(debitBaseline-debit)>.001)
                                     return "FAIL Earth Jail did not evaluate actual reflected caster resistance";
                             }
-                            if(mode==4&&(!casterStatuses.isEmpty()||Math.abs(debitBaseline-debit)>.001))return "FAIL Earth Jail native caster nullification/accepted gate";
+                            if(mode==5&&(payer.getHealth()!=casterHp||!casterStatuses.isEmpty()||Math.abs(debitBaseline-debit)>.001))return "FAIL Earth Jail native caster nullification/accepted gate";
                         }
                     }
                 }finally{NeoForge.EVENT_BUS.unregister(damageObserver);NeoForge.EVENT_BUS.unregister(statusObserver);storage.forgetSkill(instance.getSkillId(),null);}
