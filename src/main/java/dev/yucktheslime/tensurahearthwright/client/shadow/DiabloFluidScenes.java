@@ -18,8 +18,8 @@ public final class DiabloFluidScenes extends GlowPieces {
     public static int visualLife(Page page,int phase,int ticks){
         return phase==3&&page.grand?Math.max(ticks,page==Page.WHITE_NOVA?84:page==Page.ANNIHILATION_SPHERE?56:page==Page.APOCALYPSE_ABYSS?64:64):phase==3&&page==Page.SHINING_LANCE?Math.max(ticks,32):phase==3&&page==Page.ABSOLUTE_ZERO?Math.max(ticks,100):ticks;
     }
-    private int hue(Page p){return switch(p){case WHITE_NOVA,SHINING_LANCE->0xC6E7FF;case DARK_ARC_SEEK->0xBA74FF;case BLACK_HOLE_ARROW,GRAVITY_ABYSS->0x8550DD;case ABSOLUTE_ZERO->0x8EDFFF;case FLARE_BURST,INFINITY_DETONATION->FIRE;case DARKNESS_LANCE->0xCE57B5;case ANNIHILATION_SPHERE->AMETHYST;case DARK_PRESS->0xAC75FF;case NARAKU->0x649FCB;case APOCALYPSE_ABYSS->GOLD;default->ICE;};}
-    private int deep(Page p){return switch(p){case WHITE_NOVA,SHINING_LANCE->0x728EDC;case DARK_ARC_SEEK,BLACK_HOLE_ARROW,GRAVITY_ABYSS,ANNIHILATION_SPHERE,DARK_PRESS->VOID;case ABSOLUTE_ZERO->0x246FAA;case FLARE_BURST,INFINITY_DETONATION->CRIMSON;case DARKNESS_LANCE->0x420C54;case NARAKU->0x163C70;case APOCALYPSE_ABYSS->0xBB640E;default->COLD;};}
+    private int hue(Page p){return switch(p){case WHITE_NOVA,SHINING_LANCE->0xC6E7FF;case DARK_ARC_SEEK->0xBA74FF;case BLACK_HOLE_ARROW,GRAVITY_ABYSS->0x8550DD;case ABSOLUTE_ZERO->0x8EDFFF;case FLARE_BURST,INFINITY_DETONATION->FIRE;case DARKNESS_LANCE->0xCE57B5;case ANNIHILATION_SPHERE->AMETHYST;case DARK_PRESS->0xAC75FF;case NARAKU->0x649FCB;case APOCALYPSE_ABYSS->0xDD69F4;default->ICE;};}
+    private int deep(Page p){return switch(p){case WHITE_NOVA,SHINING_LANCE->0x728EDC;case DARK_ARC_SEEK,BLACK_HOLE_ARROW,GRAVITY_ABYSS,ANNIHILATION_SPHERE,DARK_PRESS->VOID;case ABSOLUTE_ZERO->0x246FAA;case FLARE_BURST,INFINITY_DETONATION->CRIMSON;case DARKNESS_LANCE->0x420C54;case NARAKU->0x163C70;case APOCALYPSE_ABYSS->0x6720A9;default->COLD;};}
     private int core(Page p){return switch(p){case WHITE_NOVA,SHINING_LANCE->0xEDF8FF;case ABSOLUTE_ZERO->0xEDFAFF;case DARK_ARC_SEEK,BLACK_HOLE_ARROW,GRAVITY_ABYSS,ANNIHILATION_SPHERE,DARK_PRESS->VIOLET_LIGHT;case NARAKU->0xBBF1F5;case DARKNESS_LANCE->0xF1AFE6;default->PALE;};}
     private double alpha(double at,double duration,double in,double tail){return smooth(at/in)*smooth((duration-at)/tail);}
     /** Deterministic curved strands with tapered tips, moving pulse and broad source-specific palette. */
@@ -153,11 +153,12 @@ public final class DiabloFluidScenes extends GlowPieces {
         double dx=B[0]-A[0],dy=B[1]-A[1],dz=B[2]-A[2],len=Math.sqrt(dx*dx+dy*dy+dz*dz);
         if(len<.01||alpha<.01)return;
         for(int i=1;i<=n;i++){
-            double q=i/(double)n,d=Math.sin(Math.PI*q)*Math.min(1.5,len*.18);
+            double q=i/(double)n,d=Math.sin(Math.PI*q)*Math.min(2.8,len*.23);
             double[] next=p(A[0]+dx*q+(rnd(salt+i,11+frame)-.5)*d,
                 A[1]+dy*q+(rnd(salt+i,22+frame)-.5)*d,A[2]+dz*q+(rnd(salt+i,33+frame)-.5)*d);
-            beam(LINE,last,next,width*3,0x8953FF,alpha*.58,alpha*.38);
-            beam(LINE,last,next,width,0xFBF4FF,alpha,alpha*.92);
+            beam(LINE,last,next,width*5.0,0x711CE8,alpha*.44,alpha*.28);
+            beam(LINE,last,next,width*2.6,0xDE73FF,alpha*.82,alpha*.65);
+            beam(LINE,last,next,width*1.08,0xFFF9FF,alpha,alpha*.97);
             if(i==3||i==6){
                 double side=(i==3?-1:1),b=Math.min(2,len*.30);
                 double[] mid=p(next[0]+side*b*.55,next[1]+b*.35,next[2]-b*.29),tip=p(next[0]+side*b,next[1]+b*.06,next[2]+b*.36);
@@ -179,6 +180,95 @@ public final class DiabloFluidScenes extends GlowPieces {
         for(int i=0;i<8;i++){
             double g=i*Math.PI/4+clock*.012,h=g+Math.PI*.75;
             beam(LINE,p(x+Math.cos(g)*r*.71,y+.04,z+Math.sin(g)*r*.71),p(x+Math.cos(h)*r*.71,y+.04,z+Math.sin(h)*r*.71),.04,0xD8C0FF,a*.85,a*.8);
+        }
+    }
+    /** Original abstract radial grammar: layered, paired violet sigils and physical pillar wall.
+     * No copied rune layout or texture; bounded geometry at each quality tier. */
+    private void apocalypseSeal(double x,double y,double z,double r,double a,double turn){
+        ring(x,y,z,r,.10,0xE878FF,a);
+        ring(x,y+.025,z,r*.94,.035,0xFFE6FF,a);
+        ring(x,y+.05,z,r*.80,.055,0xA759F8,a*.9);
+        ring(x,y+.07,z,r*.58,.035,0xEAC4FF,a*.82);
+        for(int i=0;i<24;i++){
+            double g=i*Math.PI/12+turn,dx=Math.cos(g),dz=Math.sin(g),gx=x+dx*r*.87,gz=z+dz*r*.87;
+            double[] lo=p(gx-dz*r*.028,y+.08,gz+dx*r*.028),tip=p(gx+dx*r*.05,y+.08,gz+dz*r*.05),hi=p(gx+dz*r*.028,y+.08,gz-dx*r*.028);
+            beam(LINE,lo,tip,.038,0xF9D7FF,a,a);beam(LINE,tip,hi,.038,0xF9D7FF,a,a);
+            if(i%2==0)beam(LINE,tip,p(gx-dx*r*.07,y+.08,gz-dz*r*.07),.03,0xE29EFF,a*.85,a);
+        }
+        for(int i=0;i<12;i++){double g=i*Math.PI/6+turn,h=g+Math.PI*2/3;
+            beam(LINE,p(x+Math.cos(g)*r*.76,y+.09,z+Math.sin(g)*r*.76),p(x+Math.cos(h)*r*.76,y+.09,z+Math.sin(h)*r*.76),.045,0xDC9EFF,a*.85,a*.8);
+        }
+        for(int i=0;i<6;i++){double g=i*Math.PI/3-turn*.6,h=g+Math.PI*2/3;
+            beam(LINE,p(x+Math.cos(g)*r*.56,y+.10,z+Math.sin(g)*r*.56),p(x+Math.cos(h)*r*.56,y+.10,z+Math.sin(h)*r*.56),.06,0xFFE0FF,a*.8,a*.8);
+        }
+    }
+    private void apocalypseWall(double x,double y,double z,double r,double height,double a){
+        int n=Math.max(18,many(44));
+        for(int i=0;i<n;i++){
+            double g=i*Math.PI*2/n,px=x+Math.cos(g)*r,pz=z+Math.sin(g)*r;
+            pillarColor(px,y,pz,height,.20,a*.88,0xEDD4FF,0x8143DB,0xFFFFFF);
+            dot(px,y+.13,pz,.30,.19,0xF0DFFF,a*.45);
+        }
+    }
+    private void apocalypseScene(int phase,double age,int ticks,double radius,double ax,double ay,double az,double fx,double fz,double x,double y,double z){
+        double scale=calm?.50:1.0;double r=Math.max(7,Math.min(10,radius)),height=13;
+        if(phase==0){
+            double a=scale*smooth(age/12),grow=.9+3.4*smooth(age/35);
+            double cx=ax+fx*.8,cz=az+fz*.8;
+            apocalypseSeal(cx,ay+3.7,cz,grow,a,age*.012);
+            apocalypseSeal(cx,ay+.08,cz,grow*.67,a*.65,-age*.009);
+            for(int i=0;i<5;i++){double g=i*Math.PI*2/5;pillarColor(cx+Math.cos(g)*grow*.58,ay+.22,cz+Math.sin(g)*grow*.58,2.8,.08,a*.45,0xD682F1,0x7130C0,0xF7D5FF);}
+            return;
+        }
+        if(phase==2){
+            double a=scale*smooth(age/6),open=smooth((age-4)/12),rise=smooth((age-8)/10);
+            apocalypseSeal(x,y+.09,z,r*open,a,-age*.007);
+            apocalypseSeal(x,y+height,z,r*(.65+.35*open),a,age*.010);
+            apocalypseSeal(x,y+height+.20,z,r*.78*open,a*.6,-age*.013);
+            if(rise>.01)apocalypseWall(x,y+.12,z,r,height*rise,a*rise);
+            int[] colors={0xFDD85C,0x86E86F,0x63E3FF,0xFF9050};
+            int[] darks={0xC39736,0x369E50,0x258AD4,0xC64B25};
+            double convergence=smooth((age-72)/18);
+            for(int i=0;i<4;i++){
+                double start=CrossReverieAttackProfiles.apocalypsePulseTick(i)-7;
+                if(age<start)continue;
+                double local=age-start,grow=smooth(local/6),linger=.55+.45*(1-smooth((local-8)/12));
+                double ang=i*Math.PI/2+.4+age*.013,d=r*.57*(1-convergence),px=x+Math.cos(ang)*d,pz=z+Math.sin(ang)*d;
+                double swirl=(1.6+1.1*grow)*(1-.65*convergence);
+                ribbons(px,y+.25,pz,swirl,6.2+grow*2.4,5,.68,a*grow*linger,colors[i],0xFFFBEE);
+                plume(px,y+.12,pz,swirl,3.2+grow*2.1,22,a*grow*linger*.85,colors[i],darks[i],0xFFFBEE);
+                pillarColor(px,y+.12,pz,8.5*grow,.17,a*grow*.72,colors[i],darks[i],0xFFF9EE);
+                ring(px,y+.12,pz,swirl,.12,colors[i],a*grow*.8);
+            }
+            if(convergence>0){dot(x,y+3,z,.40+1.8*convergence,.40+1.4*convergence,0xFFFFFF,a*convergence*.75);pillarColor(x,y,z,height,.35+convergence*.5,a*convergence,0xE6CEFF,0xB769FC,0xFFFFFF);}
+            return;
+        }
+        if(phase==3){
+            double bloom=out3(age/5),sealFade=1-smooth((age-18)/40),opaque=smooth(age/2)*(1-smooth((age-12)/12));
+            double a=scale*sealFade,front=r*.96*bloom;
+            if(!calm&&front>.08)solidNovaDome(x,y+.06,z,front,front*1.12,opaque);
+            apocalypseSeal(x,y+.1,z,r,a,-age*.015);apocalypseSeal(x,y+height,z,r,a,age*.013);
+            if(age<25)apocalypseWall(x,y+.1,z,r,height,a*(1-smooth(age/25)));
+            if(bloom>.02){pillarColor(x,y,z,height+2,.65*bloom,a*(1-smooth(age/25)),0xECE0FF,0xA455EF,0xFFFFFF);
+                prismRing(x,y+.12,z,Math.max(.08,front),.12,a*.8);
+                dot(x,y+2,z,front*.8,front*.7,0xFFFFFF,a*(calm?.12:.38)*(1-smooth(age/20)));
+            }
+        }
+    }
+    /** Opaque world-space light column, not a screen flash. */
+    private void matoiColumn(double x,double y,double z,double r,double high,double a){
+        if(r<.05||a<=.004)return;
+        int sides=Math.max(18,many(44)),rows=5;
+        for(int j=0;j<rows;j++)for(int i=0;i<sides;i++){
+            double q=i*Math.PI*2/sides,g=(i+1)*Math.PI*2/sides,v=j/(double)rows,t=(j+1)/(double)rows;
+            double r0=r*(1-.18*v),r1=r*(1-.18*t),y0=y+v*high,y1=y+t*high;
+            int c0=color(mix(0xFFE4FF,0xFFFFFF,.65+.35*v),a),c1=color(mix(0xFFE4FF,0xFFFFFF,.65+.35*t),a);
+            quad(GlowMesh.SOLID,FULL,p(x+Math.cos(q)*r0,y0,z+Math.sin(q)*r0),p(x+Math.cos(q)*r1,y1,z+Math.sin(q)*r1),p(x+Math.cos(g)*r1,y1,z+Math.sin(g)*r1),p(x+Math.cos(g)*r0,y0,z+Math.sin(g)*r0),0,1,c0,c1,c1,c0);
+        }
+        int c=color(0xFFF9FF,a);
+        for(int i=0;i<sides;i++){
+            double q=i*Math.PI*2/sides,g=(i+1)*Math.PI*2/sides;
+            quad(GlowMesh.SOLID,FULL,p(x,y,z),p(x,y,z),p(x+Math.cos(q)*r,y,z+Math.sin(q)*r),p(x+Math.cos(g)*r,y,z+Math.sin(g)*r),0,1,c,c,c,c);
         }
     }
     private void paleRing(double x,double y,double z,double r,double w,double a){
@@ -472,23 +562,48 @@ public final class DiabloFluidScenes extends GlowPieces {
         t=age;clock=age;life=duration;seed=nonce;
         int rgb=hue(page),dark=deep(page),bright=core(page);
         double q=safe(age/ticks),fade=alpha(age,duration,phase==3?1.5:4,phase==3?20:5);
+        if(page==Page.APOCALYPSE_ABYSS){apocalypseScene(phase,age,ticks,radius,ax,ay,az,fx0,fz0,x,y,z);return;}
         if(fade<=.003&&!page.rapid())return;
         if(page==Page.MATOI_IZUNA){
-            double scale=calm?.45:1,opacity=scale*Math.min(1,(age+1)/3);
+            double scale=calm?.38:1,opacity=scale*Math.min(1,(age+1)/4);
             if(phase==0){
-                double r=.5+3.0*smooth(age/18),sx=ax+fx0*.95-fz0*.38,sy=ay+2.65,sz=az+fz0*.95+fx0*.38;
+                double r=.55+5.0*smooth(age/19),sx=ax+fx0*.78-fz0*.38,sy=ay+2.72,sz=az+fz0*.78+fx0*.38;
                 lightningSigil(sx,sy,sz,r,opacity);
-                for(int i=0;i<5;i++){double g=i*2.399963+age*.09;lightning(p(sx,sy-.7,sz),p(sx+Math.cos(g)*r*.82,sy+.05,sz+Math.sin(g)*r*.82),20+i*19,.04,opacity*.86);}
-            }else if(phase==2){
-                double u=safe(age/ticks),sx=ax+fx0*.9-fz0*.38,sy=ay+1.82,sz=az+fz0*.9+fx0*.38;
-                for(int i=0;i<4;i++){double g=i*Math.PI/2+clock*.18,d=.35+i*.18;
-                    lightning(p(sx,sy,sz),p(sx+(x-sx)*u+Math.cos(g)*d,sy+(y+1-sy)*u+Math.sin(g)*d,sz+(z-sz)*u+Math.sin(g)*d),99+i*23,.065,opacity);}
-            }else if(phase==3){
-                double a=scale*(1-smooth(age/36)),r=1.3+Math.min(2.8,radius*.5);int n=many(9);
-                for(int i=0;i<n;i++){double g=i*2.399963+clock*.06,d=r*(.7+.3*rnd(i,84));
-                    lightning(p(x+Math.cos(g)*d,y+5.5,z+Math.sin(g)*d),p(x+Math.cos(g)*d*.25,y+.15,z+Math.sin(g)*d*.25),150+i*23,.065,a*.86);
+                lightningSigil(sx,sy+.23,sz,r*.86,opacity*.78);
+                ring(sx,sy+.48,sz,r*.62,.12,0xFFA4FF,opacity*.88);
+                dot(sx,sy-.08,sz,r*.52,.32,0xE9A4FF,opacity*.50);
+                for(int i=0;i<Math.max(3,many(10));i++){
+                    double g=i*2.399963+age*.09;
+                    lightning(p(sx,sy-.75,sz),p(sx+Math.cos(g)*r*.91,sy+.09,sz+Math.sin(g)*r*.91),20+i*19,.09,opacity*.90);
                 }
-                dot(x,y+1.6,z,r*.9,r*.8,0xF3E9FF,a*.45);
+            }else if(phase==2){
+                double u=smooth(age/CrossReverieAttackProfiles.MATOI_WRAP_TICKS),sx=ax+fx0*.9-fz0*.38,sy=ay+1.95,sz=az+fz0*.9+fx0*.38;
+                if(age<CrossReverieAttackProfiles.MATOI_WRAP_TICKS){
+                    for(int i=0;i<Math.max(3,many(8));i++){
+                        double g=i*2.399963+clock*.18,d=.40+i*.12;
+                        lightning(p(sx,sy,sz),p(sx+(x-sx)*u+Math.cos(g)*d,sy+(y+1.15-sy)*u+Math.sin(g)*d,sz+(z-sz)*u+Math.sin(g)*d),99+i*23,.11,opacity);
+                    }
+                }else{
+                    double r=1.45+Math.min(2.6,radius*.55),high=5.8+Math.min(4,radius*.55);
+                    double in=smooth((age-CrossReverieAttackProfiles.MATOI_WRAP_TICKS+1)/4),a=opacity*in;
+                    for(int i=0;i<Math.max(4,many(16));i++){
+                        double g=i*2.399963+clock*.04,d=r*(.72+.35*rnd(i,84));
+                        lightning(p(x+Math.cos(g)*d,y+high,z+Math.sin(g)*d),p(x+Math.cos(g+2.1)*d*.67,y+.1,z+Math.sin(g+2.1)*d*.67),150+i*23,.13,a);
+                    }
+                    ring(x,y+.16,z,r*1.1,.19,0xC762FF,a*.50);
+                    dot(x,y+high*.44,z,r*.9,high*.52,0xD988FF,a*.38);
+                }
+            }else if(phase==3){
+                double swell=smooth((age+1)/6),decay=1-smooth((age-25)/Math.max(10,ticks-25)),a=scale*swell*decay;
+                double r=(2.20+Math.min(2.15,radius*.45))*swell,high=34*swell;
+                if(!calm)matoiColumn(x,y+.06,z,r,high,swell*decay);
+                pillarColor(x,y,z,high,r*.78,a*.94,0xDA8CFF,0x7F25FF,0xFFF9FF);
+                for(int i=0;i<Math.max(3,many(12));i++){
+                    double g=i*2.399963+clock*.045,d=r*(1.08+.25*rnd(i,84));
+                    lightning(p(x+Math.cos(g)*d,y+high*.96,z+Math.sin(g)*d),p(x+Math.cos(g+1.5)*d,y+.12,z+Math.sin(g+1.5)*d),250+i*23,.14,a*.92);
+                }
+                ring(x,y+.12,z,r*1.23,.23,0xEAB3FF,a*.83);
+                dot(x,y+.76,z,r*1.8,r*.8,0xF3B6FF,a*.58);
             }
             return;
         }
@@ -579,17 +694,6 @@ public final class DiabloFluidScenes extends GlowPieces {
                     ball(x,y+1.2,z,.5+2.2*smooth(q),rgb,fade*.7,fade*.65,fade*.04,clock*.025);
                     pulse(x,y+.06,z,rr,.10,fade*.55,rgb,bright);
                 }
-                case APOCALYPSE_ABYSS -> {
-                    double rr=7-6.6*smooth((44*q-32)/12);
-                    for(int i=0;i<4;i++){
-                        double a=smooth((44*q-8*(i+1))/4)*fade;
-                        if(a<=.003)continue;
-                        final double g=i*Math.PI/2,r=rr;
-                        thread(u->{double bend=Math.sin(Math.PI*u)*1.4,dist=r*(1-u);return p(x+Math.cos(g)*dist-Math.sin(g)*bend,y+.18+Math.sin(Math.PI*u)*3.2,z+Math.sin(g)*dist+Math.cos(g)*bend);},u->a*(.5+.5*Math.sin(Math.PI*u)),30,.13,GOLD);
-                        pillarColor(x+Math.cos(g)*rr,y,z+Math.sin(g)*rr,3.2+3*q,.24,a*.7,rgb,dark,bright);
-                    }
-                    ball(x,y+.9,z,.25+1.25*smooth((q-.5)*2),rgb,fade*.7,fade*.7,fade*.02,clock*.027);
-                }
                 default -> {}
             }
             return;
@@ -645,19 +749,6 @@ public final class DiabloFluidScenes extends GlowPieces {
                 }
                 pillarColor(x,y,z,22,1.2,fade*.65,rgb,dark,bright);
                 embers(x,y,z,16,12,fade,rgb,bright);
-            }
-            case APOCALYPSE_ABYSS -> {
-                double g=out3(age/10),a=fade*(1-.58*smooth((age-22)/40));
-                ball(x,y+1.3,z,5.2*g,rgb,a*.76,a*.60,a*.02,age*.018);
-                for(int i=0;i<4;i++){
-                    final double angle=i*Math.PI/2;
-                    thread(u->{double dist=(1-u)*9*g,turn=angle+Math.sin(Math.PI*u)*.6;return p(x+Math.cos(turn)*dist,y+.3+6*Math.sin(Math.PI*u)*g,z+Math.sin(turn)*dist);},u->a*Math.sin(Math.PI*u),30,.18,rgb);
-                }
-                ribbons(x,y+.2,z,4.6*g,14*g,5,.7,a*.9,rgb,bright);
-                pillarColor(x,y,z,32*g,.9,a*.85,rgb,dark,bright);
-                plume(x,y,z,6*g,5*g,45,a*.75,rgb,dark,bright);
-                pulse(x,y+.12,z,9*g,.24,a*.78,rgb,bright);
-                embers(x,y,z,10,9,a,rgb,bright);
             }
             default -> {}
         }

@@ -11,10 +11,10 @@ public final class DiabloFluidSceneTest {
      for(double quality:new double[]{.28,.42,.55}){
       s.quality=quality;
       for(int phase:new int[]{0,2,3}){
-       int ticks=phase==0?page.chargeTicks:phase==2?switch(page){case WHITE_NOVA->64;case ANNIHILATION_SPHERE->24;case INFINITY_DETONATION->18;default->44;}:36;
+       int ticks=phase==0?page.chargeTicks:phase==2?switch(page){case WHITE_NOVA->64;case ANNIHILATION_SPHERE->24;case INFINITY_DETONATION->18;case APOCALYPSE_ABYSS->90;case MATOI_IZUNA->58;default->44;}:page==Page.MATOI_IZUNA?46:36;
        int life=DiabloFluidScenes.visualLife(page,phase,ticks);
        for(double t=0;t<=life;t+=.75){
-        m.clear();s.draw(page,phase,12345,t,ticks,page==Page.WHITE_NOVA?64:page==Page.INFINITY_DETONATION?16:0,0,0,0,0,1,0,0,13);
+        m.clear();s.draw(page,phase,12345,t,ticks,page==Page.WHITE_NOVA?64:page==Page.INFINITY_DETONATION?16:page==Page.APOCALYPSE_ABYSS?10:page==Page.MATOI_IZUNA?5:0,0,0,0,0,1,0,0,13);
         int n=m.quads[GlowMesh.LIGHT];max=Math.max(max,n);
         int solid=m.quads[GlowMesh.SOLID];if(solid>2200)throw new AssertionError("Solid budget");
         for(int i=0;i<solid*20;i++)if(!Float.isFinite(m.at[GlowMesh.SOLID][i]))throw new AssertionError("Nonfinite solid vertex");
@@ -22,7 +22,14 @@ public final class DiabloFluidSceneTest {
           if(solid==0)throw new AssertionError("Opaque Nova missing");
           boolean opaque=false;for(int i=0;i<solid*4;i++)if((m.argb[GlowMesh.SOLID][i]>>>24)==255)opaque=true;
           if(!opaque)throw new AssertionError("White Nova must obscure its interior");
-        }else if(page!=Page.WHITE_NOVA&&page!=Page.DARK_PRESS&&page!=Page.NARAKU&&!(page==Page.ABSOLUTE_ZERO&&phase==3)&&!(page==Page.DARK_BULLET&&phase==2)&&!(page==Page.HEAVENS_FALL&&(phase==2||phase==3))&&solid!=0)throw new AssertionError("Unrelated opaque mesh");
+        }else if(page==Page.APOCALYPSE_ABYSS&&phase==3&&t>=4&&t<=12){
+          boolean opaque=false;for(int i=0;i<solid*4;i++)if((m.argb[GlowMesh.SOLID][i]>>>24)==255)opaque=true;
+          if(!opaque)throw new AssertionError("World-buster must have opaque white core");
+        }else if(page==Page.MATOI_IZUNA&&phase==3&&t>=7&&t<25){
+          if(solid==0)throw new AssertionError("Matoi opaque column missing");
+          boolean opaque=false;for(int i=0;i<solid*4;i++)if((m.argb[GlowMesh.SOLID][i]>>>24)==255)opaque=true;
+          if(!opaque)throw new AssertionError("Matoi column is transparent");
+        }else if(!(page==Page.MATOI_IZUNA&&phase==3)&&page!=Page.WHITE_NOVA&&page!=Page.APOCALYPSE_ABYSS&&page!=Page.DARK_PRESS&&page!=Page.NARAKU&&!(page==Page.ABSOLUTE_ZERO&&phase==3)&&!(page==Page.DARK_BULLET&&phase==2)&&!(page==Page.HEAVENS_FALL&&(phase==2||phase==3))&&solid!=0)throw new AssertionError("Unrelated opaque mesh");
         if(n>5200)throw new AssertionError("Over budget: "+page+" "+phase+" "+t+" "+n);
         for(int i=0;i<n*20;i++)if(!Float.isFinite(m.at[GlowMesh.LIGHT][i]))throw new AssertionError("Nonfinite vertex");
         if(t>=life&&n!=0)throw new AssertionError("Expired spell not empty");
@@ -39,6 +46,8 @@ public final class DiabloFluidSceneTest {
        if(m.quads[GlowMesh.SOLID]>2200)throw new AssertionError("Freezia mesh bound");
     }}
     s.calm=true;m.clear();s.draw(Page.WHITE_NOVA,3,99,12,36,64,0,0,0,0,1,0,0,13);if(m.quads[GlowMesh.SOLID]!=0)throw new AssertionError("Reduced flash mode draws opaque blast");
+    m.clear();s.draw(Page.APOCALYPSE_ABYSS,3,99,8,64,10,0,0,0,0,1,0,0,13);if(m.quads[GlowMesh.SOLID]!=0)throw new AssertionError("Reduced flash mode draws domain core");
+    m.clear();s.draw(Page.MATOI_IZUNA,3,99,14,46,5,0,0,0,0,1,0,0,13);if(m.quads[GlowMesh.SOLID]!=0)throw new AssertionError("Reduced flash draws opaque lightning column");
     if(DiabloFluidScenes.whiteFront(24,64)!=64||DiabloFluidScenes.whiteFront(48,64)!=64)throw new AssertionError("White Nova native radius");
     if(DiabloFluidScenes.focusedOrb(0,24)<3||DiabloFluidScenes.focusedOrb(24,24)>1)throw new AssertionError("Boss orb compression");
     System.out.println("DIABLO FLUID PASS frames="+samples+" maxQuads="+max);

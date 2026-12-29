@@ -86,7 +86,7 @@ public final class CrossReverieCombatVfx {
             }
             if(age>=c.ticks()||c.page()==Page.WHITE_NOVA&&c.phase()==CrossReverieCue.DESCENT)continue;
             // Rapid fire uses its own small moving orb, never a repeated ground seal/texture.
-            if(c.page().rapid()||c.page()==Page.MATOI_IZUNA)continue; // authored procedural lightning sigil
+            if(c.page().rapid()||c.page()==Page.MATOI_IZUNA||c.page()==Page.APOCALYPSE_ABYSS)continue; // authored procedural lightning sigil
             Profile p=PROFILE.get(c.page());
             if(p==null){it.remove();continue;}
             float t=clamp(age/Math.max(1f,c.ticks()));

@@ -33,7 +33,8 @@ public final class AttackProfilesProbe {
         }
         check(count==16,"Sixteen native combat pages");
         var lightning=of(Page.MATOI_IZUNA);
-        check(Page.MATOI_IZUNA.ordinal()==16&&lightning.focused()&&lightning.motion()==Motion.LIGHTNING_RUSH&&lightning.targetBudget()==4&&lightning.delayTicks()==12,"Lightning focused strike, bounded splash");
+        check(Page.MATOI_IZUNA.ordinal()==16&&lightning.focused()&&lightning.motion()==Motion.LIGHTNING_RUSH&&lightning.targetBudget()==4&&lightning.delayTicks()==MATOI_FINAL_TICKS,"Lightning focused strike, bounded splash");
+        double matoiTotal=0;int matoiCount=0;for(int i=0;i<=MATOI_FINAL_TICKS+3;i++){double vv=matoiPulseFraction(i);matoiTotal+=vv;if(vv>0)matoiCount++;}check(matoiCount==2&&Math.abs(matoiTotal-1)<1e-9&&MATOI_FINAL_TICKS-MATOI_WRAP_TICKS>=21,"Two separated native lightning pulses retain total damage");
         var stone=of(Page.HEAVENS_FALL);
         check(Page.HEAVENS_FALL.ordinal()==15&&Page.HEAVENS_FALL.rapid()&&Page.HEAVENS_FALL.cooldownTicks()==7&&stone.delayTicks()==2&&stone.targetBudget()==1,"Bounded rising stone volley appended");
         check(Page.DARK_BULLET.ordinal()==14&&Page.DARK_BULLET.cooldownTicks()==5&&Page.DARK_BULLET.chargeTicks==0,"Append rapid basic page with native tick cadence");
@@ -47,7 +48,13 @@ public final class AttackProfilesProbe {
         check(of(Page.NARAKU).motion()==Motion.FIELD&&of(Page.NARAKU).targetBudget()==64,"sustained bounded Naraku field");
         check(forCast(Page.DARK_PRESS,26).radius()==1.6&&forCast(Page.DARK_PRESS,55).radius()==3&&forCast(Page.DARK_PRESS,95).radius()==3&&of(Page.NARAKU).radius()==12,"two Dark Press holds; separately cast Naraku");
         check(forCast(Page.ABSOLUTE_ZERO,25).radius()==3&&forCast(Page.ABSOLUTE_ZERO,65).radius()==16,"short ice vs Freezia");
-        check(of(Page.APOCALYPSE_ABYSS).motion()==Motion.RUNE_FIELD&&of(Page.APOCALYPSE_ABYSS).targetBudget()==1&&category(Page.APOCALYPSE_ABYSS)==UltimateCategory.BOSS_BUSTER,"focused ritual boss buster");
+        check(of(Page.APOCALYPSE_ABYSS).motion()==Motion.RUNE_FIELD&&of(Page.APOCALYPSE_ABYSS).targetBudget()==24&&of(Page.APOCALYPSE_ABYSS).range()==40&&of(Page.APOCALYPSE_ABYSS).radius()==10&&category(Page.APOCALYPSE_ABYSS)==UltimateCategory.WORLD_BUSTER,"bounded world-buster domain");
+        int apocCount=0,last=-1;double total=0;
+        for(int t=0;t<=100;t++){int stage=apocalypsePulse(t);if(stage<0)continue;
+            check(stage==apocCount&&t==apocalypsePulseTick(stage)&&t-last>=14,"ordered native elemental pulse timing");
+            total+=apocalypseFraction(stage);apocCount++;last=t;
+        }
+        check(apocCount==5&&last==APOCALYPSE_DURATION&&Math.abs(total-1)<1e-9,"four elemental hits and a final, conserved per-target damage");
         for(int t=-5;t<=100;t++)check(runeMarkers(t)>=0&&runeMarkers(t)<=4,"bounded rune marker count");
         check(runeMarkers(7)==0&&runeMarkers(8)==1&&runeMarkers(16)==2&&runeMarkers(24)==3&&runeMarkers(32)==4,"staggered markers");
         check(of(Page.DARK_ARC_SEEK).motion()==Motion.GUIDED,"guided arc");

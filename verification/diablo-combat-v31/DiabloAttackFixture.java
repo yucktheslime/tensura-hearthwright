@@ -47,11 +47,14 @@ public final class DiabloAttackFixture {
         long stageTick; boolean started,release; int damageTick=-1; double expected,debit,minSecondDistance;
         Run(Page page,String label,int hold,Mob hostile,Mob secondary,Mob neutral,long tick){
             this.page=page;this.label=label;this.hold=hold;this.hostile=hostile;this.secondary=secondary;this.neutral=neutral;
-            hostileHealth=hostile.getHealth();secondaryHealth=secondary.getHealth();neutralHealth=neutral.getHealth();
+            hostileHealth=hostile.getHealth();secondaryHealth=secondary.getHealth();neutralHealth=neutral.getHealth();apocalypsePrevHealth=hostileHealth;
             secondStart=secondary.position();center=hostile.position();minSecondDistance=secondStart.distanceTo(center);
             stageTick=tick;
         }
         int bulletShots;long bulletDeadline;
+        float matoiEarlyHealth=Float.NaN;
+        int apocalypseHits,apocalypseLastHit=-1;float apocalypsePrevHealth;
+        final Map<net.minecraft.core.BlockPos,net.minecraft.world.level.block.state.BlockState> apocalypseBlocks=new LinkedHashMap<>();
         int oldPreset=-1; io.github.manasmods.tensura.storage.ability.AbilitySlot oldSlot;
         boolean nativeHold;
         void cleanup(){hostile.discard();secondary.discard();neutral.discard();}
@@ -158,10 +161,44 @@ public final class DiabloAttackFixture {
             }catch(ReflectiveOperationException ex){return "FAIL Mowzie pinned native test "+ex;}
             String gorgon=IafGorgonImmunityFixture.verify(p);if(!gorgon.startsWith("PASS IAF"))return gorgon;
             System.out.println("DIABLO_ATTACK_TEST "+gorgon);
+            // Verify exact staff impulse provenance and ring return on an actual native mob.
+            caster.setPos(origin.x+2,origin.y,origin.z);caster.setDeltaMovement(Vec3.ZERO);
+            var kbAttr=caster.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
+            if(kbAttr==null)return "FAIL staff pulse native knockback attribute";
+            kbAttr.setBaseValue(0);
+            Vec3 wearerVelocity=p.getDeltaMovement();float wearerBefore=p.getHealth(),foeBefore=caster.getHealth();
+            if(!CrossReverieReflection.reflectStaffPulse(caster,p,2.8)||caster.getDeltaMovement().x<.5
+                ||!p.getDeltaMovement().equals(wearerVelocity)||p.getHealth()!=wearerBefore||caster.getHealth()!=foeBefore)
+                return "FAIL ring did not return exact magical impulse";
             p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND,oldOff);
             var staff=new net.minecraft.world.item.ItemStack(dev.yucktheslime.tensurahearthwright.registry.ModItems.CROSS_REVERIE_STAFF.get());
             p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND,staff);
-            var item=(CrossReverieStaffItem)staff.getItem();p.setShiftKeyDown(true);item.use(level,p,net.minecraft.world.InteractionHand.MAIN_HAND);p.setShiftKeyDown(false);
+            var item=(CrossReverieStaffItem)staff.getItem();
+            p.setShiftKeyDown(false);
+            p.getPersistentData().remove("hearthwright_staff_pulse_ready");
+            var hand=net.minecraft.world.InteractionHand.MAIN_HAND;
+            double pulseCost=TensuraBridge.getMaxMagicules(p).orElse(Double.NaN)*.01;
+            double initial=TensuraBridge.getMagicules(p).orElse(Double.NaN);
+            Mob pig=spawn(p,EntityType.PIG,origin.add(-2,0,0));
+            if(pig==null)return "FAIL staff pulse neutral spawn";
+            try{
+                pig.setDeltaMovement(Vec3.ZERO);item.interactLivingEntity(staff,p,pig,hand);
+                if(!near(initial,TensuraBridge.getMagicules(p).orElse(Double.NaN),.001)||pig.getDeltaMovement().lengthSqr()>1e-6)return "FAIL neutral was affected by staff";
+            }finally{pig.discard();}
+            caster.setPos(origin.x+6,origin.y,origin.z);caster.setDeltaMovement(Vec3.ZERO);
+            item.interactLivingEntity(staff,p,caster,hand);
+            if(!near(initial,TensuraBridge.getMagicules(p).orElse(Double.NaN),.001)||caster.getDeltaMovement().lengthSqr()>1e-6)return "FAIL distant staff pulse accepted";
+            caster.setPos(origin.x+2,origin.y,origin.z);caster.setDeltaMovement(Vec3.ZERO);
+            Vec3 foePos=caster.position();float foeHp=caster.getHealth();
+            item.interactLivingEntity(staff,p,caster,hand);
+            double paid=TensuraBridge.getMagicules(p).orElse(Double.NaN);
+            if(!near(initial-paid,pulseCost,.001)||caster.getDeltaMovement().x<.5||!caster.position().equals(foePos)||caster.getHealth()!=foeHp)
+                return "FAIL staff impulse native knockback/debit/identity";
+            Vec3 momentum=caster.getDeltaMovement();item.interactLivingEntity(staff,p,caster,hand);
+            if(!near(paid,TensuraBridge.getMagicules(p).orElse(Double.NaN),.001)||!caster.getDeltaMovement().equals(momentum))return "FAIL staff pulse cooldown charged twice";
+            caster.setDeltaMovement(Vec3.ZERO);
+            System.out.println("DIABLO_ATTACK_TEST PASS staff magic impulse, native resistance/event path, neutral/range guards, one-time mana debit, ring impulse return");
+            p.setShiftKeyDown(true);item.use(level,p,net.minecraft.world.InteractionHand.MAIN_HAND);p.setShiftKeyDown(false);
             p.connection.teleport(origin.x+3,origin.y,origin.z,p.getYRot(),p.getXRot());
             double before=TensuraBridge.getMagicules(p).orElse(Double.NaN),expected=TensuraBridge.getMaxMagicules(p).orElse(Double.NaN)*.04;
             item.use(level,p,net.minecraft.world.InteractionHand.MAIN_HAND);
@@ -173,9 +210,9 @@ public final class DiabloAttackFixture {
             caster.setPos(origin.x+6,origin.y,origin.z);Vec3 target=caster.position();
             item.use(level,p,net.minecraft.world.InteractionHand.MAIN_HAND);
             if(p.position().distanceTo(target)>4||!caster.position().equals(target))return "FAIL moving entity anchor";
-            return "PASS reflection native vanilla/Tensura/Iron damage, Mowzie Ice Crystal freeze, physical exclusion, Return Magic location/entity";
+            return "PASS reflection native vanilla/Tensura/Iron damage, Mowzie Ice Crystal freeze, physical exclusion, Return Magic location/entity, staff contact impulse and ring return";
         }finally{
-            p.setInvulnerable(oldInvulnerable);
+            p.setInvulnerable(oldInvulnerable);p.getPersistentData().remove("hearthwright_staff_pulse_ready");
             p.setShiftKeyDown(false);p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND,oldMain);p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND,oldOff);
             p.connection.teleport(origin.x,origin.y,origin.z,p.getYRot(),p.getXRot());caster.discard();
         }
@@ -295,7 +332,9 @@ public final class DiabloAttackFixture {
         if(!WeaponTraitHandler.eligibleEnemy(p,hostile)||!WeaponTraitHandler.eligibleEnemy(p,secondary)||WeaponTraitHandler.eligibleEnemy(p,neutral)){
             hostile.discard();secondary.discard();neutral.discard();return "FAIL native hostile/neutral guards";
         }
-        RUNS.put(p.getUUID(),new Run(page,label,hold,hostile,secondary,neutral,now(p)));
+        Run run=new Run(page,label,hold,hostile,secondary,neutral,now(p));
+        if(page==Page.APOCALYPSE_ABYSS){var floor=net.minecraft.core.BlockPos.containing(center).below();for(int x=-10;x<=10;x+=2)for(int z=-10;z<=10;z+=2)for(int y=0;y<=2;y++){var pos=floor.offset(x,y,z);run.apocalypseBlocks.put(pos,p.serverLevel().getBlockState(pos));}}
+        RUNS.put(p.getUUID(),run);
         LAST.remove(p.getUUID());return null;
     }
     private static void finish(ServerPlayer p,Run r,String result){
@@ -315,7 +354,7 @@ public final class DiabloAttackFixture {
     private static boolean damaged(LivingEntity e,float initial){return !e.isAlive()||e.getHealth()<initial-.01f;}
     private static int minDelay(Page page){
         return switch(page){
-            case MATOI_IZUNA -> 11;
+            case MATOI_IZUNA -> CrossReverieAttackProfiles.MATOI_WRAP_TICKS-1;
             case BLACK_HOLE_ARROW -> 14;
             case ABSOLUTE_ZERO,FLARE_BURST -> 3;
             case GRAVITY_ABYSS,ANNIHILATION_SPHERE -> 23;
@@ -323,7 +362,7 @@ public final class DiabloAttackFixture {
             case INFINITY_DETONATION -> 17;
             case DARK_PRESS -> 11;
             case NARAKU -> 11;
-            case APOCALYPSE_ABYSS -> 43;
+            case APOCALYPSE_ABYSS -> 23;
             default -> 1;
         };
     }
@@ -435,10 +474,14 @@ public final class DiabloAttackFixture {
         if(r.damageTick>=0&&r.damageTick<minDelay(r.page)){
             fail(p,r,"premature native damage at "+r.damageTick);return;
         }
+        if(r.page==Page.APOCALYPSE_ABYSS&&r.hostile.getHealth()<r.apocalypsePrevHealth-.01f){r.apocalypseHits++;r.apocalypseLastHit=(int)age;r.apocalypsePrevHealth=r.hostile.getHealth();}
         var profile=CrossReverieAttackProfiles.forCast(r.page,r.hold);
+        if(r.page==Page.MATOI_IZUNA&&age>=CrossReverieAttackProfiles.MATOI_WRAP_TICKS+3&&age<CrossReverieAttackProfiles.MATOI_FINAL_TICKS-3&&!Float.isFinite(r.matoiEarlyHealth))r.matoiEarlyHealth=r.hostile.getHealth();
         int end=profile.flightTicks()+profile.delayTicks()+profile.waveTicks()+12;
         if(age<end)return;
+        if(r.page==Page.MATOI_IZUNA&&(!Float.isFinite(r.matoiEarlyHealth)||r.matoiEarlyHealth>=r.hostileHealth-.01f||r.hostile.getHealth()>=r.matoiEarlyHealth-.01f)){fail(p,r,"Matoi missing first electrocution or final pillar damage");return;}
         if(r.damageTick<0){fail(p,r,"no real hostile health loss "+nativeState(p));return;}
+        if(r.page==Page.APOCALYPSE_ABYSS&&(r.apocalypseHits<2||r.apocalypseLastHit<88)){fail(p,r,"missing sustained elemental/final native damage hits="+r.apocalypseHits+" last="+r.apocalypseLastHit);return;}
         if(!r.hostile.isAlive()||!r.secondary.isAlive()){fail(p,r,"durable display victim died");return;}
         if(profile.targetBudget()>1&&!damaged(r.secondary,r.secondaryHealth)){
             fail(p,r,"area failed to hurt second hostile");return;
@@ -446,6 +489,7 @@ public final class DiabloAttackFixture {
         if(profile.targetBudget()==1&&damaged(r.secondary,r.secondaryHealth)){
             fail(p,r,"focused attack hit second hostile");return;
         }
+        for(var entry:r.apocalypseBlocks.entrySet())if(!p.serverLevel().getBlockState(entry.getKey()).equals(entry.getValue())){fail(p,r,"Apocalypse domain changed terrain "+entry.getKey());return;}
         finish(p,r,"PASS "+r.label+" nativeDebit="+r.debit+" expected="+r.expected+" firstDamageTick="+r.damageTick
             +" neutralHealth="+r.neutral.getHealth()+" secondHostileHit="+damaged(r.secondary,r.secondaryHealth)
             +" secondMinDistance="+r.minSecondDistance+" durableTargetsSurvived=true hostileHealth="+r.hostile.getHealth()+"/"+r.hostile.getMaxHealth());

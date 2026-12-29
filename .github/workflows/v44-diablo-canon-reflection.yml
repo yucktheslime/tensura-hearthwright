@@ -1,11 +1,11 @@
-name: V44.5 focused rapid spells, ring, Gorgon and Matoi native verification
+name: V45 canon Apocalypse, Matoi and staff contact verification
 on:
   push:
-    branches: [rodwave/v44.5-native-diagnostics]
+    branches: [rodwave/v45-cinematic-canon]
 permissions:
   contents: read
 concurrency:
-  group: v44.5-native-diagnostics
+  group: v45-cinematic-canon
   cancel-in-progress: true
 jobs:
   graphical-test:
@@ -267,10 +267,10 @@ jobs:
           command('gamemode survival @a')
           results=[]
           native_audio_log_offset=pathlib.Path('client.log').stat().st_size
-          native_pages=['DARK_BULLET','HEAVENS_FALL','MATOI_IZUNA']
+          native_pages=['DARK_BULLET','HEAVENS_FALL','MATOI_IZUNA','APOCALYPSE_ABYSS']
           for page in native_pages:
               flag=pathlib.Path('graphics-client/cinematic-observer.flag')
-              if page in ('DARK_ARC_SEEK','BLACK_HOLE_ARROW','SHINING_LANCE','DARKNESS_LANCE'): flag.touch()
+              if page in ('DARK_BULLET','HEAVENS_FALL','DARK_ARC_SEEK','BLACK_HOLE_ARROW','SHINING_LANCE','DARKNESS_LANCE'): flag.touch()
               else: flag.unlink(missing_ok=True)
               command('gamemode survival @a')
               command('time set 13500') # prevent sunlight damage on undead fixture targets
@@ -296,7 +296,7 @@ jobs:
               if page=='FREEZIA':
                   command('fill 5 100 4 5 105 4 minecraft:oak_log')
                   command('fill 3 105 2 7 106 6 minecraft:oak_leaves[persistent=true]')
-              time.sleep(2.5)
+              time.sleep(6.0)
               video=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-thread_queue_size','512','-video_size','1280x720','-framerate','24','-f','x11grab','-i',':99','-thread_queue_size','512','-f','pulse','-i','hearthwright.monitor','-c:v','libx264','-threads','3','-pix_fmt','yuv420p','-preset','veryfast','-crf','24','-c:a','aac','-b:a','160k','-ar','48000',str(out/('native-'+page.lower()+'.mp4'))])
               try:
                   start=command('execute as @a at @s run diabloattackfixture '+page)

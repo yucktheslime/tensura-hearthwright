@@ -64,7 +64,7 @@ public final class DiabloFluidRenderer {
             int count=Math.min(MESH.quads[list],list==GlowMesh.SOLID?2200:5200)*4;
             if(count<=0)continue;
             boolean additive=list==GlowMesh.LIGHT;
-            boolean emissive=c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.WHITE_NOVA;
+            boolean emissive=c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.WHITE_NOVA||c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.APOCALYPSE_ABYSS||c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.MATOI_IZUNA;
             var type=additive?Types.LIGHT:emissive?Types.SOLID:Types.MATERIAL;
             VertexConsumer out=buffers.getBuffer(type);float[] data=MESH.at[list];int[] argb=MESH.argb[list];
             try{

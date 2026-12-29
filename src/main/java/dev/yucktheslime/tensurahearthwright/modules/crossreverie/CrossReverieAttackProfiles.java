@@ -20,7 +20,7 @@ public final class CrossReverieAttackProfiles {
             case DARK_ARC_SEEK -> new Profile(Motion.GUIDED,28,0,1.55,0,0,1,true);
             case DARK_BULLET -> new Profile(Motion.STRAIGHT_BULLET,26,0,8,0,0,1,false);
             case HEAVENS_FALL -> new Profile(Motion.STONE_BARRAGE,24,0,8,2,0,1,false);
-            case MATOI_IZUNA -> new Profile(Motion.LIGHTNING_RUSH,32,5,0,12,0,4,true);
+            case MATOI_IZUNA -> new Profile(Motion.LIGHTNING_RUSH,32,5,0,MATOI_FINAL_TICKS,0,4,true);
             case BLACK_HOLE_ARROW -> new Profile(Motion.ARROW,28,4,2.35,15,0,48,true);
             case ABSOLUTE_ZERO -> new Profile(Motion.WAVE,8,3,0,0,12,48,false);
             case FLARE_BURST -> new Profile(Motion.WAVE,28,7,0,0,8,48,false);
@@ -32,10 +32,12 @@ public final class CrossReverieAttackProfiles {
             case INFINITY_DETONATION -> new Profile(Motion.INFINITY_CHARGE,28,16,0,18,24,48,false);
             case DARK_PRESS -> new Profile(Motion.COMPRESSION,28,1.6,0,18,0,1,true);
             case NARAKU -> new Profile(Motion.FIELD,28,12,0,72,0,64,false);
-            case APOCALYPSE_ABYSS -> new Profile(Motion.RUNE_FIELD,40,10,0,44,0,1,true);
+            case APOCALYPSE_ABYSS -> new Profile(Motion.RUNE_FIELD,40,10,0,90,0,24,true);
             default -> null;
         };
     }
+    public static final int MATOI_WRAP_TICKS=14,MATOI_FINAL_TICKS=58;
+    public static double matoiPulseFraction(int elapsed){return elapsed==MATOI_WRAP_TICKS?.35:elapsed==MATOI_FINAL_TICKS?.65:0;}
     public static final int FREEZIA_HOLD_TICKS=65;
     public static final double FREEZIA_RADIUS=16;
     private static final Profile FREEZIA=new Profile(Motion.WAVE,8,FREEZIA_RADIUS,0,18,32,64,false);
@@ -88,6 +90,11 @@ public final class CrossReverieAttackProfiles {
         if(page==Page.INFINITY_DETONATION)return elapsed==1||elapsed==9||elapsed==17||elapsed==24;
         return elapsed%4==0||elapsed==profile.waveTicks();
     }
+    public static final int APOCALYPSE_DURATION=90;
+    public static final int APOCALYPSE_PULSE_0=24, APOCALYPSE_PULSE_1=38, APOCALYPSE_PULSE_2=52, APOCALYPSE_PULSE_3=66;
+    public static int apocalypsePulse(int tick){return switch(tick){case 24->0;case 38->1;case 52->2;case 66->3;case 90->4;default->-1;};}
+    public static double apocalypseFraction(int phase){return phase>=0&&phase<4?.13:phase==4?.48:0;}
+    public static int apocalypsePulseTick(int phase){return switch(phase){case 0->24;case 1->38;case 2->52;case 3->66;case 4->90;default->-1;};}
     /** Four distinct cardinal rune markers, staggered across the pre-impact window. */
     public static int runeMarkers(int elapsed){
         return Math.max(0,Math.min(4,elapsed/8));

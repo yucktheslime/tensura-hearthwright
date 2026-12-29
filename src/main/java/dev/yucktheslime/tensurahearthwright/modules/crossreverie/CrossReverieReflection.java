@@ -156,6 +156,15 @@ public final class CrossReverieReflection {
             try{addFreeze.invoke(getData.invoke(null,target,frozenHolder),target,amount);}catch(ReflectiveOperationException|IllegalArgumentException ignored){}
         }
     }
+    /** Exact staff impulse provenance: reflect the native knockback itself, no invented health damage. */
+    static boolean reflectStaffPulse(LivingEntity caster,LivingEntity target,double strength){
+        if(RETURNING.get()||!(target instanceof ServerPlayer holder)||!canReturn(holder,caster)
+            ||!Double.isFinite(strength)||strength<=0)return false;
+        RETURNING.set(true);
+        try{CrossReverieStaffItem.knockAway(holder,caster,strength);show(holder,caster);}
+        finally{RETURNING.remove();}
+        return true;
+    }
     /** Our own spells can additionally reflect their full accepted-hit status behavior. */
     static boolean nativeSpell(ServerPlayer caster,LivingEntity target,DamageSource source,float amount,java.util.function.Consumer<LivingEntity> onAccepted){
         return target instanceof ServerPlayer holder&&returnDamage(holder,caster,source,amount,onAccepted);

@@ -54,10 +54,11 @@ public final class CrossReverieRules {
         public boolean rapid(){return this==DARK_BULLET||this==HEAVENS_FALL;}
         public long cooldownTicks(){return this==DARK_BULLET?5:this==HEAVENS_FALL?7:20L*cooldownSeconds;}
     }
-    public enum UltimateCategory { ORDINARY, BIOME_BUSTER, BOSS_BUSTER }
+    public enum UltimateCategory { ORDINARY, BIOME_BUSTER, BOSS_BUSTER, WORLD_BUSTER }
     public static UltimateCategory category(Page page) {
         if(page==Page.WHITE_NOVA)return UltimateCategory.BIOME_BUSTER;
-        if(page==Page.ANNIHILATION_SPHERE||page==Page.APOCALYPSE_ABYSS)return UltimateCategory.BOSS_BUSTER;
+        if(page==Page.APOCALYPSE_ABYSS)return UltimateCategory.WORLD_BUSTER;
+        if(page==Page.ANNIHILATION_SPHERE)return UltimateCategory.BOSS_BUSTER;
         return UltimateCategory.ORDINARY;
     }
     public enum EarlyMove { FALSE_PRESENCE, PANIC_BLUFF, NERVOUS_SIDESTEP, MUMBLED_INCANTATION, DESPERATE_WARD }

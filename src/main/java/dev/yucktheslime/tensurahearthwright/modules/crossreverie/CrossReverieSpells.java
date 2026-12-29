@@ -52,7 +52,7 @@ public final class CrossReverieSpells {
     private enum Stage { RISE, PROJECTILE, FIELD, DESCENT, WAVE }
     private static final class Active {
         final Page page; final Profile profile; final ServerLevel level; final UUID target;
-        final double damage; final int nonce; final Set<UUID> attempted=new HashSet<>();
+        final double damage; final int nonce; final Set<UUID> attempted=new HashSet<>(),pulseAttempted=new HashSet<>();
         Stage stage; Vec3 at,pos,dir; int elapsed,life,hitVisuals; double remaining;
         Active(ServerPlayer p,Page page,Profile chosen,Aim aim,double damage,int nonce){
             this.page=page;profile=chosen;level=p.serverLevel();target=aim.target();
@@ -390,17 +390,33 @@ public final class CrossReverieSpells {
             finish(p,a);
         }
     }
-    /** A purely visual, cardinals-first ritual that remains anchored at the original aim.
-     * Its marker count and spawn count are fixed, and never grant extra hits. */
-    private static void runeField(Active a){
-        int count=runeMarkers(a.elapsed);
-        for(int i=0;i<count;i++){
-            double angle=i*Math.PI*.5;
-            Vec3 marker=a.at.add(Math.cos(angle)*7,.2,Math.sin(angle)*7);
-            point(a,ParticleTypes.REVERSE_PORTAL,marker,4,.22,.01);
-            point(a,ParticleTypes.SOUL_FIRE_FLAME,marker.add(0,1.25,0),2,.12,.01);
+    /** Fixed-center native grand domain; four distinct elemental contacts then one final convergence.
+     * The per-target sum never exceeds the former single-strike damage. No block changes, entity
+     * removal, forced death, or bypass of the native reflection/health pathway. */
+    private static void apocalypseDomain(ServerPlayer p,Active a){
+        if(a.at.distanceToSqr(p.getEyePosition())>48*48){cancelActive(p,a);return;}
+        int pulse=apocalypsePulse(a.elapsed);
+        if(a.elapsed%6==0&&a.elapsed<=APOCALYPSE_DURATION){
+            // Small, bounded particle hints; the actual circular wall is procedural client art.
+            int n=12;double angle=a.elapsed*.055;
+            for(int i=0;i<n;i++){double g=i*Math.PI*2/n+angle;point(a,ParticleTypes.END_ROD,a.at.add(Math.cos(g)*a.profile.radius(),1+(i%3)*2.6,Math.sin(g)*a.profile.radius()),1,.02,.01);}
         }
-        if(a.elapsed>=32)ring(a,Math.max(.6,7*(44-a.elapsed)/12.0),true);
+        if(pulse<0)return;
+        if(pulse==4)CrossReverieCue.send(p,a.page,a.nonce,CrossReverieCue.IMPACT,a.at,64,(float)a.profile.radius());
+        else{
+            // Distinct native SFX synchronized to actual server contact; no sampled show music.
+            var sound=switch(pulse){case 0->net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME;case 1->net.minecraft.sounds.SoundEvents.WIND_CHARGE_BURST;case 2->net.minecraft.sounds.SoundEvents.GLASS_BREAK;default->net.minecraft.sounds.SoundEvents.FIRECHARGE_USE;};
+            a.level.playSound(null,BlockPos.containing(a.at),sound,net.minecraft.sounds.SoundSource.PLAYERS,1.05f,.85f+pulse*.09f);
+        }
+        a.pulseAttempted.clear();
+        for(LivingEntity e:nearest(p,a,a.profile.radius())){
+            if(!enemy(p,e)||!clearLine(p,a.at.add(0,.35,0),middle(e)))continue;
+            if(!a.attempted.contains(e.getUUID())&&a.attempted.size()>=a.profile.targetBudget())continue;
+            double distance=Math.min(middle(e).distanceTo(a.at),e.position().distanceTo(a.at));
+            double fraction=falloff(distance,a.profile.radius())*apocalypseFraction(pulse);
+            if(fraction>0)apply(p,a,e,a.damage*fraction);
+        }
+        if(pulse==4)finish(p,a);
     }
     private static void focusedRitual(ServerPlayer p,Active a){
         LivingEntity target=locked(p,a);
@@ -423,7 +439,7 @@ public final class CrossReverieSpells {
             point(a,ParticleTypes.SOUL_FIRE_FLAME,a.at.add(0,.8,0),10,.3,.025);
             // Brief native movement penalty only; no teleport, void kill or hard confinement.
             if(reachable&&!(target instanceof ServerPlayer holder&&CrossReverieReflection.equipped(holder)))target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,8,1));
-        } else if(a.page==Page.APOCALYPSE_ABYSS&&a.elapsed%4==0)runeField(a);
+        }
         if(a.elapsed<a.profile.delayTicks())return;
         CrossReverieCue.send(p,a.page,a.nonce,CrossReverieCue.IMPACT,a.at,36,(float)a.profile.radius());
         point(a,particle(a.page),a.at.add(0,.8,0),24,.6,.05);
@@ -432,31 +448,35 @@ public final class CrossReverieSpells {
     }
     private static void lightningRush(ServerPlayer p,Active a){
         LivingEntity target=locked(p,a);
-        // Primary target must remain in the original strike area and visible from the caster.
-        // No lightning entity: no fire, transformation, weather, blocks or uncontrolled collateral.
-        boolean reachable=target!=null&&target.position().distanceToSqr(a.at)<=25
+        boolean reachable=target!=null&&target.position().distanceToSqr(a.at)<=a.profile.radius()*a.profile.radius()
+            &&middle(target).distanceToSqr(p.getEyePosition())<=a.profile.range()*a.profile.range()
             &&clearLine(p,p.getEyePosition(),middle(target));
-        if(a.elapsed<a.profile.delayTicks()){
-            if(reachable&&a.elapsed%3==0)point(a,ParticleTypes.ELECTRIC_SPARK,middle(target),8,.55,.045);
-            return;
+        double pulse=matoiPulseFraction(a.elapsed);
+        if(a.elapsed<MATOI_WRAP_TICKS&&!reachable){cancelActive(p,a);return;}
+        if(reachable&&a.elapsed%5==0)point(a,ParticleTypes.ELECTRIC_SPARK,middle(target),8,.72,.065);
+        if(pulse<=0)return;
+        a.pulseAttempted.clear();
+        boolean finalPulse=a.elapsed==MATOI_FINAL_TICKS;
+        if(!finalPulse&&!reachable){cancelActive(p,a);return;}
+        if(finalPulse){
+            Vec3 impact=reachable?target.position():a.at;
+            CrossReverieCue.send(p,a.page,a.nonce,CrossReverieCue.IMPACT,impact,46,(float)a.profile.radius());
+            point(a,ParticleTypes.ELECTRIC_SPARK,impact.add(0,1.2,0),32,1.1,.16);
         }
-        if(!reachable){cancelActive(p,a);return;}
-        a.at=target.position();
-        CrossReverieCue.send(p,a.page,a.nonce,CrossReverieCue.IMPACT,a.at,36,(float)a.profile.radius());
-        point(a,ParticleTypes.ELECTRIC_SPARK,middle(target),24,.8,.15);
-        apply(p,a,target,a.damage);
-        // Max four distinct living UUIDs total, including the primary; native parent hitbox
-        // resolution and the accepted-attempt ledger are shared with the existing spells.
+        if(reachable&&(!finalPulse||a.attempted.contains(target.getUUID())))apply(p,a,target,a.damage*pulse);
         for(LivingEntity other:nearest(p,a,a.profile.radius())){
-            if(a.attempted.size()>=a.profile.targetBudget())break;
-            if(a.attempted.contains(other.getUUID())||!enemy(p,other))continue;
-            if(!clearLine(p,middle(target),middle(other))||!clearLine(p,p.getEyePosition(),middle(other)))continue;
-            apply(p,a,other,a.damage*.40);
+            if(!finalPulse&&a.attempted.size()>=a.profile.targetBudget())break;
+            if(other.getUUID().equals(a.target)||!enemy(p,other)||finalPulse!=a.attempted.contains(other.getUUID()))continue;
+            Vec3 anchor=reachable?middle(target):a.at.add(0,.7,0);
+            if(!clearLine(p,anchor,middle(other))||!clearLine(p,p.getEyePosition(),middle(other))
+                ||middle(other).distanceToSqr(p.getEyePosition())>a.profile.range()*a.profile.range())continue;
+            apply(p,a,other,a.damage*.40*pulse);
         }
-        finish(p,a);
+        if(finalPulse)finish(p,a);
     }
     private static void descent(ServerPlayer p,Active a){
         if(a.profile.motion()==Motion.LIGHTNING_RUSH){lightningRush(p,a);return;}
+        if(a.page==Page.APOCALYPSE_ABYSS){apocalypseDomain(p,a);return;}
         if(a.profile.motion()==Motion.COMPRESSION||a.profile.motion()==Motion.DARK_PRISON||a.profile.motion()==Motion.RUNE_FIELD){
             focusedRitual(p,a);return;
         }
@@ -509,10 +529,11 @@ public final class CrossReverieSpells {
         }
     }
     private static void apply(ServerPlayer p,Active a,LivingEntity e,double amount){
-        boolean repeated=a.page==Page.NARAKU;
+        boolean domain=a.page==Page.APOCALYPSE_ABYSS||a.page==Page.MATOI_IZUNA,repeated=a.page==Page.NARAKU||domain;
         if(!enemy(p,e)||!available(p,a.page)||!loaded(a.level,middle(e))||!Double.isFinite(amount)||amount<=0)return;
         boolean seen=a.attempted.contains(e.getUUID());
         if(seen&&!repeated||!seen&&a.attempted.size()>=a.profile.targetBudget())return;
+        if(domain&&!a.pulseAttempted.add(e.getUUID()))return;
         a.attempted.add(e.getUUID());
         // Mark the UUID before hurt even if native avoidance cancels it, so no pulse retries
         // or reentrant callbacks can artificially defeat a damage cap.
@@ -537,7 +558,7 @@ public final class CrossReverieSpells {
                 e.setTicksFrozen(Math.max(e.getTicksFrozen(),e.getTicksRequiredToFreeze()+80));
                 e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,80,3));
             }
-            case MATOI_IZUNA -> e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,24,2));
+            case MATOI_IZUNA -> e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,a.elapsed==MATOI_WRAP_TICKS?48:30,3));
             case FLARE_BURST,INFINITY_DETONATION -> e.igniteForSeconds(5);
             case GRAVITY_ABYSS,BLACK_HOLE_ARROW -> {
                 Vec3 pull=a.at.subtract(e.position()).multiply(1,0,1).normalize();
@@ -556,7 +577,18 @@ public final class CrossReverieSpells {
                 e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,14,2));
                 e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS,40,0));
             }
-            case APOCALYPSE_ABYSS -> e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS,60,1));
+            case APOCALYPSE_ABYSS -> {
+                int pulse=apocalypsePulse(a.elapsed);Vec3 away=e.position().subtract(a.at).multiply(1,0,1).normalize();
+                switch(pulse){
+                    case 0 -> e.push(0,.26,0);
+                    case 1 -> e.push(-away.x*.26-away.z*.16,.07,-away.z*.26+away.x*.16);
+                    case 2 -> {e.setTicksFrozen(Math.max(e.getTicksFrozen(),e.getTicksRequiredToFreeze()+20));e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,24,1));}
+                    case 3 -> {e.push(0,-.35,0);e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS,32,1));}
+                    case 4 -> {e.push(away.x*.8,.33,away.z*.8);e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS,60,1));}
+                    default -> {}
+                }
+                e.hurtMarked=true;
+            }
             case SHINING_LANCE -> e.addEffect(new MobEffectInstance(MobEffects.GLOWING,100,0));
             case WHITE_NOVA -> {
                 Vec3 away=e.position().subtract(a.at).multiply(1,0,1).normalize();

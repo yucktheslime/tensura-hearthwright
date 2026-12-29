@@ -1,6 +1,12 @@
 package dev.yucktheslime.tensurahearthwright.modules.crossreverie;
 
 import dev.yucktheslime.tensurahearthwright.compat.TensuraBridge;
+import dev.yucktheslime.tensurahearthwright.modules.weapons.WeaponTraitHandler;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.HumanoidArm;
+import org.joml.Vector3f;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -39,6 +45,9 @@ public final class CrossReverieStaffItem extends Item {
     private static final String ANCHOR="hearthwright_return_anchor";
     private static final double COST_FRACTION=.04;
     private static final int REST_TICKS=100;
+    private static final String PULSE_READY="hearthwright_staff_pulse_ready";
+    private static final double PULSE_COST=.01,PULSE_RANGE=3.5,PULSE_STRENGTH=2.8;
+    private static final int PULSE_REST=20;
     public CrossReverieStaffItem(){super(new Item.Properties().stacksTo(1));}
     private static boolean entitled(ServerPlayer p){
         return p.isAlive()&&!p.isCreative()&&!p.isSpectator()&&!CrossReverieChoice.protectedNow(p)
@@ -69,8 +78,9 @@ public final class CrossReverieStaffItem extends Item {
     @Override public InteractionResult interactLivingEntity(ItemStack stack,Player player,LivingEntity target,InteractionHand hand){
         if(player.level().isClientSide)return InteractionResult.SUCCESS;
         if(!(player instanceof ServerPlayer p))return InteractionResult.FAIL;
-        boolean ok=p.isShiftKeyDown()?bindEntity(p,stack,target):recall(p,stack);
-        return ok?InteractionResult.SUCCESS:InteractionResult.FAIL;
+        if(p.isShiftKeyDown())return bindEntity(p,stack,target)?InteractionResult.SUCCESS:InteractionResult.FAIL;
+        pulse(p,target,hand);
+        return InteractionResult.SUCCESS;
     }
     @SubscribeEvent(priority=EventPriority.HIGH)
     public static void onEntityAt(PlayerInteractEvent.EntityInteractSpecific e){
@@ -83,6 +93,46 @@ public final class CrossReverieStaffItem extends Item {
         if(e.getItemStack().getItem() instanceof CrossReverieStaffItem item&&e.getTarget() instanceof LivingEntity living){
             e.setCancellationResult(item.interactLivingEntity(e.getItemStack(),e.getEntity(),living,e.getHand()));e.setCanceled(true);
         }
+    }
+    /** Point-blank staff release: a single deliberate hostile contact, not a spell page. */
+    private static boolean opponent(ServerPlayer p,LivingEntity t){
+        if(t==p||t.level()!=p.level()||!t.isAlive()||t.isRemoved()||t.isInvulnerable()
+            ||p.isAlliedTo(t)||t.isAlliedTo(p))return false;
+        if(t instanceof ServerPlayer other){
+            int elapsed=p.tickCount-p.getLastHurtByMobTimestamp();
+            return !other.isCreative()&&!other.isSpectator()&&!CrossReverieChoice.protectedNow(other)
+                &&p.serverLevel().getServer().isPvpAllowed()&&p.canHarmPlayer(other)&&other.canHarmPlayer(p)
+                &&p.getLastHurtByMob()==other&&elapsed>=0&&elapsed<=100;
+        }
+        return WeaponTraitHandler.eligibleEnemy(p,t);
+    }
+    private boolean pulse(ServerPlayer p,LivingEntity target,InteractionHand hand){
+        if(!entitled(p))return fail(p,"Staff release: unlock the Cross Reverie staff first.");
+        if(!p.getItemInHand(hand).is(this)||!opponent(p,target))return false;
+        var level=p.serverLevel();
+        if(target.getBoundingBox().distanceToSqr(p.getEyePosition())>PULSE_RANGE*PULSE_RANGE||!p.hasLineOfSight(target)
+            ||level.getChunkSource().getChunkNow(target.getBlockX()>>4,target.getBlockZ()>>4)==null
+            ||!level.getWorldBorder().isWithinBounds(target.blockPosition())||!level.mayInteract(p,target.blockPosition()))return false;
+        long now=level.getServer().overworld().getGameTime();
+        if(p.getPersistentData().getLong(PULSE_READY)>now)return false;
+        double pay=TensuraBridge.getMaxMagicules(p).orElse(Double.NaN)*PULSE_COST;
+        if(!Double.isFinite(pay)||pay<=0||!TensuraBridge.spendMagicules(p,pay))return fail(p,"Staff release: not enough magicules.");
+        p.getPersistentData().putLong(PULSE_READY,now+PULSE_REST);
+        Vec3 look=p.getLookAngle();Vec3 side=look.cross(new Vec3(0,1,0));
+        if(side.lengthSqr()<1e-6)side=new Vec3(1,0,0);else side=side.normalize();
+        boolean right=(p.getMainArm()==HumanoidArm.RIGHT)==(hand==InteractionHand.MAIN_HAND);
+        Vec3 crystal=p.getEyePosition().add(look.scale(.65)).add(side.scale(right?.42:-.42)).add(0,-.20,0);
+        var red=new DustParticleOptions(new Vector3f(1f,.025f,.025f),1.6f);
+        level.sendParticles(red,crystal.x,crystal.y,crystal.z,12,.095,.095,.095,.015);
+        level.sendParticles(ParticleTypes.FLASH,crystal.x,crystal.y,crystal.z,1,0,0,0,0);
+        level.playSound(null,crystal.x,crystal.y,crystal.z,SoundEvents.EVOKER_CAST_SPELL,SoundSource.PLAYERS,.7f,1.35f);
+        if(!CrossReverieReflection.reflectStaffPulse(p,target,PULSE_STRENGTH))knockAway(p,target,PULSE_STRENGTH);
+        return true;
+    }
+    static void knockAway(LivingEntity source,LivingEntity target,double strength){
+        double dx=source.getX()-target.getX(),dz=source.getZ()-target.getZ();
+        if(dx*dx+dz*dz<1e-6){var look=source.getLookAngle();dx=-look.x;dz=-look.z;if(dx*dx+dz*dz<1e-6)dx=1;}
+        target.knockback(strength,dx,dz);target.hurtMarked=true;
     }
     private static boolean bindLocation(ServerPlayer p,ItemStack stack,Vec3 at){
         if(!entitled(p))return fail(p,"Return Magic: unlock the Cross Reverie staff first.");
@@ -164,7 +214,8 @@ public final class CrossReverieStaffItem extends Item {
     }
     @Override public void appendHoverText(ItemStack stack,TooltipContext ctx,List<Component> lines,TooltipFlag flag){
         lines.add(Component.literal("Return Magic: sneak-use to mark a safe place or living entity."));
-        lines.add(Component.literal("Right-click to return (same loaded dimension; 4% magicules)."));
+        lines.add(Component.literal("Right-click air to return (same loaded dimension; 4% magicules)."));
+        lines.add(Component.literal("Right-click opponent: point-blank magic knockback (1% magicules; 1s recovery)."));
         lines.add(Component.literal("Player anchors must crouch with you when marked."));
         CompoundTag t=saved(stack);if(t.hasUUID("owner"))lines.add(Component.literal("Anchor marked: "+t.getString("kind")+" / "+t.getString("dim")));
     }

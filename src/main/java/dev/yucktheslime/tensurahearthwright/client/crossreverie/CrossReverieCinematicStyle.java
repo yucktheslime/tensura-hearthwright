@@ -25,7 +25,7 @@ public record CrossReverieCinematicStyle(int color, int core, double size, int g
             case INFINITY_DETONATION -> new CrossReverieCinematicStyle(0xFF384F,0xFFD47B,2,8,"INFINITY DETONATION","Three detonations converge","Recursive compression","Successive detonations");
             case DARK_PRESS -> new CrossReverieCinematicStyle(0x6944BD,0xB8A0FF,1.2,4,"DARK PRESS","Gathering pressure","Descending pressure","Pressure collapse");
             case NARAKU -> new CrossReverieCinematicStyle(0x146D9B,0x87DDF9,1.5,4,"NARAKU","Opening the dark prison","Abyssal enclosure","Prison collapse");
-            case APOCALYPSE_ABYSS -> new CrossReverieCinematicStyle(0xFF831F,0xFFDB8A,2.1,4,"APOCALYPSE ABYSS  /  BOSS-BUSTER","Inscribing four runes","Fourfold convergence","Apocalypse seal");
+            case APOCALYPSE_ABYSS -> new CrossReverieCinematicStyle(0xD960EE,0xFFF0FF,2.6,8,"APOCALYPSE ABYSS  /  WORLD BUSTER","Open the paired domain seals","Four elemental cyclones","White convergence");
         };
     }
     /** Maximum motion stays modest and fades continuously to baseline. */

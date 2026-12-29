@@ -12,7 +12,7 @@ public final class DiabloHitScenes extends GlowPieces {
         case BLACK_HOLE_ARROW,GRAVITY_ABYSS,DARKNESS_LANCE,NARAKU->44;
         case DARK_PRESS,APOCALYPSE_ABYSS,SHINING_LANCE,ANNIHILATION_SPHERE->36;
         case WHITE_NOVA,DARK_ARC_SEEK->28;
-        case MATOI_IZUNA->36;
+        case MATOI_IZUNA->68;
         case HEAVENS_FALL,DARK_BULLET->10;
         default->0;
     };}
@@ -72,20 +72,26 @@ public final class DiabloHitScenes extends GlowPieces {
         double cy=y+h*.52;
         switch(page){
             case MATOI_IZUNA -> {
-                double glow=a*(calm?.4:1),decay=1-ease(age/36);
-                // Envelope follows each confirmed victim's actual bounds (including Hydra parent).
-                for(int i=0;i<7;i++){
-                    double g=i*2.399963,radius=r*(.75+.35*rnd(i,28)),dx=Math.cos(g),dz=Math.sin(g);
-                    double[] last=p(x+dx*radius,y,z+dz*radius);
-                    for(int j=1;j<=8;j++){
-                        double hq=j/8.0,side=(rnd(i*11+j,40+(int)(clock/4))-.5)*r*.9;
-                        double[] next=p(x+dx*radius-dz*side,y+h*hq,z+dz*radius+dx*side);
-                        beam(LINE,last,next,.17,0x8451FF,glow*.48,glow*.36);
-                        beam(LINE,last,next,.055,0xF9F5FF,glow*.95,glow*.8);
+                double glow=a*(calm?.38:1),radius0=bound(width*.72,.55,5.8),high=bound(height,.65,12);
+                int n=Math.max(5,many(15));
+                for(int i=0;i<n;i++){
+                    double g=i*2.399963+clock*.045,radius=radius0*(.87+.25*rnd(i,28)),dx=Math.cos(g),dz=Math.sin(g);
+                    double[] last=p(x+dx*radius,y-.04,z+dz*radius);
+                    for(int j=1;j<=10;j++){
+                        double hq=j/10.0,side=(rnd(i*13+j,40+(int)(clock/4))-.5)*radius0*1.35;
+                        double taper=.75+.32*Math.sin(Math.PI*hq),w=Math.max(.075,Math.min(.32,radius0*.10));
+                        double[] next=p(x+dx*radius*taper-dz*side,y+high*hq,z+dz*radius*taper+dx*side);
+                        beam(LINE,last,next,w*4.3,0x8D26FF,glow*.62,glow*.48);
+                        beam(LINE,last,next,w*2.2,0xD67CFF,glow*.90,glow*.78);
+                        beam(LINE,last,next,w*.78,0xFFF8FF,glow,glow*.96);
+                        if(j==3||j==7){
+                            double branchReach=radius0*.38;
+                            beam(LINE,next,p(next[0]+dx*branchReach,next[1]+high*.12,next[2]+dz*branchReach),w*.82,0xFFE2FF,glow*.85,0);
+                        }
                         last=next;
                     }
                 }
-                dot(x,cy,z,r*1.3,h*.72,0xD6C4FF,glow*.42*decay);
+                dot(x,y+high*.52,z,radius0*1.2,high*.55,0xF4BCFF,glow*.55);
             }
             case HEAVENS_FALL -> {
                 double end=1-ease(age/10);
@@ -177,8 +183,10 @@ public final class DiabloHitScenes extends GlowPieces {
                 fan(x,cy,z,r*2.2,h,a*.8,0xAC48E0);
             }
             case APOCALYPSE_ABYSS -> {
-                for(int i=0;i<4;i++){final double g=i*Math.PI/2;thread(q->{double d=r*(2.4-1.9*q);return p(x+Math.cos(g)*d,y+h*Math.sin(q*Math.PI),z+Math.sin(g)*d);},q->a*Math.sin(Math.PI*q),22,.105,0xFFD27A);}
-                ring(x,y+.1,z,r*(2.0-.75*opening),.12,0xFFF4B6,a*.85);
+                // Accepted-hit body envelope; main server-timed domain carries the elemental sequence.
+                for(int i=0;i<4;i++){final double g=i*Math.PI/2;thread(q->{double d=r*(1.8-.9*q);return p(x+Math.cos(g)*d,y+h*Math.sin(q*Math.PI),z+Math.sin(g)*d);},q->a*Math.sin(Math.PI*q),18,.10,0xE392FF);}
+                ring(x,y+.1,z,r*(1.8-.6*opening),.09,0xFCE4FF,a*.7);
+                dot(x,cy,z,r*.75,h*.55,0xFFFFFF,a*(calm?.12:.28));
             }
             case WHITE_NOVA -> {
                 // Strictly post-hit only, never a trail on the descending star.
