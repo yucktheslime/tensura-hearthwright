@@ -14,12 +14,20 @@ public final class DiabloHitSceneTest {
         int n=mesh.quads[GlowMesh.LIGHT]+mesh.quads[GlowMesh.SOLID];max=Math.max(n,max);samples++;
         if(n>320)throw new AssertionError("hit mesh budget "+p+" "+n);
         if(n>0)visible++;
-        if(mesh.quads[GlowMesh.SOLID]!=0&&p!=Page.ABSOLUTE_ZERO&&p!=Page.FREEZE_ZONE&&p!=Page.CROSS_BLIZZARD&&p!=Page.GRAVITY_ABYSS)throw new AssertionError("unexpected solid art");
+        if(mesh.quads[GlowMesh.SOLID]!=0&&p!=Page.ABSOLUTE_ZERO&&p!=Page.FREEZE_ZONE&&p!=Page.CROSS_BLIZZARD&&p!=Page.GRAVITY_ABYSS&&p!=Page.MULTIPLEX_MAGIC)throw new AssertionError("unexpected solid art "+p);
         if(age>10&&age<20&&(p==Page.ABSOLUTE_ZERO||p==Page.GRAVITY_ABYSS)&&mesh.quads[GlowMesh.SOLID]==0)throw new AssertionError("missing solid ice or pressure fractures");
         for(int list:new int[]{GlowMesh.LIGHT,GlowMesh.SOLID})for(int i=0;i<mesh.quads[list]*20;i++)if(!Float.isFinite(mesh.at[list][i]))throw new AssertionError("non-finite hit geometry "+p);
       }
       if(visible<5)throw new AssertionError("missing hit art "+p);
     }
+    if(DiabloHitScenes.life(Page.ABSOLUTE_ZERO,-80)!=80||DiabloHitScenes.life(Page.ABSOLUTE_ZERO,-1)!=24||
+       DiabloHitScenes.life(Page.FREEZE_ZONE,12)!=12)throw new AssertionError("Status-specific hit lifetime");
+    for(int age:new int[]{8,36,65,75}){
+        mesh.clear();scenes.draw(Page.ABSOLUTE_ZERO,56,age,0,0,0,1.2,2.4,true,-80);
+        if(mesh.quads[GlowMesh.LIGHT]==0||mesh.quads[GlowMesh.SOLID]==0||mesh.quads[GlowMesh.LIGHT]+mesh.quads[GlowMesh.SOLID]>320)throw new AssertionError("Freezia frost persists through slow duration "+age);
+    }
+    mesh.clear();scenes.draw(Page.ABSOLUTE_ZERO,56,80,0,0,0,1.2,2.4,true,-80);
+    if(mesh.quads[GlowMesh.LIGHT]+mesh.quads[GlowMesh.SOLID]!=0)throw new AssertionError("Freezia ends with actual status");
     DiabloFluidScenes nova=new DiabloFluidScenes(mesh);nova.camX=5;nova.camY=5;nova.camZ=-10;nova.rx=1;nova.uy=1;nova.quality=.46;
     mesh.clear();nova.draw(Page.WHITE_NOVA,2,99,32,64,64,0,0,0,0,1,0,0,8);
     double expected=dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.whiteNovaPath(32,64,-.40,1.52,.82,0,0,8)[1]-nova.camY;

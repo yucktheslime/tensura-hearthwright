@@ -32,8 +32,8 @@ public final class DiabloGraphicsClientFixture {
         }
         Vec3 a=mc.player.getPosition(partial),d=mc.player.getLookAngle().multiply(1,0,1);
         if(d.lengthSqr()<1e-6)return null;d=d.normalize();
-        Vec3 side=new Vec3(-d.z,0,d.x),focus=a.add(d.scale(4.0)).add(0,1.4,0);
-        Vec3 camera=focus.add(side.scale(10.2)).add(d.scale(-1.4)).add(0,3.6,0);
+        Vec3 side=new Vec3(-d.z,0,d.x),focus=a.add(d.scale(3.5)).add(0,1.5,0);
+        Vec3 camera=focus.add(side.scale(6.4)).add(d.scale(-1.8)).add(0,2.4,0);
         Vec3 aim=focus.subtract(camera);
         return new TalkCamera.View(camera,(float)(Math.toDegrees(Math.atan2(aim.z,aim.x))-90),
             (float)(-Math.toDegrees(Math.atan2(aim.y,Math.hypot(aim.x,aim.z)))));

@@ -1,11 +1,11 @@
-name: V45 integrated canon spell family verification
+name: V46 corrected Diablo spell family verification
 on:
   push:
-    branches: [rodwave/v45-complete-canon]
+    branches: [rodwave/v46-correction]
 permissions:
   contents: read
 concurrency:
-  group: v45-complete-canon
+  group: v46-correction
   cancel-in-progress: true
 jobs:
   graphical-test:
@@ -97,10 +97,11 @@ jobs:
         run: |
           export JAVA_HOME="$JAVA_HOME_21_X64"
           d=src/main/java/dev/yucktheslime/tensurahearthwright
-          "$JAVA_HOME/bin/javac" -d "$RUNNER_TEMP/diablo-rules" -cp "$RUNNER_TEMP/diablo-rules"             "$d/modules/shadow/Circuit.java" "$d/modules/crossreverie/CrossReverieTerrainOrder.java" "$d/modules/crossreverie/CrossReverieTerrainPattern.java" verification/diablo-combat-v31/DiabloTerrainOrderTest.java "$d/client/shadow/GlowMesh.java" "$d/client/shadow/GlowPieces.java" "$d/client/shadow/DiabloFluidScenes.java" "$d/client/shadow/DiabloHitScenes.java" verification/diablo-combat-v31/DiabloFluidSceneTest.java verification/diablo-combat-v31/DiabloHitSceneTest.java
+          "$JAVA_HOME/bin/javac" -d "$RUNNER_TEMP/diablo-rules" -cp "$RUNNER_TEMP/diablo-rules"             "$d/modules/shadow/Circuit.java" "$d/modules/crossreverie/CrossReverieTerrainOrder.java" "$d/modules/crossreverie/CrossReverieTerrainPattern.java" verification/diablo-combat-v31/DiabloTerrainOrderTest.java "$d/client/shadow/GlowMesh.java" "$d/client/shadow/GlowPieces.java" "$d/client/shadow/DiabloFluidScenes.java" "$d/client/shadow/DiabloHitScenes.java" verification/diablo-combat-v31/DiabloFluidSceneTest.java verification/diablo-combat-v31/DiabloHitSceneTest.java verification/diablo-combat-v31/DarkVfxGeometryTest.java
           "$JAVA_HOME/bin/java" -cp "$RUNNER_TEMP/diablo-rules" dev.yucktheslime.tensurahearthwright.client.shadow.DiabloFluidSceneTest
           "$JAVA_HOME/bin/java" -cp "$RUNNER_TEMP/diablo-rules" dev.yucktheslime.tensurahearthwright.modules.crossreverie.DiabloTerrainOrderTest
           "$JAVA_HOME/bin/java" -cp "$RUNNER_TEMP/diablo-rules" dev.yucktheslime.tensurahearthwright.client.shadow.DiabloHitSceneTest
+          "$JAVA_HOME/bin/java" -cp "$RUNNER_TEMP/diablo-rules" dev.yucktheslime.tensurahearthwright.client.shadow.DarkVfxGeometryTest
       - name: Compile clean candidate without test fixtures
         run: |
           export JAVA_HOME="$JAVA_HOME_21_X64"
@@ -270,10 +271,10 @@ jobs:
           command('gamemode survival @a')
           results=[]
           native_audio_log_offset=pathlib.Path('client.log').stat().st_size
-          native_pages=['MAGIC_MINE','FREEZE_ZONE','FREEZE_CLOSE','FREEZIA','CROSS_BLIZZARD','LIGHTNING_BULLET','CHARGED_LIGHTNING','AERO_SHREDDER','DARK_ARC_SEEK','BLACK_HOLE_ARROW','GRAVITY_ABYSS','MULTIPLEX_MAGIC','NARAKU','APOCALYPSE_ABYSS']
+          native_pages=['MAGIC_MINE','SUPER_MINE','FREEZE_ZONE','FREEZE_CLOSE','FREEZIA','CROSS_BLIZZARD','LIGHTNING_BULLET','CHARGED_LIGHTNING','DARK_BULLET','AERO_SHREDDER','DARK_ARC_SEEK','BLACK_HOLE_ARROW','GRAVITY_ABYSS','MULTIPLEX_MAGIC','NARAKU','APOCALYPSE_ABYSS']
           for page in native_pages:
               flag=pathlib.Path('graphics-client/cinematic-observer.flag')
-              if page in ('LIGHTNING_BULLET','FREEZE_ZONE','DARK_BULLET','HEAVENS_FALL','DARK_ARC_SEEK','BLACK_HOLE_ARROW','SHINING_LANCE','DARKNESS_LANCE'): flag.touch()
+              if page in ('LIGHTNING_BULLET','FREEZE_ZONE','DARK_BULLET','HEAVENS_FALL','DARK_ARC_SEEK','BLACK_HOLE_ARROW','SHINING_LANCE','DARKNESS_LANCE','MAGIC_MINE','SUPER_MINE'): flag.touch()
               else: flag.unlink(missing_ok=True)
               command('gamemode survival @a')
               command('time set 13500') # prevent sunlight damage on undead fixture targets
@@ -299,6 +300,9 @@ jobs:
               if page=='FREEZIA':
                   command('fill 5 100 4 5 105 4 minecraft:oak_log')
                   command('fill 3 105 2 7 106 6 minecraft:oak_leaves[persistent=true]')
+              elif page!='WHITE_NOVA':
+                  command('fill 3 105 2 7 106 6 minecraft:air replace minecraft:oak_leaves')
+                  command('fill 5 100 4 5 105 4 minecraft:air replace minecraft:oak_log')
               time.sleep(6.0)
               video=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-thread_queue_size','512','-video_size','1280x720','-framerate','24','-f','x11grab','-i',':99','-thread_queue_size','512','-f','pulse','-i','hearthwright.monitor','-c:v','libx264','-threads','3','-pix_fmt','yuv420p','-preset','veryfast','-crf','24','-c:a','aac','-b:a','160k','-ar','48000',str(out/('native-'+page.lower()+'.mp4'))])
               try:
@@ -345,7 +349,7 @@ jobs:
                       video.send_signal(signal.SIGINT)
                       try: video.wait(timeout=10)
                       except subprocess.TimeoutExpired: video.kill(); video.wait()
-              if page in ['ABSOLUTE_ZERO','FREEZE_ZONE','FREEZE_CLOSE','FREEZIA','DARK_PRESS','GREATER_DARK_PRESS','LIGHTNING_BULLET','CHARGED_LIGHTNING','DARK_ARC_SEEK','BLACK_HOLE_ARROW','GRAVITY_ABYSS','MULTIPLEX_MAGIC']:
+              if page in ['MAGIC_MINE','SUPER_MINE','ABSOLUTE_ZERO','FREEZE_ZONE','FREEZE_CLOSE','FREEZIA','DARK_PRESS','GREATER_DARK_PRESS','LIGHTNING_BULLET','CHARGED_LIGHTNING','DARK_ARC_SEEK','BLACK_HOLE_ARROW','GRAVITY_ABYSS','MULTIPLEX_MAGIC']:
                   command('tick sprint 1100t')
                   time.sleep(5)
                   for n in range(20):
@@ -387,7 +391,7 @@ jobs:
           audio_events=[line for line in native_log.splitlines() if 'diablo-audio ' in line]
           hit_events=[line for line in native_log.splitlines() if 'diablo-hit ' in line and ' rendered victim=' in line]
           (out/'native-hit-vfx-log.txt').write_text('\n'.join(hit_events)+'\n')
-          cue_page=lambda page: {'FREEZIA':'ABSOLUTE_ZERO','FREEZE_CLOSE':'ABSOLUTE_ZERO','CHARGED_LIGHTNING':'MATOI_IZUNA','GREATER_DARK_PRESS':'DARK_PRESS'}.get(page,page).lower()
+          cue_page=lambda page: {'SUPER_MINE':'MAGIC_MINE','FREEZIA':'ABSOLUTE_ZERO','FREEZE_CLOSE':'ABSOLUTE_ZERO','CHARGED_LIGHTNING':'MATOI_IZUNA','GREATER_DARK_PRESS':'DARK_PRESS'}.get(page,page).lower()
           for page in native_pages:
               if not any('diablo-hit '+cue_page(page)+' rendered victim=' in line and ('survived=true' in line or page in ('FREEZE_CLOSE','CROSS_BLIZZARD','NARAKU')) for line in hit_events): raise RuntimeError('Missing real hit visual for '+page)
           (out/'native-audio-event-log.txt').write_text('\n'.join(audio_events)+'\n')
@@ -409,7 +413,7 @@ jobs:
           shader_log=[line for line in pathlib.Path('client.log').read_text(errors='replace').splitlines() if 'shaderpack' in line.lower() or 'shader' in line.lower() and ('failed' in line.lower() or 'error' in line.lower())]
           (out/'shader-log.txt').write_text('\n'.join(shader_log)+'\n')
           if any('falling back to normal rendering' in line.lower() or 'failed to compile shaders' in line.lower() for line in shader_log): raise RuntimeError('Shader fallback/compile error detected')
-          (out/'verification.txt').write_text('Hostile display targets have increased fixture-only native health and survive. All real hits emit target effects; music disabled. White Nova terrain mode enabled in disposable world only; footage shows actual accelerated terrain cleanup (tick sprint) and switches to daylight only after combat for crater inspection. Actual Minecraft 1.21.1 NeoForge client, Iris/Sodium and verified MakeUp Ultra Fast shader pack. Native video and PulseAudio game sound captured together, music disabled. Native clips are actual fluid casts with seeded disposable progression. Four ordinary projectiles use a disposable side observer camera only for recording; the gameplay camera remains unchanged. Graphics fixtures are not shipped. Inspect audio and images before claims.\n')
+          (out/'verification.txt').write_text('Hostile display targets have increased fixture-only native health and survive. All real hits emit target effects; music disabled. White Nova terrain mode enabled in disposable world only; footage shows actual accelerated terrain cleanup (tick sprint) and switches to daylight only after combat for crater inspection. Actual Minecraft 1.21.1 NeoForge client, Iris/Sodium and verified MakeUp Ultra Fast shader pack. Native video and PulseAudio game sound captured together, music disabled. Native clips are actual fluid casts with seeded disposable progression. Small spell forms use a disposable closer side observer camera only for recording; the gameplay camera remains unchanged. Graphics fixtures are not shipped. Inspect audio and images before claims.\n')
           PY
       - name: Show bounded diagnostics
         if: always()

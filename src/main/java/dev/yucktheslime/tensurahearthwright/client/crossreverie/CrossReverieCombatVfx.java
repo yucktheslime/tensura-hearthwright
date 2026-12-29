@@ -60,7 +60,7 @@ public final class CrossReverieCombatVfx {
         Key key=new Key(cue.caster(),cue.nonce());
         if(cue.phase()==CrossReverieCue.STOP){ACTIVE.remove(key);return;}
         if(!PROFILE.containsKey(cue.page()))return;
-        ACTIVE.entrySet().removeIf(entry->entry.getKey().caster()==cue.caster()&&!entry.getKey().equals(key)&&entry.getValue().cue().page()!=Page.MAGIC_MINE&&cue.page()!=Page.MAGIC_MINE);
+        ACTIVE.entrySet().removeIf(entry->entry.getKey().caster()==cue.caster()&&!entry.getKey().equals(key)&&entry.getValue().cue().page()!=Page.MAGIC_MINE&&cue.page()!=Page.MAGIC_MINE&&!(entry.getValue().cue().phase()==CrossReverieCue.DESCENT&&(entry.getValue().cue().page()==Page.DARK_ARC_SEEK||entry.getValue().cue().page()==Page.GRAVITY_ABYSS)));
         var actor=level.getEntity(cue.caster());
         Vec3 origin=actor==null?new Vec3(cue.x(),cue.y(),cue.z()):actor.position().add(0,actor.getBbHeight()*.72,0);
         Vec3 direction=actor==null?new Vec3(0,0,1):actor.getLookAngle();
@@ -95,7 +95,7 @@ public final class CrossReverieCombatVfx {
             }
             if(age>=c.ticks()||c.page()==Page.WHITE_NOVA&&c.phase()==CrossReverieCue.DESCENT)continue;
             // Rapid fire uses its own small moving orb, never a repeated ground seal/texture.
-            if(c.page().rapid()||c.page()==Page.APOCALYPSE_ABYSS||c.page()==Page.MATOI_IZUNA||c.page()==Page.MAGIC_MINE||c.page()==Page.FREEZE_ZONE||c.page()==Page.CROSS_BLIZZARD||c.page()==Page.LIGHTNING_BULLET||c.page()==Page.AERO_SHREDDER||c.page()==Page.MULTIPLEX_MAGIC)continue; // authored procedural lightning sigil
+            if(c.page().rapid()||c.page()==Page.APOCALYPSE_ABYSS||c.page()==Page.MATOI_IZUNA||c.page()==Page.MAGIC_MINE||c.page()==Page.FREEZE_ZONE||c.page()==Page.CROSS_BLIZZARD||c.page()==Page.LIGHTNING_BULLET||c.page()==Page.AERO_SHREDDER||c.page()==Page.MULTIPLEX_MAGIC||c.page()==Page.DARK_ARC_SEEK||c.page()==Page.BLACK_HOLE_ARROW||c.page()==Page.GRAVITY_ABYSS)continue; // authored procedural lightning sigil
             Profile p=PROFILE.get(c.page());
             if(p==null){it.remove();continue;}
             float t=clamp(age/Math.max(1f,c.ticks()));

@@ -34,7 +34,7 @@ public final class AttackProfilesProbe {
         check(count==22,"Twenty-two native combat pages");
         check(Page.LIGHTNING_BULLET.ordinal()==20&&Page.AERO_SHREDDER.ordinal()==21,"append-only light and wind");
         check(chargedPage(Page.LIGHTNING_BULLET,34)==Page.LIGHTNING_BULLET&&chargedPage(Page.LIGHTNING_BULLET,35)==Page.MATOI_IZUNA,"held lightning upgrade");
-        var lightningCd=new CrossReverieCooldowns();check(lightningCd.commit(Page.LIGHTNING_BULLET,100)&&!lightningCd.ready(Page.MATOI_IZUNA,499)&&lightningCd.ready(Page.MATOI_IZUNA,500),"shared lightning cooldown");
+        var lightningCd=new CrossReverieCooldowns();check(!Page.LIGHTNING_BULLET.rapid()&&Page.LIGHTNING_BULLET.cooldownTicks()==5&&lightningCd.commit(Page.LIGHTNING_BULLET,100)&&!lightningCd.ready(Page.MATOI_IZUNA,104)&&!lightningCd.commit(Page.LIGHTNING_BULLET,104)&&lightningCd.commit(Page.LIGHTNING_BULLET,105)&&lightningCd.commit(Page.MATOI_IZUNA,110)&&!lightningCd.ready(Page.LIGHTNING_BULLET,909)&&lightningCd.ready(Page.LIGHTNING_BULLET,910),"rapid tap cadence, shared charged cooldown");
         check(Page.MAGIC_MINE.ordinal()==17&&Page.FREEZE_ZONE.ordinal()==18&&Page.CROSS_BLIZZARD.ordinal()==19,"append-only ice and mine identifiers");
         check(iceForm(Page.FREEZE_ZONE,18,true)==Page.ABSOLUTE_ZERO&&iceForm(Page.FREEZE_ZONE,18,false)==Page.FREEZE_ZONE&&iceForm(Page.FREEZE_ZONE,65,false)==Page.ABSOLUTE_ZERO,"situational ice selection");
         check(smallFreezeTicks(1,100)==12&&smallFreezeTicks(100,1)==60&&smallFreezeTicks(Double.NaN,1)==24,"EP-scaled short freeze bounds");
@@ -42,6 +42,16 @@ public final class AttackProfilesProbe {
         check(lethalFreeze(Page.CROSS_BLIZZARD,of(Page.CROSS_BLIZZARD),.24999)&&!lethalFreeze(Page.FREEZE_ZONE,of(Page.FREEZE_ZONE),0)&&!lethalFreeze(Page.ABSOLUTE_ZERO,forCast(Page.ABSOLUTE_ZERO,65),0),"only hard ice lethal");
         check(blizzardCone(3,5,0,1)&&!blizzardCone(5,3,0,1)&&!blizzardCone(0,-5,0,1),"forward blizzard cone");
         check(!mineArmed(7)&&mineArmed(8)&&!mineArmed(90),"bounded mine arm window");
+        check(mineLimit(SUPER_MINE_HOLD-1)==1&&mineLimit(SUPER_MINE_HOLD)==MAGIC_MINE_MAX,"tap single, hold multiple");
+        check(mineOffsets(0,123).size()==1&&mineOffsets(0,987).equals(mineOffsets(0,123)),"tap is precisely the aimed position");
+        var scatter=mineOffsets(SUPER_MINE_HOLD,123);
+        check(scatter.size()==1+SUPER_MINE_CANDIDATES&&!scatter.equals(mineOffsets(SUPER_MINE_HOLD,456)),"bounded seed-specific scatter");
+        for(int i=1;i<scatter.size();i++){
+            double r=Math.hypot(scatter.get(i).x(),scatter.get(i).z());
+            check(r>=2.8-1e-9&&r<=SUPER_MINE_SPREAD+1e-9,"scatter radius");
+        }
+        check(castCost(Page.MAGIC_MINE,SUPER_MINE_HOLD,1000)==2*castCost(Page.MAGIC_MINE,SUPER_MINE_HOLD-1,1000),"one held upgrade debit");
+        check(FREEZIA_SLOW_TICKS==80,"Freezia aura duration matched to native slow");
         var lightning=of(Page.MATOI_IZUNA);
         check(Page.MATOI_IZUNA.ordinal()==16&&lightning.focused()&&lightning.motion()==Motion.LIGHTNING_RUSH&&lightning.targetBudget()==4&&lightning.delayTicks()==MATOI_FINAL_TICKS,"Lightning focused strike, bounded splash");
         double matoiTotal=0;int matoiCount=0;for(int i=0;i<=MATOI_FINAL_TICKS+3;i++){double vv=matoiPulseFraction(i);matoiTotal+=vv;if(vv>0)matoiCount++;}check(matoiCount==2&&Math.abs(matoiTotal-1)<1e-9&&MATOI_FINAL_TICKS-MATOI_WRAP_TICKS>=21,"Two separated native lightning pulses retain total damage");

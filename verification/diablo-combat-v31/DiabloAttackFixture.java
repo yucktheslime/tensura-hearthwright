@@ -52,6 +52,7 @@ public final class DiabloAttackFixture {
             stageTick=tick;
         }
         int bulletShots;long bulletDeadline;
+        int mineCount,coldDuration,coldAmplifier=-1;
         float matoiEarlyHealth=Float.NaN;
         int apocalypseHits,apocalypseLastHit=-1;float apocalypsePrevHealth;
         final Map<net.minecraft.core.BlockPos,net.minecraft.world.level.block.state.BlockState> apocalypseBlocks=new LinkedHashMap<>();
@@ -96,7 +97,7 @@ public final class DiabloAttackFixture {
             .then(Commands.argument("page",StringArgumentType.word()).executes(ctx->{
                 ServerPlayer p=ctx.getSource().getPlayerOrException();
                 Page page;String label=StringArgumentType.getString(ctx,"page").toUpperCase(Locale.ROOT);
-                try{page=switch(label){case "FREEZIA","FREEZE_CLOSE"->Page.FREEZE_ZONE;case "CHARGED_LIGHTNING"->Page.MATOI_IZUNA;case "GREATER_DARK_PRESS"->Page.DARK_PRESS;default->Page.valueOf(label);};}
+                try{page=switch(label){case "FREEZIA","FREEZE_CLOSE"->Page.FREEZE_ZONE;case "SUPER_MINE"->Page.MAGIC_MINE;case "CHARGED_LIGHTNING"->Page.MATOI_IZUNA;case "GREATER_DARK_PRESS"->Page.DARK_PRESS;default->Page.valueOf(label);};}
                 catch(IllegalArgumentException bad){ctx.getSource().sendFailure(Component.literal("Unknown combat page"));return 0;}
                 String error=start(p,page,label);
                 if(error!=null){ctx.getSource().sendFailure(Component.literal(error));return 0;}
@@ -340,11 +341,11 @@ public final class DiabloAttackFixture {
         Vec3 forward=p.getLookAngle().multiply(1,0,1).normalize();
         if(forward.lengthSqr()<.5)return "FAIL horizontal aim";
         Vec3 side=new Vec3(-forward.z,0,forward.x);
-        int hold=switch(label){case "FREEZIA"->65;case "GREATER_DARK_PRESS"->55;case "CHARGED_LIGHTNING"->CrossReverieAttackProfiles.MATOI_HOLD_TICKS;case "BLACK_HOLE_ARROW"->CrossReverieAttackProfiles.DARK_ARROW_HOLD;case "GRAVITY_ABYSS"->CrossReverieAttackProfiles.DARK_GRAVITY_HOLD;case "MULTIPLEX_MAGIC"->CrossReverieAttackProfiles.DARK_MULTIPLEX_HOLD;default->page.chargeTicks;};
+        int hold=switch(label){case "FREEZIA"->65;case "SUPER_MINE"->CrossReverieAttackProfiles.SUPER_MINE_HOLD;case "GREATER_DARK_PRESS"->55;case "CHARGED_LIGHTNING"->CrossReverieAttackProfiles.MATOI_HOLD_TICKS;case "BLACK_HOLE_ARROW"->CrossReverieAttackProfiles.DARK_ARROW_HOLD;case "GRAVITY_ABYSS"->CrossReverieAttackProfiles.DARK_GRAVITY_HOLD;case "MULTIPLEX_MAGIC"->CrossReverieAttackProfiles.DARK_MULTIPLEX_HOLD;default->page.chargeTicks;};
         Vec3 center=p.position().add(forward.scale(page==Page.ABSOLUTE_ZERO||label.equals("FREEZE_CLOSE")?2.0:7));
         // Separate hostile and neutral targets both within all area-effect radii.
         Mob hostile=spawn(p,EntityType.ZOMBIE,center);
-        Mob secondary=spawn(p,EntityType.ZOMBIE,label.equals("FREEZIA")?center.add(forward.scale(5)):center.add(side.scale(2.8)));
+        Mob secondary=spawn(p,EntityType.ZOMBIE,label.equals("FREEZIA")?center.add(forward.scale(5)):center.add(side.scale(page==Page.MAGIC_MINE?4.8:2.8)));
         Mob neutral=spawn(p,EntityType.PIG,center.add(side.scale(-1.8)));
         if(hostile==null||secondary==null||neutral==null){
             if(hostile!=null)hostile.discard();
@@ -361,7 +362,7 @@ public final class DiabloAttackFixture {
         LAST.remove(p.getUUID());return null;
     }
     private static void finish(ServerPlayer p,Run r,String result){
-        if(r.page.rapid()&&r.oldSlot!=null){
+        if((r.page.rapid()||r.page==Page.LIGHTNING_BULLET)&&r.oldSlot!=null){
             var storage=io.github.manasmods.manascore.skill.api.SkillAPI.getSkillsFrom(p);
             var learned=storage.getSkill(ResourceLocation.fromNamespaceAndPath("tensura_hearthwright","sovereigns_facade")).orElse(null);
             if(r.nativeHold&&learned!=null){storage.handleSkillRelease(learned,0,r.page.ordinal()+1,false);r.nativeHold=false;}
@@ -398,6 +399,17 @@ public final class DiabloAttackFixture {
     }
     /** Special fixture uses the exact Manas ability activation/release commands and native
      * TickingSkill hold path, rather than simulating rapid shots via direct cast calls. */
+    private static void lightningTapTick(ServerPlayer p,Run r,long age){
+        var storage=io.github.manasmods.manascore.skill.api.SkillAPI.getSkillsFrom(p);var id=ResourceLocation.fromNamespaceAndPath("tensura_hearthwright","sovereigns_facade");var instance=storage.getSkill(id).orElse(null);int key=0,mode=Page.LIGHTNING_BULLET.ordinal()+1;long time=now(p);var data=CrossReverieSavedData.get(p);
+        if(instance==null){fail(p,r,"native tap skill unavailable");return;}
+        if(!r.started){if(age<3)return;var ability=TensuraStorages.getAbilityFrom(p);if(ability==null||ability.getAbilitySlots().isEmpty()){fail(p,r,"native tap preset unavailable");return;}r.oldPreset=ability.getActivePreset();r.oldSlot=ability.getAbilitySlot(key);ability.setAbilitySlot(key,instance.getSkill(),mode);ability.markDirty();if(!ability.isAbilityInActivePreset(key,instance.getSkill(),mode)){fail(p,r,"native tap slot unavailable");return;}r.expected=magiculeCost(r.page,TensuraBridge.getMaxMagicules(p).orElse(Double.NaN));r.started=true;}
+        if(damaged(r.hostile,r.hostileHealth)&&r.damageTick<0)r.damageTick=(int)age;
+        if(damaged(r.secondary,r.secondaryHealth)||damaged(r.neutral,r.neutralHealth)){fail(p,r,"unfocused tap collateral");return;}
+        if(r.nativeHold){double before=TensuraBridge.getMagicules(p).orElse(Double.NaN);storage.handleSkillRelease(instance,key,mode,false);r.nativeHold=false;double after=TensuraBridge.getMagicules(p).orElse(Double.NaN);long remaining=data.remaining(p.getUUID(),r.page,time);if(!near(before-after,r.expected,Math.max(.0001,r.expected*1e-8))||remaining!=r.page.cooldownTicks()){fail(p,r,"tap release must debit exactly once and commit five ticks");return;}r.debit+=before-after;r.bulletShots++;r.bulletDeadline=time+remaining;storage.handleSkillRelease(instance,key,mode,false);if(!near(after,TensuraBridge.getMagicules(p).orElse(Double.NaN),.0001)||data.remaining(p.getUUID(),r.page,time)!=remaining){fail(p,r,"duplicate tap release debited or reset deadline");return;}return;}
+        if(r.bulletShots==4){if(time<r.bulletDeadline+10)return;if(r.damageTick<0||!r.hostile.isAlive()||!r.secondary.isAlive()){fail(p,r,"missing durable native tap contact");return;}finish(p,r,"PASS LIGHTNING_BULLET nativeTaps="+r.bulletShots+" totalDebit="+r.debit+" expectedPerShot="+r.expected+" firstDamageTick="+r.damageTick+" fiveTickCadence=true neutralHealth="+r.neutral.getHealth()+" durableTargetsSurvived=true");return;}
+        if(time<r.bulletDeadline)return;
+        double before=TensuraBridge.getMagicules(p).orElse(Double.NaN);if(!storage.startHoldSkill(id,key,mode)||!CrossReverieSpells.held(p,r.page)){fail(p,r,"native tap press rejected after saved cadence");return;}r.nativeHold=true;if(!near(before,TensuraBridge.getMagicules(p).orElse(Double.NaN),.0001)||data.remaining(p.getUUID(),r.page,time)!=0){fail(p,r,"tap press prematurely fired/debited");return;}
+    }
     private static void bulletTick(ServerPlayer p,Run r,long age){
         var storage=io.github.manasmods.manascore.skill.api.SkillAPI.getSkillsFrom(p);
         var id=ResourceLocation.fromNamespaceAndPath("tensura_hearthwright","sovereigns_facade");
@@ -462,6 +474,7 @@ public final class DiabloAttackFixture {
         if(!p.isAlive()||p.isCreative()||p.isSpectator()||r.hostile.level()!=p.level()){
             fail(p,r,"actor state changed "+nativeState(p));return;
         }
+        if(r.page==Page.LIGHTNING_BULLET){lightningTapTick(p,r,age);return;}
         if(r.page.rapid()){bulletTick(p,r,age);return;}
         if(!r.started){
             if(age<3)return;
@@ -477,6 +490,7 @@ public final class DiabloAttackFixture {
             r.started=true;r.stageTick=now(p);return;
         }
         if(!r.release){
+            if(r.label.equals("CHARGED_LIGHTNING")&&(damaged(r.hostile,r.hostileHealth)||CrossReverieSavedData.get(p).remaining(p.getUUID(),Page.LIGHTNING_BULLET,now(p))!=0)){fail(p,r,"held lightning prematurely fired");return;}
             if(age<r.hold)return;
             if(damaged(r.hostile,r.hostileHealth)||damaged(r.neutral,r.neutralHealth)){
                 fail(p,r,"damage during charge");return;
@@ -496,11 +510,24 @@ public final class DiabloAttackFixture {
                 fail(p,r,"duplicate release charged again");return;
             }
             if(damaged(r.hostile,r.hostileHealth)){fail(p,r,"instant damage before first projectile/field tick");return;}
+            if(r.page==Page.MAGIC_MINE){
+                var places=CrossReverieSpells.minePositions(p);
+                r.mineCount=places.size();
+                boolean held=CrossReverieAttackProfiles.superMine(r.hold);
+                if(!held&&r.mineCount!=1||held&&(r.mineCount<2||r.mineCount>CrossReverieAttackProfiles.MAGIC_MINE_MAX)){fail(p,r,"wrong native trap count "+r.mineCount);return;}
+                for(int i=0;i<places.size();i++)for(int j=0;j<i;j++)if(places.get(i).distanceToSqr(places.get(j))<4){fail(p,r,"overlapping trap positions");return;}
+                var first=places.get(0);r.hostile.moveTo(first.x,first.y,first.z,0,0);
+                if(held){var second=places.stream().max(java.util.Comparator.comparingDouble(v->v.distanceToSqr(first))).orElseThrow();r.secondary.moveTo(second.x,second.y,second.z,0,0);}
+            }
             r.release=true;r.stageTick=now(p);return;
         }
         if(damaged(r.neutral,r.neutralHealth)){fail(p,r,"neutral target hurt");return;}
         if(!r.secondary.isRemoved())r.minSecondDistance=Math.min(r.minSecondDistance,r.secondary.position().distanceTo(r.center));
         if(damaged(r.hostile,r.hostileHealth)&&r.damageTick<0)r.damageTick=(int)age;
+        if(r.damageTick>=0&&r.hostile.isAlive()&&(CrossReverieAttackProfiles.iceFamily(r.page)||r.page==Page.CROSS_BLIZZARD)){
+            var effect=r.hostile.getEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN);
+            if(effect!=null&&effect.getDuration()>r.coldDuration){r.coldDuration=effect.getDuration();r.coldAmplifier=effect.getAmplifier();}
+        }
         if(r.damageTick>=0&&r.damageTick<minDelay(r.label.equals("FREEZE_CLOSE")?Page.ABSOLUTE_ZERO:r.page)){
             fail(p,r,"premature native damage at "+r.damageTick);return;
         }
@@ -511,22 +538,32 @@ public final class DiabloAttackFixture {
         int end=profile.flightTicks()+profile.delayTicks()+profile.waveTicks()+12;
         if(age<end)return;
         if(r.page==Page.MATOI_IZUNA&&(!Float.isFinite(r.matoiEarlyHealth)||r.matoiEarlyHealth>=r.hostileHealth-.01f||r.hostile.getHealth()>=r.matoiEarlyHealth-.01f)){fail(p,r,"Matoi missing first electrocution or final pillar damage");return;}
+        if(r.page==Page.MATOI_IZUNA&&r.hostile.isAlive()){
+            var effect=io.github.manasmods.tensura.registry.effect.TensuraMobEffects.getReference(io.github.manasmods.tensura.registry.effect.TensuraMobEffects.PARALYSIS);
+            var status=r.hostile.getEffect(effect);
+            if(status==null||status.getAmplifier()!=4||status.getDuration()<80||r.hostile.getAttributeValue(Attributes.MOVEMENT_SPEED)>1e-6||r.neutral.hasEffect(effect)){fail(p,r,"Matoi native paralysis missing/nonlocking/neutral affected");return;}
+        }
         if(r.damageTick<0){fail(p,r,"no real hostile health loss "+nativeState(p));return;}
         if(r.page==Page.APOCALYPSE_ABYSS&&(r.apocalypseHits<2||r.apocalypseLastHit<88)){fail(p,r,"missing sustained elemental/final native damage hits="+r.apocalypseHits+" last="+r.apocalypseLastHit);return;}
         boolean survived=r.hostile.isAlive()&&r.secondary.isAlive();
         boolean hard=CrossReverieAttackProfiles.hardFreeze(actual,profile);
         if(r.page==Page.NARAKU&&(r.hostile.isAlive()||r.secondary.isAlive())){fail(p,r,"Naraku execution did not defeat ordinary caught fixture hostiles");return;}
         if(!survived&&!hard&&r.page!=Page.NARAKU){fail(p,r,"durable display victim died");return;}
-        if(profile.targetBudget()>1&&!damaged(r.secondary,r.secondaryHealth)){
+        boolean singleMine=r.page==Page.MAGIC_MINE&&!CrossReverieAttackProfiles.superMine(r.hold);
+        if((CrossReverieAttackProfiles.iceFamily(r.page)||r.page==Page.CROSS_BLIZZARD)&&r.hostile.isAlive()){
+            int expectedAmp=r.label.equals("FREEZIA")?1:hard?6:3;
+            if(r.coldAmplifier!=expectedAmp||r.coldDuration<=(expectedAmp==1?75:expectedAmp==6?110:5)){fail(p,r,"missing native frost/slowness amp="+r.coldAmplifier+" duration="+r.coldDuration);return;}
+        }
+        if(profile.targetBudget()>1&&!singleMine&&!damaged(r.secondary,r.secondaryHealth)){
             fail(p,r,"area failed to hurt second hostile");return;
         }
-        if(profile.targetBudget()==1&&damaged(r.secondary,r.secondaryHealth)){
+        if((profile.targetBudget()==1||singleMine)&&damaged(r.secondary,r.secondaryHealth)){
             fail(p,r,"focused attack hit second hostile");return;
         }
         for(var entry:r.apocalypseBlocks.entrySet())if(!p.serverLevel().getBlockState(entry.getKey()).equals(entry.getValue())){fail(p,r,"Apocalypse domain changed terrain "+entry.getKey());return;}
         finish(p,r,"PASS "+r.label+" nativeDebit="+r.debit+" expected="+r.expected+" firstDamageTick="+r.damageTick
             +" neutralHealth="+r.neutral.getHealth()+" secondHostileHit="+damaged(r.secondary,r.secondaryHealth)
-            +" secondMinDistance="+r.minSecondDistance+" durableTargetsSurvived="+survived+" intentionalLethalFreeze="+(!survived&&hard)+" intentionalNarakuExecution="+(r.page==Page.NARAKU&&!survived)+" hostileHealth="+r.hostile.getHealth()+"/"+r.hostile.getMaxHealth());
+            +" mineCount="+r.mineCount+" coldDuration="+r.coldDuration+" coldAmplifier="+r.coldAmplifier+" secondMinDistance="+r.minSecondDistance+" durableTargetsSurvived="+survived+" intentionalLethalFreeze="+(!survived&&hard)+" intentionalNarakuExecution="+(r.page==Page.NARAKU&&!survived)+" hostileHealth="+r.hostile.getHealth()+"/"+r.hostile.getMaxHealth());
     }
     @SubscribeEvent public static void logout(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event){if(!enabled()||!(event.getEntity() instanceof ServerPlayer p))return;Run r=RUNS.get(p.getUUID());if(r!=null)fail(p,r,"fixture actor disconnected");var after=AFTERMATH.remove(p.getUUID());if(after!=null)after.run.cleanup();}
 }

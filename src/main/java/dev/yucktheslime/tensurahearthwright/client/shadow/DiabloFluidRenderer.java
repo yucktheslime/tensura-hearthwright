@@ -69,7 +69,7 @@ public final class DiabloFluidRenderer {
             VertexConsumer out=buffers.getBuffer(type);float[] data=MESH.at[list];int[] argb=MESH.argb[list];
             try{
                 for(int i=0,v=0;v<count;v++,i+=5){
-                    int rgba=argb[v],a=rgba>>>24;if(SCENE.calm)a=(int)(a*.55);
+                    int rgba=argb[v],a=rgba>>>24;if(SCENE.calm&&(additive||!dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.darkFamily(c.page())))a=(int)(a*.55);
                     int k=additive?a:255;
                     var vertex=out.addVertex(m,data[i],data[i+1],data[i+2]).setUv(data[i+3],data[i+4])
                         .setColor((rgba>>16&255)*k/255,(rgba>>8&255)*k/255,(rgba&255)*k/255,additive?255:a);

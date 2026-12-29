@@ -12,13 +12,13 @@ public record CrossReverieCinematicStyle(int color, int core, double size, int g
             case FLIGHT -> null;
             case LIGHTNING_BULLET -> new CrossReverieCinematicStyle(0xF182D8,0xFFF5FE,1.25,5,"LIGHTNING BULLET","Gather the light","Piercing bolt","Compact discharge");
             case AERO_SHREDDER -> new CrossReverieCinematicStyle(0xA9D754,0xF4FFDA,3.1,5,"AERO SHREDDER","Gather the wind","Sweeping gusts","Cyclone dispersal");
-            case MAGIC_MINE -> new CrossReverieCinematicStyle(0xC8EBFF,0xFFFFFF,1.3,6,"SUPER MINE","Inscribe the floor","Wait for contact","White detonation");
+            case MAGIC_MINE -> new CrossReverieCinematicStyle(0xC8EBFF,0xFFFFFF,1.3,6,"MAGIC MINE / SUPER MINE","Inscribe; hold to scatter","Wait for contact","White detonation");
             case FREEZE_ZONE -> new CrossReverieCinematicStyle(0x6AD2FF,0xF4FEFF,.68,6,"FREEZE ZONE","Crossed rune","Ice dart","Jagged crystal");
             case CROSS_BLIZZARD -> new CrossReverieCinematicStyle(0x48AFFF,0xF4FEFF,1.8,6,"CROSS BLIZZARD","Frozen seal","Advancing white wave","Frozen frontier");
             case MATOI_IZUNA -> new CrossReverieCinematicStyle(0x7661EE,0xFAF5FF,2.4,8,"MATOI IZUNA","Raise the lightning sigil","Forked discharge","Electrical aftershock");
             case HEAVENS_FALL -> new CrossReverieCinematicStyle(0x696152,0xD7CCB9,.55,3,"HEAVEN’S FALL","Raise rough stone","Stone volley","Shatter");
             case DARK_BULLET -> new CrossReverieCinematicStyle(0x45205D,0xD49AFF,.36,3,"DARK BULLET","Gather a pellet","Dark shot","Disperse");
-            case MULTIPLEX_MAGIC -> new CrossReverieCinematicStyle(0xA62B75,0xF0B6FF,2.7,8,"MULTIPLEX MAGIC","Raise the void bow","Arrow meets the abyss","Eroding convergence");
+            case MULTIPLEX_MAGIC -> new CrossReverieCinematicStyle(0xA62B75,0xF0B6FF,2.7,8,"GRAVITY ABYSS","Raise the void bow","Arrow enters Gravity Well","Delayed abyssal wound");
             case DARK_ARC_SEEK -> new CrossReverieCinematicStyle(0x7335BD,0xD9B2FF,.85,3,"DARK ARC SEEK","Gather the seeking arc","Tracking spell","Arc dispersal");
             case BLACK_HOLE_ARROW -> new CrossReverieCinematicStyle(0x482187,0xC5ABFF,1.3,6,"BLACK HOLE ARROW","Seal the singularity","Arrow released","Gravity collapse");
             case ABSOLUTE_ZERO -> new CrossReverieCinematicStyle(0x48BFF1,0xD8FAFF,1.35,6,"ABSOLUTE ZERO","Cold crystallizes","Frozen frontier","Crystalline aftermath");

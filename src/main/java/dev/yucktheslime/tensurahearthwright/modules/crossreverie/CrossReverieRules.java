@@ -47,7 +47,7 @@ public final class CrossReverieRules {
         MAGIC_MINE(2,false,.09,10,12,.28),
         FREEZE_ZONE(2,false,.075,14,14,.32),
         CROSS_BLIZZARD(3,false,.24,35,32,.65),
-        LIGHTNING_BULLET(4,false,.12,0,20,.85),
+        LIGHTNING_BULLET(4,false,.02,0,20,.85),
         AERO_SHREDDER(5,false,.30,35,45,1.1),
         MULTIPLEX_MAGIC(4,false,.36,80,50,1.35); // fourth held dark form
         public final int tier,chargeTicks,cooldownSeconds;
@@ -58,7 +58,7 @@ public final class CrossReverieRules {
         }
         public String id(){return name().toLowerCase(Locale.ROOT);}
         public boolean rapid(){return this==DARK_BULLET||this==HEAVENS_FALL;}
-        public long cooldownTicks(){return this==DARK_BULLET?5:this==HEAVENS_FALL?7:20L*cooldownSeconds;}
+        public long cooldownTicks(){return (this==DARK_BULLET||this==LIGHTNING_BULLET)?5:this==HEAVENS_FALL?7:20L*cooldownSeconds;}
     }
     public enum UltimateCategory { ORDINARY, BIOME_BUSTER, BOSS_BUSTER, WORLD_BUSTER }
     public static UltimateCategory category(Page page) {

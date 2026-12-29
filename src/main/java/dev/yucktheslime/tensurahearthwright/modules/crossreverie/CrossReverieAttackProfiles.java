@@ -47,7 +47,27 @@ public final class CrossReverieAttackProfiles {
     public static int maxHoldTicks(Page page){return page==Page.DARK_ARC_SEEK?180:page.chargeTicks+100;}
     public static final int MATOI_WRAP_TICKS=14,MATOI_FINAL_TICKS=58;
     public static double matoiPulseFraction(int elapsed){return elapsed==MATOI_WRAP_TICKS?.35:elapsed==MATOI_FINAL_TICKS?.65:0;}
-    public static final int MAGIC_MINE_ARM=8, MAGIC_MINE_MAX=3;
+    public static final int MAGIC_MINE_ARM=8, MAGIC_MINE_MAX=6, SUPER_MINE_HOLD=35;
+    public static final int SUPER_MINE_CANDIDATES=24, FREEZIA_SLOW_TICKS=80;
+    public static final double SUPER_MINE_SPREAD=7.5;
+    public static boolean superMine(long held){return held>=SUPER_MINE_HOLD;}
+    public static int mineLimit(long held){return superMine(held)?MAGIC_MINE_MAX:1;}
+    public record MineOffset(double x,double z){}
+    /** Bounded random candidate field: center plus uniformly scattered ring-area samples.
+     * Terrain, spacing and protection validation are performed only on the server. */
+    public static java.util.List<MineOffset> mineOffsets(long held,long seed){
+        var result=new java.util.ArrayList<MineOffset>();
+        result.add(new MineOffset(0,0));
+        if(superMine(held)){
+            var random=new java.util.Random(seed);
+            for(int i=0;i<SUPER_MINE_CANDIDATES;i++){
+                double a=random.nextDouble()*Math.PI*2;
+                double radius=Math.sqrt(2.8*2.8+random.nextDouble()*(SUPER_MINE_SPREAD*SUPER_MINE_SPREAD-2.8*2.8));
+                result.add(new MineOffset(Math.cos(a)*radius,Math.sin(a)*radius));
+            }
+        }
+        return java.util.List.copyOf(result);
+    }
     public static final double MAGIC_MINE_TRIGGER=1.35;
     public static final int DARK_ARROW_HOLD=18,DARK_GRAVITY_HOLD=40,DARK_MULTIPLEX_HOLD=80;
     public static final int MULTIPLEX_END=96;
@@ -106,7 +126,7 @@ public final class CrossReverieAttackProfiles {
     public static double castCost(Page page,long held,double maxMagicules){
         page=chargedPage(page,held);
         double base=CrossReverieRules.magiculeCost(freezia(page,held)?Page.ABSOLUTE_ZERO:page,maxMagicules);
-        return freezia(page,held)?base*1.6:page==Page.DARK_PRESS&&held>=DARK_PRESS_GREATER_HOLD?base*1.5:base;
+        return page==Page.MAGIC_MINE&&superMine(held)?base*2.0:freezia(page,held)?base*1.6:page==Page.DARK_PRESS&&held>=DARK_PRESS_GREATER_HOLD?base*1.5:base;
     }
     /** Hand-height launch, low floating approach and slow final drop. Shared pure path
      * for the rendered star, the camera and the release sound. No effect before impact. */

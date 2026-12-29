@@ -30,7 +30,7 @@ public record CrossReverieHitCue(int caster,int nonce,Page page,int target,UUID 
             UUID uuid=b.readUUID();double x=b.readDouble(),y=b.readDouble(),z=b.readDouble();float w=b.readFloat(),h=b.readFloat();boolean survived=b.readBoolean();int coldTicks=b.readVarInt();
             if(c<0||target<0||p<0||p>=Page.values().length||Page.values()[p]==Page.FLIGHT
                 ||!Double.isFinite(x)||!Double.isFinite(y)||!Double.isFinite(z)||!Float.isFinite(w)||!Float.isFinite(h)
-                ||w<.2f||w>8||h<.2f||h>12||coldTicks< -1||coldTicks>120)throw new IllegalArgumentException("cross reverie hit cue bounds");
+                ||w<.2f||w>8||h<.2f||h>12||coldTicks< -80||coldTicks>120)throw new IllegalArgumentException("cross reverie hit cue bounds");
             return new CrossReverieHitCue(c,n,Page.values()[p],target,uuid,x,y,z,w,h,survived,coldTicks);
         }
         @Override public void encode(FriendlyByteBuf b,CrossReverieHitCue p){

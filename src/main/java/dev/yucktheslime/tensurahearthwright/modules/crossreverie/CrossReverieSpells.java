@@ -3,6 +3,7 @@ package dev.yucktheslime.tensurahearthwright.modules.crossreverie;
 import dev.yucktheslime.tensurahearthwright.compat.TensuraBridge;
 import dev.yucktheslime.tensurahearthwright.modules.weapons.WeaponTraitHandler;
 import dev.yucktheslime.tensurahearthwright.TensuraHearthwrightMod;
+import io.github.manasmods.tensura.registry.effect.TensuraMobEffects;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.core.particles.ParticleTypes;
@@ -129,8 +130,8 @@ public final class CrossReverieSpells {
             actual==Page.CROSS_BLIZZARD&&loaded(p.serverLevel(),p.position())?new Aim(p.getEyePosition().add(p.getLookAngle().scale(profile.range())),p.position(),null):
             actual==Page.CROSS_BLIZZARD?null:actual==Page.FREEZE_ZONE?ranged:aim(p,profile,actual);
         if(aim==null)return false;
-        List<Aim> mines=actual==Page.MAGIC_MINE?mineAims(p,profile,aim):List.of();
-        if(actual==Page.MAGIC_MINE&&mines.isEmpty())return false;
+        List<Aim> mines=actual==Page.MAGIC_MINE?mineAims(p,profile,aim,held):List.of();
+        if(actual==Page.MAGIC_MINE&&mines.size()<(superMine(held)?2:1))return false;
         if(!TensuraBridge.spendMagicules(p,cost)||!data.commitCast(p.getUUID(),actual,time))return false;
         if(actual==Page.MAGIC_MINE){
             MineField field=new MineField();
@@ -286,13 +287,12 @@ public final class CrossReverieSpells {
         if(!loaded(p.serverLevel(),center))return null;
         return new Aim(ray.point(),center,ray.victim()==null?null:ray.victim().getUUID());
     }
-    private static List<Aim> mineAims(ServerPlayer p,Profile profile,Aim raw){
+    private static List<Aim> mineAims(ServerPlayer p,Profile profile,Aim raw,long held){
         List<Aim> found=new ArrayList<>();
-        Vec3 flat=p.getLookAngle().multiply(1,0,1).normalize();
-        Vec3 side=new Vec3(-flat.z,0,flat.x);
-        if(side.lengthSqr()<.5)side=new Vec3(1,0,0);
-        for(int i:new int[]{0,-1,1}){
-            Vec3 center=raw.center().add(side.scale(i*2.8));
+        int max=mineLimit(held);
+        for(MineOffset offset:mineOffsets(held,p.getRandom().nextLong())){
+            if(found.size()>=max)break;
+            Vec3 center=raw.center().add(offset.x(),0,offset.z());
             Vec3 above=center.add(0,1.25,0),below=center.add(0,-4,0);
             if(!loaded(p.serverLevel(),above)||loadedEnd(p.serverLevel(),above,below).distanceToSqr(below)>1e-6)continue;
             BlockHitResult floor=p.serverLevel().clip(new ClipContext(above,below,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p));
@@ -303,6 +303,11 @@ public final class CrossReverieSpells {
             if(found.stream().noneMatch(other->other.center().distanceToSqr(at)<4))found.add(new Aim(at,at,null));
         }
         return found;
+    }
+    // Read-only snapshot used by native fixture; no client input or gameplay mutation.
+    static List<Vec3> minePositions(ServerPlayer p){
+        MineField field=MINES.get(p);
+        return field==null?List.of():field.wards.stream().map(ward->ward.at).toList();
     }
     private static boolean clearLine(ServerPlayer p,Vec3 from,Vec3 to){
         if(!loaded(p.serverLevel(),from)||loadedEnd(p.serverLevel(),from,to).distanceToSqr(to)>1e-6)return false;
@@ -698,7 +703,7 @@ public final class CrossReverieSpells {
         if(CrossReverieReflection.nativeSpell(p,e,source,nativeAmount,reflected->{
             int coldTicks=cold?applyColdStatus(a,reflected,e):0;
             if(e instanceof ServerPlayer holder&&a.hitVisuals<CrossReverieHitCue.MAX_PER_CAST){a.hitVisuals++;CrossReverieHitCue.send(holder,a.page,a.nonce,reflected,coldTicks);}
-            applyStatus(a,reflected,true);
+            applyStatus(a,reflected,true,e);
         }))return;
         if(!e.hurt(source,nativeAmount))return;
         // Visual only, after actual native hurt succeeds; target budgets/debits unchanged.
@@ -708,7 +713,7 @@ public final class CrossReverieSpells {
         boolean show=a.page!=Page.NARAKU||!e.isAlive()||!seen&&a.hitVisuals<CrossReverieHitCue.MAX_PER_CAST/2;
         if(show&&a.hitVisuals<CrossReverieHitCue.MAX_PER_CAST){a.hitVisuals++;CrossReverieHitCue.send(p,a.page,a.nonce,e,coldTicks);}
         if(!enemy(p,e,a.page))return;
-        applyStatus(a,e);
+        applyStatus(a,e,false,p);
     }
     /** Persistent terrain is never replaced. Freezia is broad slow; focused ice crystals
      * are native frozen ticks and duration-bounded movement effects, not entity locking. */
@@ -719,17 +724,45 @@ public final class CrossReverieSpells {
         else if(a.page==Page.FREEZE_ZONE){
             ticks=smallFreezeTicks(TensuraBridge.getEp(source).orElse(Double.NaN),TensuraBridge.getEp(e).orElse(Double.NaN));
             amplifier=3;
-        }else{ticks=80;amplifier=1;}
-        if(a.page!=Page.ABSOLUTE_ZERO||hardFreeze(a.page,a.profile))
-            e.setTicksFrozen(Math.max(e.getTicksFrozen(),e.getTicksRequiredToFreeze()+ticks*2));
+        }else{ticks=FREEZIA_SLOW_TICKS;amplifier=1;}
         boolean slowed=e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,ticks,amplifier),source);
-        return amplifier==1||!slowed?-1:ticks;
+        if(!slowed)return -1;
+        MobEffectInstance actual=e.getEffect(MobEffects.MOVEMENT_SLOWDOWN);
+        if(actual==null||actual.getAmplifier()<amplifier)return -1;
+        int duration=Math.min(ticks,actual.getDuration());
+        if(duration<=0)return -1;
+        if(amplifier!=1)e.setTicksFrozen(Math.max(e.getTicksFrozen(),e.getTicksRequiredToFreeze()+duration*2));
+        recordCold(e,duration,amplifier);
+        return amplifier==1?-duration:duration;
     }
-    private static void applyStatus(Active a,LivingEntity e){applyStatus(a,e,false);}
-    private static void applyStatus(Active a,LivingEntity e,boolean reflected){
+    /** Sparse fallback frost from all accepted victims, including those beyond the richer hit-art
+     * budget. Actual status/cure/death controls expiry; weak keys avoid retaining unloaded mobs. */
+    private record ColdVisual(ServerLevel level,long expiry,int amplifier){}
+    private static final Map<LivingEntity,ColdVisual> COLD_VISUALS=new WeakHashMap<>();
+    private static void recordCold(LivingEntity victim,int duration,int amplifier){
+        if(!(victim.level() instanceof ServerLevel level))return;
+        if(COLD_VISUALS.size()>=512&&!COLD_VISUALS.containsKey(victim))return;
+        long expiry=level.getGameTime()+duration;
+        ColdVisual old=COLD_VISUALS.get(victim);
+        if(old==null||amplifier>=old.amplifier()||expiry>old.expiry())
+            COLD_VISUALS.put(victim,new ColdVisual(level,expiry,amplifier));
+    }
+    @SubscribeEvent public static void frostTick(net.neoforged.neoforge.event.tick.EntityTickEvent.Post event){
+        if(!(event.getEntity() instanceof LivingEntity victim)||!(victim.level() instanceof ServerLevel level))return;
+        ColdVisual visual=COLD_VISUALS.get(victim);
+        if(visual==null)return;
+        MobEffectInstance effect=victim.getEffect(MobEffects.MOVEMENT_SLOWDOWN);
+        if(!victim.isAlive()||visual.level()!=level||level.getGameTime()>=visual.expiry()||effect==null||effect.getAmplifier()<visual.amplifier()){
+            COLD_VISUALS.remove(victim);return;
+        }
+        if((level.getGameTime()+victim.getId())%5==0)
+            level.sendParticles(ParticleTypes.SNOWFLAKE,victim.getX(),victim.getY()+victim.getBbHeight()*.55,victim.getZ(),3,
+                Math.min(1.2,victim.getBbWidth()*.6),Math.min(2.2,victim.getBbHeight()*.4),Math.min(1.2,victim.getBbWidth()*.6),.015);
+    }
+    private static void applyStatus(Active a,LivingEntity e,boolean reflected,LivingEntity source){
         switch(a.page){
             case LIGHTNING_BULLET -> {double sign=reflected?1:-1;e.knockback(2.8,sign*a.dir.x,sign*a.dir.z);e.hurtMarked=true;}
-            case MATOI_IZUNA -> e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,a.elapsed==MATOI_WRAP_TICKS?48:30,3));
+            case MATOI_IZUNA -> {if(a.elapsed==MATOI_WRAP_TICKS)e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,48,3),source);else if(a.elapsed==MATOI_FINAL_TICKS&&e.isAlive())e.addEffect(new MobEffectInstance(TensuraMobEffects.getReference(TensuraMobEffects.PARALYSIS),120,4,false,false,true),source);}
             case FLARE_BURST,INFINITY_DETONATION -> e.igniteForSeconds(5);
             case GRAVITY_ABYSS,BLACK_HOLE_ARROW -> {
                 Vec3 pull=a.at.subtract(e.position()).multiply(1,0,1).normalize();

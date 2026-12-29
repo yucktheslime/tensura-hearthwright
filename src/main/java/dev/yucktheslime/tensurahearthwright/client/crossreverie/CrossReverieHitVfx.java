@@ -7,6 +7,7 @@ import dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieHit
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import java.util.*;
@@ -18,7 +19,7 @@ public final class CrossReverieHitVfx {
     private static final int MAX_ACTIVE=32,MAX_SEEN=128,MAX_DRAW=8;
     private record Key(int caster,int nonce,UUID target,boolean defeat){}
     private static final class Active {
-        final CrossReverieHitCue cue;final long start;Vec3 last;boolean logged;
+        final CrossReverieHitCue cue;final long start;Vec3 last;boolean logged,sawCold;
         Active(CrossReverieHitCue cue,long start){this.cue=cue;this.start=start;last=new Vec3(cue.x(),cue.y(),cue.z());}
     }
     private static final Map<Key,Active> ACTIVE=new LinkedHashMap<>();
@@ -49,9 +50,19 @@ public final class CrossReverieHitVfx {
         if(ACTIVE.isEmpty())return;
         float partial=event.getPartialTick().getGameTimeDeltaPartialTick(false);Vec3 cam=event.getCamera().getPosition();
         ArrayList<Active> draw=new ArrayList<>();
-        for(Active a:ACTIVE.values()){
+        var it=ACTIVE.values().iterator();
+        while(it.hasNext()){
+            Active a=it.next();
             var e=l.getEntity(a.cue.target());
             if(e instanceof LivingEntity victim&&a.cue.uuid().equals(victim.getUUID())&&victim.isAlive()){
+                int cold=a.cue.coldTicks();
+                if(cold>0||cold< -1){
+                    var effect=victim.getEffect(MobEffects.MOVEMENT_SLOWDOWN);
+                    int amplifier=cold<0?1:a.cue.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.FREEZE_ZONE?3:6;
+                    boolean active=effect!=null&&effect.getAmplifier()>=amplifier;
+                    if(active)a.sawCold=true;
+                    else if(a.sawCold){it.remove();continue;} // native cure/early escape
+                }
                 Vec3 at=victim.getPosition(partial);
                 if(at.distanceToSqr(new Vec3(a.cue.x(),a.cue.y(),a.cue.z()))<32*32)a.last=at;
             }

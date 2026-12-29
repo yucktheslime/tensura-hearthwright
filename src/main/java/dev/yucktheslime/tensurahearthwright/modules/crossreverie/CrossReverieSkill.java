@@ -84,7 +84,7 @@ final class CrossReverieSkill extends Skill {
         if(CrossReverieSpells.release(p,selected)){
             // Dark Bullet cadence is persisted per shot in server ticks. A native whole-second
             // cooldown here would interrupt held firing and its corresponding release callback.
-            if(!selected.rapid()){long remaining=CrossReverieSavedData.get(p).remaining(p.getUUID(),selected,p.serverLevel().getServer().overworld().getGameTime());if(remaining>0&&remaining<Long.MAX_VALUE)skill.setCoolDown((int)Math.min(Integer.MAX_VALUE,(remaining+19)/20),mode);}
+            if(!selected.rapid()){long remaining=CrossReverieSavedData.get(p).remaining(p.getUUID(),selected,p.serverLevel().getServer().overworld().getGameTime());if(remaining>0&&remaining<Long.MAX_VALUE&&(selected!=CrossReverieRules.Page.LIGHTNING_BULLET||remaining>5))skill.setCoolDown((int)Math.min(Integer.MAX_VALUE,(remaining+19)/20),mode);}
             addMasteryPoint(skill,e);
         }
     }
