@@ -270,6 +270,37 @@ public final class CrossReverieReflection {
             returnDamage(holder,nativeCaster,source,amount,null,true,value->accepted[0]=value);
         return accepted[0];
     }
+    /** Mental Crush uses Tensura's direct spiritual pool, not the ordinary hurt event.
+     * Only its exact native target selection may request this ward. */
+    public static boolean mentalCrushWard(LivingEntity target,LivingEntity caster){
+        return !RETURNING.get()&&target instanceof ServerPlayer holder&&holder!=caster&&equipped(holder);
+    }
+    public static LivingEntity mentalCrushRecipient(ServerPlayer holder,LivingEntity nativeCaster){
+        return canReturn(holder,nativeCaster)&&!(nativeCaster instanceof net.neoforged.neoforge.common.util.FakePlayer)?nativeCaster:holder;
+    }
+    private static boolean mentalCrushEligible(ServerPlayer holder,LivingEntity nativeCaster){
+        return canReturn(holder,nativeCaster)&&!(nativeCaster instanceof net.neoforged.neoforge.common.util.FakePlayer)
+            &&!nativeCaster.isSpectator()&&!nativeCaster.hasInfiniteMaterials()
+            &&(!(nativeCaster instanceof net.minecraft.world.entity.player.Player player)||!player.getAbilities().invulnerable)
+            &&!io.github.manasmods.tensura.damage.TensuraDamageHelper.hasSpiritualDamageImmunity(nativeCaster.level(),nativeCaster,holder);
+    }
+    public static boolean mentalCrushSpiritual(ServerPlayer holder,LivingEntity nativeCaster,Entity actualSource,DamageSource source,float amount,float resistance){
+        if(RETURNING.get()||actualSource!=nativeCaster||source.getEntity()!=nativeCaster
+            ||!source.is(io.github.manasmods.tensura.damage.TensuraDamageTypes.MIND_CRUSH)
+            ||!mentalCrushEligible(holder,nativeCaster))return false;
+        RETURNING.set(true);
+        try{
+            boolean applied=io.github.manasmods.tensura.damage.TensuraDamageHelper.directSpiritualHurt(nativeCaster,holder,returnedSource(source,holder),amount,resistance);
+            show(holder,nativeCaster);return applied;
+        }finally{RETURNING.remove();}
+    }
+    /** Actual native aftereffects are independent of the spiritual event's accepted result.
+     * Native absolute spiritual immunity still protects the returned recipient. */
+    public static boolean mentalCrushStatus(ServerPlayer holder,LivingEntity nativeCaster,MobEffectInstance effect,
+                                              java.util.function.BiConsumer<LivingEntity,ServerPlayer> apply){
+        if(!mentalCrushEligible(holder,nativeCaster))return true;
+        return tensuraNativeStatus(holder,effect,nativeCaster,apply);
+    }
     /** Exact native Tensura status spell invocation, never a generic vanilla-effect classification. */
     public static boolean tensuraNativeStatus(LivingEntity target,MobEffectInstance effect,Entity origin){
         return tensuraNativeStatus(target,effect,origin,(caster,holder)->caster.addEffect(new MobEffectInstance(effect),holder));

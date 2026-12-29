@@ -51,6 +51,7 @@
     "TensuraMudHandsFieldReflectionMixin",
     "TensuraEarthJailReflectionMixin",
     "TensuraElementalStatusReflectionMixin",
+    "TensuraMentalCrushReflectionMixin",
     "McaOnlyCitizenManagerMixin",
     "McaOnlyReproductionMixin",
     "McaOnlyTavernMixin",

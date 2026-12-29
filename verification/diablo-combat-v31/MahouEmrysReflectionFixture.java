@@ -384,6 +384,9 @@ final class MahouEmrysReflectionFixture {
             String elemental=verifyNativeElementalStatuses(p,payer,bystander,pool);
             if(!elemental.startsWith("PASS "))return elemental;
             System.out.println("DIABLO_REFLECTION "+elemental);
+            String mental=verifyNativeMentalCrush(p,payer,bystander,pool);
+            if(!mental.startsWith("PASS "))return mental;
+            System.out.println("DIABLO_REFLECTION "+mental);
             payer.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
             // The earlier Mahou focused caster is already in RECENT for this same synchronous tick.
             // Use a genuinely new native source that has never cast, hit or reflected anything.
@@ -611,6 +614,101 @@ final class MahouEmrysReflectionFixture {
             if(payerData!=null){payerData.setDodgeInvulnerability(Math.max(0,payerDodge));payerData.markDirty();}
         }
     }
+
+    private static String verifyNativeMentalCrush(ServerPlayer p,ServerPlayer payer,Mob bystander,double pool){
+        var storage=io.github.manasmods.manascore.skill.api.SkillAPI.getSkillsFrom(payer);
+        var casterExist=io.github.manasmods.tensura.storage.TensuraStorages.getExistenceFrom(payer);
+        var wearerExist=io.github.manasmods.tensura.storage.TensuraStorages.getExistenceFrom(p);
+        var bystanderExist=io.github.manasmods.tensura.storage.TensuraStorages.getExistenceFrom(bystander);
+        var spell=io.github.manasmods.tensura.registry.magic.AspectualMagics.MENTAL_CRUSH.get();
+        var cfg=io.github.manasmods.tensura.ability.magic.aspectual.mental.MentalCrushMagic.CONFIG;
+        var instance=spell.createDefaultInstance();if(!storage.learnSkill(instance,null))return "FAIL native Mental Crush skill learn";
+        var fragility=io.github.manasmods.tensura.registry.effect.TensuraMobEffects.getReference(io.github.manasmods.tensura.registry.effect.TensuraMobEffects.FRAGILITY);
+        var blindness=io.github.manasmods.tensura.registry.effect.TensuraMobEffects.getReference(io.github.manasmods.tensura.registry.effect.TensuraMobEffects.FLASHED_BLINDNESS);
+        var insanity=io.github.manasmods.tensura.registry.effect.TensuraMobEffects.getReference(io.github.manasmods.tensura.registry.effect.TensuraMobEffects.INSANITY);
+        var effects=List.of(fragility,blindness,insanity);
+        var spiritual=io.github.manasmods.tensura.registry.attribute.TensuraAttributes.MAX_SPIRITUAL_HEALTH;
+        var pMax=p.getAttribute(spiritual);var cMax=payer.getAttribute(spiritual);
+        if(casterExist==null||wearerExist==null||bystanderExist==null||pMax==null||cMax==null)return "FAIL native Mental Crush spiritual storage";
+        double oldPBase=pMax.getBaseValue(),oldCBase=cMax.getBaseValue(),oldP=wearerExist.getSpiritualHealth(),oldC=casterExist.getSpiritualHealth();
+        pMax.setBaseValue(Math.max(oldPBase,10000));cMax.setBaseValue(Math.max(oldCBase,20000));
+        // Distinct real native maximum SHP values distinguish recipient-native calculations.
+        double pSpirit=p.getAttributeValue(spiritual),cSpirit=payer.getAttributeValue(spiritual);
+        var resist=io.github.manasmods.tensura.registry.skill.ResistanceSkills.SPIRITUAL_ATTACK_RESISTANCE.get();
+        var nullify=io.github.manasmods.tensura.registry.skill.ResistanceSkills.SPIRITUAL_ATTACK_NULLIFICATION.get();
+        var resistInstance=resist.createDefaultInstance();var nullInstance=nullify.createDefaultInstance();
+        boolean learnedResist=false,learnedNull=false;
+        boolean[] observe={true},veto={false};int[] directSpiritual={0},returnedSpiritual={0},wrongSpiritual={0};
+        float[] directRaw={0},returnedRaw={0},directNative={0},returnedNative={0};
+        // Native Architectury spiritual event; this listener is inert after fixture and only
+        // ever vetoes the exact disposable caster return in the dedicated mode.
+        io.github.manasmods.tensura.event.TensuraEntityEvents.SPIRITUAL_HURT_EVENT.register((target,attacker,amount,resistance,damage,source)->{
+            if(!observe[0]||source.get()==null||!source.get().is(io.github.manasmods.tensura.damage.TensuraDamageTypes.MIND_CRUSH))return dev.architectury.event.EventResult.pass();
+            if(target==p){directSpiritual[0]++;directRaw[0]=amount;directNative[0]=damage.get();if(attacker!=payer||source.get().getEntity()!=payer)wrongSpiritual[0]++;}
+            if(target==payer){returnedSpiritual[0]++;returnedRaw[0]=amount;returnedNative[0]=damage.get();if(attacker!=p||source.get().getEntity()!=p)wrongSpiritual[0]++;if(veto[0])return dev.architectury.event.EventResult.interruptFalse();}
+            return dev.architectury.event.EventResult.pass();
+        });
+        var wearerStatuses=new java.util.HashMap<Holder<MobEffect>,ElementalStatusSample>();
+        var casterStatuses=new java.util.HashMap<Holder<MobEffect>,ElementalStatusSample>();int[] wrongStatus={0};
+        Consumer<net.neoforged.neoforge.event.entity.living.MobEffectEvent.Applicable> statusObserver=e->{
+            var status=e.getEffectInstance();if(status==null||!effects.contains(status.getEffect()))return;
+            if(e.getEntity()==p){if(e.getEffectSource()!=payer)wrongStatus[0]++;wearerStatuses.put(status.getEffect(),new ElementalStatusSample(status.getDuration(),status.getAmplifier()));}
+            if(e.getEntity()==payer){if(e.getEffectSource()!=p)wrongStatus[0]++;casterStatuses.put(status.getEffect(),new ElementalStatusSample(status.getDuration(),status.getAmplifier()));}
+        };
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST,true,net.neoforged.neoforge.event.entity.living.MobEffectEvent.Applicable.class,statusObserver);
+        try{
+            if(pSpirit<=cfg.minSHP||cSpirit<=cfg.minSHP||pSpirit==cSpirit)return "FAIL Mental Crush distinct susceptible native spiritual capacity";
+            for(int mode=0;mode<6;mode++){
+                boolean ward=mode!=0,creative=mode==2;veto[0]=mode==3;
+                ring(p,ward);payer.gameMode.changeGameModeForPlayer(creative?GameType.CREATIVE:GameType.SURVIVAL);payer.setInvulnerable(false);
+                if(mode==4){var nativeResist=storage.getSkill(resistInstance.getSkillId()).orElse(null);if(nativeResist==null){learnedResist=storage.learnSkill(resistInstance,null);nativeResist=storage.getSkill(resistInstance.getSkillId()).orElse(null);}
+                    if(nativeResist==null)return "FAIL Mental Crush stored resistance";nativeResist.setMastery(Math.max(0,nativeResist.getMastery()));nativeResist.setToggled(true);storage.updateSkill(nativeResist,true);
+                    if(!io.github.manasmods.tensura.ability.SkillUtils.isSkillToggled(payer,resist))return "FAIL Mental Crush native resistance active";}
+                if(mode==5){var nativeNull=storage.getSkill(nullInstance.getSkillId()).orElse(null);if(nativeNull==null){learnedNull=storage.learnSkill(nullInstance,null);nativeNull=storage.getSkill(nullInstance.getSkillId()).orElse(null);}
+                    if(nativeNull==null)return "FAIL Mental Crush stored nullification";nativeNull.setMastery(Math.max(0,nativeNull.getMastery()));nativeNull.setToggled(true);storage.updateSkill(nativeNull,true);
+                    if(!io.github.manasmods.tensura.ability.SkillUtils.isSkillToggled(payer,nullify))return "FAIL Mental Crush native nullification active";}
+                boolean insanitySeen=false;
+                // Use real native optional RNG rolls until the metadata-carrying insanity
+                // occurs in both normal/warded paths; no native config or chance changes.
+                int attempts=mode<=1?32:1;
+                for(int attempt=0;attempt<attempts;attempt++){
+                    for(var effect:effects){p.removeEffect(effect);payer.removeEffect(effect);bystander.removeEffect(effect);}
+                    wearerExist.setSpiritualHealth(pSpirit);wearerExist.markDirty();casterExist.setSpiritualHealth(cSpirit);casterExist.markDirty();
+                    double other=bystanderExist.getSpiritualHealth();float playerHp=p.getHealth(),casterHp=payer.getHealth();
+                    payer.connection.teleport(p.getX()+4,p.getY(),p.getZ(),90,0);payer.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,p.getEyePosition());
+                    instance.setMastery(0);instance.setCoolDown(0,0);existenceSeed(casterExist,pool);double before=casterExist.getMagicule();
+                    directSpiritual[0]=0;returnedSpiritual[0]=0;wrongSpiritual[0]=0;directRaw[0]=0;returnedRaw[0]=0;directNative[0]=0;returnedNative[0]=0;wrongStatus[0]=0;wearerStatuses.clear();casterStatuses.clear();
+                    spell.onRelease(instance,payer,20000,0,0);
+                    double debit=before-casterExist.getMagicule(),pLoss=pSpirit-wearerExist.getSpiritualHealth(),cLoss=cSpirit-casterExist.getSpiritualHealth();
+                    System.out.println("DIABLO_REFLECTION Tensura Mental Crush mode="+mode+" attempt="+attempt+" wearerSHP="+pSpirit+"->"+wearerExist.getSpiritualHealth()+" casterSHP="+cSpirit+"->"+casterExist.getSpiritualHealth()+" directEvents="+directSpiritual[0]+" returnEvents="+returnedSpiritual[0]+" nativeRaw="+directRaw[0]+"/"+returnedRaw[0]+" nativeAfterEvent="+directNative[0]+"/"+returnedNative[0]+" debit="+debit+" wearerStatus="+wearerStatuses+" casterStatus="+casterStatuses);
+                    if(wrongSpiritual[0]!=0||wrongStatus[0]!=0||p.getHealth()!=playerHp||payer.getHealth()!=casterHp||bystanderExist.getSpiritualHealth()!=other)return "FAIL Mental Crush physical health, bystander, or true source changed";
+                    if(!creative&&Math.abs(cfg.magiculeCost-debit)>.001)return "FAIL Mental Crush native single debit";
+                    if(mode==0){double expected=(float)Math.max(pSpirit*cfg.shpMultiplier,cfg.minSHP);if(Math.abs(directRaw[0]-expected)>.01||pLoss<=0||Math.abs(pLoss-directNative[0])>.01||cLoss!=0||directSpiritual[0]!=1||returnedSpiritual[0]!=0||!casterStatuses.isEmpty())return "FAIL Mental Crush native ringless spiritual damage";}
+                    else if(pLoss!=0||directSpiritual[0]!=0||!wearerStatuses.isEmpty())return "FAIL Mental Crush ring wearer spiritual/status leak";
+                    if(mode==1||mode==4){double expected=(float)(mode==4?Math.max(cSpirit*cfg.shpMultiplierResist,cfg.minSHPResisted):Math.max(cSpirit*cfg.shpMultiplier,cfg.minSHP));
+                        if(Math.abs(returnedRaw[0]-expected)>.01||cLoss<=0||Math.abs(cLoss-returnedNative[0])>.01||returnedSpiritual[0]!=1)return "FAIL Mental Crush reflected native recipient SHP/resistance";}
+                    if((mode==2||mode==5)&&(cLoss!=0||returnedSpiritual[0]!=0||!casterStatuses.isEmpty()))return "FAIL Mental Crush native protected/nullified caster";
+                    if(mode==3&&(cLoss!=0||returnedSpiritual[0]!=1))return "FAIL Mental Crush native spiritual event veto ignored";
+                    if(mode==0||mode==1||mode==3||mode==4){var actual=ward?casterStatuses:wearerStatuses;
+                        if(!new ElementalStatusSample(cfg.fragilityDuration,cfg.fragilityLevel-1).equals(actual.get(fragility))||!new ElementalStatusSample(2,1).equals(actual.get(blindness)))return "FAIL Mental Crush native aftereffect values";
+                        if(actual.containsKey(insanity)){var applied=(ward?payer:p).getEffect(insanity);
+                            if(!(applied instanceof io.github.manasmods.tensura.effect.template.TensuraMobEffectInstance nativeEffect)||!java.util.Objects.equals(nativeEffect.tensura$getSource(),(ward?p:payer).getUUID())||nativeEffect.tensura$getSourceAbility()==null||nativeEffect.tensura$getSourceAbility().getSkill()!=spell||applied.getDuration()!=cfg.insanityDuration||applied.getAmplifier()<0||applied.getAmplifier()>=cfg.insanityLevel)return "FAIL Mental Crush native insanity source/ability metadata";
+                            insanitySeen=true;break;}
+                    }
+                    if(mode>1)break;
+                }
+                if(mode<=1&&!insanitySeen)return "FAIL Mental Crush native optional insanity roll not observed";
+            }
+            return "PASS Tensura native Mental Crush actual spiritual pool/source/veto, status metadata, native resistance/nullification and single debit";
+        }finally{
+            observe[0]=false;veto[0]=false;NeoForge.EVENT_BUS.unregister(statusObserver);
+            if(learnedNull)storage.forgetSkill(nullInstance.getSkillId(),null);if(learnedResist)storage.forgetSkill(resistInstance.getSkillId(),null);
+            storage.forgetSkill(instance.getSkillId(),null);payer.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+            for(var effect:effects){p.removeEffect(effect);payer.removeEffect(effect);bystander.removeEffect(effect);}
+            pMax.setBaseValue(oldPBase);cMax.setBaseValue(oldCBase);wearerExist.setSpiritualHealth(oldP);wearerExist.markDirty();casterExist.setSpiritualHealth(oldC);casterExist.markDirty();
+        }
+    }
+    private static void existenceSeed(io.github.manasmods.tensura.storage.ep.IExistence existence,double pool){existence.setMagicule(pool);existence.markDirty();}
 
     private static void impactNew(ServerPlayer p,LivingEntity caster,boolean zap)throws ReflectiveOperationException{
         Class<?> c=Class.forName(MAHOU+"entity.LightningEntity");
