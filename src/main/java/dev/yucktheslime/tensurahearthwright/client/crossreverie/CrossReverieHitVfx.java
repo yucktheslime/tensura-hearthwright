@@ -16,7 +16,7 @@ import java.util.*;
 public final class CrossReverieHitVfx {
     private CrossReverieHitVfx(){}
     private static final int MAX_ACTIVE=32,MAX_SEEN=128,MAX_DRAW=8;
-    private record Key(int caster,int nonce,UUID target){}
+    private record Key(int caster,int nonce,UUID target,boolean defeat){}
     private static final class Active {
         final CrossReverieHitCue cue;final long start;Vec3 last;boolean logged;
         Active(CrossReverieHitCue cue,long start){this.cue=cue;this.start=start;last=new Vec3(cue.x(),cue.y(),cue.z());}
@@ -30,12 +30,14 @@ public final class CrossReverieHitVfx {
         if(l!=level||time<previousTime)reset(l);
         previousTime=time;
         SEEN.entrySet().removeIf(e->time-e.getValue()>160);
-        ACTIVE.entrySet().removeIf(e->time-e.getValue().start>=DiabloHitScenes.life(e.getValue().cue.page()));
+        ACTIVE.entrySet().removeIf(e->time-e.getValue().start>=DiabloHitScenes.life(e.getValue().cue.page(),e.getValue().cue.coldTicks()));
     }
     public static void receive(CrossReverieHitCue cue){
         var l=Minecraft.getInstance().level;if(l==null||cue==null)return;
         long now=l.getGameTime();prune(l,now);
-        var key=new Key(cue.caster(),cue.nonce(),cue.uuid());
+        var key=new Key(cue.caster(),cue.nonce(),cue.uuid(),!cue.survived());
+        if(cue.survived()&&SEEN.containsKey(new Key(cue.caster(),cue.nonce(),cue.uuid(),true)))return;
+        if(!cue.survived())ACTIVE.remove(new Key(cue.caster(),cue.nonce(),cue.uuid(),false));
         if(SEEN.containsKey(key))return;
         SEEN.put(key,now);while(SEEN.size()>MAX_SEEN)SEEN.remove(SEEN.keySet().iterator().next());
         ACTIVE.put(key,new Active(cue,now));while(ACTIVE.size()>MAX_ACTIVE)ACTIVE.remove(ACTIVE.keySet().iterator().next());

@@ -27,7 +27,7 @@ public final class CrossReverieRules {
      * is ring equipment, not a spell page. The additional two slots intentionally have no spell IDs. */
     public enum Page {
         FLIGHT(1, false, .04, 4, 4,0),
-        DARK_ARC_SEEK(1,false,.06,12,8,.15),
+        DARK_ARC_SEEK(1,false,.06,0,8,.15), // tap: higher forms resolved server-side
         BLACK_HOLE_ARROW(1,false,.12,18,15,.3),
         ABSOLUTE_ZERO(2,false,.15,25,20,.45),
         FLARE_BURST(2,false,.15,25,20,.45),
@@ -43,7 +43,13 @@ public final class CrossReverieRules {
         APOCALYPSE_ABYSS(5,true,.65,90,180,4.5),
         DARK_BULLET(1,false,.003,0,0,.035), // appended; ordinary, repeated native projectile
         HEAVENS_FALL(2,false,.008,0,0,.075), // rapid summoned stone
-        MATOI_IZUNA(4,false,.27,30,40,1.25); // focused lightning with bounded arc splash
+        MATOI_IZUNA(4,false,.27,30,40,1.25), // focused lightning with bounded arc splash
+        MAGIC_MINE(2,false,.09,10,12,.28),
+        FREEZE_ZONE(2,false,.075,14,14,.32),
+        CROSS_BLIZZARD(3,false,.24,35,32,.65),
+        LIGHTNING_BULLET(4,false,.12,0,20,.85),
+        AERO_SHREDDER(5,false,.30,35,45,1.1),
+        MULTIPLEX_MAGIC(4,false,.36,80,50,1.35); // fourth held dark form
         public final int tier,chargeTicks,cooldownSeconds;
         public final boolean grand;
         public final double magiculeFraction,damageFactor;

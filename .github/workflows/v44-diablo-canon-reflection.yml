@@ -1,11 +1,11 @@
-name: V45 canon Apocalypse, Matoi and staff contact verification
+name: V45 integrated canon spell family verification
 on:
   push:
-    branches: [rodwave/v45-cinematic-canon]
+    branches: [rodwave/v45-complete-canon]
 permissions:
   contents: read
 concurrency:
-  group: v45-cinematic-canon
+  group: v45-complete-canon
   cancel-in-progress: true
 jobs:
   graphical-test:
@@ -47,6 +47,8 @@ jobs:
           python3 .github/scripts/fetch_mods.py "$RUNNER_TEMP/hearthwright-runtime" all
           curl -fsSL --retry 3 'https://edge.forgecdn.net/files/7760/267/mowziesmobs-1.21.1-1.8.2.jar' -o "$RUNNER_TEMP/hearthwright-runtime/mowziesmobs-1.21.1-1.8.2.jar"
           echo "b8e7e39fb6430326de7fbb193db56588ee8bd04d0054527924fe588f37131e4f  $RUNNER_TEMP/hearthwright-runtime/mowziesmobs-1.21.1-1.8.2.jar" | sha256sum -c -
+          curl -fsSL --retry 3 'https://cdn.modrinth.com/data/TKB6INcv/versions/QdnXYimH/ars_nouveau-1.21.1-5.14.0.jar' -o "$RUNNER_TEMP/hearthwright-runtime/ars_nouveau-1.21.1-5.14.0.jar"
+          echo "24cb2ec429f830428fb7d133c6240605431d3ea6dfa0a0e5dc513a0f52b22092  $RUNNER_TEMP/hearthwright-runtime/ars_nouveau-1.21.1-5.14.0.jar" | sha256sum -c -
           mkdir -p ../jars
           cp "$RUNNER_TEMP/hearthwright-deps/"*.jar ../jars/
           unzip -qo "$RUNNER_TEMP/hearthwright-deps"/manascore*.jar 'META-INF/jars/*' -d "$RUNNER_TEMP/manascore"
@@ -118,6 +120,7 @@ jobs:
           cp verification/diablo-combat-v31/DiabloGraphicsClientFixture.java src/main/java/dev/yucktheslime/tensurahearthwright/client/crossreverie/
           cp verification/diablo-combat-v31/DiabloAttackFixture.java src/main/java/dev/yucktheslime/tensurahearthwright/modules/crossreverie/
           cp verification/diablo-combat-v31/IafGorgonImmunityFixture.java src/main/java/dev/yucktheslime/tensurahearthwright/modules/crossreverie/
+          cp verification/diablo-combat-v31/ArsReflectionFixture.java src/main/java/dev/yucktheslime/tensurahearthwright/modules/crossreverie/
           sed -i '/if (v == null) v = CrossReverieCinematics.view/a\        if (v == null) v = dev.yucktheslime.tensurahearthwright.client.crossreverie.DiabloGraphicsClientFixture.view(partial);' src/main/java/dev/yucktheslime/tensurahearthwright/mixin/client/TalkCameraMixin.java
       - name: Build disposable graphics fixture
         run: |
@@ -267,10 +270,10 @@ jobs:
           command('gamemode survival @a')
           results=[]
           native_audio_log_offset=pathlib.Path('client.log').stat().st_size
-          native_pages=['DARK_BULLET','HEAVENS_FALL','MATOI_IZUNA','APOCALYPSE_ABYSS']
+          native_pages=['MAGIC_MINE','FREEZE_ZONE','FREEZE_CLOSE','FREEZIA','CROSS_BLIZZARD','LIGHTNING_BULLET','CHARGED_LIGHTNING','AERO_SHREDDER','DARK_ARC_SEEK','BLACK_HOLE_ARROW','GRAVITY_ABYSS','MULTIPLEX_MAGIC','NARAKU','APOCALYPSE_ABYSS']
           for page in native_pages:
               flag=pathlib.Path('graphics-client/cinematic-observer.flag')
-              if page in ('DARK_BULLET','HEAVENS_FALL','DARK_ARC_SEEK','BLACK_HOLE_ARROW','SHINING_LANCE','DARKNESS_LANCE'): flag.touch()
+              if page in ('LIGHTNING_BULLET','FREEZE_ZONE','DARK_BULLET','HEAVENS_FALL','DARK_ARC_SEEK','BLACK_HOLE_ARROW','SHINING_LANCE','DARKNESS_LANCE'): flag.touch()
               else: flag.unlink(missing_ok=True)
               command('gamemode survival @a')
               command('time set 13500') # prevent sunlight damage on undead fixture targets
@@ -342,8 +345,8 @@ jobs:
                       video.send_signal(signal.SIGINT)
                       try: video.wait(timeout=10)
                       except subprocess.TimeoutExpired: video.kill(); video.wait()
-              if page in ['ABSOLUTE_ZERO','DARK_PRESS','GREATER_DARK_PRESS']:
-                  command('tick sprint 650t')
+              if page in ['ABSOLUTE_ZERO','FREEZE_ZONE','FREEZE_CLOSE','FREEZIA','DARK_PRESS','GREATER_DARK_PRESS','LIGHTNING_BULLET','CHARGED_LIGHTNING','DARK_ARC_SEEK','BLACK_HOLE_ARROW','GRAVITY_ABYSS','MULTIPLEX_MAGIC']:
+                  command('tick sprint 1100t')
                   time.sleep(5)
                   for n in range(20):
                       if 'sprint' not in command('tick query').lower(): break
@@ -362,18 +365,20 @@ jobs:
           command('tp @a 0.5 100.1 0.5 facing 0.5 101.7 20')
           command('time set 13500')
           time.sleep(3)
+          ars=command('execute as @a at @s run diabloattackfixture ars')
+          (out/'native-ars.txt').write_text(ars)
           gorgon=command('execute as @a at @s run diabloattackfixture gorgon')
           (out/'native-gorgon.txt').write_text(gorgon)
           reflection=command('execute as @a at @s run diabloattackfixture reflection_and_return')
           (out/'native-reflection-return.txt').write_text(reflection)
           (out/'native-attack-results.txt').write_text('\n'.join(results)+'\n')
           (out/'native-reflection-trace.txt').write_text('\n'.join(l for l in pathlib.Path('server.log').read_text(errors='replace').splitlines() if 'DIABLO_REFLECTION' in l or 'starter ring' in l))
-          if 'PASS reflection' not in reflection or 'PASS IAF' not in gorgon: raise RuntimeError('Reflection: '+reflection+'; Gorgon: '+gorgon)
+          if 'PASS reflection' not in reflection or 'PASS IAF' not in gorgon or 'PASS Ars' not in ars: raise RuntimeError('Reflection: '+reflection+'; Gorgon: '+gorgon+'; Ars: '+ars)
           print('NATIVE ATTACK RESULTS', results,flush=True)
           (out/'client-shader-diagnostics.txt').write_text('\n'.join(line for line in pathlib.Path('client.log').read_text(errors='replace').splitlines() if 'shaderpack' in line.lower() or 'shader' in line.lower() and ('failed' in line.lower() or 'error' in line.lower())))
           imports = __import__('re')
           passes = [imports.search(r'\bPASS ([A-Z_]+)\b', row) for row in results]
-          if not all('durableTargetsSurvived=true' in row for row in results): raise RuntimeError('Durable target verification failed')
+          if not all('durableTargetsSurvived=true' in row or 'intentionalLethalFreeze=true' in row or 'intentionalNarakuExecution=true' in row for row in results): raise RuntimeError('Durable target verification failed')
           if len(results)!=len(native_pages) or any(m is None for m in passes) or {m.group(1) for m in passes}!=set(native_pages):
               raise RuntimeError('Native attack outcomes were incomplete or failed; see preserved diagnostics')
           with pathlib.Path('client.log').open('rb') as log:
@@ -382,9 +387,9 @@ jobs:
           audio_events=[line for line in native_log.splitlines() if 'diablo-audio ' in line]
           hit_events=[line for line in native_log.splitlines() if 'diablo-hit ' in line and ' rendered victim=' in line]
           (out/'native-hit-vfx-log.txt').write_text('\n'.join(hit_events)+'\n')
-          cue_page=lambda page: {'FREEZIA':'ABSOLUTE_ZERO','GREATER_DARK_PRESS':'DARK_PRESS'}.get(page,page).lower()
+          cue_page=lambda page: {'FREEZIA':'ABSOLUTE_ZERO','FREEZE_CLOSE':'ABSOLUTE_ZERO','CHARGED_LIGHTNING':'MATOI_IZUNA','GREATER_DARK_PRESS':'DARK_PRESS'}.get(page,page).lower()
           for page in native_pages:
-              if not any('diablo-hit '+cue_page(page)+' rendered victim=' in line and 'survived=true' in line for line in hit_events): raise RuntimeError('Missing real surviving hit visual for '+page)
+              if not any('diablo-hit '+cue_page(page)+' rendered victim=' in line and ('survived=true' in line or page in ('FREEZE_CLOSE','CROSS_BLIZZARD','NARAKU')) for line in hit_events): raise RuntimeError('Missing real hit visual for '+page)
           (out/'native-audio-event-log.txt').write_text('\n'.join(audio_events)+'\n')
           audio_report=[]
           for page in native_pages:

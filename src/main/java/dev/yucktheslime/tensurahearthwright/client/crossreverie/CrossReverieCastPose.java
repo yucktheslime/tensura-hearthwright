@@ -141,8 +141,9 @@ public final class CrossReverieCastPose {
             // Ignore a stale nonce if a different cast is already active on this player.
             boolean rapid=cue.page().rapid()&&cue.phase()==CrossReverieCue.DESCENT
                 &&current!=null&&current.key.page().equals(page);
-            if(current!=null&&!matching&&!rapid)return;
-            Frame start=matching||rapid?current.frame(now):null;
+            boolean continuation=current!=null&&current.key.nonce()==cue.nonce();
+            if(current!=null&&!matching&&!rapid&&!continuation)return;
+            Frame start=matching||rapid||continuation?current.frame(now):null;
             ACTIVE.remove(cue.caster());
             ACTIVE.put(cue.caster(),new Active(key,Stage.RELEASE,now,
                 CrossReveriePoseTimeline.releaseLength(page),Math.max(1,cue.page().chargeTicks),start));

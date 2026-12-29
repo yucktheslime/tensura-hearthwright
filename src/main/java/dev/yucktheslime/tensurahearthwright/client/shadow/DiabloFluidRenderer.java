@@ -51,7 +51,7 @@ public final class DiabloFluidRenderer {
         Vec3 flat=direction.multiply(1,0,1);flat=flat.lengthSqr()<1e-5?new Vec3(0,0,1):flat.normalize();
         SCENE.draw(c.page(),c.phase(),c.nonce(),age,c.ticks(),c.radius(),actor.x,actor.y,actor.z,flat.x,flat.z,c.x(),c.y(),c.z());
         if(!frost.isEmpty()){
-            double front=16*Math.min(1,age/32),fade=Math.min(1,Math.max(0,(100-age)/20.0));
+            double front=16*Math.min(1,age/(c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.CROSS_BLIZZARD?20:32)),fade=Math.min(1,Math.max(0,(100-age)/20.0));
             int max=particles==2?700:particles==1?1100:1600,n=0;
             for(var face:frost){
                 if(face.distance()>front||n++>=max)break;
@@ -64,7 +64,7 @@ public final class DiabloFluidRenderer {
             int count=Math.min(MESH.quads[list],list==GlowMesh.SOLID?2200:5200)*4;
             if(count<=0)continue;
             boolean additive=list==GlowMesh.LIGHT;
-            boolean emissive=c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.WHITE_NOVA||c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.APOCALYPSE_ABYSS||c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.MATOI_IZUNA;
+            boolean emissive=c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.WHITE_NOVA||c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.APOCALYPSE_ABYSS||c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.MATOI_IZUNA||c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.MAGIC_MINE;
             var type=additive?Types.LIGHT:emissive?Types.SOLID:Types.MATERIAL;
             VertexConsumer out=buffers.getBuffer(type);float[] data=MESH.at[list];int[] argb=MESH.argb[list];
             try{
@@ -88,7 +88,7 @@ public final class DiabloFluidRenderer {
         int particles=mc.options.particles().get().getId();
         HIT_SCENE.quality=(particles==0?.46:particles==1?.32:.18)*(cam.distanceTo(target)>32?.7:1);
         HIT_SCENE.calm=mc.options.hideLightningFlash().get()||mc.options.screenEffectScale().get()<.35;
-        HIT_SCENE.draw(c.page(),c.nonce(),age,target.x,target.y,target.z,c.width(),c.height(),c.survived());
+        HIT_SCENE.draw(c.page(),c.nonce(),age,target.x,target.y,target.z,c.width(),c.height(),c.survived(),c.coldTicks());
         int total=0;
         var buffers=mc.renderBuffers().bufferSource();
         Matrix4f m=event.getPoseStack().last().pose();

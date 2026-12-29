@@ -31,6 +31,12 @@ public final class CrossReverieCombatVfx {
     private record Profile(float charge,float impact,float spin,float lift,boolean doubleSeal){}
     private static final Map<Key,Active> ACTIVE=new LinkedHashMap<>();
     private static final Map<Page,Profile> PROFILE=Map.ofEntries(
+        Map.entry(Page.LIGHTNING_BULLET,new Profile(1.25f,1.5f,0f,0f,false)),
+        Map.entry(Page.AERO_SHREDDER,new Profile(3f,10f,0f,0f,false)),
+        Map.entry(Page.MAGIC_MINE,new Profile(1.3f,3.5f,0f,0f,false)),
+        Map.entry(Page.FREEZE_ZONE,new Profile(.68f,.9f,0f,0f,false)),
+        Map.entry(Page.CROSS_BLIZZARD,new Profile(1.8f,16f,0f,0f,false)),
+        Map.entry(Page.MULTIPLEX_MAGIC,new Profile(2.7f,8f,0f,0f,false)),
         Map.entry(Page.MATOI_IZUNA,new Profile(2.4f,5f,0f,0f,false)),
         Map.entry(Page.HEAVENS_FALL,       new Profile(.48f,.56f, 0f,.0f,false)),
         Map.entry(Page.DARK_BULLET,         new Profile(.35f,.42f, 0f,.0f,false)),
@@ -54,11 +60,14 @@ public final class CrossReverieCombatVfx {
         Key key=new Key(cue.caster(),cue.nonce());
         if(cue.phase()==CrossReverieCue.STOP){ACTIVE.remove(key);return;}
         if(!PROFILE.containsKey(cue.page()))return;
-        ACTIVE.entrySet().removeIf(entry->entry.getKey().caster()==cue.caster()&&!entry.getKey().equals(key));
+        ACTIVE.entrySet().removeIf(entry->entry.getKey().caster()==cue.caster()&&!entry.getKey().equals(key)&&entry.getValue().cue().page()!=Page.MAGIC_MINE&&cue.page()!=Page.MAGIC_MINE);
         var actor=level.getEntity(cue.caster());
         Vec3 origin=actor==null?new Vec3(cue.x(),cue.y(),cue.z()):actor.position().add(0,actor.getBbHeight()*.72,0);
         Vec3 direction=actor==null?new Vec3(0,0,1):actor.getLookAngle();
         List<FreeziaFrostSurface.Face> frost=cue.page()==Page.ABSOLUTE_ZERO&&cue.phase()==CrossReverieCue.IMPACT&&cue.radius()>=16?FreeziaFrostSurface.capture(level,new Vec3(cue.x(),cue.y(),cue.z())):List.of();
+        if(cue.page()==Page.CROSS_BLIZZARD&&cue.phase()==CrossReverieCue.IMPACT)
+            frost=FreeziaFrostSurface.capture(level,new Vec3(cue.x(),cue.y(),cue.z())).stream()
+                .filter(face->dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.blizzardCone(face.x()+.5-cue.x(),face.z()+.5-cue.z(),direction.x,direction.z)).toList();
         ACTIVE.put(key,new Active(cue,level,level.getGameTime(),origin,direction,frost));
         while(ACTIVE.size()>24)ACTIVE.remove(ACTIVE.keySet().iterator().next());
     }
@@ -86,7 +95,7 @@ public final class CrossReverieCombatVfx {
             }
             if(age>=c.ticks()||c.page()==Page.WHITE_NOVA&&c.phase()==CrossReverieCue.DESCENT)continue;
             // Rapid fire uses its own small moving orb, never a repeated ground seal/texture.
-            if(c.page().rapid()||c.page()==Page.MATOI_IZUNA||c.page()==Page.APOCALYPSE_ABYSS)continue; // authored procedural lightning sigil
+            if(c.page().rapid()||c.page()==Page.APOCALYPSE_ABYSS||c.page()==Page.MATOI_IZUNA||c.page()==Page.MAGIC_MINE||c.page()==Page.FREEZE_ZONE||c.page()==Page.CROSS_BLIZZARD||c.page()==Page.LIGHTNING_BULLET||c.page()==Page.AERO_SHREDDER||c.page()==Page.MULTIPLEX_MAGIC)continue; // authored procedural lightning sigil
             Profile p=PROFILE.get(c.page());
             if(p==null){it.remove();continue;}
             float t=clamp(age/Math.max(1f,c.ticks()));

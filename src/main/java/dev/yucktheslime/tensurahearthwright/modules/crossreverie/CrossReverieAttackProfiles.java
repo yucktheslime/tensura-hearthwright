@@ -6,7 +6,7 @@ import static dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossRev
  * The original Page IDs, tiers, costs and cooldowns remain stable. */
 public final class CrossReverieAttackProfiles {
     private CrossReverieAttackProfiles() {}
-    public enum Motion { GUIDED, ARROW, LIGHT_LANCE, DARK_LANCE, FIELD, WAVE, WHITE_DESCENT, FOCUSED_DESCENT, INFINITY_CHARGE, COMPRESSION, DARK_PRISON, RUNE_FIELD, STRAIGHT_BULLET, STONE_BARRAGE, LIGHTNING_RUSH }
+    public enum Motion { GUIDED, ARROW, LIGHT_LANCE, DARK_LANCE, FIELD, WAVE, WHITE_DESCENT, FOCUSED_DESCENT, INFINITY_CHARGE, COMPRESSION, DARK_PRISON, RUNE_FIELD, STRAIGHT_BULLET, STONE_BARRAGE, LIGHTNING_RUSH, GROUND_WARD, ICE_SHARD, ICE_LOCK, MULTIPLEX }
 
     public record Profile(Motion motion, double range, double radius, double speed,
                           int delayTicks, int waveTicks, int targetBudget, boolean focused) {
@@ -18,11 +18,17 @@ public final class CrossReverieAttackProfiles {
         if(page==null||page==Page.FLIGHT)return null;
         return switch(page){
             case DARK_ARC_SEEK -> new Profile(Motion.GUIDED,28,0,1.55,0,0,1,true);
+            case MULTIPLEX_MAGIC -> new Profile(Motion.MULTIPLEX,32,8,0,96,0,12,true);
             case DARK_BULLET -> new Profile(Motion.STRAIGHT_BULLET,26,0,8,0,0,1,false);
             case HEAVENS_FALL -> new Profile(Motion.STONE_BARRAGE,24,0,8,2,0,1,false);
             case MATOI_IZUNA -> new Profile(Motion.LIGHTNING_RUSH,32,5,0,MATOI_FINAL_TICKS,0,4,true);
             case BLACK_HOLE_ARROW -> new Profile(Motion.ARROW,28,4,2.35,15,0,48,true);
-            case ABSOLUTE_ZERO -> new Profile(Motion.WAVE,8,3,0,0,12,48,false);
+            case MAGIC_MINE -> new Profile(Motion.GROUND_WARD,20,3.5,0,90,0,8,false);
+            case FREEZE_ZONE -> new Profile(Motion.ICE_SHARD,28,0,2.8,0,0,1,false);
+            case ABSOLUTE_ZERO -> new Profile(Motion.ICE_LOCK,3,3,0,3,0,1,true);
+            case CROSS_BLIZZARD -> new Profile(Motion.WAVE,16,16,0,0,20,48,false);
+            case LIGHTNING_BULLET -> new Profile(Motion.LIGHT_LANCE,32,0,8,0,0,1,false);
+            case AERO_SHREDDER -> new Profile(Motion.FIELD,28,10,0,48,0,16,false);
             case FLARE_BURST -> new Profile(Motion.WAVE,28,7,0,0,8,48,false);
             case GRAVITY_ABYSS -> new Profile(Motion.FIELD,28,10,0,24,0,48,false);
             case WHITE_NOVA -> new Profile(Motion.WHITE_DESCENT,64,64,0,64,24,128,false);
@@ -36,22 +42,70 @@ public final class CrossReverieAttackProfiles {
             default -> null;
         };
     }
+    public static final int MATOI_HOLD_TICKS=35;
+    public static Page chargedPage(Page page,long held){Page dark=darkForm(page,held);if(dark!=page)return dark;return page==Page.LIGHTNING_BULLET&&held>=MATOI_HOLD_TICKS?Page.MATOI_IZUNA:page;}
+    public static int maxHoldTicks(Page page){return page==Page.DARK_ARC_SEEK?180:page.chargeTicks+100;}
     public static final int MATOI_WRAP_TICKS=14,MATOI_FINAL_TICKS=58;
     public static double matoiPulseFraction(int elapsed){return elapsed==MATOI_WRAP_TICKS?.35:elapsed==MATOI_FINAL_TICKS?.65:0;}
+    public static final int MAGIC_MINE_ARM=8, MAGIC_MINE_MAX=3;
+    public static final double MAGIC_MINE_TRIGGER=1.35;
+    public static final int DARK_ARROW_HOLD=18,DARK_GRAVITY_HOLD=40,DARK_MULTIPLEX_HOLD=80;
+    public static final int MULTIPLEX_END=96;
+    public static Page darkForm(Page page,long held){
+        if(page!=Page.DARK_ARC_SEEK)return page;
+        return held>=DARK_MULTIPLEX_HOLD?Page.MULTIPLEX_MAGIC:held>=DARK_GRAVITY_HOLD?Page.GRAVITY_ABYSS:held>=DARK_ARROW_HOLD?Page.BLACK_HOLE_ARROW:Page.DARK_ARC_SEEK;
+    }
+    public static boolean darkFamily(Page p){return p==Page.DARK_ARC_SEEK||p==Page.BLACK_HOLE_ARROW||p==Page.GRAVITY_ABYSS||p==Page.MULTIPLEX_MAGIC;}
+    public static int multiplexPulse(int tick){return switch(tick){case 50->0;case 66->1;case 82->2;case 96->3;default->-1;};}
+    public static double multiplexFraction(int pulse){return pulse>=0&&pulse<3?.22:pulse==3?.34:0;}
     public static final int FREEZIA_HOLD_TICKS=65;
+    public static final int HARD_FREEZE_TICKS=120;
+    public static final double CLOSE_FREEZE_RANGE=3;
+    public static boolean mineArmed(int age){return age>=MAGIC_MINE_ARM&&age<of(Page.MAGIC_MINE).delayTicks();}
+    public static boolean iceFamily(Page page){return page==Page.ABSOLUTE_ZERO||page==Page.FREEZE_ZONE;}
+    public static Page iceForm(Page selected,long held,boolean close){
+        if(!iceFamily(selected))return selected;
+        return held>=FREEZIA_HOLD_TICKS||selected==Page.ABSOLUTE_ZERO||close?Page.ABSOLUTE_ZERO:Page.FREEZE_ZONE;
+    }
+    public static boolean closeFreeze(double eyeContactSquared){return Double.isFinite(eyeContactSquared)&&eyeContactSquared>=0&&eyeContactSquared<=CLOSE_FREEZE_RANGE*CLOSE_FREEZE_RANGE;}
+    /** Below/equal EP holds longer; high-EP enemies rapidly shed the small crystal.
+     * Unknown/zero native EP is not treated as a defenseless enemy. */
+    public static int smallFreezeTicks(double casterEp,double victimEp){
+        if(!Double.isFinite(casterEp)||!Double.isFinite(victimEp)||casterEp<=0||victimEp<=0)return 24;
+        return (int)Math.round(Math.max(12,Math.min(60,32*Math.sqrt(casterEp/victimEp))));
+    }
+    public static boolean hardFreeze(Page page,Profile profile){return page==Page.CROSS_BLIZZARD||page==Page.ABSOLUTE_ZERO&&profile!=null&&profile.radius()<FREEZIA_RADIUS;}
+    public static boolean lethalFreeze(Page page,Profile profile,double draw){return hardFreeze(page,profile)&&CrossReverieRules.winsRoll(.25,draw);}
+    /** A lethal roll still uses ordinary hurt with all native mitigation/caps and death handling. */
+    public static double freezeDamage(double ordinary,double health,double absorption,boolean lethal){
+        if(!lethal||!Double.isFinite(health)||!Double.isFinite(absorption)||health<=0||absorption<0)return ordinary;
+        return Math.max(ordinary,Math.min(Float.MAX_VALUE/4d,2*(health+absorption)+1));
+    }
+    public static boolean blizzardCone(double dx,double dz,double fx,double fz){
+        double length=Math.hypot(dx,dz), facing=Math.hypot(fx,fz);
+        return Double.isFinite(length)&&Double.isFinite(facing)&&facing>1e-5&&(length<.25||(dx*fx+dz*fz)/(length*facing)>=.70710678118);
+    }
     public static final double FREEZIA_RADIUS=16;
     private static final Profile FREEZIA=new Profile(Motion.WAVE,8,FREEZIA_RADIUS,0,18,32,64,false);
-    public static boolean freezia(Page page,long held){return page==Page.ABSOLUTE_ZERO&&held>=FREEZIA_HOLD_TICKS;}
+    public static boolean freezia(Page page,long held){return iceFamily(page)&&held>=FREEZIA_HOLD_TICKS;}
     public static final int DARK_PRESS_GREATER_HOLD=55;
-    public static final double NARAKU_RADIUS=12;
+    public static final double NARAKU_RADIUS=12,NARAKU_EXECUTION_CORE=3.5;
+    /** The final is a native void hurt attempt, not setHealth(0), discard or cap bypass. */
+    public static double narakuFinalDamage(double normal,double health,double absorption){
+        if(!Double.isFinite(normal)||normal<=0||!Double.isFinite(health)||health<=0||!Double.isFinite(absorption)||absorption<0)return 0;
+        double lethal=(health+absorption+1)*1.25;
+        return Double.isFinite(lethal)?Math.min(Float.MAX_VALUE,Math.max(normal,lethal)):0;
+    }
     private static final Profile GREATER_PRESS=new Profile(Motion.COMPRESSION,28,3,0,30,0,1,true);
         public static Profile forCast(Page page,long held){
+        page=chargedPage(page,held);
         if(freezia(page,held))return FREEZIA;
         if(page==Page.DARK_PRESS&&held>=DARK_PRESS_GREATER_HOLD)return GREATER_PRESS;
         return of(page);
     }
     public static double castCost(Page page,long held,double maxMagicules){
-        double base=CrossReverieRules.magiculeCost(page,maxMagicules);
+        page=chargedPage(page,held);
+        double base=CrossReverieRules.magiculeCost(freezia(page,held)?Page.ABSOLUTE_ZERO:page,maxMagicules);
         return freezia(page,held)?base*1.6:page==Page.DARK_PRESS&&held>=DARK_PRESS_GREATER_HOLD?base*1.5:base;
     }
     /** Hand-height launch, low floating approach and slow final drop. Shared pure path

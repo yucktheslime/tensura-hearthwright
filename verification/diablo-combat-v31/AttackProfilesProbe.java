@@ -20,7 +20,7 @@ public final class AttackProfilesProbe {
             check(profile.targetBudget()>0&&profile.targetBudget()<=128,"per-cast victim budget");
             check(profile.flightTicks()+profile.delayTicks()+profile.waveTicks()<=100,"bounded active ticks");
             check(profile.cueImpactTicks()>=16&&profile.cueImpactTicks()<=200,"valid unchanged packet bounds");
-            check(!profile.projectile()||profile.focused()||p.rapid(),"projectiles have native target authority");
+            check(!profile.projectile()||profile.focused()||p.rapid()||p==Page.FREEZE_ZONE||p==Page.LIGHTNING_BULLET,"projectiles have native target authority");
             check(!profile.projectile()||profile.speed()<=8,"bounded segment speed");
             check(profile.waveTicks()<=0||wavePulse(p,profile.waveTicks()),"last wave reaches max radius");
             double old=0;
@@ -31,7 +31,17 @@ public final class AttackProfilesProbe {
             }
             if(profile.waveTicks()>0)check(Math.abs(old-profile.radius())<1e-9,"reaches full radius");
         }
-        check(count==16,"Sixteen native combat pages");
+        check(count==22,"Twenty-two native combat pages");
+        check(Page.LIGHTNING_BULLET.ordinal()==20&&Page.AERO_SHREDDER.ordinal()==21,"append-only light and wind");
+        check(chargedPage(Page.LIGHTNING_BULLET,34)==Page.LIGHTNING_BULLET&&chargedPage(Page.LIGHTNING_BULLET,35)==Page.MATOI_IZUNA,"held lightning upgrade");
+        var lightningCd=new CrossReverieCooldowns();check(lightningCd.commit(Page.LIGHTNING_BULLET,100)&&!lightningCd.ready(Page.MATOI_IZUNA,499)&&lightningCd.ready(Page.MATOI_IZUNA,500),"shared lightning cooldown");
+        check(Page.MAGIC_MINE.ordinal()==17&&Page.FREEZE_ZONE.ordinal()==18&&Page.CROSS_BLIZZARD.ordinal()==19,"append-only ice and mine identifiers");
+        check(iceForm(Page.FREEZE_ZONE,18,true)==Page.ABSOLUTE_ZERO&&iceForm(Page.FREEZE_ZONE,18,false)==Page.FREEZE_ZONE&&iceForm(Page.FREEZE_ZONE,65,false)==Page.ABSOLUTE_ZERO,"situational ice selection");
+        check(smallFreezeTicks(1,100)==12&&smallFreezeTicks(100,1)==60&&smallFreezeTicks(Double.NaN,1)==24,"EP-scaled short freeze bounds");
+        check(lethalFreeze(Page.ABSOLUTE_ZERO,of(Page.ABSOLUTE_ZERO),.24999)&&!lethalFreeze(Page.ABSOLUTE_ZERO,of(Page.ABSOLUTE_ZERO),.25),"Absolute Zero single 25% boundary");
+        check(lethalFreeze(Page.CROSS_BLIZZARD,of(Page.CROSS_BLIZZARD),.24999)&&!lethalFreeze(Page.FREEZE_ZONE,of(Page.FREEZE_ZONE),0)&&!lethalFreeze(Page.ABSOLUTE_ZERO,forCast(Page.ABSOLUTE_ZERO,65),0),"only hard ice lethal");
+        check(blizzardCone(3,5,0,1)&&!blizzardCone(5,3,0,1)&&!blizzardCone(0,-5,0,1),"forward blizzard cone");
+        check(!mineArmed(7)&&mineArmed(8)&&!mineArmed(90),"bounded mine arm window");
         var lightning=of(Page.MATOI_IZUNA);
         check(Page.MATOI_IZUNA.ordinal()==16&&lightning.focused()&&lightning.motion()==Motion.LIGHTNING_RUSH&&lightning.targetBudget()==4&&lightning.delayTicks()==MATOI_FINAL_TICKS,"Lightning focused strike, bounded splash");
         double matoiTotal=0;int matoiCount=0;for(int i=0;i<=MATOI_FINAL_TICKS+3;i++){double vv=matoiPulseFraction(i);matoiTotal+=vv;if(vv>0)matoiCount++;}check(matoiCount==2&&Math.abs(matoiTotal-1)<1e-9&&MATOI_FINAL_TICKS-MATOI_WRAP_TICKS>=21,"Two separated native lightning pulses retain total damage");
@@ -46,6 +56,7 @@ public final class AttackProfilesProbe {
         check(Page.INFINITY_DETONATION.ordinal()==10&&Page.DARK_PRESS.ordinal()==11&&Page.NARAKU.ordinal()==12&&Page.APOCALYPSE_ABYSS.ordinal()==13,"append-only native mode and packet identifiers");
         check(of(Page.DARK_PRESS).motion()==Motion.COMPRESSION&&of(Page.DARK_PRESS).targetBudget()==1,"focused compression");
         check(of(Page.NARAKU).motion()==Motion.FIELD&&of(Page.NARAKU).targetBudget()==64,"sustained bounded Naraku field");
+        check(narakuFinalDamage(20,100,30)>130&&narakuFinalDamage(500,100,30)==500&&narakuFinalDamage(20,Double.NaN,30)==0,"Naraku native final calibrates current health and absorption, finite only");
         check(forCast(Page.DARK_PRESS,26).radius()==1.6&&forCast(Page.DARK_PRESS,55).radius()==3&&forCast(Page.DARK_PRESS,95).radius()==3&&of(Page.NARAKU).radius()==12,"two Dark Press holds; separately cast Naraku");
         check(forCast(Page.ABSOLUTE_ZERO,25).radius()==3&&forCast(Page.ABSOLUTE_ZERO,65).radius()==16,"short ice vs Freezia");
         check(of(Page.APOCALYPSE_ABYSS).motion()==Motion.RUNE_FIELD&&of(Page.APOCALYPSE_ABYSS).targetBudget()==24&&of(Page.APOCALYPSE_ABYSS).range()==40&&of(Page.APOCALYPSE_ABYSS).radius()==10&&category(Page.APOCALYPSE_ABYSS)==UltimateCategory.WORLD_BUSTER,"bounded world-buster domain");
@@ -58,6 +69,13 @@ public final class AttackProfilesProbe {
         for(int t=-5;t<=100;t++)check(runeMarkers(t)>=0&&runeMarkers(t)<=4,"bounded rune marker count");
         check(runeMarkers(7)==0&&runeMarkers(8)==1&&runeMarkers(16)==2&&runeMarkers(24)==3&&runeMarkers(32)==4,"staggered markers");
         check(of(Page.DARK_ARC_SEEK).motion()==Motion.GUIDED,"guided arc");
+        check(Page.MULTIPLEX_MAGIC.ordinal()==22&&of(Page.MULTIPLEX_MAGIC).motion()==Motion.MULTIPLEX&&of(Page.MULTIPLEX_MAGIC).targetBudget()==12,"appended bounded combo");
+        check(darkForm(Page.DARK_ARC_SEEK,0)==Page.DARK_ARC_SEEK&&darkForm(Page.DARK_ARC_SEEK,17)==Page.DARK_ARC_SEEK&&darkForm(Page.DARK_ARC_SEEK,18)==Page.BLACK_HOLE_ARROW&&darkForm(Page.DARK_ARC_SEEK,39)==Page.BLACK_HOLE_ARROW&&darkForm(Page.DARK_ARC_SEEK,40)==Page.GRAVITY_ABYSS&&darkForm(Page.DARK_ARC_SEEK,79)==Page.GRAVITY_ABYSS&&darkForm(Page.DARK_ARC_SEEK,80)==Page.MULTIPLEX_MAGIC,"four exclusive dark charge boundaries");
+        check(chargedPage(Page.DARK_ARC_SEEK,80)==Page.MULTIPLEX_MAGIC&&forCast(Page.DARK_ARC_SEEK,80).motion()==Motion.MULTIPLEX&&Math.abs(castCost(Page.DARK_ARC_SEEK,80,100)-CrossReverieRules.magiculeCost(Page.MULTIPLEX_MAGIC,100))<1e-9,"actual held combo resolution/cost");
+        var darkCooldown=new CrossReverieCooldowns();
+        check(darkCooldown.commit(Page.MULTIPLEX_MAGIC,100)&&!darkCooldown.ready(Page.DARK_ARC_SEEK,101)&&!darkCooldown.ready(Page.BLACK_HOLE_ARROW,101)&&!darkCooldown.ready(Page.GRAVITY_ABYSS,101)&&darkCooldown.ready(Page.DARK_ARC_SEEK,1100),"persisted family deadline forbids legacy bypass");
+        double comboTotal=0;int phases=0;for(int tick=0;tick<=100;tick++){int stage=multiplexPulse(tick);if(stage>=0){check(stage==phases++,"combo pulse order");comboTotal+=multiplexFraction(stage);}}
+        check(phases==4&&Math.abs(comboTotal-1)<1e-9,"single combo budget across four native impacts");
         check(of(Page.BLACK_HOLE_ARROW).motion()==Motion.ARROW&&of(Page.BLACK_HOLE_ARROW).delayTicks()==15,"collision then brief field");
         check(of(Page.SHINING_LANCE).speed()>of(Page.DARKNESS_LANCE).speed(),"light lance distinct speed");
         check(of(Page.ABSOLUTE_ZERO).waveTicks()!=of(Page.FLARE_BURST).waveTicks(),"freeze vs fire timing");

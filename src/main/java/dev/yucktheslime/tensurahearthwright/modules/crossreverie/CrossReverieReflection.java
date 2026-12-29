@@ -171,7 +171,7 @@ public final class CrossReverieReflection {
     }
     @SubscribeEvent(priority=EventPriority.HIGHEST)
     public static void onMagicDamage(LivingIncomingDamageEvent event){
-        if(event.isCanceled()||!(event.getEntity() instanceof ServerPlayer holder)||RETURNING.get())return;
+        if(event.isCanceled()||!(event.getEntity() instanceof ServerPlayer holder)||RETURNING.get()||CrossReverieArsAdapter.returningTo(holder))return;
         var source=event.getSource();
         if(!equipped(holder)||!magic(source)||!Float.isFinite(event.getAmount())||event.getAmount()<=0)return;
         LivingEntity caster=originalCaster(source.getEntity());
@@ -187,7 +187,7 @@ public final class CrossReverieReflection {
     @SubscribeEvent(priority=EventPriority.LOWEST)
     public static void onMagicEffect(MobEffectEvent.Applicable event){
         if(event.getResult()==MobEffectEvent.Applicable.Result.DO_NOT_APPLY||RETURNING.get()
-            ||!(event.getEntity() instanceof ServerPlayer holder)||event.getEffectInstance()==null
+            ||!(event.getEntity() instanceof ServerPlayer holder)||CrossReverieArsAdapter.returningTo(holder)||event.getEffectInstance()==null
             ||event.getEffectInstance().getEffect().value().isBeneficial())return;
         Entity origin=event.getEffectSource();LivingEntity caster=originalCaster(origin);
         boolean nativeMagic=false;

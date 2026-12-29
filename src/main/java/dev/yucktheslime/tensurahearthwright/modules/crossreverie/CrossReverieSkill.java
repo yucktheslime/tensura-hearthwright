@@ -44,7 +44,11 @@ final class CrossReverieSkill extends Skill {
     }
     @Override public int nextMode(LivingEntity who,ManasSkillInstance skill,int mode,boolean reverse){
         int count=getModes(skill);
-        for(int i=1;i<=count;i++){int next=Math.floorMod(mode+(reverse?-i:i),count);if(open(who,next))return next;}
+        for(int i=1;i<=count;i++){int next=Math.floorMod(mode+(reverse?-i:i),count);if(facade){
+            var candidate=page(next);
+            if(candidate==CrossReverieRules.Page.MATOI_IZUNA||candidate==CrossReverieRules.Page.BLACK_HOLE_ARROW||candidate==CrossReverieRules.Page.GRAVITY_ABYSS||candidate==CrossReverieRules.Page.MULTIPLEX_MAGIC)continue;
+            if(candidate==CrossReverieRules.Page.ABSOLUTE_ZERO&&open(who,CrossReverieRules.Page.FREEZE_ZONE.ordinal()+1))continue;
+        }if(open(who,next))return next;}
         return mode;
     }
     @Override public String getModeId(ManasSkillInstance skill,int mode){
@@ -80,7 +84,7 @@ final class CrossReverieSkill extends Skill {
         if(CrossReverieSpells.release(p,selected)){
             // Dark Bullet cadence is persisted per shot in server ticks. A native whole-second
             // cooldown here would interrupt held firing and its corresponding release callback.
-            if(!selected.rapid())skill.setCoolDown(selected.cooldownSeconds,mode);
+            if(!selected.rapid()){long remaining=CrossReverieSavedData.get(p).remaining(p.getUUID(),selected,p.serverLevel().getServer().overworld().getGameTime());if(remaining>0&&remaining<Long.MAX_VALUE)skill.setCoolDown((int)Math.min(Integer.MAX_VALUE,(remaining+19)/20),mode);}
             addMasteryPoint(skill,e);
         }
     }

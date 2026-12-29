@@ -66,6 +66,13 @@ public final class DiabloAttackFixture {
                 dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.CROSS_REVERIE_TERRAIN.set(true);
                 ctx.getSource().sendSuccess(()->Component.literal("White Nova terrain mode: "+dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.CROSS_REVERIE_TERRAIN.get()),false);return 1;
             }))
+            .then(Commands.literal("ars").executes(ctx->{
+                ServerPlayer p=ctx.getSource().getPlayerOrException();
+                boolean old=p.isInvulnerable();String result;
+                try{p.setInvulnerable(false);result=ArsReflectionFixture.verify(p);}
+                finally{p.setInvulnerable(old);}
+                ctx.getSource().sendSuccess(()->Component.literal(result),false);return result.startsWith("PASS")?1:0;
+            }))
             .then(Commands.literal("gorgon").executes(ctx->{
                 ServerPlayer p=ctx.getSource().getPlayerOrException();
                 var old=p.getOffhandItem().copy();boolean oldInvulnerable=p.isInvulnerable();
@@ -89,7 +96,7 @@ public final class DiabloAttackFixture {
             .then(Commands.argument("page",StringArgumentType.word()).executes(ctx->{
                 ServerPlayer p=ctx.getSource().getPlayerOrException();
                 Page page;String label=StringArgumentType.getString(ctx,"page").toUpperCase(Locale.ROOT);
-                try{page=switch(label){case "FREEZIA"->Page.ABSOLUTE_ZERO;case "GREATER_DARK_PRESS"->Page.DARK_PRESS;default->Page.valueOf(label);};}
+                try{page=switch(label){case "FREEZIA","FREEZE_CLOSE"->Page.FREEZE_ZONE;case "CHARGED_LIGHTNING"->Page.MATOI_IZUNA;case "GREATER_DARK_PRESS"->Page.DARK_PRESS;default->Page.valueOf(label);};}
                 catch(IllegalArgumentException bad){ctx.getSource().sendFailure(Component.literal("Unknown combat page"));return 0;}
                 String error=start(p,page,label);
                 if(error!=null){ctx.getSource().sendFailure(Component.literal(error));return 0;}
@@ -266,10 +273,10 @@ public final class DiabloAttackFixture {
         for(Page page:Page.values()){
             if(!CrossReverieSpells.implemented(page))continue;
             var key=CrossReverieSpells.damageType(page);
-            String expected=page==Page.MATOI_IZUNA?"cross_reverie_lightning":page==Page.NARAKU?"cross_reverie_void":page.grand?"cross_reverie_ultimate":"cross_reverie_spell";
+            String expected=(page==Page.MATOI_IZUNA||page==Page.LIGHTNING_BULLET)?"cross_reverie_lightning":page==Page.NARAKU?"cross_reverie_void":page.grand?"cross_reverie_ultimate":"cross_reverie_spell";
             if(!key.location().getPath().equals(expected))return "FAIL wrong selected damage key "+page+" "+key.location();
             var source=new DamageSource(registry.getHolderOrThrow(key),p,p);
-            if((page==Page.MATOI_IZUNA)!=tag(source,"is_lightning"))return "FAIL native lightning tag "+page;
+            if((page==Page.MATOI_IZUNA||page==Page.LIGHTNING_BULLET)!=tag(source,"is_lightning"))return "FAIL native lightning tag "+page;
             for(String id:List.of("bypasses_armor","bypasses_resistance","bypasses_effects")){
                 if(tag(source,id)!=(page.grand||page==Page.NARAKU&&id.equals("bypasses_armor")))return "FAIL damage tag mismatch "+page+" "+id;
             }
@@ -317,8 +324,8 @@ public final class DiabloAttackFixture {
         Vec3 forward=p.getLookAngle().multiply(1,0,1).normalize();
         if(forward.lengthSqr()<.5)return "FAIL horizontal aim";
         Vec3 side=new Vec3(-forward.z,0,forward.x);
-        int hold=switch(label){case "FREEZIA"->65;case "GREATER_DARK_PRESS"->55;default->page.chargeTicks;};
-        Vec3 center=p.position().add(forward.scale(7));
+        int hold=switch(label){case "FREEZIA"->65;case "GREATER_DARK_PRESS"->55;case "CHARGED_LIGHTNING"->CrossReverieAttackProfiles.MATOI_HOLD_TICKS;case "BLACK_HOLE_ARROW"->CrossReverieAttackProfiles.DARK_ARROW_HOLD;case "GRAVITY_ABYSS"->CrossReverieAttackProfiles.DARK_GRAVITY_HOLD;case "MULTIPLEX_MAGIC"->CrossReverieAttackProfiles.DARK_MULTIPLEX_HOLD;default->page.chargeTicks;};
+        Vec3 center=p.position().add(forward.scale(page==Page.ABSOLUTE_ZERO||label.equals("FREEZE_CLOSE")?2.0:7));
         // Separate hostile and neutral targets both within all area-effect radii.
         Mob hostile=spawn(p,EntityType.ZOMBIE,center);
         Mob secondary=spawn(p,EntityType.ZOMBIE,label.equals("FREEZIA")?center.add(forward.scale(5)):center.add(side.scale(2.8)));
@@ -352,8 +359,15 @@ public final class DiabloAttackFixture {
     private static void fail(ServerPlayer p,Run r,String why){finish(p,r,"FAIL "+r.page+" "+why);}
     private static boolean near(double a,double b,double tolerance){return Double.isFinite(a)&&Double.isFinite(b)&&Math.abs(a-b)<=tolerance;}
     private static boolean damaged(LivingEntity e,float initial){return !e.isAlive()||e.getHealth()<initial-.01f;}
+    private static Page inputPage(Run r){
+        if(r.label.equals("CHARGED_LIGHTNING"))return Page.LIGHTNING_BULLET;
+        if(r.label.equals("FREEZIA"))return Page.FREEZE_ZONE;
+        return switch(r.page){case BLACK_HOLE_ARROW,GRAVITY_ABYSS,MULTIPLEX_MAGIC->Page.DARK_ARC_SEEK;default->r.page;};
+    }
     private static int minDelay(Page page){
         return switch(page){
+            case AERO_SHREDDER -> 7;
+            case MULTIPLEX_MAGIC -> 49;
             case MATOI_IZUNA -> CrossReverieAttackProfiles.MATOI_WRAP_TICKS-1;
             case BLACK_HOLE_ARROW -> 14;
             case ABSOLUTE_ZERO,FLARE_BURST -> 3;
@@ -411,10 +425,10 @@ public final class DiabloAttackFixture {
             double before=TensuraBridge.getMagicules(p).orElse(Double.NaN);
             storage.handleSkillRelease(instance,key,mode,false);r.nativeHold=false;
             if(!near(before,TensuraBridge.getMagicules(p).orElse(Double.NaN),.0001)
-                ||CrossReverieSpells.held(p,r.page)){fail(p,r,"native bullet release did not stop fire");return;}
+                ||CrossReverieSpells.held(p,inputPage(r))){fail(p,r,"native bullet release did not stop fire");return;}
             r.stageTick=time;r.release=true;return;
         }
-        if(remaining>0&&deadline>r.bulletDeadline||CrossReverieSpells.held(p,r.page)){
+        if(remaining>0&&deadline>r.bulletDeadline||CrossReverieSpells.held(p,inputPage(r))){
             fail(p,r,"bullet fired after native release");return;
         }
         if(age<10)return;
@@ -439,9 +453,9 @@ public final class DiabloAttackFixture {
                 fail(p,r,"environment damaged targets before cast");return;
             }
             double before=TensuraBridge.getMagicules(p).orElse(Double.NaN);
-            CrossReverieSpells.press(p,r.page);
+            CrossReverieSpells.press(p,inputPage(r));
             double after=TensuraBridge.getMagicules(p).orElse(Double.NaN);
-            if(!near(before,after,.0001)||!CrossReverieSpells.held(p,r.page)){
+            if(!near(before,after,.0001)||!CrossReverieSpells.held(p,inputPage(r))){
                 fail(p,r,"press rejected or debited before release");return;
             }
             r.started=true;r.stageTick=now(p);return;
@@ -452,8 +466,8 @@ public final class DiabloAttackFixture {
                 fail(p,r,"damage during charge");return;
             }
             double before=TensuraBridge.getMagicules(p).orElse(Double.NaN);
-            r.expected=CrossReverieAttackProfiles.castCost(r.page,age,TensuraBridge.getMaxMagicules(p).orElse(Double.NaN));
-            boolean ok=CrossReverieSpells.release(p,r.page);
+            r.expected=CrossReverieAttackProfiles.castCost(r.label.equals("FREEZE_CLOSE")?Page.ABSOLUTE_ZERO:r.page,age,TensuraBridge.getMaxMagicules(p).orElse(Double.NaN));
+            boolean ok=CrossReverieSpells.release(p,inputPage(r));
             double after=TensuraBridge.getMagicules(p).orElse(Double.NaN);
             r.debit=before-after;
             if(!ok||!near(r.debit,r.expected,Math.max(.0001,r.expected*1e-8))){
@@ -462,7 +476,7 @@ public final class DiabloAttackFixture {
             if(CrossReverieSavedData.get(p).remaining(p.getUUID(),r.page,now(p))<=0){
                 fail(p,r,"persisted cooldown not committed");return;
             }
-            if(CrossReverieSpells.release(p,r.page)||!near(after,TensuraBridge.getMagicules(p).orElse(Double.NaN),.0001)){
+            if(CrossReverieSpells.release(p,inputPage(r))||!near(after,TensuraBridge.getMagicules(p).orElse(Double.NaN),.0001)){
                 fail(p,r,"duplicate release charged again");return;
             }
             if(damaged(r.hostile,r.hostileHealth)){fail(p,r,"instant damage before first projectile/field tick");return;}
@@ -471,18 +485,22 @@ public final class DiabloAttackFixture {
         if(damaged(r.neutral,r.neutralHealth)){fail(p,r,"neutral target hurt");return;}
         if(!r.secondary.isRemoved())r.minSecondDistance=Math.min(r.minSecondDistance,r.secondary.position().distanceTo(r.center));
         if(damaged(r.hostile,r.hostileHealth)&&r.damageTick<0)r.damageTick=(int)age;
-        if(r.damageTick>=0&&r.damageTick<minDelay(r.page)){
+        if(r.damageTick>=0&&r.damageTick<minDelay(r.label.equals("FREEZE_CLOSE")?Page.ABSOLUTE_ZERO:r.page)){
             fail(p,r,"premature native damage at "+r.damageTick);return;
         }
         if(r.page==Page.APOCALYPSE_ABYSS&&r.hostile.getHealth()<r.apocalypsePrevHealth-.01f){r.apocalypseHits++;r.apocalypseLastHit=(int)age;r.apocalypsePrevHealth=r.hostile.getHealth();}
-        var profile=CrossReverieAttackProfiles.forCast(r.page,r.hold);
+        Page actual=r.label.equals("FREEZE_CLOSE")?Page.ABSOLUTE_ZERO:r.page;
+        var profile=CrossReverieAttackProfiles.forCast(actual,r.hold);
         if(r.page==Page.MATOI_IZUNA&&age>=CrossReverieAttackProfiles.MATOI_WRAP_TICKS+3&&age<CrossReverieAttackProfiles.MATOI_FINAL_TICKS-3&&!Float.isFinite(r.matoiEarlyHealth))r.matoiEarlyHealth=r.hostile.getHealth();
         int end=profile.flightTicks()+profile.delayTicks()+profile.waveTicks()+12;
         if(age<end)return;
         if(r.page==Page.MATOI_IZUNA&&(!Float.isFinite(r.matoiEarlyHealth)||r.matoiEarlyHealth>=r.hostileHealth-.01f||r.hostile.getHealth()>=r.matoiEarlyHealth-.01f)){fail(p,r,"Matoi missing first electrocution or final pillar damage");return;}
         if(r.damageTick<0){fail(p,r,"no real hostile health loss "+nativeState(p));return;}
         if(r.page==Page.APOCALYPSE_ABYSS&&(r.apocalypseHits<2||r.apocalypseLastHit<88)){fail(p,r,"missing sustained elemental/final native damage hits="+r.apocalypseHits+" last="+r.apocalypseLastHit);return;}
-        if(!r.hostile.isAlive()||!r.secondary.isAlive()){fail(p,r,"durable display victim died");return;}
+        boolean survived=r.hostile.isAlive()&&r.secondary.isAlive();
+        boolean hard=CrossReverieAttackProfiles.hardFreeze(actual,profile);
+        if(r.page==Page.NARAKU&&(r.hostile.isAlive()||r.secondary.isAlive())){fail(p,r,"Naraku execution did not defeat ordinary caught fixture hostiles");return;}
+        if(!survived&&!hard&&r.page!=Page.NARAKU){fail(p,r,"durable display victim died");return;}
         if(profile.targetBudget()>1&&!damaged(r.secondary,r.secondaryHealth)){
             fail(p,r,"area failed to hurt second hostile");return;
         }
@@ -492,7 +510,7 @@ public final class DiabloAttackFixture {
         for(var entry:r.apocalypseBlocks.entrySet())if(!p.serverLevel().getBlockState(entry.getKey()).equals(entry.getValue())){fail(p,r,"Apocalypse domain changed terrain "+entry.getKey());return;}
         finish(p,r,"PASS "+r.label+" nativeDebit="+r.debit+" expected="+r.expected+" firstDamageTick="+r.damageTick
             +" neutralHealth="+r.neutral.getHealth()+" secondHostileHit="+damaged(r.secondary,r.secondaryHealth)
-            +" secondMinDistance="+r.minSecondDistance+" durableTargetsSurvived=true hostileHealth="+r.hostile.getHealth()+"/"+r.hostile.getMaxHealth());
+            +" secondMinDistance="+r.minSecondDistance+" durableTargetsSurvived="+survived+" intentionalLethalFreeze="+(!survived&&hard)+" intentionalNarakuExecution="+(r.page==Page.NARAKU&&!survived)+" hostileHealth="+r.hostile.getHealth()+"/"+r.hostile.getMaxHealth());
     }
     @SubscribeEvent public static void logout(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event){if(!enabled()||!(event.getEntity() instanceof ServerPlayer p))return;Run r=RUNS.get(p.getUUID());if(r!=null)fail(p,r,"fixture actor disconnected");var after=AFTERMATH.remove(p.getUUID());if(after!=null)after.run.cleanup();}
 }

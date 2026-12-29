@@ -7,15 +7,19 @@ import dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRul
 public final class DiabloHitScenes extends GlowPieces {
     public DiabloHitScenes(GlowMesh mesh){super(mesh);}
     public static int life(Page page){return switch(page){
-        case ABSOLUTE_ZERO->80;
+        case ABSOLUTE_ZERO,CROSS_BLIZZARD->120;
+        case FREEZE_ZONE->60;
+        case MAGIC_MINE->20;
         case FLARE_BURST,INFINITY_DETONATION->60;
         case BLACK_HOLE_ARROW,GRAVITY_ABYSS,DARKNESS_LANCE,NARAKU->44;
         case DARK_PRESS,APOCALYPSE_ABYSS,SHINING_LANCE,ANNIHILATION_SPHERE->36;
         case WHITE_NOVA,DARK_ARC_SEEK->28;
+        case LIGHTNING_BULLET->16; case AERO_SHREDDER->30; case MULTIPLEX_MAGIC->44;
         case MATOI_IZUNA->68;
         case HEAVENS_FALL,DARK_BULLET->10;
         default->0;
     };}
+    public static int life(Page page,int coldTicks){return coldTicks<0?24:coldTicks>0?Math.max(12,coldTicks):life(page);}
     private static double bound(double x,double lo,double hi){return Double.isFinite(x)?Math.max(lo,Math.min(hi,x)):lo;}
     private void fan(double x,double y,double z,double r,double high,double a,int color){
         for(int i=0;i<many(14);i++){
@@ -65,12 +69,24 @@ public final class DiabloHitScenes extends GlowPieces {
         }
     }
     public void draw(Page page,int nonce,double age,double x,double y,double z,double width,double height,boolean survived){
-        int lifetime=life(page);if(lifetime<=0||!Double.isFinite(age)||age<0||age>=lifetime)return;
+        draw(page,nonce,age,x,y,z,width,height,survived,0);
+    }
+    public void draw(Page page,int nonce,double age,double x,double y,double z,double width,double height,boolean survived,int coldTicks){
+        int lifetime=life(page,coldTicks);if(lifetime<=0||!Double.isFinite(age)||age<0||age>=lifetime)return;
         t=clock=age;life=lifetime;seed=nonce;
         double r=bound(width*.85,.42,3),h=bound(height,.55,7),in=ease((age+1)/3),out=1-ease((age-(lifetime-15))/15),a=in*out*(survived?1:.65);
         double pulse=1-ease(age/16),opening=out(0,12);
         double cy=y+h*.52;
         switch(page){
+            case LIGHTNING_BULLET -> {dot(x,cy,z,r*.8,h*.3,0xFFF1FA,a*pulse);fan(x,cy,z,r*1.45,h*.55,a,0xFFD9ED);}
+            case AERO_SHREDDER -> {wrap(x,y,z,r*1.4,h,a*.75,0xDDF39B,1);slash(x,y,z,r*1.5,h,a*.8,0xF6FFD7,1);fan(x,cy,z,r*1.5,h,a*.6,0xBDD45C);}
+            case MULTIPLEX_MAGIC -> {
+                double power=a*(calm?.5:1);
+                for(int i=0;i<5;i++){final double g=i*2.399963+age*.05;
+                    thread(q->{double d=r*(2.0-1.4*q),turn=g+q*1.4;return p(x+Math.cos(turn)*d,y+h*Math.sin(Math.PI*q),z+Math.sin(turn)*d);},q->power*Math.sin(Math.PI*q),22,.14,0xB93DAA);
+                }
+                wrap(x,y,z,r*.88,h,power*.7,0x722164,2);dot(x,cy,z,r*.70,h*.46,0xB950BE,power*.24);
+            }
             case MATOI_IZUNA -> {
                 double glow=a*(calm?.38:1),radius0=bound(width*.72,.55,5.8),high=bound(height,.65,12);
                 int n=Math.max(5,many(15));
@@ -115,9 +131,10 @@ public final class DiabloHitScenes extends GlowPieces {
                 dot(x,cy,z,r*.66,r*.66,0x40136B,a*.5);
                 ring(x,y+.05,z,r*(1.6-.85*ease(age/35)),.07,0xD3AAFF,a*.78);
             }
-            case ABSOLUTE_ZERO -> {
+            case ABSOLUTE_ZERO,FREEZE_ZONE,CROSS_BLIZZARD -> {
+                if(coldTicks<0){fan(x,y+h*.35,z,r*1.6,h,a*.7,0xCAEEFF);dot(x,cy,z,r*.85,h*.6,0xD7F5FF,a*.25);break;}
                 // A solid, translucent faceted frozen prison rises from the feet.
-                double grow=ease(age/9),release=1-ease((age-62)/18);
+                double grow=ease(age/5),release=1-ease((age-(lifetime-15))/15);
                 double solid=a*release*.91;
                 if(survived){
                     // Eight overlapping broad ice prisms visibly surround the actual mob.
@@ -131,7 +148,7 @@ public final class DiabloHitScenes extends GlowPieces {
                     iceCrystal(x+Math.cos(g)*d,y-.04,z+Math.sin(g)*d,r*.38,h*(.3+.45*rnd(i,7))*grow,g,solid*.76);
                 }
                 dot(x,cy,z,r*.95,h*.55,0xB5E8FF,a*.12);
-                if(age<14||age>62)fan(x,y+h*.35,z,r*1.9,h,a*.75,0xC8F2FF);
+                if(age<14||age>lifetime-18)fan(x,y+h*.35,z,r*1.9,h,a*.75,0xC8F2FF);
             }
             case FLARE_BURST, INFINITY_DETONATION -> {
                 for(int i=0;i<many(22);i++){
@@ -173,9 +190,16 @@ public final class DiabloHitScenes extends GlowPieces {
                 ring(x,y+.10,z,r*(1.9-.85*opening),.11,0xD2A1FF,a*.78);
             }
             case NARAKU -> {
-                for(int i=0;i<many(12);i++){double g=i*6.283/many(12),rr=r*1.3;beam(LINE,p(x+Math.cos(g)*rr,y,z+Math.sin(g)*rr),p(x+Math.cos(g)*rr,y+h*1.2,z+Math.sin(g)*rr),.05,0x73B2DE,a*.55,a*.55);}
-                wrap(x,y,z,r*1.1,h,a*.9,0x8BB8DB,2);
-                ring(x,y+.08,z,r*1.35,.075,0x88EEFF,a*.7);
+                // Dark violet wrapping while alive; shrinking dust only after actual native defeat.
+                if(survived){
+                    wrap(x,y,z,r*1.1,h,a*.8,0x7C2D95,2);
+                    ring(x,y+.08,z,r*1.28,.075,0xCA58AF,a*.7);
+                }else{
+                    double vanish=1-ease(age/28);
+                    for(int i=0;i<many(36);i++){double g=i*2.399963+age*.14,d=r*(.4+.9*rnd(i,77))*vanish;
+                        dot(x+Math.cos(g)*d,cy+(rnd(i,82)-.5)*h*vanish,z+Math.sin(g)*d,.085*vanish,.07*vanish,i%2==0?0xCD53BB:0x6D227F,a*vanish);
+                    }
+                }
             }
             case ANNIHILATION_SPHERE -> {
                 wrap(x,y-.08,z,r*(2.1-1.0*ease(age/22)),h*1.22,a,0xE172FF,2);
@@ -188,7 +212,7 @@ public final class DiabloHitScenes extends GlowPieces {
                 ring(x,y+.1,z,r*(1.8-.6*opening),.09,0xFCE4FF,a*.7);
                 dot(x,cy,z,r*.75,h*.55,0xFFFFFF,a*(calm?.12:.28));
             }
-            case WHITE_NOVA -> {
+            case MAGIC_MINE,WHITE_NOVA -> {
                 // Strictly post-hit only, never a trail on the descending star.
                 fan(x,cy,z,r*3.0,h*1.45,a*.55,0xF3F8FF);
                 dot(x,cy,z,r*1.1,h*.7,0xE2F4FF,pulse*.65);

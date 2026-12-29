@@ -137,7 +137,7 @@ public final class CrossReverieSpellAudio {
             to=new Vec3(cue.x(),cue.y(),cue.z());
             var caster=level.getEntity(token.caster());
             boolean projectile=switch(token.page()){
-                case HEAVENS_FALL, DARK_BULLET, DARK_ARC_SEEK, BLACK_HOLE_ARROW, SHINING_LANCE, DARKNESS_LANCE->true;
+                case HEAVENS_FALL, DARK_BULLET, DARK_ARC_SEEK, BLACK_HOLE_ARROW, SHINING_LANCE, DARKNESS_LANCE, FREEZE_ZONE, LIGHTNING_BULLET->true;
                 default->false;
             };
             boolean falling=token.page()==Page.WHITE_NOVA||token.page()==Page.ANNIHILATION_SPHERE;

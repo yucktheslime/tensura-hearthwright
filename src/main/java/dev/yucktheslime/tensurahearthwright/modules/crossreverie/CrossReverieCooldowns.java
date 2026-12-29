@@ -16,6 +16,12 @@ public final class CrossReverieCooldowns {
     public synchronized long remaining(Page page,long now){
         if(page==null||now<0)return Long.MAX_VALUE;
         long expiry=Math.max(pages.getOrDefault(page,0L),page.grand?grandUntil:0L);
+        if(CrossReverieAttackProfiles.iceFamily(page))expiry=Math.max(expiry,pages.getOrDefault(page==Page.ABSOLUTE_ZERO?Page.FREEZE_ZONE:Page.ABSOLUTE_ZERO,0L));
+        if(page==Page.MATOI_IZUNA||page==Page.LIGHTNING_BULLET)expiry=Math.max(expiry,pages.getOrDefault(page==Page.MATOI_IZUNA?Page.LIGHTNING_BULLET:Page.MATOI_IZUNA,0L));
+        if(CrossReverieAttackProfiles.darkFamily(page)){
+            for(Page sibling:new Page[]{Page.DARK_ARC_SEEK,Page.BLACK_HOLE_ARROW,Page.GRAVITY_ABYSS,Page.MULTIPLEX_MAGIC})
+                expiry=Math.max(expiry,pages.getOrDefault(sibling,0L));
+        }
         return Math.max(0,expiry-now);
     }
     public synchronized boolean ready(Page page,long now){return remaining(page,now)==0;}

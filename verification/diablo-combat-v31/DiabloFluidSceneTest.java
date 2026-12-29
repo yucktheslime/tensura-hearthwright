@@ -14,7 +14,7 @@ public final class DiabloFluidSceneTest {
        int ticks=phase==0?page.chargeTicks:phase==2?switch(page){case WHITE_NOVA->64;case ANNIHILATION_SPHERE->24;case INFINITY_DETONATION->18;case APOCALYPSE_ABYSS->90;case MATOI_IZUNA->58;default->44;}:page==Page.MATOI_IZUNA?46:36;
        int life=DiabloFluidScenes.visualLife(page,phase,ticks);
        for(double t=0;t<=life;t+=.75){
-        m.clear();s.draw(page,phase,12345,t,ticks,page==Page.WHITE_NOVA?64:page==Page.INFINITY_DETONATION?16:page==Page.APOCALYPSE_ABYSS?10:page==Page.MATOI_IZUNA?5:0,0,0,0,0,1,0,0,13);
+        m.clear();s.draw(page,phase,12345,t,ticks,page==Page.WHITE_NOVA?64:page==Page.INFINITY_DETONATION||page==Page.CROSS_BLIZZARD?16:page==Page.APOCALYPSE_ABYSS?10:page==Page.MATOI_IZUNA?5:page==Page.MAGIC_MINE?3.5:0,0,0,0,0,1,0,0,13);
         int n=m.quads[GlowMesh.LIGHT];max=Math.max(max,n);
         int solid=m.quads[GlowMesh.SOLID];if(solid>2200)throw new AssertionError("Solid budget");
         for(int i=0;i<solid*20;i++)if(!Float.isFinite(m.at[GlowMesh.SOLID][i]))throw new AssertionError("Nonfinite solid vertex");
@@ -29,7 +29,7 @@ public final class DiabloFluidSceneTest {
           if(solid==0)throw new AssertionError("Matoi opaque column missing");
           boolean opaque=false;for(int i=0;i<solid*4;i++)if((m.argb[GlowMesh.SOLID][i]>>>24)==255)opaque=true;
           if(!opaque)throw new AssertionError("Matoi column is transparent");
-        }else if(!(page==Page.MATOI_IZUNA&&phase==3)&&page!=Page.WHITE_NOVA&&page!=Page.APOCALYPSE_ABYSS&&page!=Page.DARK_PRESS&&page!=Page.NARAKU&&!(page==Page.ABSOLUTE_ZERO&&phase==3)&&!(page==Page.DARK_BULLET&&phase==2)&&!(page==Page.HEAVENS_FALL&&(phase==2||phase==3))&&solid!=0)throw new AssertionError("Unrelated opaque mesh");
+        }else if(!(page==Page.MATOI_IZUNA&&phase==3)&&page!=Page.WHITE_NOVA&&page!=Page.APOCALYPSE_ABYSS&&page!=Page.DARK_PRESS&&page!=Page.NARAKU&&!((page==Page.ABSOLUTE_ZERO||page==Page.CROSS_BLIZZARD||page==Page.MAGIC_MINE)&&phase==3)&&!(page==Page.DARK_BULLET&&phase==2)&&!(page==Page.HEAVENS_FALL&&(phase==2||phase==3))&&page!=Page.MULTIPLEX_MAGIC&&!(page==Page.DARK_ARC_SEEK&&phase==2)&&solid!=0)throw new AssertionError("Unrelated opaque mesh");
         if(n>5200)throw new AssertionError("Over budget: "+page+" "+phase+" "+t+" "+n);
         for(int i=0;i<n*20;i++)if(!Float.isFinite(m.at[GlowMesh.LIGHT][i]))throw new AssertionError("Nonfinite vertex");
         if(t>=life&&n!=0)throw new AssertionError("Expired spell not empty");

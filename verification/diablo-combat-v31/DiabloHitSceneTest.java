@@ -14,7 +14,7 @@ public final class DiabloHitSceneTest {
         int n=mesh.quads[GlowMesh.LIGHT]+mesh.quads[GlowMesh.SOLID];max=Math.max(n,max);samples++;
         if(n>320)throw new AssertionError("hit mesh budget "+p+" "+n);
         if(n>0)visible++;
-        if(mesh.quads[GlowMesh.SOLID]!=0&&p!=Page.ABSOLUTE_ZERO&&p!=Page.GRAVITY_ABYSS)throw new AssertionError("unexpected solid art");
+        if(mesh.quads[GlowMesh.SOLID]!=0&&p!=Page.ABSOLUTE_ZERO&&p!=Page.FREEZE_ZONE&&p!=Page.CROSS_BLIZZARD&&p!=Page.GRAVITY_ABYSS)throw new AssertionError("unexpected solid art");
         if(age>10&&age<20&&(p==Page.ABSOLUTE_ZERO||p==Page.GRAVITY_ABYSS)&&mesh.quads[GlowMesh.SOLID]==0)throw new AssertionError("missing solid ice or pressure fractures");
         for(int list:new int[]{GlowMesh.LIGHT,GlowMesh.SOLID})for(int i=0;i<mesh.quads[list]*20;i++)if(!Float.isFinite(mesh.at[list][i]))throw new AssertionError("non-finite hit geometry "+p);
       }

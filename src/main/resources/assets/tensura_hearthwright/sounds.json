@@ -561,6 +561,87 @@
       }
     ]
   },
+  "diablo_magic_mine_charge": {
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "diablo_magic_mine_release": {
+    "sounds": [
+      {
+        "name": "minecraft:block.beacon.activate",
+        "type": "event",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "diablo_magic_mine_impact": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.generic.explode",
+        "type": "event",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "diablo_freeze_zone_charge": {
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "diablo_freeze_zone_release": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.snowball.throw",
+        "type": "event",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "diablo_freeze_zone_impact": {
+    "sounds": [
+      {
+        "name": "minecraft:block.glass.break",
+        "type": "event",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "diablo_cross_blizzard_charge": {
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.resonate",
+        "type": "event",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "diablo_cross_blizzard_release": {
+    "sounds": [
+      {
+        "name": "minecraft:block.glass.break",
+        "type": "event",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "diablo_cross_blizzard_impact": {
+    "sounds": [
+      {
+        "name": "minecraft:block.powder_snow.break",
+        "type": "event",
+        "attenuation_distance": 64
+      }
+    ]
+  },
   "diablo_absolute_zero_charge": {
     "sounds": [
       {
@@ -777,6 +858,9 @@
       }
     ]
   },
+  "diablo_multiplex_magic_charge": {"sounds":[{"name":"minecraft:block.beacon.activate","type":"event","stream":false}]},
+  "diablo_multiplex_magic_release": {"sounds":[{"name":"minecraft:entity.warden.sonic_charge","type":"event","stream":false}]},
+  "diablo_multiplex_magic_impact": {"sounds":[{"name":"minecraft:entity.generic.explode","type":"event","stream":false}]},
   "diablo_matoi_izuna_charge": {"sounds":[{"name":"minecraft:block.beacon.power_select","type":"event","stream":false}]},
   "diablo_matoi_izuna_release": {"sounds":[{"name":"minecraft:entity.lightning_bolt.impact","type":"event","stream":false}]},
   "diablo_matoi_izuna_impact": {"sounds":[{"name":"minecraft:entity.lightning_bolt.thunder","type":"event","stream":false}]},
@@ -839,5 +923,11 @@
         "attenuation_distance": 112
       }
     ]
-  }
+  },
+ "diablo_lightning_bullet_charge": {"sounds":[{"name":"minecraft:block.beacon.power_select","type":"event","stream":false}]},
+ "diablo_lightning_bullet_release": {"sounds":[{"name":"minecraft:entity.firework_rocket.launch","type":"event","stream":false}]},
+ "diablo_lightning_bullet_impact": {"sounds":[{"name":"minecraft:entity.lightning_bolt.impact","type":"event","stream":false}]},
+ "diablo_aero_shredder_charge": {"sounds":[{"name":"minecraft:block.beacon.ambient","type":"event","stream":false}]},
+ "diablo_aero_shredder_release": {"sounds":[{"name":"minecraft:entity.ender_dragon.flap","type":"event","stream":false}]},
+ "diablo_aero_shredder_impact": {"sounds":[{"name":"minecraft:entity.generic.explode","type":"event","stream":false}]}
 }

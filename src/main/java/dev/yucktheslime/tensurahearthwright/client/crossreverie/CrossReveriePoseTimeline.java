@@ -209,9 +209,18 @@ public final class CrossReveriePoseTimeline {
         b(12,p(-96,8,18,-42,15,-16,4,4,0,1,-2,0,7,-5,7,-8,6,-6)),
         b(18,p(-45,7,12,-25,10,-12,-1,0,0,1,0,0,3,-2,3,-3,3,-2)));
     private static final Gesture EARTH_VOLLEY=g(p(-25,-2,20,-40,15,-18,-5,-3,2,3,0,0,-8,-5,7,10,5,-7),p(-72,14,32,-58,20,-30,-8,8,0,-5,-3,0,-10,-6,8,12,6,-8),p(-114,8,18,-65,18,-28,-5,6,0,0,-3,0,-11,-6,8,13,7,-8),4,b(2,p(-105,-4,12,-45,13,-18,8,-7,0,3,4,0,10,-6,8,-12,7,-8)),b(4,p(-72,8,18,-45,15,-18,-2,3,0,1,0,0,-3,-3,4,4,3,-3)));
+    private static final Gesture MULTIPLEX=g(
+        p(-20,-12,25,-54,24,-22,-4,-8,4,4,5,-1,-10,-6,8,14,7,-8),
+        p(-105,10,25,-80,22,-22,-10,-12,5,-12,8,-3,-15,-8,11,17,8,-9),
+        p(-171,4,12,-82,25,-17,-12,-10,4,-16,6,0,-18,-8,10,20,8,-9),12,
+        b(12,p(-165,8,20,-83,25,-18,-8,-12,4,-10,7,0,-12,-7,9,15,8,-8)),
+        b(29,p(-110,4,16,-110,18,-14,6,-4,-3,4,2,0,10,-7,8,-12,7,-7)),
+        b(42,p(-126,-12,18,-48,16,-15,4,6,-2,2,-3,0,7,-6,7,-9,6,-6)),
+        b(62,p(-99,6,13,-45,12,-13,-3,4,0,1,-1,0,4,-4,5,-4,4,-4)));
     private static final Map<String,Gesture> GESTURES=Map.ofEntries(
+        Map.entry("multiplex_magic",MULTIPLEX),
         Map.entry("heavens_fall",EARTH_VOLLEY),
-        Map.entry("matoi_izuna",LIGHTNING),
+        Map.entry("matoi_izuna",LIGHTNING),Map.entry("lightning_bullet",BULLET),Map.entry("aero_shredder",GRAVITY),Map.entry("freeze_zone",ICE),Map.entry("cross_blizzard",ICE),Map.entry("magic_mine",FIRE),
         Map.entry("dark_bullet",BULLET),Map.entry("dark_arc_seek",ARC),Map.entry("black_hole_arrow",ARROW),
         Map.entry("absolute_zero",ICE),Map.entry("flare_burst",FIRE),
         Map.entry("gravity_abyss",GRAVITY),Map.entry("gravity_abyssal",GRAVITY),
