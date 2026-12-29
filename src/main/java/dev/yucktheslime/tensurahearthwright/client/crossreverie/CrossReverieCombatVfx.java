@@ -73,7 +73,7 @@ public final class CrossReverieCombatVfx {
         var actor=level.getEntity(cue.caster());
         Vec3 origin=actor==null?new Vec3(cue.x(),cue.y(),cue.z()):actor.position().add(0,actor.getBbHeight()*.72,0);
         Vec3 rawDirection=actor==null?new Vec3(0,0,1):actor.getLookAngle();
-        Vec3 direction=cue.page()==Page.DARK_ARC_SEEK&&cue.phase()==CrossReverieCue.IMPACT&&cue.radius()>=2
+        Vec3 direction=cue.page()==Page.DARK_ARC_SEEK&&cue.phase()==CrossReverieCue.IMPACT&&cue.radius()>0
             ?ACTIVE.values().stream().filter(v->v.cue().caster()==cue.caster()&&v.cue().page()==Page.DARK_ARC_SEEK&&v.cue().phase()==CrossReverieCue.DESCENT)
                 .min(Comparator.comparingDouble(v->new Vec3(v.cue().x(),v.cue().y(),v.cue().z()).distanceToSqr(cue.x(),cue.y(),cue.z()))).map(Active::direction).orElse(rawDirection):rawDirection;
         List<FreeziaFrostSurface.Face> frost=cue.page()==Page.ABSOLUTE_ZERO&&cue.phase()==CrossReverieCue.IMPACT&&cue.radius()>=16?FreeziaFrostSurface.capture(level,new Vec3(cue.x(),cue.y(),cue.z())):List.of();

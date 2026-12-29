@@ -94,6 +94,9 @@ public final class CrossReverieAttackProfiles {
     public static final int ARROW_DELAY=8, ABYSS_AFTERMATH=130, ABYSS_ARROW=24, ABYSS_REAR=50, ABYSS_COMET=70;
     public static final double SKY_VORTEX_HEIGHT=14, SKY_VORTEX_RADIUS=7;
     public static final int BOW_GATE_TICKS=100,BOW_GATE_MAX=6,WELL_TICKS=72;
+    /** Solo Dark Arc Seek: if no projectile fed the gate, the sky vortex looses one seeking arc. */
+    public static final int ARC_LAUNCH=20,ARC_FLIGHT=10,ARC_CUE=26;
+    public static final float ARC_MARK=1.5f;
     public static final double BOW_GATE_RADIUS=2.8,BOW_FORWARD=-3.2,BOW_VERTICAL=.25,BOW_NORMAL_FORWARD=1,BOW_NORMAL_UP=0;
     public static final double WELL_BEHIND=3.5,WELL_HIGH=3.5,COMBO_BEAM_RADIUS=2.6,COMBO_ORIGIN_ELEVATION=0,COMBO_WELL_ELEVATION=0;
     public static final int COMBO_ARROW_START=74,COMBO_ARROW_ARRIVE=96;

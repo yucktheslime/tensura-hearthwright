@@ -26,15 +26,15 @@ public final class ApocalypseCameraTimeline {
         Point f=heading(actor,target),s=new Point(-f.z(),0,f.x());
         Point body=target.plus(0,1.5,0),lid=target.plus(0,h,0);
         // Over the caster's shoulder, tilting from the target up to the sky seal.
-        Point tiltCam=actor.plus(f.scale(-3)).plus(s.scale(2.2)).plus(0,2.6,0);
-        Point overCam=target.plus(f.scale(-r*1.25)).plus(s.scale(r*.3)).plus(0,h-2,0);
+        Point tiltCam=actor.plus(f.scale(-14)).plus(s.scale(6)).plus(0,3,0);
+        Point overCam=target.plus(f.scale(-r*1.9)).plus(s.scale(r*.4)).plus(0,h-3,0);
         Point overFocus=target.plus(0,.5,0);
         Point face=actor.plus(0,1.45,0);
         Point closeCam=actor.plus(f.scale(2.6)).plus(s.scale(.9)).plus(0,1.6,0);
         Point lowCam=target.plus(f.scale(-r*1.15)).plus(s.scale(r*.35)).plus(0,.8,0);
         Point lowFocus=target.plus(0,h*.72,0);
         Point wideFocus=target.plus(0,h*.45,0);
-        Point wideCam=target.plus(f.scale(-r*2.4)).plus(s.scale(r*1.6)).plus(0,h*.45,0);
+        Point wideCam=target.plus(f.scale(-r*3.0)).plus(s.scale(r*1.8)).plus(0,h*.5,0);
         int L=CrossReverieAttackProfiles.APOCALYPSE_LIGHT,S=CrossReverieAttackProfiles.APOCALYPSE_SHOUT,C=CrossReverieAttackProfiles.APOCALYPSE_CAGE;
         int P=CrossReverieAttackProfiles.APOCALYPSE_PULSE_0;
         return track(new Mark[]{
@@ -42,12 +42,12 @@ public final class ApocalypseCameraTimeline {
             new Mark(4,tiltCam,body),
             new Mark(L-2,tiltCam,lid),
             new Mark(L+8,overCam,overFocus),
-            new Mark(S-8,overCam,overFocus),
+            new Mark(S-.01,overCam,overFocus),
             new Mark(S,closeCam,face),
-            new Mark(C-4,closeCam,face),
-            new Mark(C+4,lowCam,lowFocus),
-            new Mark(P+10,lowCam,lowFocus),
-            new Mark(P+26,wideCam,wideFocus),
+            new Mark(C-.01,closeCam,face),
+            new Mark(C,lowCam,lowFocus),
+            new Mark(P-4,lowCam,lowFocus),
+            new Mark(P+6,wideCam,wideFocus),
             new Mark(CrossReverieAttackProfiles.APOCALYPSE_DURATION,wideCam,wideFocus)
         },T);
     }
@@ -55,9 +55,9 @@ public final class ApocalypseCameraTimeline {
         double r=Math.max(7,Math.min(10,radius)),h=CrossReverieAttackProfiles.APOCALYPSE_HEIGHT;
         Point f=heading(actor,target),s=new Point(-f.z(),0,f.x());
         Point wideFocus=target.plus(0,h*.45,0);
-        Point wideCam=target.plus(f.scale(-r*2.4)).plus(s.scale(r*1.6)).plus(0,h*.45,0);
-        Point upCam=target.plus(f.scale(-r*.55)).plus(s.scale(1)).plus(0,1.2,0);
-        Point upFocus=target.plus(f.scale(-r*.15)).plus(0,h,0);
+        Point wideCam=target.plus(f.scale(-r*3.0)).plus(s.scale(r*1.8)).plus(0,h*.5,0);
+        Point upCam=target.plus(f.scale(-r*2.2)).plus(s.scale(r)).plus(0,2,0);
+        Point upFocus=target.plus(0,h*.75,0);
         Point craterCam=target.plus(f.scale(-r*1.3)).plus(s.scale(r*.5)).plus(0,r*.8,0);
         Point craterFocus=target.plus(0,.8,0);
         return track(new Mark[]{

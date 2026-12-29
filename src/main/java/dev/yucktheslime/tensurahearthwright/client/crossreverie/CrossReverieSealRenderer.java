@@ -42,7 +42,8 @@ public final class CrossReverieSealRenderer {
             case SHINING_LANCE->"shining_lance_v2";
             case DARKNESS_LANCE->"darkness_lance_v2";
             case ANNIHILATION_SPHERE->"annihilation_hexagram";
-            case ABYSSAL_THRONE,WHITE_NOVA,APOCALYPSE_ABYSS,INFINITY_DETONATION,NARAKU,FLARE_BURST->p.id();
+            case APOCALYPSE_ABYSS->"apocalypse_sky";
+            case ABYSSAL_THRONE,WHITE_NOVA,INFINITY_DETONATION,NARAKU,FLARE_BURST->p.id();
             default->null;
         };
     }
@@ -87,7 +88,7 @@ public final class CrossReverieSealRenderer {
     }
     private static boolean upright(Page p){return p==Page.NARAKU||p==Page.SHINING_LANCE||p==Page.DARKNESS_LANCE||p==Page.FLIGHT||p==Page.WHITE_NOVA;}
     private static double spin(Page p,double age){
-        if(upright(p))return .12*Math.sin(age*.05);
+        if(upright(p)||p==Page.ABYSSAL_THRONE)return .12*Math.sin(age*.05);
         double speed=switch(p){case GRAVITY_ABYSS->-.05;case BLACK_HOLE_ARROW->-.06;case DARK_ARC_SEEK->-.08;case FLARE_BURST->-.06;case ABSOLUTE_ZERO->.02;default->-.035;};
         return age*speed;
     }
@@ -113,7 +114,7 @@ public final class CrossReverieSealRenderer {
     /** Records a release once per cast so the front seal outlives a very short flight cue. */
     public static void receive(CrossReverieCue c,ClientLevel level,Entity actor,Vec3 feet,Vec3 direction){
         if(actor==null||!replaces(c.page())||c.page()==Page.FLIGHT||c.phase()<CrossReverieCue.DESCENT)return;
-        if(c.page()==Page.ABYSSAL_THRONE||c.page()==Page.FLARE_BURST||c.page()==Page.ABSOLUTE_ZERO||CrossReverieAttackProfiles.darkFamily(c.page())||c.page()==Page.ANNIHILATION_SPHERE||c.page()==Page.CROSS_BLIZZARD)return;
+        if(c.page()==Page.ABYSSAL_THRONE||c.page()==Page.APOCALYPSE_ABYSS||c.page()==Page.FLARE_BURST||c.page()==Page.ABSOLUTE_ZERO||CrossReverieAttackProfiles.darkFamily(c.page())||c.page()==Page.ANNIHILATION_SPHERE||c.page()==Page.CROSS_BLIZZARD)return;
         long now=level.getGameTime();
         RELEASED.entrySet().removeIf(e->now-e.getValue()>400||now<e.getValue());
         Key k=new Key(c.caster(),c.nonce());
@@ -145,7 +146,8 @@ public final class CrossReverieSealRenderer {
             double travel=Math.max(1,c.phase()==CrossReverieCue.DESCENT?c.ticks():64);
             double want=Math.min(2.4,Math.hypot(target.x-m.x,target.z-m.z)*.4);
             held=travel*.55;
-            for(double t=0;t<=travel*.55;t+=.25){
+            held=travel*.3;
+            for(double t=0;t<=travel*.3;t+=.25){
                 double[] s=CrossReverieAttackProfiles.whiteNovaPath(t,travel,m.x,m.y,m.z,target.x,target.y,target.z);
                 at=new Vec3(s[0],s[1],s[2]);
                 if(Math.hypot(s[0]-m.x,s[2]-m.z)>=want){held=t+2;break;}
@@ -170,7 +172,7 @@ public final class CrossReverieSealRenderer {
         while(it.hasNext()){
             Front f=it.next();
             double age=mc.level.getGameTime()-f.start()+partial;
-            double shrink=ease((age-f.held())/8);
+            double shrink=ease((age-f.held())/(f.page()==Page.WHITE_NOVA?6:8));
             if(f.level()!=mc.level||age<0||shrink>=1){it.remove();continue;}
             double open=1;
             Frame fr=frame(event,f.page(),age+30,1);
@@ -234,7 +236,11 @@ public final class CrossReverieSealRenderer {
             Vec3 at=new Vec3(c.x(),c.y(),c.z());
             if(T>=CrossReverieAttackProfiles.THRONE_SPACE&&T<CrossReverieAttackProfiles.THRONE_VERDICT&&dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.throne(dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.THRONE_SPACE)&&CrossReverieCinematics.throneFilm(c.caster(),c.nonce()))return;
             double s=ease((T-CrossReverieAttackProfiles.THRONE_SEAL)/20);
-            if(s>0)frame(event,page,age*.3,s).ground(at.add(0,DiabloFluidScenes.throneSkyHeight(r),0),r*.7*s,1);
+            if(s>0){
+                // Tilted toward the caster's front so the whole crown-and-throne seal reads.
+                Vec3 f=flat(heading),seal=at.add(f.scale(-r*.55)).add(0,DiabloFluidScenes.throneSkyHeight(r),0);
+                frame(event,page,age*.3,s).layer(seal,f.add(0,-.25,0),r*.3*s,1);
+            }
             double l=ease((T-CrossReverieAttackProfiles.THRONE_LOCK)/10)*(1-ease((T-CrossReverieAttackProfiles.THRONE_VERDICT+4)/4));
             if(l>0){
                 Frame v=frame(event,page,age,l);
@@ -323,19 +329,16 @@ public final class CrossReverieSealRenderer {
                 double rr=Math.max(7,Math.min(10,c.radius())),h=CrossReverieAttackProfiles.APOCALYPSE_HEIGHT;
                 if(phase==CrossReverieCue.DESCENT){
                     double T=age*CrossReverieAttackProfiles.APOCALYPSE_DURATION/Math.max(1,c.ticks());
-                    Frame lid=frame(event,page,age*.5,ease(age/4));
-                    // The gold seal stands in for the sky lid until new art is approved.
-                    lid.ground(target.add(0,h,0),rr*1.08,1);
-                    // Smaller layered copies around the target while the anchors are set.
-                    double copies=1-ease((T-CrossReverieAttackProfiles.APOCALYPSE_CAGE)/10);
-                    for(int i=0;i<4&&copies>0;i++){
-                        double show=ease((T-i*3)/6)*copies,g=i*Math.PI/2+.4;
-                        Vec3 at=target.add(Math.cos(g)*rr*.55,2.5+i*2.6,Math.sin(g)*rr*.55);
-                        lid.ground(at,rr*(.32-.04*i)*(.4+.6*show),show*.75);
+                    double s=ease(age/8);
+                    frame(event,page,age*.5,s).ground(target.add(0,h,0),rr*1.15*(.4+.6*s),1);
+                    double g=ease((T-CrossReverieAttackProfiles.APOCALYPSE_GROUND)/12);
+                    if(g>0){
+                        Frame base=frame(event,page,0,g);
+                        new Frame(base.buf,base.m,base.cam,tex("apocalypse_ground"),page,0,base.alpha,base.calm).ground(target.add(0,.1,0),rr*1.22*(.6+.4*g),1);
                     }
                 }else{
-                    double hold=1-ease((age-8)/6);
-                    if(hold>0)frame(event,page,(age+CrossReverieAttackProfiles.APOCALYPSE_DURATION)*.5,hold).ground(target.add(0,h,0),rr*1.08,1);
+                    double hold=1-ease((age-8)/4);
+                    if(hold>0)frame(event,page,(age+CrossReverieAttackProfiles.APOCALYPSE_DURATION)*.5,hold).ground(target.add(0,h,0),rr*1.15,1);
                 }
             }
             case ABSOLUTE_ZERO->{
@@ -348,9 +351,7 @@ public final class CrossReverieSealRenderer {
                 if(c.radius()>=16)f.ground(target.add(0,7.8,0),12*(phase==CrossReverieCue.DESCENT?1:1-close),phase==CrossReverieCue.DESCENT?1:1-close*.5);
 
             }
-            case WHITE_NOVA->{ // gone while the tiny star drops; returns only as the blast relents
-                if(phase==CrossReverieCue.IMPACT)f.ground(target.add(0,.12,0),10*k,1);
-            }
+            case WHITE_NOVA->{} // the front seal fades out early in the fall; nothing sits over the dome
             case ANNIHILATION_SPHERE->{
                 double T=age*CrossReverieAttackProfiles.ANNIHILATION_DURATION/Math.max(1,c.ticks());
                 double s0=CrossReverieAttackProfiles.ANNIHILATION_SEAL;

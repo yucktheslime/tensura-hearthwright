@@ -34,6 +34,12 @@ public final class DiabloFluidRenderer {
         static final RenderType SOLID=RenderType.entityTranslucentEmissive(ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID,"textures/vfx/glow.png"));
         static final RenderType MATERIAL=RenderType.entityTranslucent(ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID,"textures/vfx/glow.png"));
         static final RenderType LIGHT=make("hearthwright_diablo_plasma",true);
+        static final RenderType THRONE_SKY=RenderType.create("hearthwright_throne_sky",DefaultVertexFormat.POSITION_TEX_COLOR,
+            VertexFormat.Mode.QUADS,65536,false,false,RenderType.CompositeState.builder()
+            .setShaderState(new ShaderStateShard(GameRenderer::getPositionTexColorShader))
+            .setTextureState(new TextureStateShard(ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID,"textures/vfx/cross_reverie/abyssal_throne_sky.png"),true,false))
+            .setTransparencyState(TRANSLUCENT_TRANSPARENCY).setDepthTestState(LEQUAL_DEPTH_TEST)
+            .setWriteMaskState(COLOR_DEPTH_WRITE).setCullState(NO_CULL).createCompositeState(false));
         private static RenderType make(String name,boolean additive){return RenderType.create(name,DefaultVertexFormat.POSITION_TEX_COLOR,
             VertexFormat.Mode.QUADS,65536,false,false,RenderType.CompositeState.builder()
             .setShaderState(new ShaderStateShard(GameRenderer::getPositionTexColorShader))
@@ -98,8 +104,39 @@ public final class DiabloFluidRenderer {
             }
         }
         var buffers=mc.renderBuffers().bufferSource(); Matrix4f m=event.getPoseStack().last().pose();
+        if(c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.ABYSSAL_THRONE&&c.phase()==CrossReverieCue.DESCENT&&SCENE.throneSky){
+            double T=age*dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.THRONE_DURATION/Math.max(1,c.ticks());
+            if(!(SCENE.throneSpace&&T>=dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.THRONE_SPACE&&T<dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.THRONE_VERDICT))throneDome(buffers,m,c,cam,T);
+        }
         submit(buffers,m,MESH,c,SCENE.calm);
         submit(buffers,m,SIGIL_MESH,c,SIGILS.calm);
+    }
+    /** Dithered gradient dome, so the dark red sky shows no vertex-color banding. */
+    private static void throneDome(net.minecraft.client.renderer.MultiBufferSource.BufferSource buffers,Matrix4f m,CrossReverieCue c,Vec3 cam,double T){
+        double q=Math.max(0,Math.min(1,T/dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.THRONE_CLOSED));
+        double reach=Math.PI*.5*q*q*(3-2*q);
+        if(reach<=0)return;
+        double r=Math.max(8,Math.min(64,c.radius()>0?c.radius():48));
+        double x=c.x()-cam.x,y=c.y()-1-cam.y,z=c.z()-cam.z;
+        float fogStart=com.mojang.blaze3d.systems.RenderSystem.getShaderFogStart();
+        com.mojang.blaze3d.systems.RenderSystem.setShaderFogStart(Float.MAX_VALUE);
+        VertexConsumer out=buffers.getBuffer(Types.THRONE_SKY);
+        int n=48,rows=16;
+        try{
+            for(int j=0;j<rows;j++){
+                double l0=Math.PI*.5*j/rows;if(l0>=reach)break;
+                double l1=Math.min(reach,Math.PI*.5*(j+1)/rows);
+                for(int i=0;i<n;i++){
+                    double u0=i/(double)n,u1=(i+1)/(double)n;
+                    domeVertex(out,m,x,y,z,r,l0,u0);domeVertex(out,m,x,y,z,r,l1,u0);domeVertex(out,m,x,y,z,r,l1,u1);domeVertex(out,m,x,y,z,r,l0,u1);
+                }
+            }
+        }finally{buffers.endBatch(Types.THRONE_SKY);com.mojang.blaze3d.systems.RenderSystem.setShaderFogStart(fogStart);}
+    }
+    private static void domeVertex(VertexConsumer out,Matrix4f m,double x,double y,double z,double r,double lat,double u){
+        double o=u*Math.PI*2,cl=Math.cos(lat)*r;
+        out.addVertex(m,(float)(x+Math.cos(o)*cl),(float)(y+Math.sin(lat)*r),(float)(z+Math.sin(o)*cl))
+            .setUv((float)u,(float)Math.max(.002,Math.min(.998,1-lat/(Math.PI*.5)))).setColor(255,255,255,255);
     }
     /** Hostile creatures the client sees inside the domain: x, y, z, width, height. */
     public static double[][] throneVictims(net.minecraft.client.multiplayer.ClientLevel level,CrossReverieCue c,float partial){

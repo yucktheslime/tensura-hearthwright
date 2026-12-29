@@ -71,7 +71,7 @@ public final class CrossReverieSpells {
     private static final class BowGate {
         final ServerLevel level;final Vec3 at,normal,heading,targetPoint;final UUID target;final double damage;final long opened;final int nonce;
         final Set<UUID> crossed=new HashSet<>(),consumed=new HashSet<>();final Map<UUID,UUID> outputs=new HashMap<>();final List<BowBonus> bonuses=new ArrayList<>();
-        int accepted,applied,copies;boolean stopped;
+        int accepted,applied,copies;boolean stopped;UUID arc;
         BowGate(ServerPlayer p,Aim aim,double damage,int nonce){level=p.serverLevel();at=aim.center();heading=horizontalForward(p);normal=heading.scale(BOW_NORMAL_FORWARD).add(0,BOW_NORMAL_UP,0).normalize();targetPoint=aim.point();target=aim.target();this.damage=damage;this.nonce=nonce;opened=now(p);}
     }
     private record Wound(Active cast,UUID victim,long starts){}
@@ -1219,6 +1219,32 @@ public final class CrossReverieSpells {
     private static void tickBow(ServerPlayer p){
         BowGate gate=BOW_GATES.get(p);if(gate==null)return;long age=now(p)-gate.opened;
         if(gate.level!=p.serverLevel()||!available(p,Page.DARK_ARC_SEEK)||!loaded(gate.level,gate.at)||gate.at.distanceToSqr(p.position())>48*48){cancelBow(p);return;}
+        if(age==ARC_LAUNCH&&gate.crossed.isEmpty()){
+            LivingEntity t=gate.target!=null&&gate.level.getEntity(gate.target) instanceof LivingEntity l&&enemy(p,l)?l:null;
+            if(t==null){
+                Vec3 eye=p.getEyePosition();double best=Double.MAX_VALUE;
+                for(LivingEntity e:gate.level.getEntitiesOfClass(LivingEntity.class,p.getBoundingBox().inflate(28),e->enemy(p,e))){
+                    Vec3 d=middle(e).subtract(eye);double len=d.length();
+                    if(len<.5||len>28||d.multiply(1,0,1).normalize().dot(gate.heading)<.6||len>=best||!clearLine(p,eye,middle(e)))continue;
+                    best=len;t=e;
+                }
+            }
+            if(t!=null&&gate.level.mayInteract(p,t.blockPosition())&&loaded(gate.level,middle(t))){
+                gate.arc=t.getUUID();
+                CrossReverieCue.send(p,Page.DARK_ARC_SEEK,gate.nonce^0x5A17,CrossReverieCue.IMPACT,middle(t),ARC_CUE,ARC_MARK);
+            }
+        }
+        if(age==ARC_LAUNCH+ARC_FLIGHT&&gate.arc!=null){
+            if(gate.level.getEntity(gate.arc) instanceof LivingEntity victim&&enemy(p,victim)&&victim.distanceToSqr(p)<=40*40&&loaded(gate.level,middle(victim))&&gate.level.mayInteract(p,victim.blockPosition())){
+                Active hit=new Active(p,Page.DARK_ARC_SEEK,of(Page.DARK_ARC_SEEK),new Aim(middle(victim),victim.position(),victim.getUUID()),gate.damage,gate.nonce^0x5A17);
+                if(applyAccepted(p,hit,victim,gate.damage,true)&&victim.isAlive()){
+                    Vec3 pull=p.position().subtract(victim.position()).multiply(1,0,1);
+                    if(pull.lengthSqr()>4){pull=pull.normalize();victim.push(pull.x*.5,.25,pull.z*.5);victim.hurtMarked=true;}
+                    victim.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,40,1));
+                }
+            }
+            gate.arc=null;
+        }
         if(age>=BOW_GATE_TICKS&&!gate.stopped){gate.stopped=true;CrossReverieCue.send(p,Page.DARK_ARC_SEEK,gate.nonce,CrossReverieCue.STOP,gate.at,0,0);}
         List<BowBonus> next=new ArrayList<>();
         for(Iterator<BowBonus> it=gate.bonuses.iterator();it.hasNext();){

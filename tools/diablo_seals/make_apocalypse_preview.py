@@ -1,5 +1,5 @@
 """Preview-only art for Apocalypse Abyss: a purple sky seal and a white 13-pillar ground seal.
-Not wired into the mod. Usage: python3 make_apocalypse_preview.py OUT_DIR"""
+Wired in by wire_seals.py. Usage: python3 make_apocalypse_preview.py OUT_DIR"""
 import math, sys, os, random
 from PIL import Image, ImageDraw, ImageFilter, ImageChops, ImageFont
 

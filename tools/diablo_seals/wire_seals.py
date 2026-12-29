@@ -24,5 +24,7 @@ for s, n in [("ref_drafts/cross_blizzard_seal_draft.png", "cross_blizzard"),
              ("ref_drafts/black_hole_arrow_pentagram_draft.png", "black_hole_arrow_pentagram"),
              ("ref_drafts/gravity_abyss_hexagram_draft.png", "gravity_abyss_hexagram"),
              ("seals_v2_draft/shining_lance_v2.png", "shining_lance_v2"),
-             ("seals_v2_draft/darkness_lance_v2.png", "darkness_lance_v2")]:
+             ("seals_v2_draft/darkness_lance_v2.png", "darkness_lance_v2"),
+             ("apocalypse_draft/apocalypse_sky_seal_draft.png", "apocalypse_sky"),
+             ("apocalypse_draft/apocalypse_ground_seal_draft.png", "apocalypse_ground")]:
     save(Image.open(os.path.join(src, s)), n)
