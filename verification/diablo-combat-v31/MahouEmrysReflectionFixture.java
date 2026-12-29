@@ -326,13 +326,15 @@ final class MahouEmrysReflectionFixture {
         double oldBase=capacity.getBaseValue(),oldPool=existence.getMagicule();
         var darkness=net.minecraft.world.effect.MobEffects.DARKNESS;
         var sleep=io.github.manasmods.tensura.registry.effect.TensuraMobEffects.getReference(io.github.manasmods.tensura.registry.effect.TensuraMobEffects.SLEEP);
+        var confusion=io.github.manasmods.tensura.registry.effect.TensuraMobEffects.getReference(io.github.manasmods.tensura.registry.effect.TensuraMobEffects.CONFUSION);
         var spells=List.of(io.github.manasmods.tensura.registry.magic.SpiritualMagics.DARKNESS.get(),
-            io.github.manasmods.tensura.registry.magic.AspectualMagics.HYPNOS.get());
-        var effects=List.of(darkness,sleep);
+            io.github.manasmods.tensura.registry.magic.AspectualMagics.HYPNOS.get(),
+            io.github.manasmods.tensura.registry.magic.AspectualMagics.CONFUSION.get());
+        var effects=List.of(darkness,sleep,confusion);
         var current=p.position();var bpos=bystander.position();
         // Native Hypnos costs at least 50k; only the disposable caster gets a native attribute
         // capacity and real magicule pool sufficient for the two actual releases.
-        double needed=Math.max(1_000_000,io.github.manasmods.tensura.util.EnergyHelper.getMaxEP(p)*.10+100_000);
+        double needed=Math.max(1_000_000,io.github.manasmods.tensura.util.EnergyHelper.getMaxEP(p)*.80+100_000);
         capacity.setBaseValue(Math.max(oldBase,needed));
         double pool=io.github.manasmods.tensura.util.EnergyHelper.getMaxMagicule(payer);
         if(pool<needed*.5)return "FAIL Tensura native pure status capacity not available";
@@ -372,10 +374,13 @@ final class MahouEmrysReflectionFixture {
                         }else if(mode==1){
                             if(wearerEffect!=null||returned==null||returned.getDuration()!=duration||returned.getAmplifier()!=amplifier||nativeToWearer[0]!=0||nativeReturned[0]!=1||Math.abs(charged-debit)>.001)return "FAIL Tensura pure actual return/duration/amplifier/single cost "+instance.getSkillId();
                         }else if(wearerEffect!=null||returned!=null||nativeReturned[0]!=0)return "FAIL Tensura pure protected native caster or wearer leak "+instance.getSkillId();
-                        if(i==0&&!bystander.hasEffect(effect))return "FAIL Tensura Darkness lost native bystander effect";
+                        if((i==0||i==2)&&!bystander.hasEffect(effect))return "FAIL Tensura native area spell lost bystander effect";
                     }
                 }finally{NeoForge.EVENT_BUS.unregister(observer);p.removeEffect(effect);payer.removeEffect(effect);bystander.removeEffect(effect);storage.forgetSkill(instance.getSkillId(),null);}
             }
+            String mud=verifyNativeMudHands(p,payer,bystander,pool);
+            if(!mud.startsWith("PASS "))return mud;
+            System.out.println("DIABLO_REFLECTION "+mud);
             payer.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
             // The earlier Mahou focused caster is already in RECENT for this same synchronous tick.
             // Use a genuinely new native source that has never cast, hit or reflected anything.
@@ -394,11 +399,82 @@ final class MahouEmrysReflectionFixture {
                         return "FAIL Tensura unrelated direct vanilla status changed ring="+ward;
                 }
             }finally{p.removeEffect(darkness);nonMagic.discard();}
-            return "PASS Tensura exact Darkness/Hypnos native pure-status casts return source/amplifier/duration, native immunity and single debit preserved";
+            return "PASS Tensura exact Darkness/Hypnos/Confusion and Mud Hand native pure-status casts return source/amplifier/duration, native immunity and single debit preserved";
         }finally{
             payer.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);capacity.setBaseValue(oldBase);existence.setMagicule(oldPool);existence.markDirty();
             p.removeEffect(darkness);p.removeEffect(sleep);payer.removeEffect(darkness);payer.removeEffect(sleep);
             bystander.removeEffect(darkness);bystander.removeEffect(sleep);bystander.moveTo(bpos.x,bpos.y,bpos.z,0,0);
+        }
+    }
+
+    private static String verifyNativeMudHands(ServerPlayer p,ServerPlayer payer,Mob bystander,double pool){
+        var storage=io.github.manasmods.manascore.skill.api.SkillAPI.getSkillsFrom(payer);
+        var existence=io.github.manasmods.tensura.storage.TensuraStorages.getExistenceFrom(payer);
+        var spell=io.github.manasmods.tensura.registry.magic.AspectualMagics.MUD_HAND.get();
+        var instance=spell.createDefaultInstance();
+        if(!storage.learnSkill(instance,null))return "FAIL native Mud Hand skill learn";
+        var binding=io.github.manasmods.tensura.registry.effect.TensuraMobEffects.getReference(io.github.manasmods.tensura.registry.effect.TensuraMobEffects.MOVEMENT_INTERFERENCE);
+        var slow=net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN;
+        var effects=List.of(binding,slow);
+        int[] toWearer={0,0},toCaster={0,0};
+        Consumer<net.neoforged.neoforge.event.entity.living.MobEffectEvent.Applicable> observer=e->{
+            if(e.getEffectInstance()==null)return;
+            int index=effects.indexOf(e.getEffectInstance().getEffect());if(index<0)return;
+            if(e.getEntity()==p&&e.getEffectSource()==payer)toWearer[index]++;
+            if(e.getEntity()==payer&&e.getEffectSource()==p)toCaster[index]++;
+        };
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST,true,net.neoforged.neoforge.event.entity.living.MobEffectEvent.Applicable.class,observer);
+        int[] duration={-1,-1},amplifier={-1,-1};double charged=-1;
+        try{
+            for(int mode=0;mode<3;mode++){
+                boolean ward=mode!=0,protectedCaster=mode==2;
+                ring(p,ward);for(var effect:effects){p.removeEffect(effect);payer.removeEffect(effect);bystander.removeEffect(effect);}
+                java.util.Arrays.fill(toWearer,0);java.util.Arrays.fill(toCaster,0);
+                payer.gameMode.changeGameModeForPlayer(protectedCaster?GameType.CREATIVE:GameType.SURVIVAL);
+                payer.setInvulnerable(false);instance.setMastery(0);instance.setCoolDown(0,0);
+                payer.connection.teleport(p.getX()+4,p.getY(),p.getZ(),90,0);
+                payer.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,p.getEyePosition());
+                existence.setMagicule(pool);existence.markDirty();double before=existence.getMagicule();
+                spell.onPressed(instance,payer,0,0);
+                int castTime=spell.getCastingTime(instance,payer);
+                spell.onHeld(instance,payer,castTime,0);
+                var nativeField=p.serverLevel().getEntity(instance.getOrCreateTag().getInt("FieldID"));
+                if(!(nativeField instanceof io.github.manasmods.tensura.entity.magic.field.MudHands field))return "FAIL Mud Hand actual onHeld field spawn";
+                try{
+                    if(field.getOwner()!=payer||field.getTarget()!=p||field.getSkill()==null||field.getSkill().getSkill()!=spell)
+                        return "FAIL Mud Hand native field/caster/target/skill provenance";
+                    // Native zero-damage field's exact applyEffect path, followed by native release.
+                    field.applyEffect(p,false);
+                    spell.onRelease(instance,payer,castTime+1,0,0);
+                    double debit=before-existence.getMagicule();
+                    if(!ward){if(debit<=0)return "FAIL Mud Hand native cast did not debit";charged=debit;}
+                    if(mode==1&&Math.abs(charged-debit)>.001)return "FAIL Mud Hand double debit";
+                    for(int i=0;i<effects.size();i++){
+                        var effect=effects.get(i);var wearing=p.getEffect(effect);var returned=payer.getEffect(effect);
+                        System.out.println("DIABLO_REFLECTION Tensura Mud Hand mode="+mode+" phase="+i+" wearer="+wearing+" caster="+returned+" directEvents="+toWearer[i]+" returnedEvents="+toCaster[i]+" debit="+debit);
+                        if(!ward){
+                            if(wearing==null||returned!=null||toWearer[i]!=1||toCaster[i]!=0)return "FAIL Mud Hand native ringless binding/release phase "+i;
+                            duration[i]=wearing.getDuration();amplifier[i]=wearing.getAmplifier();
+                        }else if(mode==1){
+                            if(wearing!=null||returned==null||returned.getDuration()!=duration[i]||returned.getAmplifier()!=amplifier[i]||toWearer[i]!=0||toCaster[i]!=1)
+                                return "FAIL Mud Hand native reflected binding/release phase "+i;
+                        }else if(wearing!=null||returned!=null||toCaster[i]!=0)return "FAIL Mud Hand protected native caster phase "+i;
+                        if(i==0&&mode<2){
+                            var applied=ward?returned:wearing;
+                            if(!(applied instanceof io.github.manasmods.tensura.effect.template.TensuraMobEffectInstance nativeEffect)
+                                ||!java.util.Objects.equals(nativeEffect.tensura$getSource(),(ward?p:payer).getUUID())
+                                ||nativeEffect.tensura$getSourceAbility()==null||nativeEffect.tensura$getSourceAbility().getSkill()!=spell)
+                                return "FAIL Mud Hand native binding source/ability metadata";
+                        }
+                        if(bystander.hasEffect(effect))return "FAIL Mud Hand altered untargeted bystander";
+                    }
+                }finally{field.discard();instance.getOrCreateTag().putInt("FieldID",0);}
+            }
+            return "PASS Tensura native Mud Hand initial field and release return exact source, ability/duration/amplifier, protected caster and single debit";
+        }finally{
+            NeoForge.EVENT_BUS.unregister(observer);payer.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+            for(var effect:effects){p.removeEffect(effect);payer.removeEffect(effect);bystander.removeEffect(effect);}
+            storage.forgetSkill(instance.getSkillId(),null);
         }
     }
 

@@ -256,6 +256,11 @@ public final class CrossReverieReflection {
     }
     /** Exact native Tensura status spell invocation, never a generic vanilla-effect classification. */
     public static boolean tensuraNativeStatus(LivingEntity target,MobEffectInstance effect,Entity origin){
+        return tensuraNativeStatus(target,effect,origin,(caster,holder)->caster.addEffect(new MobEffectInstance(effect),holder));
+    }
+    /** Native callers that attach ability/source metadata supply their exact native apply operation. */
+    public static boolean tensuraNativeStatus(LivingEntity target,MobEffectInstance effect,Entity origin,
+                                               java.util.function.BiConsumer<LivingEntity,ServerPlayer> apply){
         if(RETURNING.get()||!(target instanceof ServerPlayer holder)||!equipped(holder)||origin==holder
             ||effect==null||effect.getEffect().value().isBeneficial())return false;
         LivingEntity caster=origin instanceof LivingEntity living?living:null;
@@ -263,7 +268,7 @@ public final class CrossReverieReflection {
             &&!caster.hasInfiniteMaterials()&&!caster.isSpectator()
             &&(!(caster instanceof net.minecraft.world.entity.player.Player player)||!player.getAbilities().invulnerable)){
             RETURNING.set(true);
-            try{caster.addEffect(new MobEffectInstance(effect),holder);show(holder,caster);}
+            try{apply.accept(caster,holder);show(holder,caster);}
             finally{RETURNING.remove();}
         }
         // Exact harmful native spell with unavailable or protected caster is absorbed.

@@ -48,6 +48,7 @@
     "MahouEmrysZapProvenanceMixin",
     "MahouDrainLifeReflectionMixin",
     "TensuraPureStatusReflectionMixin",
+    "TensuraMudHandsFieldReflectionMixin",
     "McaOnlyCitizenManagerMixin",
     "McaOnlyReproductionMixin",
     "McaOnlyTavernMixin",
