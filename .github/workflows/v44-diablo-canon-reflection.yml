@@ -106,7 +106,7 @@ jobs:
         run: |
           export JAVA_HOME="$JAVA_HOME_21_X64"
           chmod +x gradlew
-          ./gradlew build -Pneo_version=21.1.268 --max-workers=3 --no-daemon --console=plain > clean-build.log 2>&1 || { tail -160 clean-build.log; exit 1; }
+          ./gradlew build -Pneo_version=21.1.268 --max-workers=3 --no-daemon --console=plain > clean-build.log 2>&1 || { grep -n -C 7 'error:' clean-build.log || true; tail -160 clean-build.log; exit 1; }
           mkdir -p candidate
           cp build/libs/*.jar candidate/
           sha256sum candidate/*.jar
@@ -127,7 +127,7 @@ jobs:
         run: |
           export JAVA_HOME="$JAVA_HOME_21_X64"
           chmod +x gradlew
-          ./gradlew build -Pneo_version=21.1.268 --max-workers=3 --no-daemon --console=plain > build.log 2>&1 || { tail -100 build.log; exit 1; }
+          ./gradlew build -Pneo_version=21.1.268 --max-workers=3 --no-daemon --console=plain > build.log 2>&1 || { grep -n -C 7 'error:' build.log || true; tail -100 build.log; exit 1; }
       - name: Launch local test server and Minecraft renderer
         run: |
           export JAVA_HOME="$JAVA_HOME_21_X64"
@@ -271,7 +271,7 @@ jobs:
           command('gamemode survival @a')
           results=[]
           native_audio_log_offset=pathlib.Path('client.log').stat().st_size
-          native_pages=['MAGIC_MINE','SUPER_MINE','FREEZE_ZONE','FREEZE_CLOSE','FREEZIA','CROSS_BLIZZARD','LIGHTNING_BULLET','CHARGED_LIGHTNING','DARK_BULLET','AERO_SHREDDER','DARK_ARC_SEEK','BLACK_HOLE_ARROW','GRAVITY_ABYSS','MULTIPLEX_MAGIC','NARAKU','APOCALYPSE_ABYSS']
+          native_pages=['MAGIC_MINE','SUPER_MINE','FREEZE_ZONE','FREEZE_CLOSE','FREEZIA','CROSS_BLIZZARD','LIGHTNING_BULLET','CHARGED_LIGHTNING','DARK_BULLET','HEAVENS_FALL','FLARE_BURST','AERO_SHREDDER','DARK_ARC_SEEK','BLACK_HOLE_ARROW','GRAVITY_ABYSS','MULTIPLEX_MAGIC','DARK_PRESS','GREATER_DARK_PRESS','NARAKU','SHINING_LANCE','DARKNESS_LANCE','ANNIHILATION_SPHERE','INFINITY_DETONATION','APOCALYPSE_ABYSS','WHITE_NOVA']
           for page in native_pages:
               flag=pathlib.Path('graphics-client/cinematic-observer.flag')
               if page in ('LIGHTNING_BULLET','FREEZE_ZONE','DARK_BULLET','HEAVENS_FALL','DARK_ARC_SEEK','BLACK_HOLE_ARROW','SHINING_LANCE','DARKNESS_LANCE','MAGIC_MINE','SUPER_MINE'): flag.touch()

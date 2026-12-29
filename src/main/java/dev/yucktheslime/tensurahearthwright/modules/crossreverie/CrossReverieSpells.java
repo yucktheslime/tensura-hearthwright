@@ -64,13 +64,24 @@ public final class CrossReverieSpells {
     }
     private static final Map<ServerPlayer,Charge> CHARGES=new WeakHashMap<>();
     private static final Map<ServerPlayer,Active> ACTIVE=new WeakHashMap<>();
+    private static final Map<ServerPlayer,BowGate> BOW_GATES=new WeakHashMap<>();
+    private static final Map<ServerPlayer,Wound> ABYSS_WOUNDS=new WeakHashMap<>();
+    private record BowBonus(UUID target,long due,int nonce){}
+    private static final class BowGate {
+        final ServerLevel level;final Vec3 at,normal;final double damage;final long opened;final int nonce;
+        final Set<UUID> crossed=new HashSet<>(),consumed=new HashSet<>();final List<BowBonus> bonuses=new ArrayList<>();
+        int accepted,applied;boolean stopped;
+        BowGate(ServerPlayer p,Vec3 at,double damage,int nonce){level=p.serverLevel();this.at=at;normal=p.getLookAngle().normalize();this.damage=damage;this.nonce=nonce;opened=now(p);}
+    }
+    private record Wound(Active cast,UUID victim,long starts){}
+    private static final ResourceKey<DamageType> BLEED_DAMAGE=ResourceKey.create(Registries.DAMAGE_TYPE,ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID,"cross_reverie_bleed"));
     private static final class MineField {
         final List<Active> wards=new ArrayList<>();
         final Set<UUID> attempted=new HashSet<>();
     }
     private static final Map<ServerPlayer,MineField> MINES=new WeakHashMap<>();
     private static final ResourceKey<DamageType> LIGHTNING_DAMAGE=ResourceKey.create(Registries.DAMAGE_TYPE,ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID,"cross_reverie_lightning"));
-    static ResourceKey<DamageType> damageType(Page page){return (page==Page.MATOI_IZUNA||page==Page.LIGHTNING_BULLET)?LIGHTNING_DAMAGE:page==Page.NARAKU?VOID_DAMAGE:page!=null&&page.grand?ULTIMATE_DAMAGE:DAMAGE;}
+    static ResourceKey<DamageType> damageType(Page page){return (page==Page.MATOI_IZUNA||page==Page.LIGHTNING_BULLET)?LIGHTNING_DAMAGE:page==Page.NARAKU||darkFamily(page)?VOID_DAMAGE:page!=null&&page.grand?ULTIMATE_DAMAGE:DAMAGE;}
     static boolean implemented(Page page){return CrossReverieAttackProfiles.of(page)!=null;}
     private static long now(ServerPlayer p){return p.serverLevel().getServer().overworld().getGameTime();}
     private static boolean serverThread(ServerPlayer p){return p.serverLevel().getServer().isSameThread();}
@@ -128,11 +139,16 @@ public final class CrossReverieSpells {
         if(!Double.isFinite(cost)||cost<=0||!Double.isFinite(amount)||amount<=0)return false;
         Aim aim=wideFreeze&&loaded(p.serverLevel(),p.position())?new Aim(p.position(),p.position(),null):wideFreeze?null:
             actual==Page.CROSS_BLIZZARD&&loaded(p.serverLevel(),p.position())?new Aim(p.getEyePosition().add(p.getLookAngle().scale(profile.range())),p.position(),null):
-            actual==Page.CROSS_BLIZZARD?null:actual==Page.FREEZE_ZONE?ranged:aim(p,profile,actual);
+            actual==Page.CROSS_BLIZZARD?null:actual==Page.DARK_ARC_SEEK?bowAim(p):actual==Page.FREEZE_ZONE?ranged:aim(p,profile,actual);
         if(aim==null)return false;
         List<Aim> mines=actual==Page.MAGIC_MINE?mineAims(p,profile,aim,held):List.of();
         if(actual==Page.MAGIC_MINE&&mines.size()<(superMine(held)?2:1))return false;
         if(!TensuraBridge.spendMagicules(p,cost)||!data.commitCast(p.getUUID(),actual,time))return false;
+        if(actual==Page.DARK_ARC_SEEK){
+            cancelBow(p);
+            BowGate gate=new BowGate(p,aim.center(),amount,c.nonce());BOW_GATES.put(p,gate);
+            CrossReverieCue.send(p,actual,gate.nonce,CrossReverieCue.DESCENT,gate.at,BOW_GATE_TICKS,(float)BOW_GATE_RADIUS);return true;
+        }
         if(actual==Page.MAGIC_MINE){
             MineField field=new MineField();
             for(int i=0;i<mines.size();i++){
@@ -309,6 +325,11 @@ public final class CrossReverieSpells {
         MineField field=MINES.get(p);
         return field==null?List.of():field.wards.stream().map(ward->ward.at).toList();
     }
+    private static Aim bowAim(ServerPlayer p){
+        Vec3 eye=p.getEyePosition(),at=eye.add(p.getLookAngle().normalize().scale(2.2));
+        if(!loaded(p.serverLevel(),at)||!clearLine(p,eye,at)||!p.serverLevel().mayInteract(p,BlockPos.containing(at)))return null;
+        return new Aim(at,at,null);
+    }
     private static boolean clearLine(ServerPlayer p,Vec3 from,Vec3 to){
         if(!loaded(p.serverLevel(),from)||loadedEnd(p.serverLevel(),from,to).distanceToSqr(to)>1e-6)return false;
         return p.serverLevel().clip(new ClipContext(from,to,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p)).getType()==HitResult.Type.MISS;
@@ -367,13 +388,6 @@ public final class CrossReverieSpells {
     private static void projectileImpact(ServerPlayer p,Active a,Ray hit){
         a.at=hit.point();
         if(hit.wall())a.at=a.at.subtract(a.dir.scale(.15));
-        if(a.page==Page.BLACK_HOLE_ARROW){
-            // The arrow only creates gravity where the actual server trace stops. It never
-            // teleports a projectile through a block to the formerly aimed target.
-            a.begin(Stage.FIELD);
-            point(a,ParticleTypes.REVERSE_PORTAL,a.at,18,.35,.08);
-            return;
-        }
         point(a,particle(a.page),a.at,a.page==Page.DARK_BULLET?5:a.page==Page.HEAVENS_FALL?10:20,a.page==Page.DARK_BULLET?.12:.2,.07);
         if(a.page==Page.HEAVENS_FALL) a.level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK,net.minecraft.world.level.block.Blocks.STONE.defaultBlockState()),a.at.x,a.at.y,a.at.z,12,.45,.45,.45,.14);
         CrossReverieCue.send(p,a.page,a.nonce,CrossReverieCue.IMPACT,a.at,a.page.rapid()?8:16,0);
@@ -437,6 +451,28 @@ public final class CrossReverieSpells {
         }
     }
     private static void field(ServerPlayer p,Active a){
+        if(a.page==Page.GRAVITY_ABYSS){
+            if(a.elapsed%4==0){
+                int cap=16;
+                for(LivingEntity e:nearest(p,a,a.profile.radius())){
+                    if(cap--<=0)break;
+                    if(!clearLine(p,a.at.add(0,.15,0),middle(e))||!a.level.mayInteract(p,e.blockPosition())||e instanceof ServerPlayer holder&&CrossReverieReflection.equipped(holder))continue;
+                    Vec3 direction=a.at.subtract(e.position()).multiply(1,0,1);if(direction.lengthSqr()<.25)continue;
+                    direction=direction.normalize();Vec3 motion=e.getDeltaMovement();
+                    e.setDeltaMovement(motion.x*.82+direction.x*.035,motion.y,motion.z*.82+direction.z*.035);e.hurtMarked=true;
+                }
+            }
+            if(wellPulse(a.elapsed)){
+                a.pulseAttempted.clear();
+                for(LivingEntity e:nearest(p,a,a.profile.radius())){
+                    if(!clearLine(p,a.at.add(0,.15,0),middle(e))||!a.level.mayInteract(p,e.blockPosition()))continue;
+                    double distance=Math.min(middle(e).distanceTo(a.at),e.position().distanceToSqr(a.at)==0?0:e.position().distanceTo(a.at));
+                    double factor=falloff(distance,a.profile.radius());if(factor>0)apply(p,a,e,a.damage*.25*factor);
+                }
+            }
+            if(a.elapsed>=WELL_TICKS){CrossReverieCue.send(p,a.page,a.nonce,CrossReverieCue.IMPACT,a.at,44,(float)a.profile.radius());finish(p,a);}
+            return;
+        }
         if(a.page==Page.AERO_SHREDDER){
             if(a.elapsed%4==0){
                 int budget=16;
@@ -584,29 +620,46 @@ public final class CrossReverieSpells {
     }
     /** One combined cast, fixed center, staged visual opening then four native erosion contacts.
      * The first three individual spells are NOT separately invoked/debited. */
+    /** One focused boss strike: no area fallback. Schedule a delayed sourced wound only
+     * after the native beam actually accepts damage on the original, still-living boss. */
     private static void multiplex(ServerPlayer p,Active a){
-        if(a.at.distanceToSqr(p.getEyePosition())>40*40){cancelActive(p,a);return;}
-        if(a.elapsed>=46&&a.elapsed%4==0){
-            int budget=12;
-            for(LivingEntity e:nearest(p,a,a.profile.radius())){
-                if(budget--<=0)break;
-                if(!clearLine(p,a.at.add(0,.35,0),middle(e))||e instanceof ServerPlayer holder&&CrossReverieReflection.equipped(holder))continue;
-                Vec3 towards=a.at.subtract(e.position()).multiply(1,0,1).normalize();e.push(towards.x*.15,.025,towards.z*.15);e.hurtMarked=true;
-            }
-            point(a,ParticleTypes.REVERSE_PORTAL,a.at.add(0,1.8,0),8,.42,.035);
+        if(a.at.distanceToSqr(p.getEyePosition())>44*44){cancelActive(p,a);return;}
+        if(a.elapsed==MULTIPLEX_BEAM){
+            LivingEntity target=locked(p,a);
+            boolean valid=target!=null&&target.position().distanceToSqr(a.at)<=16
+                &&middle(target).distanceToSqr(p.getEyePosition())<=a.profile.range()*a.profile.range()
+                &&a.level.mayInteract(p,target.blockPosition())&&clearLine(p,p.getEyePosition(),middle(target));
+            a.pulseAttempted.clear();
+            if(valid&&applyAccepted(p,a,target,a.damage*beamFraction(),true)&&target.isAlive())
+                ABYSS_WOUNDS.put(p,new Wound(a,target.getUUID(),now(p)+MULTIPLEX_WOUND_DELAY));
         }
-        int pulse=multiplexPulse(a.elapsed);if(pulse<0)return;
-        if(pulse==3)CrossReverieCue.send(p,a.page,a.nonce,CrossReverieCue.IMPACT,a.at,48,(float)a.profile.radius());
-        else a.level.playSound(null,BlockPos.containing(a.at),net.minecraft.sounds.SoundEvents.ENDERMAN_TELEPORT,net.minecraft.sounds.SoundSource.PLAYERS,.8f,.7f+pulse*.08f);
-        a.pulseAttempted.clear();
-        for(LivingEntity e:nearest(p,a,a.profile.radius())){
-            if(!clearLine(p,a.at.add(0,.35,0),middle(e)))continue;
-            if(!a.attempted.contains(e.getUUID())&&a.attempted.size()>=a.profile.targetBudget())continue;
-            double distance=Math.min(middle(e).distanceTo(a.at),e.position().distanceTo(a.at));
-            double fraction=falloff(distance,a.profile.radius())*multiplexFraction(pulse);
-            if(fraction>0)apply(p,a,e,a.damage*fraction);
+        if(a.elapsed>=MULTIPLEX_END){
+            CrossReverieCue.send(p,a.page,a.nonce,CrossReverieCue.IMPACT,a.at,48,(float)a.profile.radius());finish(p,a);
         }
-        if(pulse==3)finish(p,a);
+    }
+    private static void tickWound(ServerPlayer p){
+        Wound wound=ABYSS_WOUNDS.get(p);if(wound==null)return;
+        Active cast=wound.cast();long age=now(p)-wound.starts();
+        if(age>60||!available(p,cast.page)||p.serverLevel()!=cast.level){ABYSS_WOUNDS.remove(p,wound);return;}
+        if(age<0)return;
+        if(!(cast.level.getEntity(wound.victim()) instanceof LivingEntity target)||!enemy(p,target)||!loaded(cast.level,middle(target))
+            ||!cast.level.mayInteract(p,target.blockPosition())||target.distanceToSqr(p)>64*64){ABYSS_WOUNDS.remove(p,wound);return;}
+        int stage=woundPulse((int)age);if(stage<0)return;
+        cast.pulseAttempted.clear();
+        boolean accepted;
+        if(stage%2==0)accepted=applyAccepted(p,cast,target,cast.damage*woundFraction(stage),false);
+        else{
+            var source=new DamageSource(cast.level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(BLEED_DAMAGE),p,p);
+            float amount=(float)Math.min(Float.MAX_VALUE,cast.damage*woundFraction(stage));
+            accepted=!CrossReverieReflection.nativeSpell(p,target,source,amount,ignored->{})&&target.hurt(source,amount);
+        }
+        if(accepted&&target.isAlive()){
+            if(stage%2==0){
+                target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS,30,0),p);
+                target.addEffect(new MobEffectInstance(io.github.manasmods.tensura.registry.effect.TensuraMobEffects.getReference(io.github.manasmods.tensura.registry.effect.TensuraMobEffects.PARALYSIS),24,4,false,false,false),p);
+            }else point(cast,ParticleTypes.DAMAGE_INDICATOR,middle(target),8,.22,.04);
+        }
+        if(stage==5||!target.isAlive())ABYSS_WOUNDS.remove(p,wound);
     }
     private static void descent(ServerPlayer p,Active a){
         if(a.page==Page.MULTIPLEX_MAGIC){multiplex(p,a);return;}
@@ -679,15 +732,16 @@ public final class CrossReverieSpells {
             if(factor>0)apply(p,a,e,a.damage*factor*(repeated?.28:1));
         }
     }
-    private static void apply(ServerPlayer p,Active a,LivingEntity e,double amount){
-        boolean domain=a.page==Page.APOCALYPSE_ABYSS||a.page==Page.MATOI_IZUNA||a.page==Page.MULTIPLEX_MAGIC,repeated=a.page==Page.NARAKU||domain;
-        if(!enemy(p,e,a.page)||!available(p,a.page)||!loaded(a.level,middle(e))||!Double.isFinite(amount)||amount<=0)return;
+    private static void apply(ServerPlayer p,Active a,LivingEntity e,double amount){applyAccepted(p,a,e,amount,true);}
+    private static boolean applyAccepted(ServerPlayer p,Active a,LivingEntity e,double amount,boolean emit){
+        boolean domain=a.page==Page.APOCALYPSE_ABYSS||a.page==Page.MATOI_IZUNA||a.page==Page.MULTIPLEX_MAGIC||a.page==Page.GRAVITY_ABYSS,repeated=a.page==Page.NARAKU||domain;
+        if(!enemy(p,e,a.page)||!available(p,a.page)||!loaded(a.level,middle(e))||!Double.isFinite(amount)||amount<=0)return false;
         boolean seen=a.attempted.contains(e.getUUID());
-        if(seen&&!repeated||!seen&&a.attempted.size()>=a.profile.targetBudget())return;
-        if(domain&&!a.pulseAttempted.add(e.getUUID()))return;
+        if(seen&&!repeated||!seen&&a.attempted.size()>=a.profile.targetBudget())return false;
+        if(domain&&!a.pulseAttempted.add(e.getUUID()))return false;
         // For new ice and mine forms, fail closed at protected spawn/claim-aware interaction boundaries.
         boolean cold=iceFamily(a.page)||a.page==Page.CROSS_BLIZZARD;
-        if((cold||a.page==Page.MAGIC_MINE||a.page==Page.NARAKU)&&!a.level.mayInteract(p,e.blockPosition()))return;
+        if((cold||a.page==Page.MAGIC_MINE||a.page==Page.NARAKU||darkFamily(a.page))&&!a.level.mayInteract(p,e.blockPosition()))return false;
         a.attempted.add(e.getUUID());
         // Exactly one 25% draw per eligible hard-freeze target; no roll for ordinary/held ice.
         // Existing attempted ledger is populated before any native hurt or reflection.
@@ -696,24 +750,24 @@ public final class CrossReverieSpells {
         // Mark the UUID before hurt even if native avoidance cancels it, so no pulse retries
         // or reentrant callbacks can artificially defeat a damage cap.
         DamageSource source=new DamageSource(a.level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(damageType(a.page)),p,p);
-        if(a.page==Page.NARAKU&&source instanceof io.github.manasmods.tensura.damage.TensuraDamageSource spatial){
+        if((a.page==Page.NARAKU||darkFamily(a.page))&&source instanceof io.github.manasmods.tensura.damage.TensuraDamageSource spatial){
             spatial.tensura$setElement(io.github.manasmods.tensura.ability.magic.Element.SPACE);
         }
         float nativeAmount=(float)Math.min(Float.MAX_VALUE,amount);
         if(CrossReverieReflection.nativeSpell(p,e,source,nativeAmount,reflected->{
             int coldTicks=cold?applyColdStatus(a,reflected,e):0;
-            if(e instanceof ServerPlayer holder&&a.hitVisuals<CrossReverieHitCue.MAX_PER_CAST){a.hitVisuals++;CrossReverieHitCue.send(holder,a.page,a.nonce,reflected,coldTicks);}
+            if(emit&&e instanceof ServerPlayer holder&&a.hitVisuals<CrossReverieHitCue.MAX_PER_CAST){a.hitVisuals++;CrossReverieHitCue.send(holder,a.page,a.nonce,reflected,coldTicks);}
             applyStatus(a,reflected,true,e);
-        }))return;
-        if(!e.hurt(source,nativeAmount))return;
+        }))return false;
+        if(!e.hurt(source,nativeAmount))return false;
         // Visual only, after actual native hurt succeeds; target budgets/debits unchanged.
         int coldTicks=cold&&enemy(p,e,a.page)?applyColdStatus(a,e,p):cold?-1:0;
         // Preserve half of the bounded hit-cue budget for actual Naraku defeats, so a
         // native survivor never gets a fake death dissolve and accepted kills can be shown.
         boolean show=a.page!=Page.NARAKU||!e.isAlive()||!seen&&a.hitVisuals<CrossReverieHitCue.MAX_PER_CAST/2;
-        if(show&&a.hitVisuals<CrossReverieHitCue.MAX_PER_CAST){a.hitVisuals++;CrossReverieHitCue.send(p,a.page,a.nonce,e,coldTicks);}
-        if(!enemy(p,e,a.page))return;
-        applyStatus(a,e,false,p);
+        if(emit&&show&&a.hitVisuals<CrossReverieHitCue.MAX_PER_CAST){a.hitVisuals++;CrossReverieHitCue.send(p,a.page,a.nonce,e,coldTicks);}
+        if(enemy(p,e,a.page))applyStatus(a,e,false,p);
+        return true;
     }
     /** Persistent terrain is never replaced. Freezia is broad slow; focused ice crystals
      * are native frozen ticks and duration-bounded movement effects, not entity locking. */
@@ -764,11 +818,8 @@ public final class CrossReverieSpells {
             case LIGHTNING_BULLET -> {double sign=reflected?1:-1;e.knockback(2.8,sign*a.dir.x,sign*a.dir.z);e.hurtMarked=true;}
             case MATOI_IZUNA -> {if(a.elapsed==MATOI_WRAP_TICKS)e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,48,3),source);else if(a.elapsed==MATOI_FINAL_TICKS&&e.isAlive())e.addEffect(new MobEffectInstance(TensuraMobEffects.getReference(TensuraMobEffects.PARALYSIS),120,4,false,false,true),source);}
             case FLARE_BURST,INFINITY_DETONATION -> e.igniteForSeconds(5);
-            case GRAVITY_ABYSS,BLACK_HOLE_ARROW -> {
-                Vec3 pull=a.at.subtract(e.position()).multiply(1,0,1).normalize();
-                e.push(pull.x*.65,a.page==Page.GRAVITY_ABYSS?-.45:.15,pull.z*.65);e.hurtMarked=true;
-                e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,40,1));
-            }
+            case GRAVITY_ABYSS -> e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,28,0));
+            case BLACK_HOLE_ARROW -> {}
             case DARKNESS_LANCE -> {
                 e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS,80,1));
                 e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,40,0));
@@ -781,13 +832,7 @@ public final class CrossReverieSpells {
                 e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,14,2));
                 e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS,40,0));
             }
-            case MULTIPLEX_MAGIC -> {
-                Vec3 towards=a.at.subtract(e.position()).multiply(1,0,1).normalize();
-                if(multiplexPulse(a.elapsed)<3)e.push(towards.x*.40,.08,towards.z*.40);
-                else e.push(-towards.x*.42,.22,-towards.z*.42);
-                e.hurtMarked=true;e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS,30,1));
-                e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,24,1));
-            }
+            case MULTIPLEX_MAGIC -> {} // accepted surviving boss receives delayed wound separately
             case APOCALYPSE_ABYSS -> {
                 int pulse=apocalypsePulse(a.elapsed);Vec3 away=e.position().subtract(a.at).multiply(1,0,1).normalize();
                 switch(pulse){
@@ -842,6 +887,61 @@ public final class CrossReverieSpells {
         }
         if(field.wards.isEmpty())MINES.remove(p,field);
     }
+    // Bow never creates an attack on its own. Only existing, paid native spell projectiles
+    // crossing the forward gate disk can receive one separately sourced void bonus.
+    private static boolean supportedBowProjectile(net.minecraft.world.entity.projectile.Projectile shot){
+        if(shot instanceof io.github.manasmods.tensura.entity.projectile.TensuraFlyingProjectile flying){
+            var instance=flying.getSkill();return instance!=null&&instance.getSkill() instanceof io.github.manasmods.tensura.ability.magic.Magic;
+        }
+        return net.neoforged.fml.ModList.get().isLoaded("irons_spellbooks")&&IronBow.supported(shot);
+    }
+    private static class IronBow {
+        static boolean supported(net.minecraft.world.entity.projectile.Projectile shot){return shot instanceof io.redspace.ironsspellbooks.entity.spells.AbstractMagicProjectile;}
+    }
+    private static void checkBowCross(net.minecraft.world.entity.projectile.Projectile shot,Vec3 end){
+        if(!(shot.getOwner() instanceof ServerPlayer p)||shot.level()!=p.serverLevel()||!serverThread(p))return;
+        BowGate gate=BOW_GATES.get(p);if(gate==null||gate.stopped||gate.level!=p.serverLevel()||now(p)-gate.opened>=BOW_GATE_TICKS
+            ||!available(p,Page.DARK_ARC_SEEK)||gate.crossed.size()>=BOW_GATE_MAX||gate.crossed.contains(shot.getUUID()))return;
+        Vec3 start=shot.getPosition(0);
+        if(start.distanceToSqr(end)>16*16||!supportedBowProjectile(shot))return;
+        if(gateCross(start.x,start.y,start.z,end.x,end.y,end.z,gate.at.x,gate.at.y,gate.at.z,gate.normal.x,gate.normal.y,gate.normal.z,BOW_GATE_RADIUS)
+            &&loaded(gate.level,gate.at))gate.crossed.add(shot.getUUID());
+    }
+    @SubscribeEvent public static void gateProjectileTick(net.neoforged.neoforge.event.tick.EntityTickEvent.Post event){
+        if(event.getEntity() instanceof net.minecraft.world.entity.projectile.Projectile shot)checkBowCross(shot,shot.position());
+    }
+    @SubscribeEvent public static void gateProjectileImpact(net.neoforged.neoforge.event.entity.ProjectileImpactEvent event){
+        if(!event.isCanceled())checkBowCross(event.getProjectile(),event.getRayTraceResult().getLocation());
+    }
+    @SubscribeEvent public static void gateAcceptedHit(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post event){
+        if(event.getNewDamage()<=0||!(event.getSource().getDirectEntity() instanceof net.minecraft.world.entity.projectile.Projectile shot)
+            ||!(shot.getOwner() instanceof ServerPlayer owner)||!serverThread(owner))return;
+        BowGate gate=BOW_GATES.get(owner);LivingEntity victim=event.getEntity();
+        if(gate==null||gate.level!=owner.serverLevel()||now(owner)-gate.opened>160||!available(owner,Page.DARK_ARC_SEEK)
+            ||!enemy(owner,victim)||!gate.level.mayInteract(owner,victim.blockPosition())||!gate.crossed.contains(shot.getUUID())
+            ||!gate.consumed.add(shot.getUUID()))return;
+        gate.accepted++;
+        // Do not reset native immunity frames or modify the original spell source/amount.
+        // A twelve-tick delayed supplemental packet follows only a surviving accepted target.
+        if(victim.isAlive())gate.bonuses.add(new BowBonus(victim.getUUID(),now(owner)+12,gate.nonce^shot.getUUID().hashCode()));
+    }
+    static int[] bowCounts(ServerPlayer p){BowGate gate=BOW_GATES.get(p);return gate==null?new int[]{0,0,0}:new int[]{gate.crossed.size(),gate.accepted,gate.applied};}
+    private static void cancelBow(ServerPlayer p){
+        BowGate gate=BOW_GATES.remove(p);if(gate!=null&&!gate.stopped)CrossReverieCue.send(p,Page.DARK_ARC_SEEK,gate.nonce,CrossReverieCue.STOP,gate.at,0,0);
+    }
+    private static void tickBow(ServerPlayer p){
+        BowGate gate=BOW_GATES.get(p);if(gate==null)return;long age=now(p)-gate.opened;
+        if(gate.level!=p.serverLevel()||!available(p,Page.DARK_ARC_SEEK)||!loaded(gate.level,gate.at)||gate.at.distanceToSqr(p.position())>48*48){cancelBow(p);return;}
+        if(age>=BOW_GATE_TICKS&&!gate.stopped){gate.stopped=true;CrossReverieCue.send(p,Page.DARK_ARC_SEEK,gate.nonce,CrossReverieCue.STOP,gate.at,0,0);}
+        for(Iterator<BowBonus> it=gate.bonuses.iterator();it.hasNext();){
+            BowBonus bonus=it.next();if(now(p)<bonus.due())continue;it.remove();
+            if(!(gate.level.getEntity(bonus.target()) instanceof LivingEntity victim)||!enemy(p,victim)||!gate.level.mayInteract(p,victim.blockPosition())
+                ||!loaded(gate.level,middle(victim))||victim.distanceToSqr(p)>64*64)continue;
+            Active hit=new Active(p,Page.DARK_ARC_SEEK,of(Page.DARK_ARC_SEEK),new Aim(middle(victim),victim.position(),victim.getUUID()),gate.damage,bonus.nonce());
+            if(applyAccepted(p,hit,victim,gate.damage,true)){gate.applied++;CrossReverieCue.send(p,Page.DARK_ARC_SEEK,bonus.nonce(),CrossReverieCue.IMPACT,middle(victim),16,0);}
+        }
+        if(age>160&&gate.bonuses.isEmpty())cancelBow(p);
+    }
     private static void cancel(ServerPlayer p){
         BULLETS.remove(p);
         Charge c=CHARGES.remove(p);
@@ -870,13 +970,13 @@ public final class CrossReverieSpells {
                 }
             }
         }
-        tickMines(p);
+        tickMines(p);tickBow(p);tickWound(p);
         CrossReverieTerrain.tick(p);
     }
     @SubscribeEvent public static void logout(PlayerEvent.PlayerLoggedOutEvent event){
-        if(event.getEntity() instanceof ServerPlayer p){cancel(p);cancelMines(p);CrossReverieTerrain.clear(p);}
+        if(event.getEntity() instanceof ServerPlayer p){cancel(p);cancelMines(p);cancelBow(p);ABYSS_WOUNDS.remove(p);CrossReverieTerrain.clear(p);}
     }
     @SubscribeEvent public static void death(LivingDeathEvent event){
-        if(event.getEntity() instanceof ServerPlayer p){cancel(p);cancelMines(p);CrossReverieTerrain.clear(p);}
+        if(event.getEntity() instanceof ServerPlayer p){cancel(p);cancelMines(p);cancelBow(p);ABYSS_WOUNDS.remove(p);CrossReverieTerrain.clear(p);}
     }
 }

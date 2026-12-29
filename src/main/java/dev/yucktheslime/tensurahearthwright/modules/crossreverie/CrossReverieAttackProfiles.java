@@ -6,7 +6,7 @@ import static dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossRev
  * The original Page IDs, tiers, costs and cooldowns remain stable. */
 public final class CrossReverieAttackProfiles {
     private CrossReverieAttackProfiles() {}
-    public enum Motion { GUIDED, ARROW, LIGHT_LANCE, DARK_LANCE, FIELD, WAVE, WHITE_DESCENT, FOCUSED_DESCENT, INFINITY_CHARGE, COMPRESSION, DARK_PRISON, RUNE_FIELD, STRAIGHT_BULLET, STONE_BARRAGE, LIGHTNING_RUSH, GROUND_WARD, ICE_SHARD, ICE_LOCK, MULTIPLEX }
+    public enum Motion { GUIDED, ARROW, LIGHT_LANCE, DARK_LANCE, FIELD, WAVE, WHITE_DESCENT, FOCUSED_DESCENT, INFINITY_CHARGE, COMPRESSION, DARK_PRISON, RUNE_FIELD, STRAIGHT_BULLET, STONE_BARRAGE, LIGHTNING_RUSH, GROUND_WARD, ICE_SHARD, ICE_LOCK, MULTIPLEX, BOW_GATE }
 
     public record Profile(Motion motion, double range, double radius, double speed,
                           int delayTicks, int waveTicks, int targetBudget, boolean focused) {
@@ -17,12 +17,12 @@ public final class CrossReverieAttackProfiles {
     public static Profile of(Page page){
         if(page==null||page==Page.FLIGHT)return null;
         return switch(page){
-            case DARK_ARC_SEEK -> new Profile(Motion.GUIDED,28,0,1.55,0,0,1,true);
-            case MULTIPLEX_MAGIC -> new Profile(Motion.MULTIPLEX,32,8,0,96,0,12,true);
+            case DARK_ARC_SEEK -> new Profile(Motion.BOW_GATE,28,3,0,BOW_GATE_TICKS,0,BOW_GATE_MAX,false);
+            case MULTIPLEX_MAGIC -> new Profile(Motion.MULTIPLEX,40,8,0,96,0,1,true);
             case DARK_BULLET -> new Profile(Motion.STRAIGHT_BULLET,26,0,8,0,0,1,false);
             case HEAVENS_FALL -> new Profile(Motion.STONE_BARRAGE,24,0,8,2,0,1,false);
             case MATOI_IZUNA -> new Profile(Motion.LIGHTNING_RUSH,32,5,0,MATOI_FINAL_TICKS,0,4,true);
-            case BLACK_HOLE_ARROW -> new Profile(Motion.ARROW,28,4,2.35,15,0,48,true);
+            case BLACK_HOLE_ARROW -> new Profile(Motion.ARROW,28,0,2.35,0,0,1,false);
             case MAGIC_MINE -> new Profile(Motion.GROUND_WARD,20,3.5,0,90,0,8,false);
             case FREEZE_ZONE -> new Profile(Motion.ICE_SHARD,28,0,2.8,0,0,1,false);
             case ABSOLUTE_ZERO -> new Profile(Motion.ICE_LOCK,3,3,0,3,0,1,true);
@@ -30,7 +30,7 @@ public final class CrossReverieAttackProfiles {
             case LIGHTNING_BULLET -> new Profile(Motion.LIGHT_LANCE,32,0,8,0,0,1,false);
             case AERO_SHREDDER -> new Profile(Motion.FIELD,28,10,0,48,0,16,false);
             case FLARE_BURST -> new Profile(Motion.WAVE,28,7,0,0,8,48,false);
-            case GRAVITY_ABYSS -> new Profile(Motion.FIELD,28,10,0,24,0,48,false);
+            case GRAVITY_ABYSS -> new Profile(Motion.FIELD,28,10,0,WELL_TICKS,0,48,false);
             case WHITE_NOVA -> new Profile(Motion.WHITE_DESCENT,64,64,0,64,24,128,false);
             case SHINING_LANCE -> new Profile(Motion.LIGHT_LANCE,28,0,8,0,0,1,true);
             case DARKNESS_LANCE -> new Profile(Motion.DARK_LANCE,28,0,3.4,0,0,1,true);
@@ -70,14 +70,27 @@ public final class CrossReverieAttackProfiles {
     }
     public static final double MAGIC_MINE_TRIGGER=1.35;
     public static final int DARK_ARROW_HOLD=18,DARK_GRAVITY_HOLD=40,DARK_MULTIPLEX_HOLD=80;
-    public static final int MULTIPLEX_END=96;
+    public static final int MULTIPLEX_END=96,MULTIPLEX_BEAM=56,MULTIPLEX_WOUND_DELAY=20;
+    public static final int BOW_GATE_TICKS=100,BOW_GATE_MAX=6,WELL_TICKS=72;
+    public static final double BOW_GATE_RADIUS=3;
+    public static boolean wellPulse(int age){return age>=18&&age<=WELL_TICKS&&age%18==0;}
+    public static int woundPulse(int age){return age>=0&&age<=60&&age%12==0?age/12:-1;}
+    public static double woundFraction(int stage){return stage>=0&&stage<6?(stage%2==0?.07:.03):0;}
+    public static double beamFraction(){return .70;}
+    /** Pure directed segment/plane intersection; forward crossing only, finite, bounded disk. */
+    public static boolean gateCross(double ax,double ay,double az,double bx,double by,double bz,double cx,double cy,double cz,double nx,double ny,double nz,double radius){
+        double from=(ax-cx)*nx+(ay-cy)*ny+(az-cz)*nz,to=(bx-cx)*nx+(by-cy)*ny+(bz-cz)*nz;
+        if(!Double.isFinite(from)||!Double.isFinite(to)||from>0||to<0||to-from<1e-6||radius<=0)return false;
+        double u=-from/(to-from),x=ax+(bx-ax)*u-cx,y=ay+(by-ay)*u-cy,z=az+(bz-az)*u-cz,d=x*x+y*y+z*z;
+        return Double.isFinite(d)&&d<=radius*radius;
+    }
     public static Page darkForm(Page page,long held){
         if(page!=Page.DARK_ARC_SEEK)return page;
         return held>=DARK_MULTIPLEX_HOLD?Page.MULTIPLEX_MAGIC:held>=DARK_GRAVITY_HOLD?Page.GRAVITY_ABYSS:held>=DARK_ARROW_HOLD?Page.BLACK_HOLE_ARROW:Page.DARK_ARC_SEEK;
     }
     public static boolean darkFamily(Page p){return p==Page.DARK_ARC_SEEK||p==Page.BLACK_HOLE_ARROW||p==Page.GRAVITY_ABYSS||p==Page.MULTIPLEX_MAGIC;}
-    public static int multiplexPulse(int tick){return switch(tick){case 50->0;case 66->1;case 82->2;case 96->3;default->-1;};}
-    public static double multiplexFraction(int pulse){return pulse>=0&&pulse<3?.22:pulse==3?.34:0;}
+    public static int multiplexPulse(int tick){return tick==MULTIPLEX_BEAM?0:-1;}
+    public static double multiplexFraction(int pulse){return pulse==0?beamFraction():0;}
     public static final int FREEZIA_HOLD_TICKS=65;
     public static final int HARD_FREEZE_TICKS=120;
     public static final double CLOSE_FREEZE_RANGE=3;

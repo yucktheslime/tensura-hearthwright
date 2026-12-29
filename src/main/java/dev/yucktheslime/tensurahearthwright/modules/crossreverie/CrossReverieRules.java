@@ -49,7 +49,7 @@ public final class CrossReverieRules {
         CROSS_BLIZZARD(3,false,.24,35,32,.65),
         LIGHTNING_BULLET(4,false,.02,0,20,.85),
         AERO_SHREDDER(5,false,.30,35,45,1.1),
-        MULTIPLEX_MAGIC(4,false,.36,80,50,1.35); // fourth held dark form
+        MULTIPLEX_MAGIC(4,false,.36,80,50,2.8); // fourth held Gravity Abyss boss-buster
         public final int tier,chargeTicks,cooldownSeconds;
         public final boolean grand;
         public final double magiculeFraction,damageFactor;
@@ -64,7 +64,7 @@ public final class CrossReverieRules {
     public static UltimateCategory category(Page page) {
         if(page==Page.WHITE_NOVA)return UltimateCategory.BIOME_BUSTER;
         if(page==Page.APOCALYPSE_ABYSS)return UltimateCategory.WORLD_BUSTER;
-        if(page==Page.ANNIHILATION_SPHERE)return UltimateCategory.BOSS_BUSTER;
+        if(page==Page.ANNIHILATION_SPHERE||page==Page.MULTIPLEX_MAGIC)return UltimateCategory.BOSS_BUSTER;
         return UltimateCategory.ORDINARY;
     }
     public enum EarlyMove { FALSE_PRESENCE, PANIC_BLUFF, NERVOUS_SIDESTEP, MUMBLED_INCANTATION, DESPERATE_WARD }

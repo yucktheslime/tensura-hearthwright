@@ -20,7 +20,7 @@ public final class AttackProfilesProbe {
             check(profile.targetBudget()>0&&profile.targetBudget()<=128,"per-cast victim budget");
             check(profile.flightTicks()+profile.delayTicks()+profile.waveTicks()<=100,"bounded active ticks");
             check(profile.cueImpactTicks()>=16&&profile.cueImpactTicks()<=200,"valid unchanged packet bounds");
-            check(!profile.projectile()||profile.focused()||p.rapid()||p==Page.FREEZE_ZONE||p==Page.LIGHTNING_BULLET,"projectiles have native target authority");
+            check(!profile.projectile()||profile.focused()||p.rapid()||p==Page.FREEZE_ZONE||p==Page.LIGHTNING_BULLET||p==Page.BLACK_HOLE_ARROW,"projectiles have native target authority");
             check(!profile.projectile()||profile.speed()<=8,"bounded segment speed");
             check(profile.waveTicks()<=0||wavePulse(p,profile.waveTicks()),"last wave reaches max radius");
             double old=0;
@@ -78,18 +78,19 @@ public final class AttackProfilesProbe {
         check(apocCount==5&&last==APOCALYPSE_DURATION&&Math.abs(total-1)<1e-9,"four elemental hits and a final, conserved per-target damage");
         for(int t=-5;t<=100;t++)check(runeMarkers(t)>=0&&runeMarkers(t)<=4,"bounded rune marker count");
         check(runeMarkers(7)==0&&runeMarkers(8)==1&&runeMarkers(16)==2&&runeMarkers(24)==3&&runeMarkers(32)==4,"staggered markers");
-        check(of(Page.DARK_ARC_SEEK).motion()==Motion.GUIDED,"guided arc");
-        check(Page.MULTIPLEX_MAGIC.ordinal()==22&&of(Page.MULTIPLEX_MAGIC).motion()==Motion.MULTIPLEX&&of(Page.MULTIPLEX_MAGIC).targetBudget()==12,"appended bounded combo");
+        check(of(Page.DARK_ARC_SEEK).motion()==Motion.BOW_GATE&&!of(Page.DARK_ARC_SEEK).projectile()&&of(Page.DARK_ARC_SEEK).delayTicks()==100,"bow gate never auto-projectiles");
+        check(gateCross(-1,0,0,2,0,0,0,0,0,1,0,0,3)&&!gateCross(2,0,0,-1,0,0,0,0,0,1,0,0,3)&&!gateCross(-1,4,0,2,4,0,0,0,0,1,0,0,3)&&!gateCross(-1,0,0,-.5,0,0,0,0,0,1,0,0,3)&&!gateCross(Double.NaN,0,0,2,0,0,0,0,0,1,0,0,3),"finite forward gate crossing disk, no reverse/outside/noncrossing");
+        check(Page.MULTIPLEX_MAGIC.ordinal()==22&&of(Page.MULTIPLEX_MAGIC).motion()==Motion.MULTIPLEX&&of(Page.MULTIPLEX_MAGIC).targetBudget()==1,"appended bounded combo");
         check(darkForm(Page.DARK_ARC_SEEK,0)==Page.DARK_ARC_SEEK&&darkForm(Page.DARK_ARC_SEEK,17)==Page.DARK_ARC_SEEK&&darkForm(Page.DARK_ARC_SEEK,18)==Page.BLACK_HOLE_ARROW&&darkForm(Page.DARK_ARC_SEEK,39)==Page.BLACK_HOLE_ARROW&&darkForm(Page.DARK_ARC_SEEK,40)==Page.GRAVITY_ABYSS&&darkForm(Page.DARK_ARC_SEEK,79)==Page.GRAVITY_ABYSS&&darkForm(Page.DARK_ARC_SEEK,80)==Page.MULTIPLEX_MAGIC,"four exclusive dark charge boundaries");
         check(chargedPage(Page.DARK_ARC_SEEK,80)==Page.MULTIPLEX_MAGIC&&forCast(Page.DARK_ARC_SEEK,80).motion()==Motion.MULTIPLEX&&Math.abs(castCost(Page.DARK_ARC_SEEK,80,100)-CrossReverieRules.magiculeCost(Page.MULTIPLEX_MAGIC,100))<1e-9,"actual held combo resolution/cost");
         var darkCooldown=new CrossReverieCooldowns();
         check(darkCooldown.commit(Page.MULTIPLEX_MAGIC,100)&&!darkCooldown.ready(Page.DARK_ARC_SEEK,101)&&!darkCooldown.ready(Page.BLACK_HOLE_ARROW,101)&&!darkCooldown.ready(Page.GRAVITY_ABYSS,101)&&darkCooldown.ready(Page.DARK_ARC_SEEK,1100),"persisted family deadline forbids legacy bypass");
-        double comboTotal=0;int phases=0;for(int tick=0;tick<=100;tick++){int stage=multiplexPulse(tick);if(stage>=0){check(stage==phases++,"combo pulse order");comboTotal+=multiplexFraction(stage);}}
-        check(phases==4&&Math.abs(comboTotal-1)<1e-9,"single combo budget across four native impacts");
-        check(of(Page.BLACK_HOLE_ARROW).motion()==Motion.ARROW&&of(Page.BLACK_HOLE_ARROW).delayTicks()==15,"collision then brief field");
+        double comboTotal=beamFraction();int phases=0;for(int tick=0;tick<=61;tick++){int stage=woundPulse(tick);if(stage>=0){check(stage==phases++,"delayed wound pulse order");comboTotal+=woundFraction(stage);}}
+        check(multiplexPulse(55)==-1&&multiplexPulse(56)==0&&multiplexPulse(57)==-1&&phases==6&&Math.abs(comboTotal-1)<1e-9,"single accepted beam and six alternating delayed wound hits, conserved budget");
+        check(of(Page.BLACK_HOLE_ARROW).motion()==Motion.ARROW&&of(Page.BLACK_HOLE_ARROW).delayTicks()==0&&of(Page.BLACK_HOLE_ARROW).targetBudget()==1,"direct piercing arrow contact, no gravity fallback");
         check(of(Page.SHINING_LANCE).speed()>of(Page.DARKNESS_LANCE).speed(),"light lance distinct speed");
         check(of(Page.ABSOLUTE_ZERO).waveTicks()!=of(Page.FLARE_BURST).waveTicks(),"freeze vs fire timing");
-        check(of(Page.GRAVITY_ABYSS).motion()==Motion.FIELD&&of(Page.GRAVITY_ABYSS).delayTicks()==24,"gravity field");
+        check(of(Page.GRAVITY_ABYSS).motion()==Motion.FIELD&&of(Page.GRAVITY_ABYSS).delayTicks()==72&&wellPulse(18)&&wellPulse(36)&&wellPulse(54)&&wellPulse(72)&&!wellPulse(73),"lingering planar gravity well");
         check(of(Page.WHITE_NOVA).motion()==Motion.WHITE_DESCENT&&of(Page.WHITE_NOVA).radius()==64&&category(Page.WHITE_NOVA)==UltimateCategory.BIOME_BUSTER,"white nova biome");
         check(of(Page.ANNIHILATION_SPHERE).focused()&&of(Page.ANNIHILATION_SPHERE).targetBudget()==1&&of(Page.ANNIHILATION_SPHERE).radius()==0&&category(Page.ANNIHILATION_SPHERE)==UltimateCategory.BOSS_BUSTER,"single boss strike");
         int[] pulses={1,9,17,24};

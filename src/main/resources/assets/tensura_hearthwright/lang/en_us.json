@@ -3082,5 +3082,7 @@
   "item.tensura_hearthwright.prismatic_rune_band": "Prismatic Rune Band",
   "item.tensura_hearthwright.obsidian_star_sigil_crest": "Obsidian Star Sigil Crest",
   "death.attack.cross_reverie_spell": "%1$s fell to Cross Reverie",
-  "death.attack.cross_reverie_spell.player": "%1$s fell to %2$s's Cross Reverie"
+  "death.attack.cross_reverie_spell.player": "%1$s fell to %2$s's Cross Reverie",
+  "death.attack.tensura_hearthwright.cross_reverie_bleed": "%1$s bled into the abyss",
+  "death.attack.tensura_hearthwright.cross_reverie_bleed.player": "%1$s bled into %2$s's abyss"
 }
