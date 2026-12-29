@@ -18,7 +18,7 @@ public final class CrossReverieAttackProfiles {
         if(page==null||page==Page.FLIGHT)return null;
         return switch(page){
             case DARK_ARC_SEEK -> new Profile(Motion.BOW_GATE,28,BOW_GATE_RADIUS,0,BOW_GATE_TICKS,0,BOW_GATE_MAX*3,false);
-            case MULTIPLEX_MAGIC -> new Profile(Motion.MULTIPLEX,40,8.5,0,MULTIPLEX_END,0,12,true);
+            case MULTIPLEX_MAGIC -> new Profile(Motion.MULTIPLEX,40,8.5,0,PORTAL_WAIT,0,12,false);
             case BLACK_WELL -> new Profile(Motion.FIELD,28,9,0,WELL_TICKS,0,24,false);
             case DARK_BULLET -> new Profile(Motion.STRAIGHT_BULLET,26,0,8,0,0,1,false);
             case HEAVENS_FALL -> new Profile(Motion.STONE_BARRAGE,24,0,8,2,0,1,false);
@@ -188,11 +188,16 @@ public final class CrossReverieAttackProfiles {
     public static int darkCharges(Page p){return p==null?0:switch(p){case DARK_ARC_SEEK->1;case BLACK_HOLE_ARROW->2;case BLACK_WELL->3;case GRAVITY_ABYSS,MULTIPLEX_MAGIC->4;default->0;};}
     public static int darkChargeStart(int charge){return switch(charge){case 1->0;case 2->DARK_ARROW_HOLD;case 3->DARK_WELL_HOLD;default->DARK_GRAVITY_HOLD;};}
     /** Multiplex Magic: a shot enters a portal and leaves its far side as one copy per nearby enemy. */
-    public static final int MULTIPLEX_DEFAULT_COPIES=5, MULTIPLEX_MAX_COPIES=8, PORTAL_SHOT=14, PORTAL_SPLIT=28, PORTAL_FLIGHT=26, PORTAL_CLOSE=20;
+    public static final int MULTIPLEX_DEFAULT_COPIES=5, MULTIPLEX_MAX_COPIES=8, PORTAL_WAIT=120, PORTAL_FLIGHT=26, PORTAL_CLOSE=20, PORTAL_COPY_LIFE=100, PORTAL_ENTITY_CAP=24;
+    /** Share of the magicule cost returned when a portal closes with nothing fed in. */
+    public static final double PORTAL_REFUND=.5;
+    public static int portalWait(int seconds){return 20*Math.max(1,Math.min(9,seconds));}
+    /** How many copies may still be spawned under the live copy cap. */
+    public static int portalRoom(int wanted,int live){return Math.max(0,Math.min(wanted,PORTAL_ENTITY_CAP-live));}
     public static final double MULTIPLEX_SEEK=16, PORTAL_RADIUS=2.2, PORTAL_DISTANCE=4;
-    /** Lingering void: 40% on impact, then nine pulses of 1/15 every half second over 4.5 s. */
+    /** Lingering void: nine pulses of 1/15 every half second over 4.5 s, 60% in all. */
     public static final int VOID_INTERVAL=10, VOID_PULSES=9, VOID_DURATION=VOID_INTERVAL*VOID_PULSES;
-    public static final double PORTAL_IMPACT=.4, VOID_PULSE=.6/VOID_PULSES;
+    public static final double VOID_TOTAL=.6, VOID_PULSE=VOID_TOTAL/VOID_PULSES;
     public static boolean voidPulse(long age){return age>0&&age<=VOID_DURATION&&age%VOID_INTERVAL==0;}
     public static int multiplexCap(int configured){return Math.max(1,Math.min(MULTIPLEX_MAX_COPIES,configured));}
     /** The main target keeps full damage; every other copy deals half. */

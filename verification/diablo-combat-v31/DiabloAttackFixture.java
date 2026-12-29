@@ -356,7 +356,7 @@ public final class DiabloAttackFixture {
         Vec3 center=p.position().add(forward.scale(page==Page.ABSOLUTE_ZERO||label.equals("FREEZE_CLOSE")?2.0:7));
         // Separate hostile and neutral targets both within all area-effect radii.
         Mob hostile=spawn(p,EntityType.ZOMBIE,center);
-        Mob secondary=spawn(p,EntityType.ZOMBIE,label.equals("FREEZIA")||CrossReverieAttackProfiles.abyssChain(page)?center.add(forward.scale(5)):center.add(side.scale(page==Page.MAGIC_MINE?4.8:2.8)));
+        Mob secondary=spawn(p,EntityType.ZOMBIE,label.equals("FREEZIA")||page==Page.GRAVITY_ABYSS?center.add(forward.scale(5)):center.add(side.scale(page==Page.MAGIC_MINE?4.8:2.8)));
         Mob neutral=spawn(p,EntityType.PIG,center.add(side.scale(-1.8)));
         if(hostile==null||secondary==null||neutral==null){
             if(hostile!=null)hostile.discard();
@@ -368,7 +368,7 @@ public final class DiabloAttackFixture {
             hostile.discard();secondary.discard();neutral.discard();return "FAIL native hostile/neutral guards";
         }
         Run run=new Run(page,label,hold,hostile,secondary,neutral,now(p));
-        if(CrossReverieAttackProfiles.abyssChain(page)){run.offBeam=spawn(p,EntityType.ZOMBIE,center.add(side.scale(6)));if(run.offBeam==null||!WeaponTraitHandler.eligibleEnemy(p,run.offBeam)){run.cleanup();return "FAIL off-corridor native target";}run.offBeamHealth=run.offBeam.getHealth();}
+        if(page==Page.GRAVITY_ABYSS){run.offBeam=spawn(p,EntityType.ZOMBIE,center.add(side.scale(6)));if(run.offBeam==null||!WeaponTraitHandler.eligibleEnemy(p,run.offBeam)){run.cleanup();return "FAIL off-corridor native target";}run.offBeamHealth=run.offBeam.getHealth();}
         if(page==Page.APOCALYPSE_ABYSS){var floor=net.minecraft.core.BlockPos.containing(center).below();for(int x=-10;x<=10;x+=2)for(int z=-10;z<=10;z+=2)for(int y=0;y<=2;y++){var pos=floor.offset(x,y,z);run.apocalypseBlocks.put(pos,p.serverLevel().getBlockState(pos));}}
         RUNS.put(p.getUUID(),run);
         LAST.remove(p.getUUID());return null;
@@ -398,7 +398,7 @@ public final class DiabloAttackFixture {
         return switch(page){
             case AERO_SHREDDER -> 7;
             case GRAVITY_ABYSS -> CrossReverieAttackProfiles.MULTIPLEX_BEAM-1;
-            case MULTIPLEX_MAGIC -> CrossReverieAttackProfiles.PORTAL_FLIGHT;
+            case MULTIPLEX_MAGIC -> 10;
             case MATOI_IZUNA -> CrossReverieAttackProfiles.MATOI_WRAP_TICKS-1;
             case BLACK_HOLE_ARROW -> 8;
             case ABSOLUTE_ZERO,FLARE_BURST -> 3;
@@ -483,7 +483,7 @@ public final class DiabloAttackFixture {
     }
     @SubscribeEvent public static void countBleed(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post event){
         if(!enabled()||event.getNewDamage()<=0||!(event.getSource().getEntity() instanceof ServerPlayer p))return;
-        Run r=RUNS.get(p.getUUID());if(r==null||!CrossReverieAttackProfiles.abyssChain(r.page)||(event.getEntity()!=r.hostile&&event.getEntity()!=r.secondary))return;
+        Run r=RUNS.get(p.getUUID());if(r==null||r.page!=Page.GRAVITY_ABYSS||(event.getEntity()!=r.hostile&&event.getEntity()!=r.secondary))return;
         var key=net.minecraft.resources.ResourceKey.create(Registries.DAMAGE_TYPE,ResourceLocation.fromNamespaceAndPath("tensura_hearthwright","cross_reverie_bleed"));
         if(event.getSource().is(key)){if(event.getEntity()==r.hostile)r.bleedHits++;else r.secondaryBleedHits++;}
     }
@@ -522,6 +522,39 @@ public final class DiabloAttackFixture {
             int[] counts=CrossReverieSpells.bowCounts(p);
             if(counts[0]!=2||counts[1]!=4||counts[2]<8||counts[3]!=2||!r.hostile.isAlive()||!r.secondary.isAlive()||!r.mirrorBurnFirst||!r.mirrorBurnSecond){fail(p,r,"two native inputs, four native outputs, burn and lingering separate void missing "+Arrays.toString(counts)+" burn="+r.mirrorBurnFirst+"/"+r.mirrorBurnSecond);return;}
             finish(p,r,"PASS "+r.label+" nativeDebit="+r.debit+" expected="+r.expected+" firstDamageTick="+r.damageTick+" neutralHealth="+r.neutral.getHealth()+" secondHostileHit=true durableTargetsSurvived=true nativeGateCrossings="+counts[0]+" nativeGateAccepted="+counts[1]+" nativeGateVoid="+counts[2]+" nativeMirrorCopies="+counts[3]+" nativeBurnFirst="+r.mirrorBurnFirst+" nativeBurnSecond="+r.mirrorBurnSecond);return;
+        }
+    }
+    @SubscribeEvent public static void countPortalVoid(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post event){
+        if(!enabled()||event.getNewDamage()<=0||!(event.getSource().getEntity() instanceof ServerPlayer p))return;
+        Run r=RUNS.get(p.getUUID());if(r==null||r.page!=Page.MULTIPLEX_MAGIC||(event.getEntity()!=r.hostile&&event.getEntity()!=r.secondary))return;
+        var key=net.minecraft.resources.ResourceKey.create(Registries.DAMAGE_TYPE,ResourceLocation.fromNamespaceAndPath("tensura","space_elemental"));
+        if(event.getSource().is(key)){if(event.getEntity()==r.hostile)r.bleedHits++;else r.secondaryBleedHits++;}
+    }
+    /** An idle portal must wait, then multiply one fed projectile into homing copies with lingering void. */
+    private static void portalTick(ServerPlayer p,Run r,long age){
+        if(damaged(r.neutral,r.neutralHealth)){fail(p,r,"portal harmed neutral fixture entity");return;}
+        if(damaged(r.hostile,r.hostileHealth)&&r.damageTick<0)r.damageTick=(int)age;
+        if(r.bowStage==0&&age>=10){
+            if(damaged(r.hostile,r.hostileHealth)||damaged(r.secondary,r.secondaryHealth)||CrossReverieSpells.portalCopies(p)!=0){fail(p,r,"portal fired without an input");return;}
+            Vec3 gate=CrossReverieSpells.portalCenter(p);
+            if(gate==null){fail(p,r,"waiting portal missing");return;}
+            Vec3 from=p.getEyePosition(),dir=gate.subtract(from).normalize();
+            var arrow=new net.minecraft.world.entity.projectile.Arrow(p.serverLevel(),p,new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW),null);
+            arrow.setPos(from.add(dir.scale(.5)));arrow.setNoGravity(true);arrow.shoot(dir.x,dir.y,dir.z,1.2f,0);
+            if(!p.serverLevel().addFreshEntity(arrow)){fail(p,r,"arrow spawn rejected");return;}
+            r.bowStage=1;
+        }
+        if(r.bowStage==1&&age>=20){
+            r.mineCount=CrossReverieSpells.portalCopies(p);
+            if(r.mineCount<2||r.mineCount>CrossReverieAttackProfiles.MULTIPLEX_MAX_COPIES){fail(p,r,"fed projectile was not multiplied copies="+r.mineCount);return;}
+            r.bowStage=2;
+        }
+        if(r.bowStage==2&&age>=20+CrossReverieAttackProfiles.PORTAL_FLIGHT+CrossReverieAttackProfiles.PORTAL_CLOSE+CrossReverieAttackProfiles.VOID_DURATION+20){
+            if(r.damageTick<10||!damaged(r.secondary,r.secondaryHealth)||r.bleedHits<2||r.secondaryBleedHits<2||CrossReverieSpells.portalCenter(p)!=null){
+                fail(p,r,"portal copies or lingering void missing first="+r.damageTick+" void="+r.bleedHits+"/"+r.secondaryBleedHits);return;
+            }
+            finish(p,r,"PASS "+r.label+" nativeDebit="+r.debit+" expected="+r.expected+" firstDamageTick="+r.damageTick+" neutralHealth="+r.neutral.getHealth()
+                +" secondHostileHit=true portalCopies="+r.mineCount+" voidHits="+r.bleedHits+"/"+r.secondaryBleedHits+" durableTargetsSurvived="+(r.hostile.isAlive()&&r.secondary.isAlive()));
         }
     }
     @SubscribeEvent public static void tick(PlayerTickEvent.Post event){
@@ -580,6 +613,7 @@ public final class DiabloAttackFixture {
             r.release=true;r.stageTick=now(p);return;
         }
         if(r.page==Page.DARK_ARC_SEEK){bowTick(p,r,age);return;}
+        if(r.page==Page.MULTIPLEX_MAGIC){portalTick(p,r,age);return;}
         if(damaged(r.neutral,r.neutralHealth)){fail(p,r,"neutral target hurt");return;}
         if(!r.secondary.isRemoved())r.minSecondDistance=Math.min(r.minSecondDistance,r.secondary.position().distanceTo(r.center));
         if(damaged(r.hostile,r.hostileHealth)&&r.damageTick<0)r.damageTick=(int)age;
@@ -594,16 +628,16 @@ public final class DiabloAttackFixture {
         Page actual=r.label.equals("FREEZE_CLOSE")?Page.ABSOLUTE_ZERO:r.page;
         var profile=CrossReverieAttackProfiles.forCast(actual,r.hold);
         if(r.page==Page.MATOI_IZUNA&&age>=CrossReverieAttackProfiles.MATOI_WRAP_TICKS+3&&age<CrossReverieAttackProfiles.MATOI_FINAL_TICKS-3&&!Float.isFinite(r.matoiEarlyHealth))r.matoiEarlyHealth=r.hostile.getHealth();
-        if(CrossReverieAttackProfiles.abyssChain(r.page)){
+        if(r.page==Page.GRAVITY_ABYSS){
             if(r.offBeam==null||r.page==Page.GRAVITY_ABYSS&&damaged(r.offBeam,r.offBeamHealth)){fail(p,r,"off-corridor hostile hit");return;}
             if(age>=CrossReverieAttackProfiles.MULTIPLEX_BEAM+4&&age<CrossReverieAttackProfiles.MULTIPLEX_BEAM+CrossReverieAttackProfiles.MULTIPLEX_WOUND_DELAY&&!Float.isFinite(r.beamHealth)){r.beamHealth=r.hostile.getHealth();r.secondBeamHealth=r.secondary.getHealth();}
             if(age>=CrossReverieAttackProfiles.MULTIPLEX_BEAM+CrossReverieAttackProfiles.MULTIPLEX_WOUND_DELAY){var effect=io.github.manasmods.tensura.registry.effect.TensuraMobEffects.getReference(io.github.manasmods.tensura.registry.effect.TensuraMobEffects.PARALYSIS);
                 r.woundBlindness|=r.hostile.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS);r.woundParalysis|=r.hostile.hasEffect(effect);
                 r.secondBlindness|=r.secondary.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS);r.secondParalysis|=r.secondary.hasEffect(effect);}
         }
-        int end=CrossReverieAttackProfiles.abyssChain(r.page)?CrossReverieAttackProfiles.MULTIPLEX_BEAM+CrossReverieAttackProfiles.MULTIPLEX_WOUND_DELAY+CrossReverieAttackProfiles.MULTIPLEX_WOUND_DURATION+35:profile.flightTicks()+profile.delayTicks()+profile.waveTicks()+12;
+        int end=r.page==Page.GRAVITY_ABYSS?CrossReverieAttackProfiles.MULTIPLEX_BEAM+CrossReverieAttackProfiles.MULTIPLEX_WOUND_DELAY+CrossReverieAttackProfiles.MULTIPLEX_WOUND_DURATION+35:profile.flightTicks()+profile.delayTicks()+profile.waveTicks()+12;
         if(age<end)return;
-        if(CrossReverieAttackProfiles.abyssChain(r.page)&&(!Float.isFinite(r.beamHealth)||r.beamHealth>=r.hostileHealth-.01f||r.hostile.getHealth()>=r.beamHealth-.01f||r.bleedHits==0||!r.woundBlindness||!r.woundParalysis||!Float.isFinite(r.secondBeamHealth)||r.secondBeamHealth>=r.secondaryHealth-.01f||r.secondary.getHealth()>=r.secondBeamHealth-.01f||r.secondaryBleedHits==0||!r.secondBlindness||!r.secondParalysis)){fail(p,r,"missing two accepted corridor beam/delayed native bleed/void/blindness/paralysis survivors");return;}
+        if(r.page==Page.GRAVITY_ABYSS&&(!Float.isFinite(r.beamHealth)||r.beamHealth>=r.hostileHealth-.01f||r.hostile.getHealth()>=r.beamHealth-.01f||r.bleedHits==0||!r.woundBlindness||!r.woundParalysis||!Float.isFinite(r.secondBeamHealth)||r.secondBeamHealth>=r.secondaryHealth-.01f||r.secondary.getHealth()>=r.secondBeamHealth-.01f||r.secondaryBleedHits==0||!r.secondBlindness||!r.secondParalysis)){fail(p,r,"missing two accepted corridor beam/delayed native bleed/void/blindness/paralysis survivors");return;}
         if(r.page==Page.MATOI_IZUNA&&(!Float.isFinite(r.matoiEarlyHealth)||r.matoiEarlyHealth>=r.hostileHealth-.01f||r.hostile.getHealth()>=r.matoiEarlyHealth-.01f)){fail(p,r,"Matoi missing first electrocution or final pillar damage");return;}
         if(r.page==Page.MATOI_IZUNA&&r.hostile.isAlive()){
             var effect=io.github.manasmods.tensura.registry.effect.TensuraMobEffects.getReference(io.github.manasmods.tensura.registry.effect.TensuraMobEffects.PARALYSIS);

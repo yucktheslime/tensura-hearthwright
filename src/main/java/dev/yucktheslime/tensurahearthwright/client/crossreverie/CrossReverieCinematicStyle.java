@@ -18,7 +18,7 @@ public record CrossReverieCinematicStyle(int color, int core, double size, int g
             case MATOI_IZUNA -> new CrossReverieCinematicStyle(0x7661EE,0xFAF5FF,2.4,8,"MATOI IZUNA","Raise the lightning sigil","Forked discharge","Electrical aftershock");
             case HEAVENS_FALL -> new CrossReverieCinematicStyle(0x696152,0xD7CCB9,.55,3,"HEAVEN’S FALL","Gather black stone","Stone volley","Shatter");
             case DARK_BULLET -> new CrossReverieCinematicStyle(0x45205D,0xD49AFF,.36,3,"DARK BULLET","Gather a pellet","Dark shot","Disperse");
-            case MULTIPLEX_MAGIC -> new CrossReverieCinematicStyle(0x8E2BA6,0xF0B6FF,2.7,8,"MULTIPLEX MAGIC  /  BOSS-BUSTER","Open the Multiplex portal","The spell comes out multiplied","Lingering void");
+            case MULTIPLEX_MAGIC -> new CrossReverieCinematicStyle(0x8E2BA6,0xF0B6FF,2.7,8,"MULTIPLEX MAGIC  /  BOSS-BUSTER","Open the Multiplex portal","Feed it a projectile","Lingering void");
             case DARK_ARC_SEEK -> new CrossReverieCinematicStyle(0x7335BD,0xD9B2FF,.85,3,"DARK ARC SEEK","Chant to the sky","Open the sky vortex","Lingering void");
             case BLACK_HOLE_ARROW -> new CrossReverieCinematicStyle(0x482187,0xC5ABFF,1.3,6,"BLACK HOLE ARROW","Touch the ground seal","Arrow released","Gravity collapse");
             case ABSOLUTE_ZERO -> new CrossReverieCinematicStyle(0x48BFF1,0xD8FAFF,1.35,6,"ABSOLUTE ZERO","Brace the wrist","Icy blast","Crystal sculpture");

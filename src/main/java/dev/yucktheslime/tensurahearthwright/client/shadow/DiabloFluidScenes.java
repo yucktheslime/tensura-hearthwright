@@ -19,6 +19,7 @@ public final class DiabloFluidScenes extends GlowPieces {
     public static double whiteFront(double seconds,double radius){return Math.max(.6,Math.min(64,radius))*safe(seconds/24.0);}
     public static double focusedOrb(double time,double duration){return 3.7-2.8*smooth(time/Math.max(1,duration));}
     public static int visualLife(Page page,int phase,int ticks){
+        if(page==Page.MULTIPLEX_MAGIC&&phase==2)return ticks+CrossReverieAttackProfiles.PORTAL_FLIGHT+CrossReverieAttackProfiles.PORTAL_CLOSE;
         return phase==3&&page.grand?Math.max(ticks,page==Page.WHITE_NOVA?84:page==Page.ABYSSAL_THRONE?CrossReverieAttackProfiles.THRONE_SHATTER:page==Page.ANNIHILATION_SPHERE?56:page==Page.APOCALYPSE_ABYSS?CrossReverieAttackProfiles.APOCALYPSE_IMPACT:64):phase==3&&page==Page.SHINING_LANCE?Math.max(ticks,32):phase==3&&(page==Page.ABSOLUTE_ZERO||page==Page.CROSS_BLIZZARD)?Math.max(ticks,100):ticks;
     }
     private int hue(Page p){return switch(p){case WHITE_NOVA,SHINING_LANCE->0xC6E7FF;case DARK_ARC_SEEK->0xBA74FF;case BLACK_HOLE_ARROW,BLACK_WELL,GRAVITY_ABYSS->0x8550DD;case ABSOLUTE_ZERO->0x8EDFFF;case FLARE_BURST,INFINITY_DETONATION->FIRE;case DARKNESS_LANCE->0xCE57B5;case ANNIHILATION_SPHERE->AMETHYST;case DARK_PRESS->0xAC75FF;case NARAKU->0x649FCB;case APOCALYPSE_ABYSS->0xDD69F4;default->ICE;};}
@@ -301,6 +302,7 @@ public final class DiabloFluidScenes extends GlowPieces {
     /** Live targets of the Multiplex Magic copies, main target first. */
     public double[][] copies=new double[0][];
     public double sinceSplit=-1;
+    public boolean virtualCopies;
     /** Sky vortex anchor above the caster, shared with the seal renderer and cameras. */
     public static double[] skyVortex(double ax,double ay,double az,double fx,double fz){return new double[]{ax+fx*2,ay+CrossReverieAttackProfiles.SKY_VORTEX_HEIGHT,az+fz*2};}
     public static double[] staffGem(double ax,double ay,double az,double fx,double fz){return new double[]{ax+fx*.75-fz*.4,ay+1.5,az+fz*.75+fx*.4};}
@@ -832,28 +834,34 @@ public final class DiabloFluidScenes extends GlowPieces {
         double scale=calm?.5:1;
         double[] H=Math.hypot(x-ax,z-az)<1e-4?p(0,0,1):unit(p(x-ax,0,z-az)),U=p(-H[2],0,H[0]),V=p(0,1,0);
         double[] P0=CrossReverieAttackProfiles.multiplexPortal(ax,ay,az,x,z);
-        int SH=CrossReverieAttackProfiles.PORTAL_SHOT,SP=CrossReverieAttackProfiles.PORTAL_SPLIT,FL=CrossReverieAttackProfiles.PORTAL_FLIGHT,CL=CrossReverieAttackProfiles.PORTAL_CLOSE;
+        int FL=CrossReverieAttackProfiles.PORTAL_FLIGHT,CL=CrossReverieAttackProfiles.PORTAL_CLOSE;
         if(S<0){
-            multiplexPortal(P0,H,out3((T+1)/10),1,0);
-            double[] hand=staffGem(ax,ay,az,H[0],H[2]);
-            if(T<SH){double k=smooth(T/SH);dot(hand[0],hand[1],hand[2],.2+.4*k,.2+.4*k,0xC050FF,scale*k);}
-            else{
-                double u=safe((T-SH)/(SP-SH));
-                comet(lerp(hand,P0,u),unit(sub(P0,hand)),1.1,1);
+            double idle=.5+.5*Math.sin(T*.18);
+            multiplexPortal(P0,H,out3((T+1)/10)*(.96+.06*idle),1,0);
+            double k=(T%30)/30;
+            hoop(add(P0,H,-.2),U,V,CrossReverieAttackProfiles.PORTAL_RADIUS*(1+.5*k),.12,0xC070FF,scale*(1-k)*.7);
+            for(int i=0;i<many(14);i++){
+                double q=(T*.03+rnd(i,9))%1;
+                double[] M=add(planePoint(P0,U,V,i*2.4,CrossReverieAttackProfiles.PORTAL_RADIUS*1.5*(1-q)),H,-2*(1-q));
+                dot(M[0],M[1],M[2],.09,.09,0xD090FF,scale*Math.sin(Math.PI*q));
             }
             return;
         }
         double close=1-smooth((S-FL*.6)/(CL+FL*.4));
-        double flash=1-smooth(S/10);
-        if(close>0)multiplexPortal(P0,H,.4+.6*close,close,flash);
+        if(close>0)multiplexPortal(P0,H,.4+.6*close,close,1-smooth(S/10));
         if(S<12){double k=S/12;hoop(add(P0,H,.3),U,V,1+4*out3(k),.25,0xE080FF,scale*(1-k));}
-        double[][] targets=copies.length>0?copies:new double[][]{p(x,y,z)};
+        double[][] targets=copies;
         int n=targets.length;
         for(int i=0;i<n;i++){
             double[] tgt=targets[i];
             double side=(tgt[0]-P0[0])*U[0]+(tgt[2]-P0[2])*U[2];
             double spread=n==1?0:Math.abs(side)>.5?Math.max(-1,Math.min(1,side/6)):(i%2==0?1:-1)*.5;
-            double[] exit=add(add(P0,H,.4),U,spread*1.2);
+            double[] exit=add(add(P0,H,.6),U,spread*1.2);
+            if(!virtualCopies){
+                // Real cloned projectiles carry the copies; only mark their launch.
+                if(S<10){double k=S/10;beam(STREAK,exit,lerp(exit,tgt,.15+.2*k),.8,0xB050FF,scale*(1-k),0);}
+                continue;
+            }
             double[] bend=add(add(lerp(exit,tgt,.4),U,spread*4),V,2.2+.8*(1-Math.abs(spread)));
             java.util.function.DoubleFunction<double[]> path=u->lerp(lerp(exit,bend,u),lerp(bend,tgt,u),u);
             if(S<FL){
@@ -873,6 +881,15 @@ public final class DiabloFluidScenes extends GlowPieces {
                 ring(tgt[0],tgt[1]-.8,tgt[2],.5+2*k,.12,0xD080FF,scale*(1-k));
             }
         }
+    }
+    private void portalEmptyClose(double age,double ax,double ay,double az,double x,double z){
+        double scale=calm?.5:1;
+        double[] H=Math.hypot(x-ax,z-az)<1e-4?p(0,0,1):unit(p(x-ax,0,z-az)),U=p(-H[2],0,H[0]),V=p(0,1,0);
+        double[] P0=CrossReverieAttackProfiles.multiplexPortal(ax,ay,az,x,z);
+        double k=safe(age/CrossReverieAttackProfiles.PORTAL_CLOSE);
+        double pulse=Math.sin(Math.PI*safe(k/.4)),shrink=1-smooth((k-.3)/.7);
+        multiplexPortal(P0,H,(1+.2*pulse)*shrink,shrink,pulse*.6);
+        hoop(P0,U,V,CrossReverieAttackProfiles.PORTAL_RADIUS*(1+1.2*out3(k)),.2,0xE0A0FF,scale*(1-k));
     }
     private void darkFamilyScene(Page page,int phase,double age,int ticks,double radius,double ax,double ay,double az,double fx,double fz,double x,double y,double z){
         double[] forward=unit(p(fx,0,fz)),target=p(x,y,z);
@@ -900,8 +917,10 @@ public final class DiabloFluidScenes extends GlowPieces {
         }
         if(page==Page.MULTIPLEX_MAGIC){
             if(phase==2){
-                double S=sinceSplit>=0?sinceSplit:copies.length==0&&age>=CrossReverieAttackProfiles.PORTAL_SPLIT?age-CrossReverieAttackProfiles.PORTAL_SPLIT:-1;
-                portalScene(age,S,ax,ay,az,x,y,z);
+                if(sinceSplit<0&&age>=ticks)return;
+                portalScene(age,sinceSplit,ax,ay,az,x,y,z);
+            }else if(phase==3&&radius==1){
+                portalEmptyClose(age,ax,ay,az,x,z);
             }else if(phase==3){
                 // Keep a faint void haze over each marked target while the lingering damage runs.
                 double a=scale*(1-smooth((age-(ticks-12))/12));

@@ -61,7 +61,7 @@ public final class CrossReverieSpells {
             dir=aim.point().subtract(pos).normalize(); remaining=profile.range();
         }
         final Map<UUID,Vec3> lifted=new LinkedHashMap<>();
-        List<UUID> copies=List.of(); Vec3 portal,portalNormal; int splitAt=-1; boolean fed;
+        
         void begin(Stage next){stage=next;elapsed=0;}
     }
     private static final Map<ServerPlayer,Charge> CHARGES=new WeakHashMap<>();
@@ -97,11 +97,11 @@ public final class CrossReverieSpells {
         if(page!=null&&page.rapid()){beginBullet(p,page);return;}
         // Pressing a different page stops automatic fire even if a release was interrupted.
         BULLETS.remove(p);
-        if(!serverThread(p)||!available(p,page)||CrossReverieSavedData.get(p).remaining(p.getUUID(),page,now(p))>0&&feedGate(p,page)==null
+        if(!serverThread(p)||!available(p,page)||CrossReverieSavedData.get(p).remaining(p.getUUID(),page,now(p))>0&&feedGate(p,page)==null&&portalFor(p,page)==null
             ||ACTIVE.containsKey(p)||CHARGES.containsKey(p)||page==Page.MAGIC_MINE&&MINES.containsKey(p))return;
         Charge c=new Charge(page,p.serverLevel(),now(p),p.getRandom().nextInt());
         CHARGES.put(p,c);
-        int cap=feedGate(p,page)!=null&&page==Page.DARK_ARC_SEEK?2:CrossReverieAuthority.current(p).map(s->holdCap(page,s::hasPage)).orElse(0);
+        int cap=(feedGate(p,page)!=null||portalFor(p,page)!=null)&&page==Page.DARK_ARC_SEEK?2:CrossReverieAuthority.current(p).map(s->holdCap(page,s::hasPage)).orElse(0);
         CrossReverieCue.send(p,page,c.nonce(),CrossReverieCue.CHARGE,p.position(),Math.min(200,maxHoldTicks(page)),cap);
     }
     static boolean held(ServerPlayer p,Page page){
@@ -130,6 +130,8 @@ public final class CrossReverieSpells {
         var data=CrossReverieSavedData.get(p);var progress=data.progress(p.getUUID()).orElse(null);
         long time=now(p);
         if(progress==null)return false;
+        Portal open=portalFor(p,page);
+        if(open!=null)return (page==Page.BLACK_HOLE_ARROW||time-c.start()>=DARK_ARROW_HOLD)&&feedArrow(p,open,progress,c.nonce(),time);
         if(data.remaining(p.getUUID(),page,time)!=0){
             BowGate gate=feedGate(p,page);
             return gate!=null&&(page==Page.BLACK_HOLE_ARROW||time-c.start()>=DARK_ARROW_HOLD)&&feedChain(p,gate,data,progress,c.nonce(),time);
@@ -155,7 +157,7 @@ public final class CrossReverieSpells {
         Aim aim=actual==Page.ABYSSAL_THRONE?new Aim(p.position(),p.position(),null):wideFreeze&&loaded(p.serverLevel(),p.position())?new Aim(p.position(),p.position(),null):wideFreeze?null:
             actual==Page.CROSS_BLIZZARD?blizzardAim(p,profile):actual==Page.DARK_ARC_SEEK?bowAim(p):actual==Page.FREEZE_ZONE?ranged:aim(p,profile,actual);
         if(aim==null)return false;
-        if(abyssChain(actual)){aim=comboAim(p,aim);if(aim==null)return false;}
+        if(actual==Page.GRAVITY_ABYSS){aim=comboAim(p,aim);if(aim==null)return false;}
         List<Aim> mines=actual==Page.MAGIC_MINE?mineAims(p,profile,aim,held):List.of();
         if(actual==Page.MAGIC_MINE&&mines.size()<(superMine(held)?2:1))return false;
         if(!TensuraBridge.spendMagicules(p,cost)||!data.commitCast(p.getUUID(),actual,time))return false;
@@ -174,6 +176,12 @@ public final class CrossReverieSpells {
             MINES.put(p,field);return true;
         }
         Active spell=new Active(p,actual,profile,aim,amount,c.nonce());
+        if(actual==Page.MULTIPLEX_MAGIC){
+            Portal portal=new Portal(p,spell,cost,time,portalWait(dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.multiplexWait()));
+            PORTALS.put(p,portal);
+            CrossReverieCue.send(p,actual,spell.nonce,CrossReverieCue.DESCENT,spell.at,portal.wait,(float)profile.radius());
+            return true;
+        }
         ACTIVE.put(p,spell);
         if(profile.projectile()){
             if(actual==Page.BLACK_HOLE_ARROW){Vec3 start=spell.pos.add(spell.dir.scale(.8));if(clearLine(p,spell.pos,start)){spell.pos=start;spell.remaining=Math.max(0,spell.remaining-.8);}spell.begin(Stage.RISE);}
@@ -766,50 +774,245 @@ public final class CrossReverieSpells {
         }
         return new DamageSource(types.getHolderOrThrow(VOID_DAMAGE),p,p);
     }
-    /** Multiplex Magic: the shot enters the portal and leaves as homing copies. */
-    private static void splitCopies(ServerPlayer p,Active a){
-        if(a.pos.distanceToSqr(p.getEyePosition())>44*44){cancelActive(p,a);return;}
-        if(a.portal==null){
-            Vec3 feet=a.pos.subtract(0,p.getEyeHeight(),0);
-            double[] c=multiplexPortal(feet.x,feet.y,feet.z,a.at.x,a.at.z);
-            a.portal=new Vec3(c[0],c[1],c[2]);
-            Vec3 flat=a.at.subtract(feet).multiply(1,0,1);
-            a.portalNormal=flat.lengthSqr()<1e-6?horizontalForward(p):flat.normalize();
+    private static final String COPY_TAG="hearthwright_multiplex_copy";
+    private static final class Portal {
+        final Active cast; final Vec3 at,normal; final double cost; final long opened; final int wait;
+        long fedAt=-1; List<UUID> targets=List.of(); Active arrow; 
+        Portal(ServerPlayer p,Active cast,double cost,long now,int wait){
+            this.cast=cast;this.cost=cost;opened=now;this.wait=wait;
+            Vec3 feet=p.position();
+            double[] c=multiplexPortal(feet.x,feet.y,feet.z,cast.at.x,cast.at.z);
+            at=new Vec3(c[0],c[1],c[2]);
+            Vec3 flat=cast.at.subtract(feet).multiply(1,0,1);
+            normal=flat.lengthSqr()<1e-6?horizontalForward(p):flat.normalize();
         }
-        if(a.splitAt<0&&(a.fed||a.elapsed>=PORTAL_SPLIT)){
-            LivingEntity main=a.target!=null&&a.level.getEntity(a.target) instanceof LivingEntity l&&enemy(p,l)?l:null;
-            if(main!=null)a.at=middle(main);
-            List<MultiplexCandidate<UUID>> near=new ArrayList<>();
-            for(LivingEntity e:nearest(p,a,MULTIPLEX_SEEK)){
-                Vec3 body=middle(e);
-                if(!a.level.mayInteract(p,e.blockPosition())||!clearLine(p,p.getEyePosition(),body)||body.distanceToSqr(p.getEyePosition())>48*48)continue;
-                near.add(new MultiplexCandidate<>(e.getUUID(),body.distanceTo(a.at)));
+    }
+    private static final Map<ServerPlayer,Portal> PORTALS=new WeakHashMap<>();
+    private static final class PortalCopy {
+        final ServerPlayer owner; final Active cast; final UUID target; final double share,speed; final long born; long hitAt; boolean hit; void struck(){hit=true;hitAt=now(owner);}
+        PortalCopy(ServerPlayer owner,Active cast,UUID target,double share,double speed,long born){this.owner=owner;this.cast=cast;this.target=target;this.share=share;this.speed=speed;this.born=born;}
+    }
+    private static final Map<Entity,PortalCopy> PORTAL_COPIES=new IdentityHashMap<>();
+    static Vec3 portalCenter(ServerPlayer p){Portal portal=PORTALS.get(p);return portal==null?null:portal.at;}
+    static int portalCopies(ServerPlayer p){Portal portal=PORTALS.get(p);return portal==null?0:portal.targets.size();}
+    private static Portal portalFor(ServerPlayer p,Page page){
+        Portal portal=PORTALS.get(p);
+        return (page==Page.BLACK_HOLE_ARROW||page==Page.DARK_ARC_SEEK&&available(p,Page.BLACK_HOLE_ARROW))&&portal!=null&&portal.fedAt<0&&portal.cast.level==p.serverLevel()&&now(p)-portal.opened<portal.wait?portal:null;
+    }
+    private static void closePortal(ServerPlayer p,Portal portal,boolean stop){
+        if(PORTALS.remove(p,portal)&&stop)CrossReverieCue.send(p,Page.MULTIPLEX_MAGIC,portal.cast.nonce,CrossReverieCue.STOP,p.position(),0,0);
+    }
+    private static List<UUID> portalTargets(ServerPlayer p,Portal portal){
+        Active a=portal.cast;
+        Ray ray=trace(p,p.getEyePosition(),p.getEyePosition().add(p.getLookAngle().scale(40)),.5,Page.MULTIPLEX_MAGIC);
+        LivingEntity main=ray.victim()!=null&&enemy(p,ray.victim())&&middle(ray.victim()).subtract(portal.at).dot(portal.normal)>0?ray.victim()
+            :a.target!=null&&a.level.getEntity(a.target) instanceof LivingEntity l&&enemy(p,l)&&middle(l).subtract(portal.at).dot(portal.normal)>0?l:null;
+        Vec3 center=main!=null?middle(main):portal.at.add(portal.normal.scale(12));
+        List<MultiplexCandidate<UUID>> near=new ArrayList<>();
+        for(LivingEntity e:a.level.getEntitiesOfClass(LivingEntity.class,new AABB(center,center).inflate(MULTIPLEX_SEEK),e->enemy(p,e))){
+            Vec3 body=middle(e);
+            if(body.subtract(portal.at).dot(portal.normal)<0||!a.level.mayInteract(p,e.blockPosition())||!clearLine(p,portal.at,body))continue;
+            near.add(new MultiplexCandidate<>(e.getUUID(),body.distanceTo(center)));
+        }
+        near.sort(Comparator.comparingDouble(MultiplexCandidate::distance));
+        UUID first=main!=null?main.getUUID():near.isEmpty()?null:near.get(0).id();
+        return multiplexTargets(first,near,dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.multiplexCopies());
+    }
+    private static void markSplit(ServerPlayer p,Portal portal,boolean virtual){
+        portal.fedAt=now(p);
+        CrossReverieCue.send(p,Page.MULTIPLEX_MAGIC,portal.cast.nonce,CrossReverieCue.DESCENT,portal.at,0,virtual?11:10);
+    }
+    private static void sendCopies(ServerPlayer p,Portal portal){
+        for(int i=0;i<portal.targets.size();i++)
+            if(portal.cast.level.getEntity(portal.targets.get(i)) instanceof LivingEntity e&&e.isAlive())
+                CrossReverieCue.send(p,Page.MULTIPLEX_MAGIC,portal.cast.nonce,CrossReverieCue.DESCENT,middle(e),0,i+1);
+    }
+    private static void markVoid(ServerPlayer p,Active cast,LivingEntity e,double share){
+        if(!e.isAlive()||!enemy(p,e))return;
+        List<VoidMark> marks=VOID_MARKS.computeIfAbsent(p,k->new ArrayList<>());
+        if(marks.stream().anyMatch(m->m.victim().equals(e.getUUID())))return;
+        marks.add(new VoidMark(cast,e.getUUID(),now(p),share));
+        CrossReverieHitCue.send(p,Page.MULTIPLEX_MAGIC,cast.nonce,e,0);
+    }
+    /** Black Hole Arrow cast into an open portal: its copies are virtual homing shots. */
+    private static boolean feedArrow(ServerPlayer p,Portal portal,CrossReverieProgress progress,int nonce,long time){
+        Vec3 eye=p.getEyePosition(),look=p.getLookAngle(),far=eye.add(look.scale(16));
+        if(!portalCross(eye.x,eye.y,eye.z,far.x,far.y,far.z,portal.at.x,portal.at.y,portal.at.z,portal.normal.x,portal.normal.z))return false;
+        List<UUID> targets=portalTargets(p,portal);
+        if(targets.isEmpty())return false;
+        double cost=castCost(Page.BLACK_HOLE_ARROW,0,TensuraBridge.getMaxMagicules(p).orElse(Double.NaN));
+        double amount=damage(Page.BLACK_HOLE_ARROW,progress.route(),progress.tier(),TensuraBridge.getEp(p).orElse(Double.NaN));
+        if(!Double.isFinite(cost)||cost<=0||!Double.isFinite(amount)||amount<=0||!TensuraBridge.spendMagicules(p,cost))return false;
+        portal.targets=targets;
+        portal.arrow=new Active(p,Page.BLACK_HOLE_ARROW,of(Page.MULTIPLEX_MAGIC),new Aim(portal.at,portal.at,null),amount,nonce);
+        markSplit(p,portal,true);
+        sendCopies(p,portal);
+        return true;
+    }
+    private static Entity ownerOf(Entity e){
+        if(e instanceof net.minecraft.world.entity.projectile.Projectile shot)return shot.getOwner();
+        if(e instanceof net.minecraft.world.entity.TraceableEntity t)return t.getOwner();
+        return null;
+    }
+    /** Any projectile, or any other owned moving spell entity. */
+    private static boolean portalInput(Entity e){
+        if(e instanceof net.minecraft.world.entity.projectile.FishingHook)return false;
+        if(e instanceof net.minecraft.world.entity.projectile.Projectile)return true;
+        return e instanceof net.minecraft.world.entity.TraceableEntity&&!(e instanceof LivingEntity)&&!(e instanceof net.minecraft.world.entity.item.ItemEntity)
+            &&!(e instanceof net.minecraft.world.entity.AreaEffectCloud)&&!(e instanceof net.minecraft.world.entity.projectile.EvokerFangs)&&!(e instanceof PartEntity<?>);
+    }
+    private static void feedPortal(Entity shot){
+        if(PORTALS.isEmpty()||shot.isRemoved()||!portalInput(shot)||!(ownerOf(shot) instanceof ServerPlayer p))return;
+        Portal portal=PORTALS.get(p);
+        if(portal==null||portal.fedAt>=0||portal.cast.level!=shot.level()||shot.getPersistentData().getBoolean(COPY_TAG))return;
+        Vec3 s=shot.getPosition(0),e=shot.position();
+        if(s.distanceToSqr(e)<1e-4||s.distanceToSqr(e)>16*16)return;
+        if(!portalCross(s.x,s.y,s.z,e.x,e.y,e.z,portal.at.x,portal.at.y,portal.at.z,portal.normal.x,portal.normal.z))return;
+        List<UUID> targets=portalTargets(p,portal);
+        int room=portalRoom(targets.size(),PORTAL_COPIES.size());
+        if(room==0)return;
+        targets=targets.subList(0,room);
+        double speed=Math.max(.6,Math.min(3,Math.max(shot.getDeltaMovement().length(),s.distanceTo(e))));
+        shot.getPersistentData().putBoolean(COPY_TAG,true);
+        List<UUID> made=new ArrayList<>();
+        Vec3 side=new Vec3(-portal.normal.z,0,portal.normal.x);
+        for(int i=0;i<targets.size();i++){
+            if(!(portal.cast.level.getEntity(targets.get(i)) instanceof LivingEntity target))continue;
+            Entity copy=cloneShot(shot,p);
+            if(copy==null)break;
+            double off=middle(target).subtract(portal.at).dot(side);
+            double spread=targets.size()==1?0:Math.abs(off)>.5?Math.max(-1,Math.min(1,off/6)):(i%2==0?.5:-.5);
+            Vec3 exit=portal.at.add(portal.normal.scale(.8)).add(side.scale(spread*1.4)).add(0,.4*Math.sin(i*2.4),0);
+            copy.getPersistentData().putBoolean(COPY_TAG,true);
+            copy.setPos(exit);copy.setOldPosAndRot();
+            copy.setNoGravity(true);
+            steer(copy,middle(target),speed);
+            retarget(copy,target);
+            PORTAL_COPIES.put(copy,new PortalCopy(p,portal.cast,target.getUUID(),multiplexShare(i),speed,now(p)));
+            if(portal.cast.level.addFreshEntity(copy))made.add(target.getUUID());else PORTAL_COPIES.remove(copy);
+        }
+        if(made.isEmpty())return;
+        portal.targets=made;
+        markSplit(p,portal,false);
+        sendCopies(p,portal);
+    }
+    /** Same entity type, same saved data, and the mod's own unsaved fields. */
+    private static Entity cloneShot(Entity original,ServerPlayer p){
+        try{
+            Entity copy=original.getType().create(original.level());
+            if(copy==null||copy.getClass()!=original.getClass())return null;
+            var tag=original.saveWithoutId(new net.minecraft.nbt.CompoundTag());tag.remove("UUID");tag.remove("Passengers");
+            copy.load(tag);
+            for(Class<?> k=original.getClass();k!=null&&!k.getName().startsWith("net.minecraft.");k=k.getSuperclass()){
+                for(var field:k.getDeclaredFields()){
+                    int mod=field.getModifiers();
+                    if(java.lang.reflect.Modifier.isStatic(mod)||java.lang.reflect.Modifier.isFinal(mod))continue;
+                    Class<?> type=field.getType();
+                    if(!(type.isPrimitive()||type.isEnum()||type==String.class||Number.class.isAssignableFrom(type)||type==Vec3.class||type==UUID.class
+                        ||type.getName().startsWith("io.github.manasmods.manascore")||type.getName().startsWith("io.github.manasmods.tensura.ability")
+                        ||type.getName().startsWith("io.redspace.ironsspellbooks.api")||type==net.minecraft.world.effect.MobEffectInstance.class||type==net.minecraft.nbt.CompoundTag.class||type==ResourceLocation.class))continue;
+                    try{field.setAccessible(true);field.set(copy,field.get(original));}catch(Throwable ignored){}
+                }
             }
-            UUID first=main!=null?main.getUUID():near.isEmpty()?null:near.get(0).id();
-            a.copies=multiplexTargets(first,near,dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.multiplexCopies());
-            if(a.copies.isEmpty()){cancelActive(p,a);return;}
-            a.splitAt=a.elapsed;
-        }
-        if(a.splitAt<0)return;
-        int since=a.elapsed-a.splitAt;
-        if(since<=PORTAL_FLIGHT&&(since%2==0||since==PORTAL_FLIGHT)){
-            for(int i=0;i<a.copies.size();i++)
-                if(a.level.getEntity(a.copies.get(i)) instanceof LivingEntity e&&e.isAlive())
-                    CrossReverieCue.send(p,a.page,a.nonce,CrossReverieCue.DESCENT,middle(e),0,i+1);
-        }
-        if(since==PORTAL_FLIGHT){
-            List<VoidMark> marks=new ArrayList<>();
-            a.pulseAttempted.clear();
-            for(int i=0;i<a.copies.size();i++){
-                if(!(a.level.getEntity(a.copies.get(i)) instanceof LivingEntity e)||!enemy(p,e)||!clearLine(p,a.portal,middle(e)))continue;
-                double share=multiplexShare(i);
-                if(applyAccepted(p,a,e,a.damage*share*PORTAL_IMPACT,true)&&e.isAlive())
-                    marks.add(new VoidMark(a,e.getUUID(),now(p),share));
+            var synced=original.getEntityData().getNonDefaultValues();
+            if(synced!=null)copy.getEntityData().assignValues(synced);
+            copy.refreshDimensions();
+            copy.tickCount=original.tickCount;
+            if(copy instanceof net.minecraft.world.entity.projectile.Projectile shot)shot.setOwner(p);
+            if(copy instanceof net.minecraft.world.entity.projectile.AbstractArrow arrow)arrow.pickup=net.minecraft.world.entity.projectile.AbstractArrow.Pickup.DISALLOWED;
+            return copy.getUUID().equals(original.getUUID())?null:copy;
+        }catch(Throwable ignored){return null;}
+    }
+    /** Points a projectile's own homing fields at the copy's target. */
+    private static void retarget(Entity copy,LivingEntity target){
+        for(Class<?> k=copy.getClass();k!=null&&!k.getName().startsWith("net.minecraft.");k=k.getSuperclass()){
+            for(var field:k.getDeclaredFields()){
+                int mod=field.getModifiers();
+                if(java.lang.reflect.Modifier.isStatic(mod)||java.lang.reflect.Modifier.isFinal(mod)||!field.getName().toLowerCase(java.util.Locale.ROOT).contains("homingtarget"))continue;
+                try{
+                    field.setAccessible(true);
+                    if(field.get(copy)==null)continue;
+                    if(field.getType()==UUID.class)field.set(copy,target.getUUID());
+                    else if(field.getType().isInstance(target))field.set(copy,target);
+                }catch(Throwable ignored){}
             }
-            if(!marks.isEmpty())VOID_MARKS.put(p,marks);
+        }
+    }
+    private static void steer(Entity e,Vec3 to,double speed){
+        Vec3 d=to.subtract(e.position());
+        if(d.lengthSqr()<1e-6)return;
+        Vec3 v=d.normalize().scale(speed);
+        e.setDeltaMovement(v);
+        float yaw=(float)(Math.toDegrees(Math.atan2(v.x,v.z))),pitch=(float)Math.toDegrees(Math.atan2(v.y,v.horizontalDistance()));
+        e.setYRot(yaw);e.setXRot(pitch);
+        e.hurtMarked=true;
+    }
+    @SubscribeEvent public static void portalCopySteer(net.neoforged.neoforge.event.tick.EntityTickEvent.Pre event){
+        Entity e=event.getEntity();
+        if(PORTAL_COPIES.isEmpty()||e.level().isClientSide)return;
+        PortalCopy c=PORTAL_COPIES.get(e);
+        if(c==null)return;
+        ServerPlayer p=c.owner;
+        if(p.isRemoved()||!p.isAlive()||now(p)-c.born>PORTAL_COPY_LIFE||c.cast.level!=e.level()||!(c.cast.level.getEntity(c.target) instanceof LivingEntity t)||!enemy(p,t)){PORTAL_COPIES.remove(e);e.discard();return;}
+        if(c.hit){if(now(p)-c.hitAt>20){PORTAL_COPIES.remove(e);e.discard();}return;}
+        Vec3 body=middle(t);
+        if(e.position().distanceTo(body)<=Math.max(c.speed,1)+t.getBbWidth()*.5&&t.getBoundingBox().inflate(c.speed+.5).contains(e.position())){
+            // Area and aura projectiles may never report a direct hit.
+            if(e.position().distanceTo(body)<1+t.getBbWidth()*.5){c.struck();markVoid(p,c.cast,t,c.share);}
+        }
+        steer(e,body,c.speed);
+        if(now(p)%2==0)point(c.cast,ParticleTypes.REVERSE_PORTAL,e.position(),2,.15,.01);
+    }
+    @SubscribeEvent public static void portalCopyImpact(net.neoforged.neoforge.event.entity.ProjectileImpactEvent event){
+        var shot=event.getProjectile();
+        if(PORTAL_COPIES.isEmpty()||shot.level().isClientSide)return;
+        PortalCopy c=PORTAL_COPIES.get(shot);
+        if(c==null)return;
+        if(event.getRayTraceResult() instanceof EntityHitResult hit){
+            Entity other=hit.getEntity();
+            if(other instanceof net.minecraft.world.entity.projectile.Projectile){event.setCanceled(true);return;}
+            LivingEntity t=victim(c.owner,other,Page.MULTIPLEX_MAGIC);
+            if(t==null||!enemy(c.owner,t)){event.setCanceled(true);return;}
+            if(!c.hit){c.struck();markVoid(c.owner,c.cast,t,c.share);}
+        }else{event.setCanceled(true);PORTAL_COPIES.remove(shot);shot.discard();}
+    }
+    @SubscribeEvent public static void portalCopyDamage(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent event){
+        if(PORTAL_COPIES.isEmpty())return;
+        Entity direct=event.getSource().getDirectEntity();
+        PortalCopy c=direct==null?null:PORTAL_COPIES.get(direct);
+        if(c==null)return;
+        LivingEntity t=event.getEntity();
+        if(!enemy(c.owner,t)){event.setCanceled(true);return;}
+        t.invulnerableTime=0;
+        if(!c.hit){c.struck();markVoid(c.owner,c.cast,t,c.share);}
+    }
+    private static void tickPortal(ServerPlayer p){
+        if(!PORTAL_COPIES.isEmpty())PORTAL_COPIES.keySet().removeIf(Entity::isRemoved);
+        Portal portal=PORTALS.get(p);if(portal==null)return;
+        Active a=portal.cast;
+        if(!available(p,Page.MULTIPLEX_MAGIC)||p.serverLevel()!=a.level||!loaded(a.level,portal.at)||p.position().distanceToSqr(portal.at)>48*48){closePortal(p,portal,true);return;}
+        long time=now(p);
+        if(portal.fedAt<0){
+            if(time-portal.opened>=portal.wait){
+                TensuraBridge.restoreMagicules(p,portal.cost*PORTAL_REFUND);
+                CrossReverieCue.send(p,Page.MULTIPLEX_MAGIC,a.nonce,CrossReverieCue.IMPACT,a.at,PORTAL_CLOSE,1);
+                closePortal(p,portal,false);
+            }
+            return;
+        }
+        long since=time-portal.fedAt;
+        if(since<=PORTAL_FLIGHT&&since%2==0)sendCopies(p,portal);
+        if(portal.arrow!=null&&since==PORTAL_FLIGHT){
+            for(int i=0;i<portal.targets.size();i++){
+                if(!(a.level.getEntity(portal.targets.get(i)) instanceof LivingEntity e)||!enemy(p,e))continue;
+                portal.arrow.pulseAttempted.clear();
+                e.invulnerableTime=0;
+                if(applyAccepted(p,portal.arrow,e,portal.arrow.damage,false))markVoid(p,a,e,multiplexShare(i));
+            }
         }
         if(since>=PORTAL_FLIGHT+PORTAL_CLOSE){
-            CrossReverieCue.send(p,a.page,a.nonce,CrossReverieCue.IMPACT,a.at,VOID_DURATION-PORTAL_CLOSE+4,(float)a.profile.radius());finish(p,a);
+            CrossReverieCue.send(p,Page.MULTIPLEX_MAGIC,a.nonce,CrossReverieCue.IMPACT,a.at,VOID_DURATION,(float)a.profile.radius());
+            closePortal(p,portal,false);
         }
     }
     private static void tickVoid(ServerPlayer p){
@@ -827,15 +1030,6 @@ public final class CrossReverieSpells {
             if(age>=VOID_DURATION||!target.isAlive())it.remove();
         }
         if(marks.isEmpty())VOID_MARKS.remove(p,marks);
-    }
-    /** A real projectile shot into an open Multiplex portal becomes its input. */
-    private static void feedPortal(net.minecraft.world.entity.projectile.Projectile shot){
-        if(!(shot.getOwner() instanceof ServerPlayer p)||shot.level()!=p.serverLevel()||shot.isRemoved())return;
-        Active a=ACTIVE.get(p);
-        if(a==null||a.page!=Page.MULTIPLEX_MAGIC||a.portal==null||a.splitAt>=0||a.fed||a.level!=shot.level())return;
-        Vec3 s=shot.getPosition(0),e=shot.position();
-        if(s.distanceToSqr(e)>16*16)return;
-        if(portalCross(s.x,s.y,s.z,e.x,e.y,e.z,a.portal.x,a.portal.y,a.portal.z,a.portalNormal.x,a.portalNormal.z)){a.fed=true;shot.discard();}
     }
     private static void tickWound(ServerPlayer p){
         List<Wound> wounds=ABYSS_WOUNDS.get(p);if(wounds==null)return;
@@ -926,7 +1120,6 @@ public final class CrossReverieSpells {
     }
     private static void descent(ServerPlayer p,Active a){
         if(a.page==Page.ABYSSAL_THRONE){throne(p,a);return;}
-        if(a.page==Page.MULTIPLEX_MAGIC){splitCopies(p,a);return;}
         if(abyssChain(a.page)){multiplex(p,a);return;}
         if(a.profile.motion()==Motion.ICE_LOCK){closeIceLock(p,a);return;}
         if(a.profile.motion()==Motion.LIGHTNING_RUSH){lightningRush(p,a);return;}
@@ -1309,7 +1502,8 @@ public final class CrossReverieSpells {
         shot.setDeltaMovement(direction.scale(speed));shot.hurtMarked=true;
     }
     @SubscribeEvent public static void gateProjectileTick(net.neoforged.neoforge.event.tick.EntityTickEvent.Post event){
-        if(event.getEntity() instanceof net.minecraft.world.entity.projectile.Projectile shot){feedPortal(shot);checkBowCross(shot,shot.position());}
+        if(!event.getEntity().level().isClientSide)feedPortal(event.getEntity());
+        if(event.getEntity() instanceof net.minecraft.world.entity.projectile.Projectile shot)checkBowCross(shot,shot.position());
     }
     // The target may move or a neutral may step into the emitted path. Never let a
     // mirror output deliver its copied magic to arbitrary/now-protected living entities.
@@ -1416,13 +1610,13 @@ public final class CrossReverieSpells {
                 }
             }
         }
-        tickMines(p);tickBow(p);tickWound(p);tickVoid(p);CrossReverieFlight.tick(p);
+        tickMines(p);tickBow(p);tickWound(p);tickVoid(p);tickPortal(p);CrossReverieFlight.tick(p);
         CrossReverieTerrain.tick(p);
     }
     @SubscribeEvent public static void logout(PlayerEvent.PlayerLoggedOutEvent event){
-        if(event.getEntity() instanceof ServerPlayer p){cancel(p);cancelMines(p);cancelBow(p);ABYSS_WOUNDS.remove(p);VOID_MARKS.remove(p);CrossReverieTerrain.clear(p);}
+        if(event.getEntity() instanceof ServerPlayer p){cancel(p);cancelMines(p);cancelBow(p);ABYSS_WOUNDS.remove(p);VOID_MARKS.remove(p);PORTALS.remove(p);CrossReverieTerrain.clear(p);}
     }
     @SubscribeEvent public static void death(LivingDeathEvent event){
-        if(event.getEntity() instanceof ServerPlayer p){cancel(p);cancelMines(p);cancelBow(p);ABYSS_WOUNDS.remove(p);VOID_MARKS.remove(p);CrossReverieTerrain.clear(p);}
+        if(event.getEntity() instanceof ServerPlayer p){cancel(p);cancelMines(p);cancelBow(p);ABYSS_WOUNDS.remove(p);VOID_MARKS.remove(p);PORTALS.remove(p);CrossReverieTerrain.clear(p);}
     }
 }

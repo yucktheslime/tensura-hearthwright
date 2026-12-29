@@ -62,17 +62,18 @@ public final class CrossReverieCombatVfx {
     private static final Map<Key,Long> LADDER=new LinkedHashMap<>();
     /** Whether this cast was charged on the Dark Arc Seek hold ladder. */
     public static boolean ladderRelease(int caster,int nonce){return LADDER.containsKey(new Key(caster,nonce));}
-    private record Copies(double[][] at,long split){}
+    private record Copies(double[][] at,long split,boolean virtual){}
     private static final Map<Key,Copies> COPIES=new LinkedHashMap<>();
-    /** Stores a Multiplex Magic copy position; such cues are never drawn on their own. */
+    /** Stores a Multiplex Magic split or copy position; such cues are never drawn on their own. */
     public static boolean copyCue(CrossReverieCue cue){
         if(cue.page()!=Page.MULTIPLEX_MAGIC||cue.phase()!=CrossReverieCue.DESCENT||cue.ticks()!=0)return false;
         ClientLevel level=Minecraft.getInstance().level;
-        int i=(int)cue.radius()-1,max=dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.MULTIPLEX_MAX_COPIES;
-        if(level==null||i<0||i>=max)return true;
-        Copies list=COPIES.computeIfAbsent(new Key(cue.caster(),cue.nonce()),x->new Copies(new double[max][],level.getGameTime()));
-        list.at()[i]=new double[]{cue.x(),cue.y(),cue.z()};
-        while(COPIES.size()>16)COPIES.remove(COPIES.keySet().iterator().next());
+        if(level==null)return true;
+        int r=(int)cue.radius(),max=dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.MULTIPLEX_MAX_COPIES;
+        Key k=new Key(cue.caster(),cue.nonce());
+        if(r==10||r==11){COPIES.put(k,new Copies(new double[max][],level.getGameTime(),r==11));while(COPIES.size()>16)COPIES.remove(COPIES.keySet().iterator().next());return true;}
+        Copies list=COPIES.get(k);
+        if(list!=null&&r>=1&&r<=max)list.at()[r-1]=new double[]{cue.x(),cue.y(),cue.z()};
         return true;
     }
     public static double[][] copies(int caster,int nonce){
@@ -80,6 +81,7 @@ public final class CrossReverieCombatVfx {
         if(list==null)return new double[0][];
         return java.util.Arrays.stream(list.at()).filter(java.util.Objects::nonNull).toArray(double[][]::new);
     }
+    public static boolean virtualCopies(int caster,int nonce){Copies list=COPIES.get(new Key(caster,nonce));return list!=null&&list.virtual();}
     /** Ticks since the portal split, or -1 before it has. */
     public static double sinceSplit(int caster,int nonce,float partial){
         Copies list=COPIES.get(new Key(caster,nonce));ClientLevel level=Minecraft.getInstance().level;
@@ -101,9 +103,11 @@ public final class CrossReverieCombatVfx {
         Key key=new Key(cue.caster(),cue.nonce());
         if(cue.phase()==CrossReverieCue.STOP){ACTIVE.remove(key);return;}
         if(!PROFILE.containsKey(cue.page()))return;
-        ACTIVE.entrySet().removeIf(entry->entry.getKey().caster()==cue.caster()&&!entry.getKey().equals(key)&&entry.getValue().cue().page()!=Page.MAGIC_MINE&&cue.page()!=Page.MAGIC_MINE&&!(entry.getValue().cue().phase()==CrossReverieCue.DESCENT&&(entry.getValue().cue().page()==Page.DARK_ARC_SEEK||entry.getValue().cue().page()==Page.BLACK_WELL)));
+        ACTIVE.entrySet().removeIf(entry->entry.getKey().caster()==cue.caster()&&!entry.getKey().equals(key)&&entry.getValue().cue().page()!=Page.MAGIC_MINE&&cue.page()!=Page.MAGIC_MINE&&!(entry.getValue().cue().phase()==CrossReverieCue.DESCENT&&(entry.getValue().cue().page()==Page.DARK_ARC_SEEK||entry.getValue().cue().page()==Page.BLACK_WELL||entry.getValue().cue().page()==Page.MULTIPLEX_MAGIC)));
         var actor=level.getEntity(cue.caster());
         Vec3 origin=actor==null?new Vec3(cue.x(),cue.y(),cue.z()):actor.position().add(0,actor.getBbHeight()*.72,0);
+        Active prior=ACTIVE.get(key);
+        if(cue.page()==Page.MULTIPLEX_MAGIC&&cue.phase()==CrossReverieCue.IMPACT&&prior!=null&&prior.cue().phase()==CrossReverieCue.DESCENT)origin=prior.origin();
         Vec3 rawDirection=actor==null?new Vec3(0,0,1):actor.getLookAngle();
         Vec3 direction=cue.page()==Page.DARK_ARC_SEEK&&cue.phase()==CrossReverieCue.IMPACT&&cue.radius()>0
             ?ACTIVE.values().stream().filter(v->v.cue().caster()==cue.caster()&&v.cue().page()==Page.DARK_ARC_SEEK&&v.cue().phase()==CrossReverieCue.DESCENT)

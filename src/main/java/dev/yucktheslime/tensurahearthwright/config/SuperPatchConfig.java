@@ -917,6 +917,7 @@ public final class SuperPatchConfig {
         CROSS_REVERIE_TRUE_DAMAGE=b.comment("Annihilation Sphere deals a capped share of its damage as true damage that bypasses armor and resistances.").define("annihilationTrueDamage",true);
         CROSS_REVERIE_TRUE_DAMAGE_CAP=b.comment("Maximum true damage per Annihilation Sphere hit.").defineInRange("annihilationTrueDamageCap",400.0,0.0,10000.0);
         CROSS_REVERIE_MULTIPLEX_COPIES=b.comment("Maximum number of spell copies Multiplex Magic splits into, one per enemy. The main target takes full damage and each other copy half.").defineInRange("multiplexCopies",5,1,8);
+        CROSS_REVERIE_MULTIPLEX_WAIT=b.comment("Seconds a Multiplex Magic portal waits for a projectile before closing. An empty close refunds half the cost.").defineInRange("multiplexPortalSeconds",6,1,9);
         b.push("abyssalThrone");
         THRONE_ENABLED=b.comment("Grant Demon Lord from Another World and allow Abyssal Throne.").define("enabled",true);
         THRONE_RADIUS=b.comment("Abyssal Throne domain radius in blocks.").defineInRange("radius",48,8,64);
@@ -949,6 +950,8 @@ public final class SuperPatchConfig {
     public static ModConfigSpec.DoubleValue CROSS_REVERIE_TRUE_DAMAGE_CAP;
     public static ModConfigSpec.BooleanValue THRONE_ENABLED,THRONE_INSTANT_KILL,THRONE_BOSS_TRUE,THRONE_PROTECT_PLAYERS,THRONE_BIND,THRONE_CUTSCENE,THRONE_SKY,THRONE_CHASM,THRONE_METEORS,THRONE_SHADOW,THRONE_SEALS,THRONE_CHAINS,THRONE_SHATTER,THRONE_SPACE,THRONE_FLASH;
     public static ModConfigSpec.IntValue THRONE_RADIUS,THRONE_COOLDOWN,CROSS_REVERIE_MULTIPLEX_COPIES;
+    public static ModConfigSpec.IntValue CROSS_REVERIE_MULTIPLEX_WAIT;
+    public static int multiplexWait(){return SPEC.isLoaded()?CROSS_REVERIE_MULTIPLEX_WAIT.get():6;}
     public static int multiplexCopies(){return SPEC.isLoaded()?CROSS_REVERIE_MULTIPLEX_COPIES.get():5;}
     public static ModConfigSpec.DoubleValue THRONE_COST,THRONE_TRUE_CAP;
     public static boolean throne(ModConfigSpec.BooleanValue v){return !SPEC.isLoaded()||v.get();}

@@ -33,9 +33,13 @@ public final class DarkV48GeometryTest{
   scene.ladderRelease=true;draw(dark[3],2,2,144,8,0,1.62,18);check(q()>solo+100,"ladder release did not fire every sigil");scene.ladderRelease=false;
   double[][] five=new double[8][];for(int i=0;i<8;i++)five[i]=new double[]{(i-3.5)*3,1,18};
   scene.copies=five;
-  for(int age=0;age<28;age++){draw(Page.MULTIPLEX_MAGIC,2,age,144,8.5,0,1,18);if(age>12)check(m.quads[1]>20&&max(2)<6,"portal missing");peak=Math.max(peak,q());count++;}
-  for(int s=0;s<46;s++){scene.sinceSplit=s;draw(Page.MULTIPLEX_MAGIC,2,28+s,144,8.5,0,1,18);if(s>16&&s<26)check(span(0)>10,"copies missing "+span(0)+" "+s);peak=Math.max(peak,q());count++;}
-  scene.sinceSplit=-1;
+  for(int age=0;age<120;age++){draw(Page.MULTIPLEX_MAGIC,2,age,120,8.5,0,1,18);if(age>12)check(m.quads[1]>20&&max(2)<6,"portal missing");peak=Math.max(peak,q());count++;}
+  draw(Page.MULTIPLEX_MAGIC,2,121,120,8.5,0,1,18);check(q()==0,"expired portal remains");
+  for(int s=0;s<46;s++){scene.sinceSplit=s;draw(Page.MULTIPLEX_MAGIC,2,110+s,120,8.5,0,1,18);if(s>12)check(max(2)<8||q()==0,"entity copies drawn twice");peak=Math.max(peak,q());count++;}
+  scene.virtualCopies=true;
+  for(int s=0;s<46;s++){scene.sinceSplit=s;draw(Page.MULTIPLEX_MAGIC,2,28+s,120,8.5,0,1,18);if(s>16&&s<26)check(span(0)>10,"copies missing "+span(0)+" "+s);peak=Math.max(peak,q());count++;}
+  scene.sinceSplit=-1;scene.virtualCopies=false;
+  for(int age=0;age<20;age++){draw(Page.MULTIPLEX_MAGIC,3,age,20,1,0,1,18);if(age<8)check(m.quads[1]>20&&max(2)<6,"empty close missing");peak=Math.max(peak,q());count++;}
   scene.chainVictims=five;
   for(int age=0;age<74;age++){draw(Page.MULTIPLEX_MAGIC,3,age,74,8.5,0,1,18);check(m.quads[1]==0,"multiplex aftermath draws wells or tendrils");peak=Math.max(peak,q());count++;}
   scene.chainVictims=new double[0][];

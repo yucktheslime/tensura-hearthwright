@@ -22,16 +22,20 @@ public final class MultiplexCopiesTest{
   check(multiplexShare(0)==1&&multiplexShare(1)==.5&&multiplexShare(4)==.5,"copy damage share");
   double total=0;for(int i=0;i<MULTIPLEX_DEFAULT_COPIES;i++)total+=multiplexShare(i);
   check(total==3,"five copies total three full spells");
-  check(PORTAL_SHOT<PORTAL_SPLIT&&PORTAL_SPLIT+PORTAL_FLIGHT+PORTAL_CLOSE<MULTIPLEX_END,"portal order");
+  check(PORTAL_WAIT==120&&portalWait(6)==PORTAL_WAIT&&of(Page.MULTIPLEX_MAGIC).delayTicks()==PORTAL_WAIT,"default six second wait");
+  check(portalWait(0)==20&&portalWait(99)==180&&portalWait(99)<=200,"wait bounds");
+  check(PORTAL_REFUND==.5,"empty close refunds half");
+  check(portalRoom(5,0)==5&&portalRoom(5,PORTAL_ENTITY_CAP-2)==2&&portalRoom(5,PORTAL_ENTITY_CAP)==0&&portalRoom(5,PORTAL_ENTITY_CAP+3)==0,"entity cap");
+  check(PORTAL_ENTITY_CAP>=MULTIPLEX_MAX_COPIES&&PORTAL_COPY_LIFE>PORTAL_FLIGHT,"copy lifetime");
   double[] gate=multiplexPortal(0,0,0,0,20);check(gate[0]==0&&gate[2]==PORTAL_DISTANCE&&gate[1]==2.4,"portal in front of caster");
   check(portalCross(0,2.4,3,0,2.4,5,gate[0],gate[1],gate[2],0,1),"projectile feeds the portal");
   check(!portalCross(0,2.4,5,0,2.4,3,gate[0],gate[1],gate[2],0,1),"backward shot ignored");
   check(!portalCross(4,2.4,3,4,2.4,5,gate[0],gate[1],gate[2],0,1),"shot beside the portal ignored");
-  double sum=PORTAL_IMPACT;int pulses=0;
+  double sum=0;int pulses=0;
   for(int t=-1;t<=VOID_DURATION+20;t++)if(voidPulse(t)){pulses++;sum+=VOID_PULSE;}
-  check(pulses==VOID_PULSES&&Math.abs(sum-1)<1e-9,"impact plus void equals one full spell");
+  check(pulses==VOID_PULSES&&Math.abs(sum-.6)<1e-9,"void adds sixty percent");
   check(VOID_DURATION>=80&&VOID_DURATION<=100,"void lingers four to five seconds");
   check(VOID_DURATION-PORTAL_CLOSE+4<=200,"aftermath cue bound");
-  System.out.println("PASS multiplex copies: cap 5, nearest targets, main 100%, copies 50%, 40% impact and 60% lingering void");
+  System.out.println("PASS multiplex copies: cap 5, nearest targets, main 100%, copies 50%, 6s waiting portal, 50% empty refund, 60% lingering void on copy hits");
  }
 }

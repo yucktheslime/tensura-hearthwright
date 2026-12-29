@@ -281,7 +281,6 @@ public final class CrossReverieCinematics {
     private static int filmEnd(CrossReverieCue c){
         return switch(c.page()){
             case GRAVITY_ABYSS->(int)GravityAbyssCameraTimeline.END;
-            case MULTIPLEX_MAGIC->dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.PORTAL_SPLIT+dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.PORTAL_FLIGHT+dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.VOID_DURATION+8;
             case ANNIHILATION_SPHERE->c.ticks()+56;
             case APOCALYPSE_ABYSS->c.ticks()+dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.APOCALYPSE_IMPACT;
             case ABYSSAL_THRONE->dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.throne(dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.THRONE_CUTSCENE)?c.ticks()+dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.THRONE_SHATTER:0;
@@ -308,19 +307,6 @@ public final class CrossReverieCinematics {
             else if(T<100){double u=smooth((T-66)/34);look=actor.add(f.scale(8)).add(0,1+12*u,0);at=actor.add(f.scale(14)).add(side.scale(10)).add(0,3+6*u,0);}
             else if(T<176&&dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.throne(dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.THRONE_SPACE)){at=new Vec3(actor.x,Math.max(actor.y+120,400),actor.z);look=at.add(f.scale(10));}
             else{look=actor.add(f.scale(-D*.5)).add(0,D*.42,0);at=actor.add(f.scale(D*.62)).add(side.scale(-D*.12)).add(0,D*.2,0);}
-            return new Vec3[]{at,look};
-        }
-        if(r.token().page()==Page.MULTIPLEX_MAGIC){
-            double[] c0=dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.multiplexPortal(actor.x,actor.y,actor.z,aim.x,aim.z);
-            Vec3 portal=new Vec3(c0[0],c0[1],c0[2]),mid=aim;
-            double since=CrossReverieCombatVfx.sinceSplit(r.token().caster(),r.token().nonce(),0);
-            int FL=dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.PORTAL_FLIGHT;
-            double[][] list=since>=FL?CrossReverieHitVfx.chainVictims(r.token().caster(),r.token().nonce(),0):CrossReverieCombatVfx.copies(r.token().caster(),r.token().nonce());
-            if(list.length>0){mid=Vec3.ZERO;for(double[] v:list)mid=mid.add(v[0]/list.length,v[1]/list.length,v[2]/list.length);}
-            if(since<0){look=actor.add(0,1.5,0).lerp(portal,.6);at=look.add(side.scale(8)).add(f.scale(-2.5)).add(0,1,0);}
-            else if(since<FL+6){double k=smooth(since/FL);look=portal.lerp(mid,.35+.5*k);at=look.add(side.scale(13)).add(f.scale(-3)).add(0,5,0);}
-            else{double k=smooth((since-FL)/dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.VOID_DURATION);look=mid.add(0,.5,0);at=mid.add(f.scale(-9-1*k)).add(side.scale(4-6*k)).add(0,2.5,0);}
-            if(at.y<actor.y+.3)at=new Vec3(at.x,actor.y+.3,at.z);
             return new Vec3[]{at,look};
         }
         if(r.token().page()==Page.BLACK_WELL){
