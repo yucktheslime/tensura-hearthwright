@@ -90,6 +90,7 @@ public final class DiabloFluidRenderer {
         SCENE.copies=c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.MULTIPLEX_MAGIC?dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieCombatVfx.copies(c.caster(),c.nonce()):new double[0][];
         SCENE.sinceSplit=c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.MULTIPLEX_MAGIC?dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieCombatVfx.sinceSplit(c.caster(),c.nonce(),event.getPartialTick().getGameTimeDeltaPartialTick(false)):-1;
         SCENE.virtualCopies=dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieCombatVfx.virtualCopies(c.caster(),c.nonce());
+        SCENE.liveCopies=c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.MULTIPLEX_MAGIC&&c.phase()!=CrossReverieCue.CHARGE?dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieCombatVfx.liveCopies(c.caster(),c.nonce(),event.getPartialTick().getGameTimeDeltaPartialTick(false)):new double[0][][];
         SCENE.ladderRelease=c.phase()==CrossReverieCue.DESCENT&&dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieCombatVfx.ladderRelease(c.caster(),c.nonce());
         SCENE.draw(c.page(),c.phase(),c.nonce(),age,c.ticks(),c.radius(),actor.x,actor.y,actor.z,flat.x,flat.z,aimAt.x,aimAt.y,aimAt.z);
         SIGIL_MESH.clear();

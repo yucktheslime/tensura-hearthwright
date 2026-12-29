@@ -9,4 +9,5 @@ Casting Multiplex Magic opens a portal about four blocks in front of the caster.
 - Loop and cap guards: the original and every copy are tagged so they cannot feed another portal. At most 24 copies exist at once, and a copy is removed after 5 seconds.
 - Void: each copy hit also applies lingering `tensura:space_elemental` damage worth 60% of the Multiplex Magic damage over 4.5 seconds, scaled by the copy share (100% for the first copy, 50% for the others).
 - Black Hole Arrow: while the portal waits, Black Hole Arrow (its own mode, or Dark Arc Seek held to the second charge) can be cast through it despite the shared cooldown. Its copies are virtual homing shots that deal Black Hole Arrow damage plus void.
-- No cinematic camera is used, so the caster can aim the input.
+- Look: the original Multiplex Magic visuals. The charge and the portal use the hexagram seal, the ground pentagram sits under the caster, the portal swirls with the magenta vortex, every copy wears the black comet and purple trail, and the lingering void opens the original red and black wound on each victim.
+- Camera: none while the portal waits, so the caster can aim the input. Once something is fed in, a short cutscene shows the split, follows the copies to their targets and shows the wound before returning control. Sneak skips it.

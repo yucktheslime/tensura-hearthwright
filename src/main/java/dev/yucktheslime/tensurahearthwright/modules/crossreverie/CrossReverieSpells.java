@@ -789,7 +789,7 @@ public final class CrossReverieSpells {
     }
     private static final Map<ServerPlayer,Portal> PORTALS=new WeakHashMap<>();
     private static final class PortalCopy {
-        final ServerPlayer owner; final Active cast; final UUID target; final double share,speed; final long born; long hitAt; boolean hit; void struck(){hit=true;hitAt=now(owner);}
+        final ServerPlayer owner; final Active cast; final UUID target; final double share,speed; final long born; long hitAt; boolean hit; int index; void struck(){hit=true;hitAt=now(owner);CrossReverieCue.send(owner,Page.MULTIPLEX_MAGIC,cast.nonce,CrossReverieCue.DESCENT,owner.position(),0,30+index);}
         PortalCopy(ServerPlayer owner,Active cast,UUID target,double share,double speed,long born){this.owner=owner;this.cast=cast;this.target=target;this.share=share;this.speed=speed;this.born=born;}
     }
     private static final Map<Entity,PortalCopy> PORTAL_COPIES=new IdentityHashMap<>();
@@ -874,7 +874,7 @@ public final class CrossReverieSpells {
         targets=targets.subList(0,room);
         double speed=Math.max(.6,Math.min(3,Math.max(shot.getDeltaMovement().length(),s.distanceTo(e))));
         shot.getPersistentData().putBoolean(COPY_TAG,true);
-        List<UUID> made=new ArrayList<>();
+        List<UUID> made=new ArrayList<>();List<Entity> shots=new ArrayList<>();
         Vec3 side=new Vec3(-portal.normal.z,0,portal.normal.x);
         for(int i=0;i<targets.size();i++){
             if(!(portal.cast.level.getEntity(targets.get(i)) instanceof LivingEntity target))continue;
@@ -888,13 +888,16 @@ public final class CrossReverieSpells {
             copy.setNoGravity(true);
             steer(copy,middle(target),speed);
             retarget(copy,target);
-            PORTAL_COPIES.put(copy,new PortalCopy(p,portal.cast,target.getUUID(),multiplexShare(i),speed,now(p)));
-            if(portal.cast.level.addFreshEntity(copy))made.add(target.getUUID());else PORTAL_COPIES.remove(copy);
+            PortalCopy pc=new PortalCopy(p,portal.cast,target.getUUID(),multiplexShare(i),speed,now(p));pc.index=made.size();
+            PORTAL_COPIES.put(copy,pc);
+            if(portal.cast.level.addFreshEntity(copy)){made.add(target.getUUID());shots.add(copy);}else PORTAL_COPIES.remove(copy);
         }
         if(made.isEmpty())return;
         portal.targets=made;
         markSplit(p,portal,false);
         sendCopies(p,portal);
+        // Tell clients which entities are the copies so they can wear the comet trail.
+        for(int i=0;i<shots.size();i++)CrossReverieCue.send(p,Page.MULTIPLEX_MAGIC,portal.cast.nonce,CrossReverieCue.DESCENT,new Vec3(shots.get(i).getId(),0,0),0,20+i);
     }
     /** Same entity type, same saved data, and the mod's own unsaved fields. */
     private static Entity cloneShot(Entity original,ServerPlayer p){

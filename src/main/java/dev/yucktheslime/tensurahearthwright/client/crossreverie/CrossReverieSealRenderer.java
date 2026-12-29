@@ -376,6 +376,7 @@ public final class CrossReverieSealRenderer {
         Page page=c.page();
         int AR=CrossReverieAttackProfiles.ABYSS_ARROW,RE=CrossReverieAttackProfiles.ABYSS_REAR;
         // Charge sigils are the stacked demonic sigils drawn by the fluid scene.
+        if(page==Page.MULTIPLEX_MAGIC){multiplex(event,c,age,feet,f);return;}
         if(c.phase()==CrossReverieCue.CHARGE)return;
         Vec3 t=new Vec3(c.x(),c.y(),c.z());
         if(c.phase()!=CrossReverieCue.DESCENT)return;
@@ -397,6 +398,34 @@ public final class CrossReverieSealRenderer {
             }
             default->{}
         }
+    }
+    /** The original Multiplex seals: charge hexagram, ground pentagram and the hexagram portal. */
+    private static void multiplex(RenderLevelStageEvent event,CrossReverieCue c,double age,Vec3 feet,Vec3 f){
+        if(c.phase()==CrossReverieCue.CHARGE){
+            double base=2.2,next=Math.max(1,Page.MULTIPLEX_MAGIC.chargeTicks);
+            frame(event,Page.MULTIPLEX_MAGIC,age,ease((age+1)/3)).layer(feet.add(f.scale(1.2+base*.5)).add(0,Math.max(1.4,base*.8),0),f,base*(.8+.25*ease(age/next)),.9);
+            return;
+        }
+        Vec3 t=new Vec3(c.x(),c.y(),c.z());
+        Vec3 h=t.subtract(feet).multiply(1,0,1);h=h.lengthSqr()<1e-8?new Vec3(0,0,1):h.normalize();
+        double[] c0=CrossReverieAttackProfiles.multiplexPortal(feet.x,feet.y,feet.z,t.x,t.z);
+        Vec3 at=new Vec3(c0[0],c0[1],c0[2]);
+        float partial=event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        double since=CrossReverieCombatVfx.sinceSplit(c.caster(),c.nonce(),partial);
+        double open,clock=age;
+        if(c.phase()==CrossReverieCue.DESCENT){
+            if(since<0&&age>=c.ticks())return;
+            open=DiabloFluidScenes.portalOpen(age,since);
+            double g=ease((age+1)/4)*Math.min(1,open*1.5);
+            if(g>0)frame(event,Page.BLACK_HOLE_ARROW,age,g).ground(feet.add(0,.07,0),2.2*(.3+.7*g),1);
+        }else if(c.phase()==CrossReverieCue.IMPACT&&c.radius()==1){
+            open=DiabloFluidScenes.portalCloseOpen(age);
+        }else return;
+        if(open<.03)return;
+        double a=Math.min(1,open*1.5);
+        Vec3 cam=event.getCamera().getPosition();
+        Vec3 face=at.add(h.scale(cam.subtract(at).dot(h)<0?-.06:.06));
+        frame(event,Page.GRAVITY_ABYSS,clock,a).layer(face,h,DiabloFluidScenes.PORTAL_SEAL*open,1);
     }
     static ResourceLocation texture(String id){return tex(id);}
     public static boolean closeTarget(Entity actor){

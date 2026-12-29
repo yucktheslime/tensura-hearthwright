@@ -62,7 +62,10 @@ public final class CrossReverieCombatVfx {
     private static final Map<Key,Long> LADDER=new LinkedHashMap<>();
     /** Whether this cast was charged on the Dark Arc Seek hold ladder. */
     public static boolean ladderRelease(int caster,int nonce){return LADDER.containsKey(new Key(caster,nonce));}
-    private record Copies(double[][] at,long split,boolean virtual){}
+    private static final class Copies{
+        final double[][] at;final long split;final boolean virtual;final int[] ids;final boolean[] done;final List<List<Vec3>> trails=new ArrayList<>();long sampled=-1;
+        Copies(int max,long split,boolean virtual){at=new double[max][];this.split=split;this.virtual=virtual;ids=new int[max];Arrays.fill(ids,-1);done=new boolean[max];for(int i=0;i<max;i++)trails.add(new ArrayList<>());}
+    }
     private static final Map<Key,Copies> COPIES=new LinkedHashMap<>();
     /** Stores a Multiplex Magic split or copy position; such cues are never drawn on their own. */
     public static boolean copyCue(CrossReverieCue cue){
@@ -71,21 +74,60 @@ public final class CrossReverieCombatVfx {
         if(level==null)return true;
         int r=(int)cue.radius(),max=dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.MULTIPLEX_MAX_COPIES;
         Key k=new Key(cue.caster(),cue.nonce());
-        if(r==10||r==11){COPIES.put(k,new Copies(new double[max][],level.getGameTime(),r==11));while(COPIES.size()>16)COPIES.remove(COPIES.keySet().iterator().next());return true;}
+        if(r==10||r==11){COPIES.put(k,new Copies(max,level.getGameTime(),r==11));while(COPIES.size()>16)COPIES.remove(COPIES.keySet().iterator().next());return true;}
         Copies list=COPIES.get(k);
-        if(list!=null&&r>=1&&r<=max)list.at()[r-1]=new double[]{cue.x(),cue.y(),cue.z()};
+        if(list==null)return true;
+        if(r>=1&&r<=max)list.at[r-1]=new double[]{cue.x(),cue.y(),cue.z()};
+        else if(r>=20&&r<20+max)list.ids[r-20]=(int)cue.x();
+        else if(r>=30&&r<30+max)list.done[r-30]=true;
         return true;
     }
     public static double[][] copies(int caster,int nonce){
         Copies list=COPIES.get(new Key(caster,nonce));
         if(list==null)return new double[0][];
-        return java.util.Arrays.stream(list.at()).filter(java.util.Objects::nonNull).toArray(double[][]::new);
+        return java.util.Arrays.stream(list.at).filter(java.util.Objects::nonNull).toArray(double[][]::new);
     }
-    public static boolean virtualCopies(int caster,int nonce){Copies list=COPIES.get(new Key(caster,nonce));return list!=null&&list.virtual();}
+    public static boolean virtualCopies(int caster,int nonce){Copies list=COPIES.get(new Key(caster,nonce));return list!=null&&list.virtual;}
     /** Ticks since the portal split, or -1 before it has. */
     public static double sinceSplit(int caster,int nonce,float partial){
         Copies list=COPIES.get(new Key(caster,nonce));ClientLevel level=Minecraft.getInstance().level;
-        return list==null||level==null?-1:Math.max(0,level.getGameTime()-list.split()+partial);
+        return list==null||level==null?-1:Math.max(0,level.getGameTime()-list.split+partial);
+    }
+    /** Live cloned projectiles, each as {head, then older trail points}. */
+    public static double[][][] liveCopies(int caster,int nonce,float partial){
+        Copies list=COPIES.get(new Key(caster,nonce));ClientLevel level=Minecraft.getInstance().level;
+        if(list==null||level==null||list.virtual)return new double[0][][];
+        long now=level.getGameTime();boolean sample=now!=list.sampled;list.sampled=now;
+        List<double[][]> out=new ArrayList<>();
+        for(int i=0;i<list.ids.length;i++){
+            if(list.ids[i]<0||list.done[i])continue;
+            var e=level.getEntity(list.ids[i]);
+            if(e==null||e.isRemoved())continue;
+            List<Vec3> trail=list.trails.get(i);
+            if(sample){trail.add(0,e.position().add(0,e.getBbHeight()*.5,0));if(trail.size()>8)trail.remove(trail.size()-1);}
+            Vec3 head=e.getPosition(partial).add(0,e.getBbHeight()*.5,0);
+            Vec3 motion=e.position().subtract(e.xo,e.yo,e.zo);
+            if(motion.lengthSqr()<1e-6&&list.at[i]!=null)motion=new Vec3(list.at[i][0],list.at[i][1],list.at[i][2]).subtract(head);
+            if(motion.lengthSqr()<1e-6)motion=new Vec3(0,0,1);
+            List<double[]> pts=new ArrayList<>();
+            pts.add(new double[]{head.x,head.y,head.z});
+            Vec3 back=head.subtract(motion.normalize());
+            pts.add(new double[]{back.x,back.y,back.z});
+            Vec3 last=head;
+            for(Vec3 v:trail){
+                if(v.distanceToSqr(last)<.04||v.subtract(head).dot(motion)>0)continue;
+                pts.add(new double[]{v.x,v.y,v.z});last=v;
+            }
+            out.add(pts.toArray(new double[0][]));
+        }
+        return out.toArray(new double[0][][]);
+    }
+    /** The open portal cue of this cast, for the post-split film. */
+    public static Vec3 portalFeet(int caster,int nonce){
+        Active a=ACTIVE.get(new Key(caster,nonce));
+        if(a==null||a.cue().page()!=Page.MULTIPLEX_MAGIC)return null;
+        var actor=a.level().getEntity(caster);
+        return actor==null?null:a.origin().subtract(0,actor.getBbHeight()*.72,0);
     }
     public static void receive(CrossReverieCue cue){
         ClientLevel here=Minecraft.getInstance().level;

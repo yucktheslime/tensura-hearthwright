@@ -303,6 +303,8 @@ public final class DiabloFluidScenes extends GlowPieces {
     public double[][] copies=new double[0][];
     public double sinceSplit=-1;
     public boolean virtualCopies;
+    /** Live cloned projectiles: head, a point behind it, then older trail points. */
+    public double[][][] liveCopies=new double[0][][];
     /** Sky vortex anchor above the caster, shared with the seal renderer and cameras. */
     public static double[] skyVortex(double ax,double ay,double az,double fx,double fz){return new double[]{ax+fx*2,ay+CrossReverieAttackProfiles.SKY_VORTEX_HEIGHT,az+fz*2};}
     public static double[] staffGem(double ax,double ay,double az,double fx,double fz){return new double[]{ax+fx*.75-fz*.4,ay+1.5,az+fz*.75+fx*.4};}
@@ -782,74 +784,66 @@ public final class DiabloFluidScenes extends GlowPieces {
             if(merge>0)abyssVortex(sum,H,w,span,CrossReverieAttackProfiles.ABYSS_VORTEX_SCALE,merge,tail);
         }
     }
-    /** Multiplex sigil: a ring of mirrored diamonds around a split core. */
-    private void multiplexSigil(double[] C,double[] U,double[] V,double r,double a,double mirror){
-        if(a<.01||r<.05)return;
-        double turn=clock*.05*mirror;
-        int col=0xC050FF,hot=0xFF40C0;
-        hoop(C,U,V,r,Math.max(.06,r*.05),col,a);
-        hoop(C,U,V,r*.82,Math.max(.04,r*.025),hot,a*.8);
-        for(int i=0;i<5;i++){
-            double g=turn+i*1.2566*mirror;
-            double[] o=planePoint(C,U,V,g,r*.62);
-            double[] A=planePoint(C,U,V,g,r*.95),B=planePoint(C,U,V,g+.22,r*.62),D=planePoint(C,U,V,g,r*.3),E=planePoint(C,U,V,g-.22,r*.62);
-            double w=Math.max(.04,r*.035);
-            beam(LINE,A,B,w,hot,a,a);beam(LINE,B,D,w,hot,a,a);beam(LINE,D,E,w,hot,a,a);beam(LINE,E,A,w,hot,a,a);
-            dot(o[0],o[1],o[2],r*.08,r*.08,0xF0C0FF,a);
-        }
-        hoop(C,U,V,r*.25,Math.max(.04,r*.03),col,a);
+    /** Openness of the Multiplex portal, shared with its seal. */
+    public static double portalOpen(double age,double since){
+        if(since<0)return out3((age+1)/10)*(.96+.06*(.5+.5*Math.sin(age*.18)));
+        int FL=CrossReverieAttackProfiles.PORTAL_FLIGHT,CL=CrossReverieAttackProfiles.PORTAL_CLOSE;
+        double close=1-smooth((since-FL*.6)/(CL+FL*.4));
+        return close<=0?0:(.4+.6*close)*close;
     }
-    /** Upright Multiplex portal: a swirling violet doorway framed by mirrored sigils. */
-    private void multiplexPortal(double[] C,double[] H,double open,double a,double flash){
-        if(a<.01||open<.02)return;
-        double glow=(calm?.5:1)*a,r=CrossReverieAttackProfiles.PORTAL_RADIUS*open;
+    public static double portalCloseOpen(double age){
+        double k=safe(age/CrossReverieAttackProfiles.PORTAL_CLOSE);
+        double pulse=Math.sin(Math.PI*safe(k/.4)),shrink=1-smooth((k-.3)/.7);
+        return (1+.2*pulse)*shrink;
+    }
+    public static final double PORTAL_SEAL=CrossReverieAttackProfiles.PORTAL_RADIUS*1.15;
+    /** The original Multiplex vortex and seal glow, stood upright as the portal. */
+    private void multiplexPortal(double[] C,double[] H,double open,double flash){
+        if(open<.03)return;
+        double glow=calm?.5:1,r=PORTAL_SEAL*open,a=Math.min(1,open*1.5);
         double[] U=p(-H[2],0,H[0]),V=p(0,1,0);
-        int n=Math.max(24,many(48));
-        int in=color(0x0A0018,a*.85),out=color(0x300060,a*.6);
-        for(int i=0;i<n;i++){
-            double g=i*Math.PI*2/n,h=(i+1)*Math.PI*2/n;
-            quad(GlowMesh.SOLID,FULL,C,planePoint(C,U,V,g,r),planePoint(C,U,V,h,r),C,0,1,in,out,out,in);
-        }
-        for(int s=-1;s<=1;s+=2){
-            double[] face=add(C,H,.05*s);
-            for(int i=0;i<6;i++){
-                final double g0=i*1.047;final int sd=s;
-                thread(q->planePoint(face,U,V,g0+sd*(q*2.4-clock*.15),r*(.95-.85*q)),q->glow*.8*Math.sin(Math.PI*q),10,r*.04,i%2==0?0xA040FF:0xFF40C0);
-            }
-            hoop(face,U,V,r,r*.08,0xC060FF,glow);
-        }
-        multiplexSigil(add(C,H,-.12),U,V,r*1.35,glow,1);
-        multiplexSigil(add(C,H,.12),U,V,r*1.2,glow*.7,-1);
-        for(int i=0;i<8;i++){
-            double g=i*Math.PI/4+clock*.02;
-            double[] A=planePoint(C,U,V,g,r*1.35),B=planePoint(C,U,V,g+.1,r*1.6);
-            beam(LINE,A,B,r*.06,0xFF40C0,glow,0);
+        storm(C,U,V,r*1.05,a,0xE030D0,0x5A0A70);
+        dot(C[0],C[1],C[2],r*1.1,r*1.1,0x8A30FF,glow*a*.25);
+        for(int i=0;i<many(20);i++){double g=i*2.4+clock*.05,d=r*(.85+rnd(i,1)*.3);dot(C[0]+U[0]*Math.cos(g)*d,C[1]+Math.sin(g)*d,C[2]+U[2]*Math.cos(g)*d,.15,.15,0xC080FF,glow*a*.7);}
+        for(int i=0;i<many(24);i++){
+            double k=(clock*.03+rnd(i,41))%1,g=rnd(i,42)*6.283+k*3,d=r*(1.7-1.2*k);
+            double[] P=add(planePoint(C,U,V,g,d),H,-r*.8*(1-k)*rnd(i,43));
+            dot(P[0],P[1],P[2],.12,.12,0xFF80F0,glow*a*Math.sin(Math.PI*k));
         }
         if(flash>0){
-            dot(C[0],C[1],C[2],r*1.3,r*1.3,0xF0C0FF,glow*flash);
-            hoop(C,U,V,r*(.2+.9*(1-flash)),r*.12,0xFFFFFF,glow*flash);
+            dot(C[0],C[1],C[2],r*(.6+.6*flash),r*(.6+.6*flash),0xA040FF,glow*flash);
+            hoop(C,U,V,r*(1.3-.3*flash),.35,0xFF30E0,glow*flash);
+        }
+    }
+    /** Each cloned projectile wears the original black comet and its purple trail. */
+    private void liveComets(){
+        double scale=calm?.5:1;
+        for(double[][] t:liveCopies){
+            if(t.length<2)continue;
+            double[] d=unit(sub(t[0],t[1]));
+            comet(t[0],d,.85,scale);
+            double[] last=t[0];
+            for(int j=2;j<t.length;j++){
+                double w=1-(j-1)/(double)t.length;
+                beam(STREAK,last,t[j],1.0*w,0x8A30FF,scale*.6*w,scale*.5*w);
+                beam(LINE,last,t[j],.35*w,0xC890FF,scale*.7*w,scale*.6*w);
+                last=t[j];
+            }
         }
     }
     private void portalScene(double T,double S,double ax,double ay,double az,double x,double y,double z){
         double scale=calm?.5:1;
         double[] H=Math.hypot(x-ax,z-az)<1e-4?p(0,0,1):unit(p(x-ax,0,z-az)),U=p(-H[2],0,H[0]),V=p(0,1,0);
         double[] P0=CrossReverieAttackProfiles.multiplexPortal(ax,ay,az,x,z);
-        int FL=CrossReverieAttackProfiles.PORTAL_FLIGHT,CL=CrossReverieAttackProfiles.PORTAL_CLOSE;
+        int FL=CrossReverieAttackProfiles.PORTAL_FLIGHT;
         if(S<0){
-            double idle=.5+.5*Math.sin(T*.18);
-            multiplexPortal(P0,H,out3((T+1)/10)*(.96+.06*idle),1,0);
+            multiplexPortal(P0,H,portalOpen(T,S),0);
             double k=(T%30)/30;
-            hoop(add(P0,H,-.2),U,V,CrossReverieAttackProfiles.PORTAL_RADIUS*(1+.5*k),.12,0xC070FF,scale*(1-k)*.7);
-            for(int i=0;i<many(14);i++){
-                double q=(T*.03+rnd(i,9))%1;
-                double[] M=add(planePoint(P0,U,V,i*2.4,CrossReverieAttackProfiles.PORTAL_RADIUS*1.5*(1-q)),H,-2*(1-q));
-                dot(M[0],M[1],M[2],.09,.09,0xD090FF,scale*Math.sin(Math.PI*q));
-            }
+            hoop(add(P0,H,-.2),U,V,PORTAL_SEAL*(1+.4*k),.2,0xFF30E0,scale*(1-k)*.6);
             return;
         }
-        double close=1-smooth((S-FL*.6)/(CL+FL*.4));
-        if(close>0)multiplexPortal(P0,H,.4+.6*close,close,1-smooth(S/10));
-        if(S<12){double k=S/12;hoop(add(P0,H,.3),U,V,1+4*out3(k),.25,0xE080FF,scale*(1-k));}
+        multiplexPortal(P0,H,portalOpen(T,S),1-smooth(S/10));
+        if(!virtualCopies){liveComets();return;}
         double[][] targets=copies;
         int n=targets.length;
         for(int i=0;i<n;i++){
@@ -857,28 +851,22 @@ public final class DiabloFluidScenes extends GlowPieces {
             double side=(tgt[0]-P0[0])*U[0]+(tgt[2]-P0[2])*U[2];
             double spread=n==1?0:Math.abs(side)>.5?Math.max(-1,Math.min(1,side/6)):(i%2==0?1:-1)*.5;
             double[] exit=add(add(P0,H,.6),U,spread*1.2);
-            if(!virtualCopies){
-                // Real cloned projectiles carry the copies; only mark their launch.
-                if(S<10){double k=S/10;beam(STREAK,exit,lerp(exit,tgt,.15+.2*k),.8,0xB050FF,scale*(1-k),0);}
-                continue;
-            }
             double[] bend=add(add(lerp(exit,tgt,.4),U,spread*4),V,2.2+.8*(1-Math.abs(spread)));
             java.util.function.DoubleFunction<double[]> path=u->lerp(lerp(exit,bend,u),lerp(bend,tgt,u),u);
             if(S<FL){
                 double u=safe(S/FL);u=u*u*.6+u*.4;
-                double[] head=path.apply(u),last=head;
-                for(int j=1;j<=8;j++){
-                    double[] nx=path.apply(Math.max(0,u-j*.04));
-                    double w=1-j/9.0;
-                    beam(STREAK,last,nx,1.4*w,0xA040FF,scale*.9*w,scale*.8*w);
-                    beam(LINE,last,nx,.25*w,0xE0A0FF,scale*w,scale*.8*w);
+                double[] head=path.apply(u),next=path.apply(Math.min(1,u+.02)),prev=path.apply(Math.max(0,u-.02));
+                comet(head,unit(sub(next,prev)),i==0?1.1:.9,scale);
+                double[] last=head;
+                for(int j=1;j<=6;j++){
+                    double[] nx=path.apply(Math.max(0,u-j*.05));
+                    double w=1-j/7.0;
+                    beam(STREAK,last,nx,1.1*w,0x8A30FF,scale*.7*w,scale*.6*w);
                     last=nx;
                 }
-                voidOrb(head,i==0?.7:.55,0xC050FF,1);
             }else if(S<FL+10){
                 double k=(S-FL)/10;
-                dot(tgt[0],tgt[1],tgt[2],1+2*k,1+2*k,0xB040FF,scale*(1-k)*.8);
-                ring(tgt[0],tgt[1]-.8,tgt[2],.5+2*k,.12,0xD080FF,scale*(1-k));
+                dot(tgt[0],tgt[1],tgt[2],1+2*k,1+2*k,0xA040FF,scale*(1-k)*.8);
             }
         }
     }
@@ -887,9 +875,9 @@ public final class DiabloFluidScenes extends GlowPieces {
         double[] H=Math.hypot(x-ax,z-az)<1e-4?p(0,0,1):unit(p(x-ax,0,z-az)),U=p(-H[2],0,H[0]),V=p(0,1,0);
         double[] P0=CrossReverieAttackProfiles.multiplexPortal(ax,ay,az,x,z);
         double k=safe(age/CrossReverieAttackProfiles.PORTAL_CLOSE);
-        double pulse=Math.sin(Math.PI*safe(k/.4)),shrink=1-smooth((k-.3)/.7);
-        multiplexPortal(P0,H,(1+.2*pulse)*shrink,shrink,pulse*.6);
-        hoop(P0,U,V,CrossReverieAttackProfiles.PORTAL_RADIUS*(1+1.2*out3(k)),.2,0xE0A0FF,scale*(1-k));
+        double pulse=Math.sin(Math.PI*safe(k/.4));
+        multiplexPortal(P0,H,portalCloseOpen(age),pulse*.6);
+        hoop(P0,U,V,PORTAL_SEAL*(1+1.0*out3(k)),.3,0xFF30E0,scale*(1-k));
     }
     private void darkFamilyScene(Page page,int phase,double age,int ticks,double radius,double ax,double ay,double az,double fx,double fz,double x,double y,double z){
         double[] forward=unit(p(fx,0,fz)),target=p(x,y,z);
@@ -905,10 +893,7 @@ public final class DiabloFluidScenes extends GlowPieces {
                 int n=CrossReverieAttackProfiles.darkCharges(CrossReverieAttackProfiles.darkForm(page,(long)held));
                 for(int c=1;c<=n;c++)grow[c-1]=out3((held-CrossReverieAttackProfiles.darkChargeStart(c)+1)/6);
                 sigilStack(1,n,feet,forward,scale,grow,0);
-            }else if(page==Page.MULTIPLEX_MAGIC){
-                double k=out3((age+1)/12);
-                multiplexSigil(add(p(ax,ay+1.8,az),forward,2.6),p(-forward[2],0,forward[0]),p(0,1,0),1.0*k,scale*k,1);
-            }else{
+            }else if(page!=Page.MULTIPLEX_MAGIC){
                 int n=CrossReverieAttackProfiles.darkCharges(page);
                 grow[n-1]=out3((age+1)/Math.max(4,Math.min(12,page.chargeTicks)));
                 sigilStack(n,n,feet,forward,scale,grow,0);
@@ -922,14 +907,8 @@ public final class DiabloFluidScenes extends GlowPieces {
             }else if(phase==3&&radius==1){
                 portalEmptyClose(age,ax,ay,az,x,z);
             }else if(phase==3){
-                // Keep a faint void haze over each marked target while the lingering damage runs.
-                double a=scale*(1-smooth((age-(ticks-12))/12));
-                for(double[] v:chainVictims){
-                    ring(v[0],v[1]-.9,v[2],1+.15*Math.sin(age*.3),.15,0xA040FF,a);
-                    dot(v[0],v[1],v[2],1.3,1.6,0x7020E0,a*.5);
-                    for(int i=0;i<3;i++){final double g0=i*2.094+age*.12;
-                        thread(q->p(v[0]+Math.cos(g0+q*4)*.8,v[1]-.9+q*2.4,v[2]+Math.sin(g0+q*4)*.8),q->a*Math.sin(Math.PI*q),10,.12,0xB060FF);}
-                }
+                // The original wound is drawn on each victim; only late copies remain here.
+                if(!virtualCopies)liveComets();
             }
             return;
         }

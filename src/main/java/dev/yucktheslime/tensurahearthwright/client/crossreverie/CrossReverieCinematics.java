@@ -183,6 +183,23 @@ public final class CrossReverieCinematics {
             }
         }
     }
+    /** Multiplex Magic only films once something has been fed into its portal. */
+    public static void split(CrossReverieCue cue){
+        int r=(int)cue.radius();
+        if(r!=10&&r!=11)return;
+        Minecraft mc=Minecraft.getInstance(); loadPreference(mc);ensureContext(mc);
+        if(mc.level==null||mc.player==null||cue.caster()!=mc.player.getId()||film!=null)return;
+        Token token=new Token(cue.caster(),cue.nonce(),cue.page());
+        if(!enabled||SKIPPED.containsKey(token)||mc.getCameraEntity()!=mc.player||ShadowStage.filming()||mc.options.hideLightningFlash().get()||mc.options.screenEffectScale().get()<.08)return;
+        Vec3 feet=CrossReverieCombatVfx.portalFeet(cue.caster(),cue.nonce());
+        restoreCamera(mc);
+        film=new Film(token,mc.level.getGameTime(),mc.level,feet==null?mc.player.position():feet,new Vec3(cue.x(),cue.y(),cue.z()),.5,cue.ticks(),MULTIPLEX_FILM);
+        before=mc.options.getCameraType();
+        forcedThirdPerson=before==CameraType.FIRST_PERSON;
+        if(forcedThirdPerson)mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        sneaked=true;
+    }
+    private static final int MULTIPLEX_FILM=84;
     private static void skipLocal() {
         var mc=Minecraft.getInstance();ensureContext(mc);
         if(mc.player==null || mc.level==null)return;
@@ -294,6 +311,35 @@ public final class CrossReverieCinematics {
         Vec3 f=aim.subtract(actor).multiply(1,0,1);f=f.lengthSqr()<.5?Z:f.normalize();
         Vec3 side=new Vec3(-f.z,0,f.x);
         Vec3 at,look;
+        if(r.token().page()==Page.MULTIPLEX_MAGIC){
+            int id=r.token().caster(),nonce=r.token().nonce();
+            float partial=(float)(age-Math.floor(age));
+            int FL=dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.PORTAL_FLIGHT;
+            double[][] list=CrossReverieCombatVfx.copies(id,nonce),hit=CrossReverieHitVfx.chainVictims(id,nonce,partial);
+            Vec3 mid=aim.add(f.scale(12));
+            if(list.length>0){mid=Vec3.ZERO;for(double[] v:list)mid=mid.add(v[0]/list.length,v[1]/list.length,v[2]/list.length);}
+            if(hit.length>0){Vec3 s=Vec3.ZERO;for(double[] v:hit)s=s.add(v[0]/hit.length,v[1]/hit.length,v[2]/hit.length);mid=list.length>0?mid.lerp(s,smooth((age-FL*.5)/12)):s;}
+            double spread=0;for(double[] v:list)spread=Math.max(spread,new Vec3(v[0],v[1],v[2]).distanceTo(mid));
+            spread=Math.min(8,spread);
+            boolean virtual=CrossReverieCombatVfx.virtualCopies(id,nonce);
+            double cut=virtual?8:5,land=virtual?FL+6:Math.max(cut+12,Math.min(FL,aim.distanceTo(mid))+6);
+            if(age<cut){
+                // Close on the split.
+                look=aim.add(f.scale(1));at=aim.add(f.scale(4.5)).add(side.scale(5.5)).add(0,.8,0);
+            }else if(age<land){
+                // Fan out and follow the copies to their targets.
+                double k=smooth((age-cut)/(land-cut));
+                look=aim.lerp(mid,.25+.6*k);
+                double reach=Math.max(6,aim.distanceTo(mid));
+                at=look.add(side.scale(5.5+reach*.2+spread*.3)).add(f.scale(-3.5)).add(0,1.8+k*1.2,0);
+            }else{
+                double k=smooth((age-land)/(r.end()-land));
+                look=mid.add(0,.3,0);
+                at=mid.add(f.scale(-6-spread*.6)).add(side.scale(4-7*k)).add(0,1.8+spread*.25,0);
+            }
+            if(at.y<actor.y+.3)at=new Vec3(at.x,actor.y+.3,at.z);
+            return new Vec3[]{at,look};
+        }
         if(r.token().page()==Page.APOCALYPSE_ABYSS){
             var shot=age<r.ticks()?ApocalypseCameraTimeline.descent(age,r.ticks(),point(actor),point(aim),r.body()):ApocalypseCameraTimeline.impact(age-r.ticks(),point(actor),point(aim),r.body());
             return new Vec3[]{vec(shot.camera()),vec(shot.focus())};

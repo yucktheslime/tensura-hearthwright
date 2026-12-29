@@ -52,7 +52,7 @@ public final class HearthwrightClientInit {
         SyncSpellCirclePayload.setClientCueReceiver(SpellCircleClientRenderer::acceptCue);
         NeoForge.EVENT_BUS.addListener(SpellCircleClientRenderer::onRenderLevelStage);
         dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieCue.setReceiver(cue -> {
-            if(dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieCombatVfx.copyCue(cue))return;
+            if(dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieCombatVfx.copyCue(cue)){dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieCinematics.split(cue);return;}
             dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieCastPose.receive(cue);
             dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieCombatVfx.receive(cue);
             dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieCinematics.receive(cue);
