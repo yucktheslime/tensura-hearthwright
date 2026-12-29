@@ -3,6 +3,7 @@ package dev.yucktheslime.tensurahearthwright.modules.hersummon;
 import dev.yucktheslime.tensurahearthwright.TensuraHearthwrightMod;
 import dev.yucktheslime.tensurahearthwright.compat.McaBridge;
 import dev.yucktheslime.tensurahearthwright.network.HerSummonCastPayload;
+import dev.yucktheslime.tensurahearthwright.network.HerSummonLearnedPayload;
 import io.github.manasmods.tensura.damage.TensuraDamageTypes;
 import io.github.manasmods.tensura.registry.attribute.TensuraAttributes;
 import io.github.manasmods.tensura.storage.TensuraStorages;
@@ -37,7 +38,7 @@ public final class HerSummonCombat {
     private static final double RANGE=28, LEASH=36;
     private static final Map<VillagerEntityMCA,Combat> ACTIVE=new WeakHashMap<>();
     private record Threat(UUID target,long expires){}
-    private record Cast(EarthItem item,UUID target,long release,long expire,long generation){}
+    private record Cast(EarthItem item,LearnedMove learned,UUID target,long release,long expire,long generation){}
     private static final class Combat {Threat threat;Cast cast;long cooldown;int cursor;}
     private HerSummonCombat(){}
     /** Initial adaptation values, not invented canon EP claims. Never reset progress on recall. */
@@ -111,7 +112,8 @@ public final class HerSummonCombat {
             actor.getNavigation().stop();actor.getLookControl().setLookAt(target,40,40);
             if(now>=cast.release()){
                 c.cast=null;c.cooldown=now+55;
-                release(level,data,state,actor,owner,target,cast.item());
+                if(cast.learned()!=null)releaseLearned(level,state,actor,owner,target,cast.learned());
+                else release(level,data,state,actor,owner,target,cast.item());
             }
             return;
         }
@@ -124,7 +126,24 @@ public final class HerSummonCombat {
         EarthItem item=state.supplies().isEmpty()?null:state.supplies().getFirst();
         if(state.mastered()){
             if(heal!=null&&energy(actor,cost(EarthItem.PHARMACY_KIT)))item=EarthItem.PHARMACY_KIT;
-            else if(enemy!=null){EarthItem[] attacks={EarthItem.SPRAY,EarthItem.BATTERY_MOUSE,EarthItem.LIGHTER,EarthItem.LASER_POINTER};item=attacks[Math.floorMod(c.cursor++,attacks.length)];}
+            else if(enemy!=null){
+                int rotation=Math.floorMod(c.cursor++,5);
+                if(rotation==0&&energy(actor,3500)&&actor.getSensing().hasLineOfSight(enemy)){
+                    LearnedMove move=null;
+                    if(actor.distanceToSqr(enemy)<=24*24&&equipLegendary(actor))move=LearnedMove.MAGICAL_BLADE;
+                    else if(actor.distanceToSqr(enemy)<=6*6)move=LearnedMove.MANA_STRIKE;
+                    if(move!=null){
+                        McaBridge.clearAttackTargetIfMatches(actor,enemy.getUUID());
+                        actor.getNavigation().stop();actor.getLookControl().setLookAt(enemy,30,30);
+                        int charge=move==LearnedMove.MAGICAL_BLADE?34:20;
+                        c.cast=new Cast(null,move,enemy.getUUID(),now+charge,now+charge+5,state.generation());
+                        HerSummonLearnedPayload.send(level,actor,move,0,charge,actor.getEyePosition(),enemy.getEyePosition());
+                        level.playSound(null,actor.blockPosition(),SoundEvents.AMETHYST_BLOCK_CHIME,SoundSource.NEUTRAL,.85f,.55f);
+                        return;
+                    }
+                }
+                EarthItem[] attacks={EarthItem.SPRAY,EarthItem.BATTERY_MOUSE,EarthItem.LIGHTER,EarthItem.LASER_POINTER};item=attacks[Math.max(0,rotation-1)];
+            }
             else item=null;
         }
         LivingEntity intended=(item==EarthItem.BANDAGE||item==EarthItem.PHARMACY_KIT)?heal:enemy;
@@ -133,7 +152,7 @@ public final class HerSummonCombat {
             if(enemy!=null)McaBridge.clearAttackTargetIfMatches(actor,enemy.getUUID());
             actor.getNavigation().stop();actor.getLookControl().setLookAt(intended,30,30);
             int charge=switch(item){case LASER_POINTER->24;case SPRAY->30;case BATTERY_MOUSE->34;case LIGHTER->28;case BANDAGE->16;case PHARMACY_KIT->36;};
-            c.cast=new Cast(item,intended.getUUID(),now+charge,now+charge+5,state.generation());
+            c.cast=new Cast(item,null,intended.getUUID(),now+charge,now+charge+5,state.generation());
             HerSummonCastPayload.send(level,actor,item,0,charge,actor.getEyePosition(),intended.getEyePosition());
             level.playSound(null,actor.blockPosition(),SoundEvents.AMETHYST_BLOCK_CHIME,SoundSource.NEUTRAL,.7f,.8f);
             return;
@@ -216,6 +235,45 @@ public final class HerSummonCombat {
             level.playSound(null,actor.blockPosition(),SoundEvents.BLAZE_SHOOT,SoundSource.NEUTRAL,1.3f,.55f);
         }
         HerSummonCastPayload.send(level,actor,item,1,switch(item){case LASER_POINTER->20;case SPRAY->42;case BATTERY_MOUSE->55;case LIGHTER->35;case BANDAGE->24;case PHARMACY_KIT->60;},from,to);
+    }
+    /** Move the actual gifted sword, never manufacture a duplicate or overwrite held gear. */
+    private static boolean equipLegendary(VillagerEntityMCA actor){
+        if(actor.getMainHandItem().is(HerSummonNative.LEGENDARY_SWORDS))return true;
+        if(actor.getOffhandItem().is(HerSummonNative.LEGENDARY_SWORDS)){
+            var old=actor.getMainHandItem();var sword=actor.getOffhandItem();
+            actor.setItemSlot(EquipmentSlot.OFFHAND,old);actor.setItemSlot(EquipmentSlot.MAINHAND,sword);return true;
+        }
+        var inv=actor.getInventory();
+        for(int i=0;i<inv.getContainerSize();i++){
+            var stack=inv.getItem(i);
+            if(stack.is(HerSummonNative.LEGENDARY_SWORDS)&&stack.getCount()==1){
+                var sword=inv.removeItem(i,1);var old=actor.getMainHandItem();
+                inv.setItem(i,old);actor.setItemSlot(EquipmentSlot.MAINHAND,sword);return true;
+            }
+        }
+        return false;
+    }
+    private static void releaseLearned(ServerLevel level,State s,VillagerEntityMCA actor,ServerPlayer owner,LivingEntity target,LearnedMove move){
+        boolean blade=move==LearnedMove.MAGICAL_BLADE;
+        double range=blade?24:6;
+        if(!s.mastered()||!actorMatches(actor,s)||!energy(actor,3500)||!safeHostile(actor,owner,target)
+            ||actor.distanceToSqr(target)>range*range||!actor.getSensing().hasLineOfSight(target)
+            ||blade&&!actor.getMainHandItem().is(HerSummonNative.LEGENDARY_SWORDS))return;
+        var ex=TensuraStorages.getExistenceFrom(actor);ex.setMagicule(Math.max(0,ex.getMagicule()-3500));ex.markDirty();
+        actor.swing(InteractionHand.MAIN_HAND,true);
+        Vec3 from=actor.getEyePosition().add(actor.getLookAngle().scale(.35)),to=target.getBoundingBox().getCenter();
+        Vec3 dir=to.subtract(from).normalize();
+        for(LivingEntity hit:level.getEntitiesOfClass(LivingEntity.class,actor.getBoundingBox().inflate(range),
+            e->safeHostile(actor,owner,e)&&actor.getSensing().hasLineOfSight(e))){
+            Vec3 dv=hit.getBoundingBox().getCenter().subtract(from);double along=dv.dot(dir);
+            if(hit==target||along>=0&&along<=range&&dv.subtract(dir.scale(along)).lengthSqr()<Math.pow(blade?1.5+along*.13:1.4,2))
+                nativeHit(level,actor,hit,blade?TensuraDamageTypes.AURA_SLASH:TensuraDamageTypes.MAGIC_GENERIC,power(actor,blade?480:300));
+        }
+        // Native sword damage rules remain meaningful; Earth utility mastery is independent.
+        if(blade)actor.getMainHandItem().hurtAndBreak(1,actor,EquipmentSlot.MAINHAND);
+        level.playSound(null,actor.blockPosition(),SoundEvents.PLAYER_ATTACK_SWEEP,SoundSource.NEUTRAL,1.2f,.55f);
+        HerSummonLearnedPayload.send(level,actor,move,1,blade?55:34,from,to);
+        if(Boolean.getBoolean("hearthwright.her.summon.fixture"))System.out.println("HER_SUMMON learned release "+move);
     }
     private static boolean nativeHit(ServerLevel level,VillagerEntityMCA actor,LivingEntity target,ResourceKey<DamageType> kind,float amount){
         return target.hurt(new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(kind),actor,actor),amount);

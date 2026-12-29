@@ -45,7 +45,7 @@ public final class HerSummonNative {
     private static final String ROLLED="hearthwright_her_summon_trait_roll", PERSISTED="PlayerPersisted";
     private static final ResourceLocation TRAIT_ID=ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID,"her_summon");
     private static Traits.Trait trait;
-    private static final TagKey<Item> LEGENDARY_SWORDS=TagKey.create(Registries.ITEM,ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID,"her_summon_legendary_swords"));
+    static final TagKey<Item> LEGENDARY_SWORDS=TagKey.create(Registries.ITEM,ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID,"her_summon_legendary_swords"));
     private static final String APPEARANCE="hearthwright_her_summon_appearance";
     private static final String EP_STAGE="hearthwright_her_summon_ep_stage_v2";
     private HerSummonNative(){}

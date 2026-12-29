@@ -6,6 +6,7 @@ import java.util.random.RandomGenerator;
 /** Persistent world-exclusive contract. Returning early never refills a utility. */
 public final class HerSummonContract {
     public enum Phase { UNBOUND, PREPARING_FIRST, MANIFESTED, DISMISSED, PREPARING_RETURN, LOCKED }
+    public enum LearnedMove { MAGICAL_BLADE, MANA_STRIKE }
     public enum EarthItem { LASER_POINTER, LIGHTER, BANDAGE, PHARMACY_KIT, SPRAY, BATTERY_MOUSE }
     // Gameplay adaptation based on established story utility objects; order and durability are not canon numbers.
     public static final List<EarthItem> ORDER=List.of(EarthItem.SPRAY,EarthItem.BATTERY_MOUSE,EarthItem.LIGHTER,EarthItem.BANDAGE,EarthItem.LASER_POINTER,EarthItem.PHARMACY_KIT);

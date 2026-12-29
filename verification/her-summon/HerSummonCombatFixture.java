@@ -28,11 +28,12 @@ public final class HerSummonCombatFixture {
     private static float hp,neutralHp,healingStart;
     private static double mana;
     private static long generation;
+    private static ItemStack heldLegend=ItemStack.EMPTY;
     private static void need(boolean b,String m){if(!b)throw new AssertionError(m);}
     @SubscribeEvent public static void commands(RegisterCommandsEvent event){
         if(!Boolean.getBoolean("hearthwright.her.summon.fixture"))return;
         var root=Commands.literal("hersummoncombatfixture").requires(s->s.hasPermission(2));
-        for(String name:List.of("start","ranged","mouse","mousecheck","lighter","lightercheck","heal","finish","pharmacy","pharmacycheck","legendary","master")){
+        for(String name:List.of("start","ranged","mouse","mousecheck","lighter","lightercheck","heal","finish","pharmacy","pharmacycheck","legendary","master","blade","bladecheck","mana","manacheck")){
             root.then(Commands.literal(name).executes(c->{
                 try{String value=action(c.getSource().getPlayerOrException(),name);c.getSource().sendSuccess(()->Component.literal(value),false);return 1;}
                 catch(Throwable t){t.printStackTrace();c.getSource().sendFailure(Component.literal("FAIL Her Summon combat "+t));return 0;}
@@ -140,6 +141,39 @@ public final class HerSummonCombatFixture {
             var item=net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("tensura","hihiirokane_sword"));
             need(item!=Items.AIR,"native legendary sword registered");actor.getInventory().setItem(1,new ItemStack(item));
             return "STARTED legendary gate";
+        }
+        if(step.equals("blade")||step.equals("mana")){
+            need(s.mastered(),"learned move mastery");
+            boolean blade=step.equals("blade");
+            if(target!=null)target.discard();
+            if(!blade){
+                need(actor.getMainHandItem().is(HerSummonNative.LEGENDARY_SWORDS),"actual gifted sword equipped");
+                heldLegend=actor.getMainHandItem();actor.setItemSlot(EquipmentSlot.MAINHAND,ItemStack.EMPTY);
+            }
+            // Recreate the transient combat cache as a native actor reload would; no production test seam.
+            try{var f=HerSummonCombat.class.getDeclaredField("ACTIVE");f.setAccessible(true);((Map<?,?>)f.get(null)).remove(actor);}
+            catch(ReflectiveOperationException e){throw new AssertionError(e);}
+            p.setHealth(p.getMaxHealth());actor.setHealth(actor.getMaxHealth());
+            Vec3 a=actor.position();Zombie next=EntityType.ZOMBIE.create(level);need(next!=null,"learned native target");
+            next.setPos(a.x,a.y,a.z+(blade?7:3));next.setNoAi(true);next.setPersistenceRequired();
+            next.getAttribute(Attributes.MAX_HEALTH).setBaseValue(4000);next.setHealth(next.getMaxHealth());
+            need(level.addFreshEntity(next),"learned target spawn");targetId=next.getUUID();
+            p.teleportTo(a.x+5.8,a.y+.8,a.z+2);p.lookAt(EntityAnchorArgument.Anchor.EYES,a.add(0,1.1,blade?3.5:1.5));
+            next.hurt(p.damageSources().playerAttack(p),1);hp=next.getHealth();
+            mana=TensuraStorages.getExistenceFrom(actor).getMagicule();
+            return blade?"STARTED Magical Blade":"STARTED direct mana strike";
+        }
+        if(step.equals("bladecheck")||step.equals("manacheck")){
+            boolean blade=step.equals("bladecheck");
+            need(target!=null&&target.isAlive()&&target.getHealth()<hp,"actual learned native damage");
+            need(TensuraStorages.getExistenceFrom(actor).getMagicule()<mana,"native learned mana cost");
+            need(s.mastered()&&s.supplies().equals(ORDER)&&s.uses()==0,"learned moves preserve mastered Earth items");
+            need(neutral!=null&&neutral.getHealth()==neutralHp,"neutral untouched by learned ability");
+            if(blade)need(actor.getMainHandItem().is(HerSummonNative.LEGENDARY_SWORDS),"gifted sword used in real cast");
+            else {
+                if(!heldLegend.isEmpty()){var old=actor.getMainHandItem();need(old.isEmpty(),"native mana cast did not manufacture gear");actor.setItemSlot(EquipmentSlot.MAINHAND,heldLegend);heldLegend=ItemStack.EMPTY;}
+            }
+            return blade?"PASS Her Summon Magical Blade":"PASS Her Summon direct mana strike";
         }
         need(s.mastered()&&s.supplies().equals(ORDER)&&s.appearance()==MAX_TIER,"native legendary gate unlock");
         need(actor.getVillagerBrain().getPersonality()==net.conczin.mca.entity.ai.relationship.Personality.UPBEAT,"native upbeat progression");

@@ -50,6 +50,7 @@ public final class HearthwrightClientInit {
         modEventBus.addListener(HearthwrightClientInit::onRegisterEntityRenderers);
         SyncSpellCirclePayload.setClientCueReceiver(SpellCircleClientRenderer::acceptCue);
         dev.yucktheslime.tensurahearthwright.network.HerSummonCastPayload.setReceiver(dev.yucktheslime.tensurahearthwright.client.hersummon.HerSummonVfxClient::accept);
+        dev.yucktheslime.tensurahearthwright.network.HerSummonLearnedPayload.setReceiver(dev.yucktheslime.tensurahearthwright.client.hersummon.HerSummonVfxClient::acceptLearned);
         NeoForge.EVENT_BUS.addListener(SpellCircleClientRenderer::onRenderLevelStage);
         dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieCue.setReceiver(cue -> {
             dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieCastPose.receive(cue);

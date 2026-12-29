@@ -124,6 +124,7 @@ public final class TensuraHearthwrightMod {
         // 2: LegendVfxPayload carries the holder.
         PayloadRegistrar registrar = event.registrar("2");
         dev.yucktheslime.tensurahearthwright.network.HerSummonCastPayload.register(registrar);
+        dev.yucktheslime.tensurahearthwright.network.HerSummonLearnedPayload.register(registrar);
         dev.yucktheslime.tensurahearthwright.network.SetVillagerRacePayload.register(registrar);
         dev.yucktheslime.tensurahearthwright.network.SyncCultivationEyeEffectPayload.register(registrar);
         registrar.playToClient(

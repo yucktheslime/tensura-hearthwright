@@ -6,6 +6,8 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.yucktheslime.tensurahearthwright.TensuraHearthwrightMod;
 import dev.yucktheslime.tensurahearthwright.network.HerSummonCastPayload;
+import dev.yucktheslime.tensurahearthwright.network.HerSummonLearnedPayload;
+import dev.yucktheslime.tensurahearthwright.modules.hersummon.HerSummonContract.LearnedMove;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.RenderStateShard;
@@ -40,17 +42,25 @@ public final class HerSummonVfxClient {
     }
     public record Cue(HerSummonCastPayload data,long start){public double age(){return Math.max(0,(System.nanoTime()-start)/50_000_000d);}}
     private static final Map<Integer,Cue> ACTIVE=new LinkedHashMap<>();
+    private record LearnedCue(HerSummonLearnedPayload data,long start){double age(){return Math.max(0,(System.nanoTime()-start)/50_000_000d);}}
+    private static final Map<Integer,LearnedCue> LEARNED=new LinkedHashMap<>();
+    public static void acceptLearned(HerSummonLearnedPayload p){
+        if(p.length()<1||p.length()>80)return;
+        ACTIVE.remove(p.actor());
+        if(LEARNED.size()>48)LEARNED.remove(LEARNED.keySet().iterator().next());
+        LEARNED.put(p.actor(),new LearnedCue(p,System.nanoTime()));
+    }
     private HerSummonVfxClient(){}
     public static void accept(HerSummonCastPayload p){
         if(p.length()<1||p.length()>80)return;
         if(ACTIVE.size()>48)ACTIVE.remove(ACTIVE.keySet().iterator().next());
-        ACTIVE.put(p.actor(),new Cue(p,System.nanoTime()));
+        LEARNED.remove(p.actor());ACTIVE.put(p.actor(),new Cue(p,System.nanoTime()));
     }
     public static Cue current(int actor){Cue c=ACTIVE.get(actor);return c!=null&&c.age()<c.data.length()?c:null;}
     @SubscribeEvent public static void render(RenderLevelStageEvent e){
         if(e.getStage()!=RenderLevelStageEvent.Stage.AFTER_PARTICLES)return;
-        var mc=Minecraft.getInstance();if(mc.level==null){ACTIVE.clear();return;}
-        if(ACTIVE.isEmpty())return;
+        var mc=Minecraft.getInstance();if(mc.level==null){ACTIVE.clear();LEARNED.clear();return;}
+        if(ACTIVE.isEmpty()&&LEARNED.isEmpty())return;
         Vec3 camera=e.getCamera().getPosition();PoseStack stack=e.getPoseStack();var buffers=mc.renderBuffers().bufferSource();
         stack.pushPose();stack.translate(-camera.x,-camera.y,-camera.z);Matrix4f pose=stack.last().pose();
         Iterator<Cue> it=ACTIVE.values().iterator();
@@ -202,6 +212,61 @@ public final class HerSummonVfxClient {
                     }
                     sparks(glow,pose,feet.add(0,1.1,0),up,t,0xc5f8ff,major?14:7);
                 }
+            }
+        }
+        Iterator<LearnedCue> lit=LEARNED.values().iterator();
+        while(lit.hasNext()){
+            LearnedCue cue=lit.next();HerSummonLearnedPayload d=cue.data;double age=cue.age(),t=age/d.length();
+            if(t>=1){lit.remove();continue;}if(camera.distanceToSqr(d.from())>128*128)continue;
+            var beam=buffers.getBuffer(LUMEN);
+            boolean blade=d.kind()==LearnedMove.MAGICAL_BLADE;
+            Vec3 start=d.from(),end=d.to(),dir=end.subtract(start).normalize();if(dir.lengthSqr()<.1)continue;
+            Vec3 across=orthogonal(dir),up=dir.cross(across),vertical=new Vec3(0,1,0);
+            double fade=Math.min(1,t*8)*Math.min(1,(1-t)*4.5);
+            if(d.phase()==0){
+                // Gather imported-world mana along the actually equipped weapon or around the bare hand.
+                var e=mc.level.getEntity(d.actor());if(e!=null)start=e.position().add(0,e.getBbHeight()*.72,0).add(e.getLookAngle().scale(.50));
+                for(int j=0;j<9;j++){
+                    double a=j*2.399+t*8,r=(.75-.48*t)*(1+j%3*.15);
+                    Vec3 p=start.add(across.scale(Math.cos(a)*r)).add(up.scale(Math.sin(a)*r)).add(dir.scale(.12+j%3*.23));
+                    tube(beam,pose,p,p.lerp(start,.31),.025,.007,0x73c5ff,(int)(180*fade),6);
+                }
+                var soft=buffers.getBuffer(SOFT);flare(soft,pose,start,camera,.48+.4*t,0x338ded,(int)(100*fade));buffers.endBatch(SOFT);
+                continue;
+            }
+            // The travelling cyan crescent is a curved blade, not another projectile beam.
+            if(blade){
+                double travel=Math.min(1,t*3.6),r=.55+2.2*travel;
+                Vec3 center=start.lerp(end,travel);
+                Vec3 tilt=dir.add(up.scale(.32)).normalize();
+                double alpha=fade*Math.max(.08,1-Math.max(0,t-.26)*1.6);
+                if(t<.73){
+                    for(int k=0;k<3;k++){
+                        double offset=(k-1)*.20;Vec3 p=center.add(dir.scale(offset));
+                        arc(beam,pose,p,tilt,r+k*.08,.065+k*.04,-1.35+t*.42,2.7, k==0?0xefffff:0x5595ff,(int)((k==0?245:130)*alpha),48);
+                    }
+                    for(int j=0;j<10;j++){
+                        double a=-1.35+j*.30;Vec3 p=center.add(across.scale(Math.cos(a)*r)).add(up.scale(Math.sin(a)*r));
+                        tube(beam,pose,p.subtract(dir.scale(.6+1.2*travel)),p,.012,.043,0x78d7ff,(int)(175*alpha),6);
+                    }
+                }
+                if(t>.23){
+                    double q=(t-.23)/.77,flash=Math.sin(Math.PI*Math.min(1,q*2));
+                    Vec3 cut=across.scale(.72).add(up.scale(.69)).normalize();
+                    tube(beam,pose,end.subtract(cut.scale(2.8+2.5*q)),end.add(cut.scale(2.8+2.5*q)),.105,.045,0x85caff,(int)(220*(1-q)),8);
+                    tube(beam,pose,end.subtract(cut.scale(2.6+2.5*q)),end.add(cut.scale(2.6+2.5*q)),.033,.019,0xe9ffff,(int)(240*(1-q)),8);
+                    ring(beam,pose,end.add(0,-.85,0),vertical,.5+4.5*q,.045,0x6dbafb,(int)(150*(1-q)),64);
+                    var soft=buffers.getBuffer(SOFT);flare(soft,pose,end,camera,1.2+q*1.6,0x388fff,(int)(82*flash));buffers.endBatch(SOFT);
+                }
+            }else{
+                double rad=.4+3.4*t;
+                ring(beam,pose,end,dir,rad,.065,0x88d8ff,(int)(190*fade),48);
+                ring(beam,pose,end.add(0,-.75,0),vertical,rad*1.2,.05,0x5fa0ff,(int)(120*fade),48);
+                for(int j=0;j<14;j++){
+                    double a=j*2.399;Vec3 r=across.scale(Math.cos(a)).add(up.scale(Math.sin(a))).add(dir.scale(.6)).normalize();
+                    Vec3 p=end.add(r.scale(rad));tube(beam,pose,p.subtract(r.scale(.5*(1-t))),p,.012,.032,0xb7e9ff,(int)(190*fade),5);
+                }
+                var soft=buffers.getBuffer(SOFT);flare(soft,pose,end,camera,1.6*(1-t)+.2,0x55aaff,(int)(115*fade));buffers.endBatch(SOFT);
             }
         }
         buffers.endBatch(SOFT);buffers.endBatch(LUMEN);buffers.endBatch(GLOW);buffers.endBatch(CORE);stack.popPose();
