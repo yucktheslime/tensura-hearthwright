@@ -52,7 +52,16 @@ public final class NativeCrossReverie {
     public static void reconcile(ServerPlayer p){
         if(FRAUD==null||FACADE==null||!p.serverLevel().getServer().isSameThread()||!entitled(p,false))return;
         give(p,FRAUD.get());
-        if(entitled(p,true))give(p,FACADE.get());
+        if(entitled(p,true)){
+            var facade=FACADE.get();
+            give(p,facade);
+            if(p.isAlive()&&!p.isCreative()&&!p.isSpectator()&&SkillAPI.getSkillsFrom(p).getSkill(facade).isPresent()){
+                var data=CrossReverieSavedData.get(p);
+                var ring=CrossReverieRules.Relic.DEMON_LORD_RING;
+                if(!data.claimedRelic(ring)&&data.claimRelic(p,ring,new net.minecraft.world.item.ItemStack(dev.yucktheslime.tensurahearthwright.registry.ModItems.DEMON_LORDS_RING.get())))
+                    p.displayClientMessage(net.minecraft.network.chat.Component.literal("Demon Lord’s Ring unlocked. Equip it for Magic Reflection."),false);
+            }
+        }
     }
     @SubscribeEvent public static void tick(PlayerTickEvent.Post event){
         if(!(event.getEntity() instanceof ServerPlayer p)||p.tickCount%20!=0||!p.isAlive())return;

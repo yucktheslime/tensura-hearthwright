@@ -37,6 +37,8 @@
     "ShadowBladeDamageMixin",
     "MowzieIceBreathReflectionMixin",
     "MowzieIceBallReflectionMixin",
+    "IafGorgonGazeImmunityMixin",
+    "IafGorgonHeadImmunityMixin",
     "MahouFallenDownReflectionMixin",
     "MahouLightningReflectionMixin",
     "McaOnlyCitizenManagerMixin",

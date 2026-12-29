@@ -32,10 +32,15 @@ public final class CrossReverieReflection {
     private static final ThreadLocal<Boolean> RETURNING=ThreadLocal.withInitial(()->false);
     private static final Map<ServerPlayer,Map<UUID,Long>> RECENT=new WeakHashMap<>();
     private static final Map<ServerPlayer,Long> LAST_WARD=new WeakHashMap<>();
-    static boolean equipped(ServerPlayer p){
-        if(p==null||!p.isAlive()||p.isCreative()||p.isSpectator()||CrossReverieChoice.protectedNow(p)
+    static boolean equipped(ServerPlayer p){return ringAuthorized(p)&&!CrossReverieChoice.protectedNow(p);}
+    public static boolean gorgonImmune(Entity target){return target instanceof ServerPlayer holder&&ringAuthorized(holder);}
+    private static boolean ringAuthorized(ServerPlayer p){
+        if(p==null||!p.isAlive()||p.isCreative()||p.isSpectator()
             ||!p.serverLevel().getServer().isSameThread()
             ||CrossReverieAuthority.current(p).filter(s->s.hasRelic(CrossReverieRules.Relic.DEMON_LORD_RING)).isEmpty())return false;
+        return wearingRing(p);
+    }
+    static boolean wearingRing(ServerPlayer p){
         return p.getMainHandItem().is(ModItems.DEMON_LORDS_RING.get())||p.getOffhandItem().is(ModItems.DEMON_LORDS_RING.get())
             ||ModList.get().isLoaded("curios")&&CuriosRing.equipped(p);
     }

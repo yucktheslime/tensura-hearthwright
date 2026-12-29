@@ -123,6 +123,8 @@ public final class DiabloAttackFixture {
                 if(p.getHealth()!=hp||((Number)progress.invoke(playerFrozen)).floatValue()!=pf||((Number)progress.invoke(frozen)).floatValue()<=f)return "FAIL Mowzie native ice/freeze reflection";
                 breath.discard();
             }catch(ReflectiveOperationException ex){return "FAIL Mowzie pinned native test "+ex;}
+            String gorgon=IafGorgonImmunityFixture.verify(p);if(!gorgon.startsWith("PASS IAF"))return gorgon;
+            System.out.println("DIABLO_ATTACK_TEST "+gorgon);
             p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND,oldOff);
             var staff=new net.minecraft.world.item.ItemStack(dev.yucktheslime.tensurahearthwright.registry.ModItems.CROSS_REVERIE_STAFF.get());
             p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND,staff);
@@ -221,7 +223,17 @@ public final class DiabloAttackFixture {
             return "FAIL deterministic disposable claim "+claim;
         data.update(p.getUUID(),s->s.measureBareEp(1_000_000)
             .creditCast(UUID.randomUUID(),true,false).creditCast(UUID.randomUUID(),true,false).creditCast(UUID.randomUUID(),true,false)
-            .creditSurvival(UUID.randomUUID(),true,true,false).choose(Route.INSTANT));
+            .creditSurvival(UUID.randomUUID(),true,true,false));
+        if(!data.claimedRelic(Relic.DEMON_LORD_RING)){
+            var unlocked=data.progress(p.getUUID()).orElseThrow();
+            if(!unlocked.hasRelic(Relic.DEMON_LORD_RING)||unlocked.hasRelic(Relic.STAFF_OF_CROSS_REVERIE)||unlocked.route()!=Route.UNCHOSEN)return "FAIL ring not eligible before route";
+            var ringItem=dev.yucktheslime.tensurahearthwright.registry.ModItems.DEMON_LORDS_RING.get();
+            NativeCrossReverie.reconcile(p);NativeCrossReverie.reconcile(p);
+            int rings=0;for(int i=0;i<p.getInventory().getContainerSize();i++)if(p.getInventory().getItem(i).is(ringItem))rings+=p.getInventory().getItem(i).getCount();
+            if(rings!=1||!data.claimedRelic(Relic.DEMON_LORD_RING))return "FAIL starter ring one-time delivery before route: "+rings;
+            System.out.println("DIABLO_ATTACK_TEST PASS starter ring delivered exactly once before route");
+        }
+        data.update(p.getUUID(),s->s.choose(Route.INSTANT));
         if(data.progress(p.getUUID()).filter(s->s.route()==Route.INSTANT&&s.hasPage(page)).isEmpty())return "FAIL fixture progression";
         if(data.remaining(p.getUUID(),page,now(p))!=0)return "FAIL persisted/shared cooldown not expired";
         // Learn native skills normally before measuring existing race maxima and replenishing.

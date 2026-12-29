@@ -1,11 +1,11 @@
-name: V44 Diablo canon forms and reflection (isolated Minecraft)
+name: V44.4 Diablo starter ring and Gorgon compatibility (isolated Minecraft)
 on:
   push:
-    branches: [rodwave/v44-diablo-canon-reflection]
+    branches: [rodwave/v44.4-diablo-compat]
 permissions:
   contents: read
 concurrency:
-  group: v44-diablo-canon-reflection
+  group: v44.4-diablo-compat
   cancel-in-progress: true
 jobs:
   graphical-test:
@@ -117,6 +117,7 @@ jobs:
           cp verification/diablo-combat-v31/DiabloGraphicsFixture.java src/main/java/dev/yucktheslime/tensurahearthwright/modules/crossreverie/
           cp verification/diablo-combat-v31/DiabloGraphicsClientFixture.java src/main/java/dev/yucktheslime/tensurahearthwright/client/crossreverie/
           cp verification/diablo-combat-v31/DiabloAttackFixture.java src/main/java/dev/yucktheslime/tensurahearthwright/modules/crossreverie/
+          cp verification/diablo-combat-v31/IafGorgonImmunityFixture.java src/main/java/dev/yucktheslime/tensurahearthwright/modules/crossreverie/
           sed -i '/if (v == null) v = CrossReverieCinematics.view/a\        if (v == null) v = dev.yucktheslime.tensurahearthwright.client.crossreverie.DiabloGraphicsClientFixture.view(partial);' src/main/java/dev/yucktheslime/tensurahearthwright/mixin/client/TalkCameraMixin.java
       - name: Build disposable graphics fixture
         run: |

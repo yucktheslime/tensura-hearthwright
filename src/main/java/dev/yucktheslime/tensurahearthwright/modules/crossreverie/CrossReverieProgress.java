@@ -28,7 +28,7 @@ public record CrossReverieProgress(Origin origin, boolean facade, Route route,do
     public boolean ownsFacade(){return facade;}
     public boolean hasEarly(EarlyMove move){return move!=null;}
     public boolean canChoose(){return facade&&route==Route.UNCHOSEN;}
-    public boolean hasRelic(Relic relic){return relic!=null&&facade&&route!=Route.UNCHOSEN&&tier>=relic.tier;}
+    public boolean hasRelic(Relic relic){return relic!=null&&facade&&(relic==Relic.DEMON_LORD_RING||route!=Route.UNCHOSEN&&tier>=relic.tier);}
     public boolean hasPage(Page page){return page!=null&&facade&&route!=Route.UNCHOSEN&&tier>=page.tier;}
     public boolean mangaSlotReserved(MangaSlot slot){return slot!=null&&route==Route.EARNED&&tier==MAX_TIER;}
     public boolean mangaSlotCastable(MangaSlot slot){return false;} // exact verified technique needed

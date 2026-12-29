@@ -42,7 +42,7 @@ public final class CrossReverieSavedData extends SavedData {
     /** Explicit one-time retrieval, not a respawn grant. Only the unique holder may collect
      * an entitled relic and a full inventory leaves the claim untouched. */
     synchronized boolean claimRelic(ServerPlayer player,Relic relic,net.minecraft.world.item.ItemStack stack){
-        if(player==null||!player.serverLevel().getServer().isSameThread()||player.isCreative()||player.isSpectator()
+        if(player==null||!player.serverLevel().getServer().isSameThread()||player.isCreative()||player.isSpectator()||!player.isAlive()
            ||relic==null||stack==null||stack.getCount()!=1||archiveClaimed.contains(relic)
            ||progress(player.getUUID()).filter(s->s.hasRelic(relic)).isEmpty())return false;
         var validItem=switch(relic){
@@ -51,7 +51,8 @@ public final class CrossReverieSavedData extends SavedData {
             default -> null;
         };
         if(validItem==null||!stack.is(validItem))return false;
-        boolean already=player.getInventory().contains(stack)||(relic==Relic.DEMON_LORD_RING&&CrossReverieReflection.equipped(player));
+        boolean already=relic==Relic.DEMON_LORD_RING&&CrossReverieReflection.wearingRing(player);
+        for(int i=0;!already&&i<player.getInventory().getContainerSize();i++)already=player.getInventory().getItem(i).is(validItem);
         if(!already&&(!player.getInventory().add(stack)||!stack.isEmpty()))return false;
         archiveClaimed.add(relic);setDirty();
         return true;
