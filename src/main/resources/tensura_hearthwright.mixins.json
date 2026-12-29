@@ -51,6 +51,7 @@
     "TensuraMudHandsFieldReflectionMixin",
     "TensuraEarthJailReflectionMixin",
     "TensuraElementalStatusReflectionMixin",
+    "TensuraHerSummonMixin",
     "McaOnlyCitizenManagerMixin",
     "McaOnlyReproductionMixin",
     "McaOnlyTavernMixin",
@@ -95,4 +96,5 @@
     "defaultRequire": 0
   }
 }
+
 

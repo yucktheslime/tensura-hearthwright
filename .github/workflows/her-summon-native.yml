@@ -1,0 +1,115 @@
+name: Her Summon native contract
+on:
+  push:
+    branches: [rodwave/her-summon-native]
+permissions:
+  contents: read
+concurrency:
+  group: her-summon-native
+  cancel-in-progress: true
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - name: Pure permanent identity and item lifecycle checks
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          mkdir -p "$RUNNER_TEMP/her-rules"
+          "$JAVA_HOME/bin/javac" -d "$RUNNER_TEMP/her-rules" src/main/java/dev/yucktheslime/tensurahearthwright/modules/hersummon/HerSummonContract.java verification/her-summon/ContractProbe.java
+          "$JAVA_HOME/bin/java" -cp "$RUNNER_TEMP/her-rules" ContractProbe
+      - name: Fetch pinned compile and runtime mods
+        run: |
+          HEARTHWRIGHT_STAGED_MODS=.github/v29-compile-mods.json python3 .github/scripts/fetch_mods.py "$RUNNER_TEMP/hearthwright-deps" all
+          python3 .github/scripts/fetch_mods.py "$RUNNER_TEMP/hearthwright-runtime" all
+          mkdir -p ../jars
+          cp "$RUNNER_TEMP/hearthwright-deps/"*.jar ../jars/
+          unzip -qo "$RUNNER_TEMP/hearthwright-deps"/manascore*.jar 'META-INF/jars/*' -d "$RUNNER_TEMP/manascore"
+          cp "$RUNNER_TEMP/manascore/META-INF/jars/"*.jar ../jars/
+          cat >> build.gradle <<'GRADLE'
+          dependencies { runtimeOnly fileTree(dir: System.getenv('RUNNER_TEMP') + '/hearthwright-runtime', include: ['*.jar']) }
+          neoForge {
+              runs {
+                  server {
+                      gameDirectory = project.file('her-server')
+                      jvmArgument '-Xmx3G'
+                      jvmArgument '-Dhearthwright.her.summon.fixture=true'
+                  }
+              }
+          }
+          GRADLE
+      - name: Clean candidate compilation
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          chmod +x gradlew
+          ./gradlew build -Pneo_version=21.1.268 --max-workers=3 --no-daemon --console=plain > clean-build.log 2>&1 || { grep -n -C5 'error:' clean-build.log; tail -120 clean-build.log; exit 1; }
+          mkdir -p candidate
+          cp build/libs/*.jar candidate/
+          sha256sum candidate/*.jar
+      - uses: actions/upload-artifact@v6
+        with:
+          name: her-summon-contract-dev-unverified
+          path: candidate/*.jar
+          retention-days: 3
+      - name: Compile native disposable fixture
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          cp verification/her-summon/HerSummonFixture.java src/main/java/dev/yucktheslime/tensurahearthwright/modules/hersummon/
+          ./gradlew build -Pneo_version=21.1.268 --max-workers=3 --no-daemon --console=plain > fixture-build.log 2>&1 || { grep -n -C5 'error:' fixture-build.log; tail -120 fixture-build.log; exit 1; }
+      - name: Native isolated ritual and persistence
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          mkdir -p her-server
+          printf 'eula=true\n' > her-server/eula.txt
+          cat > her-server/server.properties <<'PROPS'
+          server-ip=127.0.0.1
+          server-port=25565
+          online-mode=false
+          enable-rcon=true
+          rcon.port=25575
+          rcon.password=ephemeral-local-fixture
+          gamemode=creative
+          difficulty=normal
+          view-distance=5
+          simulation-distance=4
+          level-type=minecraft\:flat
+          spawn-protection=0
+          PROPS
+          ./gradlew runServer -Pneo_version=21.1.268 --max-workers=2 --no-daemon --console=plain > server.log 2>&1 &
+          for i in $(seq 1 150); do
+            if grep -q 'Done (' server.log; then break; fi
+            if grep -q 'BUILD FAILED' server.log; then tail -100 server.log; exit 1; fi
+            sleep 3
+          done
+          grep -q 'Done (' server.log || { tail -120 server.log; exit 1; }
+          python3 - <<'PY'
+          import socket,struct,time
+          def packet(s,typ,i,body):
+              p=struct.pack('<ii',i,typ)+body.encode()+b'\0\0'
+              s.sendall(struct.pack('<i',len(p))+p)
+              def recvn(n):
+                  b=b''
+                  while len(b)<n:
+                      a=s.recv(n-len(b))
+                      if not a: raise OSError('RCON closed')
+                      b+=a
+                  return b
+              n=struct.unpack('<i',recvn(4))[0];b=recvn(n)
+              if struct.unpack('<i',b[:4])[0]==-1: raise RuntimeError('RCON authorization failed')
+              return b[8:-2].decode(errors='replace')
+          def cmd(body):
+              with socket.create_connection(('127.0.0.1',25575),30) as s:
+                  s.settimeout(90);packet(s,3,1,'ephemeral-local-fixture');r=packet(s,2,2,body);print(body,'=>',r,flush=True);return r
+          cmd('gamerule doMobSpawning false')
+          cmd('forceload add -16 -16 16 16')
+          time.sleep(3)
+          cmd('fill -12 98 -8 12 99 12 minecraft:stone')
+          result=cmd('execute in minecraft:overworld positioned 0.5 100 0.5 run hersummonfixture')
+          assert 'PASS Her Summon native charged ritual' in result,result
+          PY
+      - name: Diagnostics
+        if: always()
+        run: |
+          for f in clean-build.log fixture-build.log server.log; do if test -f "$f"; then tail -100 "$f"; fi; done
+          grep 'HER_SUMMON' server.log || true
