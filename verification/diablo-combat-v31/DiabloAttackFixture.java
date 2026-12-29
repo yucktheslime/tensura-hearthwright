@@ -65,10 +65,10 @@ public final class DiabloAttackFixture {
             }))
             .then(Commands.literal("gorgon").executes(ctx->{
                 ServerPlayer p=ctx.getSource().getPlayerOrException();
-                var old=p.getOffhandItem().copy();
+                var old=p.getOffhandItem().copy();boolean oldInvulnerable=p.isInvulnerable();
                 String result;
-                try{p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND,new net.minecraft.world.item.ItemStack(dev.yucktheslime.tensurahearthwright.registry.ModItems.DEMON_LORDS_RING.get()));result=IafGorgonImmunityFixture.verify(p);}
-                finally{p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND,old);}
+                try{p.setInvulnerable(false);p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND,new net.minecraft.world.item.ItemStack(dev.yucktheslime.tensurahearthwright.registry.ModItems.DEMON_LORDS_RING.get()));result=p.isInvulnerable()?"FAIL fixture could not remove external invulnerability":IafGorgonImmunityFixture.verify(p);}
+                finally{p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND,old);p.setInvulnerable(oldInvulnerable);}
                 ctx.getSource().sendSuccess(()->Component.literal(result),false);return result.startsWith("PASS")?1:0;
             }))
             .then(Commands.literal("reflection_and_return").executes(ctx->{
@@ -112,7 +112,10 @@ public final class DiabloAttackFixture {
         var origin=p.position();var level=p.serverLevel();
         var caster=spawn(p,EntityType.ZOMBIE,origin.add(0,0,4));
         if(caster==null)return "FAIL reflection caster spawn";
+        boolean oldInvulnerable=p.isInvulnerable();
         try{
+            p.setInvulnerable(false);
+            if(p.isInvulnerable()||p.getAbilities().invulnerable)return "FAIL external fixture invulnerability still enabled";
             var ring=new net.minecraft.world.item.ItemStack(dev.yucktheslime.tensurahearthwright.registry.ModItems.DEMON_LORDS_RING.get());
             p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND,ring);
             var registry=level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE);
@@ -172,6 +175,7 @@ public final class DiabloAttackFixture {
             if(p.position().distanceTo(target)>4||!caster.position().equals(target))return "FAIL moving entity anchor";
             return "PASS reflection native vanilla/Tensura/Iron damage, Mowzie Ice Crystal freeze, physical exclusion, Return Magic location/entity";
         }finally{
+            p.setInvulnerable(oldInvulnerable);
             p.setShiftKeyDown(false);p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND,oldMain);p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND,oldOff);
             p.connection.teleport(origin.x,origin.y,origin.z,p.getYRot(),p.getXRot());caster.discard();
         }
