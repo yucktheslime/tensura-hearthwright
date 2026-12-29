@@ -122,23 +122,29 @@ public final class DiabloHitScenes extends GlowPieces {
                             int black=color(0x000000,power);
                             for(int k=0;k<sides;k++){int l=(k+1)%sides;
                                 quad(GlowMesh.SOLID,FULL,prev[k],ring[k],ring[l],prev[l],0,1,black,black,black,black);}
-                            double flare=power*(.75+.25*Math.sin(age*.27+i*1.4+j*.7));
-                            beam(STREAK,last,center,w*3.3,0x9A0518,flare*.84,flare*.78);
-                            beam(LINE,p(center[0],center[1]+w*.8,center[2]),p(last[0],last[1]+w*.8,last[2]),w*.65,0xF61332,flare*.74,flare*.62);
+                            double flare=power*(.82+.18*Math.sin(age*.27+i*1.4+j*.7));
+                            beam(STREAK,last,center,w*5.8,0xF90827,flare*.99,flare*.91);
+                            beam(LINE,p(center[0],center[1]+w*.8,center[2]),p(last[0],last[1]+w*.8,last[2]),w*.88,0xFF2038,flare*.95,flare*.76);
                             // Lumpy crimson bubbles pulse along jet boundaries.
-                            double bubble=.10+Math.max(.07,w*.72);
-                            dot(center[0],center[1]+w*.92,center[2],bubble,bubble,0xE20C2D,flare*.68);
+                            double bubble=.18+Math.max(.16,w*1.95)*(.72+.28*Math.sin(age*.32+i+j));
+                            dot(center[0],center[1]+w*1.1,center[2],bubble,bubble*.85,0xFF0B2C,flare*.94);
                         }
                         last=center;prev=ring;
                     }
                 }
+                double bloom=power*(.78+.22*Math.sin(age*.20));
+                if(!calm){
+                    dot(x,mid,z,rad*3.9,high*.92,0xF20023,bloom*.74);
+                    dot(x,mid+high*.17,z,rad*2.65,high*.60,0xFF172E,bloom*.84);
+                    dot(x,mid-high*.10,z,rad*2.8,high*.52,0xA90019,bloom*.58);
+                }
                 // A large red incandescent envelope and drifting red flecks at origin;
                 // never a perfect ring or detached portal. Budget below 320 quads.
                 for(int i=0;i<18;i++){
-                    double u=(age*.031+rnd(i,71))%1,g=i*2.399963+u*.85,d=rad*(.85+2.1*u)*tear;
+                    double u=(age*.038+rnd(i,71))%1,g=i*2.399963+u*.85,d=rad*(.85+4.4*u)*tear;
                     double hq=(rnd(i,72)-.5)*high*.82+u*high*.33;
                     double px=x+Math.cos(g)*d,py=mid+hq,pz=z+Math.sin(g)*d;
-                    dot(px,py,pz,Math.max(.13,rad*.35)*(1-.55*u),Math.max(.13,rad*.32)*(1-.55*u),0xF70B2D,power*.65*Math.sin(Math.PI*u));
+                    double size=Math.max(.24,rad*.85)*(1-.55*u);dot(px,py,pz,size,size*.76,i%3==0?0xFF3647:0xF9002B,power*.95*Math.sin(Math.PI*u));
                 }
             }
             case MATOI_IZUNA -> {

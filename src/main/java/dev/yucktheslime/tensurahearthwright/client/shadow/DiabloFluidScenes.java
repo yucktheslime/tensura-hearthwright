@@ -416,7 +416,7 @@ public final class DiabloFluidScenes extends GlowPieces {
     private void darkFamilyScene(Page page,int phase,double age,int ticks,double radius,double ax,double ay,double az,double fx,double fz,double x,double y,double z){
         double[] forward=unit(p(fx,0,fz)),eye=p(ax,ay+1.62,az),target=p(x,y,z),gate=add(p(eye[0],eye[1]+3.4,eye[2]),forward,1.8),gateN=gateNormal(fx,fz);
         if(page==Page.DARK_ARC_SEEK){
-            if(phase==0){double grow=.38+.62*smooth(age/5),a=Math.min(1,(age+1)/4);darkSeal(gate,gateN,3.55*grow,a*.80,0xB66DFF);abyssBow(gate,gateN,3.05*grow,0,a);}
+            if(phase==0){double grow=.42+.58*smooth(age/8),a=Math.min(1,(age+1)/4);darkSeal(add(eye,forward,.6),forward,.82*grow,a*.67,0xB66DFF);}
             else if(phase==2){double a=1-smooth((age-(ticks-9))/9);darkSeal(target,gateN,3.55,a*.76,0xB66DFF);abyssBow(target,gateN,3.05,0,a);}
             return;
         }
@@ -445,7 +445,7 @@ public final class DiabloFluidScenes extends GlowPieces {
         if(page==Page.MULTIPLEX_MAGIC){
             double[] aim=unit(sub(target,eye));double dist=Math.sqrt(Math.pow(target[0]-eye[0],2)+Math.pow(target[1]-eye[1],2)+Math.pow(target[2]-eye[2],2));
             double gap=Math.min(5,dist*.35);double[] aperture=add(target,aim,-gap),arrowSeal=add(eye,aim,Math.min(2.5,dist*.28)),endpoint=comboBeamEndpoint==null?add(eye,aim,40):comboBeamEndpoint;
-            if(phase==0){double a=Math.min(1,(age+1)/4);darkSeal(gate,gateN,3.6,a*.85,0xB25EFF);abyssBow(gate,gateN,3.2,smooth(age/18),a);return;}
+            if(phase==0){double a=Math.min(1,(age+1)/4);darkSeal(add(eye,forward,.6),forward,1.15+.50*smooth(age/18),a*.75,0xB25EFF);return;}
             if(phase==2){
                 double bowGrow=.55+.45*smooth(age/16),bowFade=1-smooth((age-42)/10),draw=smooth((age-15)/15);
                 if(age<52){
