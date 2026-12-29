@@ -492,8 +492,13 @@ public final class CrossReverieSpells {
         if(pulse==4)CrossReverieCue.send(p,a.page,a.nonce,CrossReverieCue.IMPACT,a.at,64,(float)a.profile.radius());
         else{
             // Distinct native SFX synchronized to actual server contact; no sampled show music.
-            var sound=switch(pulse){case 0->net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME;case 1->net.minecraft.sounds.SoundEvents.WIND_CHARGE_BURST;case 2->net.minecraft.sounds.SoundEvents.GLASS_BREAK;default->net.minecraft.sounds.SoundEvents.FIRECHARGE_USE;};
-            a.level.playSound(null,BlockPos.containing(a.at),sound,net.minecraft.sounds.SoundSource.PLAYERS,1.05f,.85f+pulse*.09f);
+            float pitch=.85f+pulse*.09f;
+            switch(pulse){
+                case 0 -> a.level.playSound(null,a.at.x,a.at.y,a.at.z,net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME,net.minecraft.sounds.SoundSource.PLAYERS,1.05f,pitch);
+                case 1 -> a.level.playSound(null,a.at.x,a.at.y,a.at.z,net.minecraft.sounds.SoundEvents.WIND_CHARGE_BURST,net.minecraft.sounds.SoundSource.PLAYERS,1.05f,pitch);
+                case 2 -> a.level.playSound(null,a.at.x,a.at.y,a.at.z,net.minecraft.sounds.SoundEvents.GLASS_BREAK,net.minecraft.sounds.SoundSource.PLAYERS,1.05f,pitch);
+                default -> a.level.playSound(null,a.at.x,a.at.y,a.at.z,net.minecraft.sounds.SoundEvents.FIRECHARGE_USE,net.minecraft.sounds.SoundSource.PLAYERS,1.05f,pitch);
+            }
         }
         a.pulseAttempted.clear();
         for(LivingEntity e:nearest(p,a,a.profile.radius())){
