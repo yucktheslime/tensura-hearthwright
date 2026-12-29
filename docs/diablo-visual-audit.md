@@ -75,7 +75,7 @@ The better stretch is V36–V40 for grands, plus V44 Dark Press and Matoi. The r
 | Heaven’s Fall | Small faceted stone | Not boulder-scale |
 | Magic Mine / Super Mine | Ground seal, white blast; hold scatters | Mine body is a seal, not a placed charge |
 | Apocalypse Abyss | Paired seals, wall, four elemental swirls | Tornadoes are ribbons; wall is thin pillars |
-| World-buster role | Apocalypse is already tagged world-buster | Must stay domain-like and leave terrain alone |
+| Apocalypse Abyss role | Now tagged Boss Buster; World Buster is reserved with no spell | Must stay domain-like at boss scale and leave terrain alone |
 
 ## Anime references used for staging, not assets
 

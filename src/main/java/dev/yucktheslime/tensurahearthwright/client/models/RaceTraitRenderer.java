@@ -23,6 +23,9 @@ public final class RaceTraitRenderer {
     private dev.yucktheslime.tensurahearthwright.client.reptile.ReptileVisuals.Kind reptileKind=dev.yucktheslime.tensurahearthwright.client.reptile.ReptileVisuals.Kind.NONE;
     public void setReptileKind(dev.yucktheslime.tensurahearthwright.client.reptile.ReptileVisuals.Kind k){reptileKind=k;}
     private dev.yucktheslime.tensurahearthwright.modules.race.flight.RacialFlightPolicy.Pose wingMotion=dev.yucktheslime.tensurahearthwright.modules.race.flight.RacialFlightPolicy.Pose.GROUND;
+    private boolean hideHorns;
+    /** Worn Cross Reverie horns take the place of racial horns for this one draw. */
+    public void setHideHorns(boolean hide){hideHorns=hide;}
     public void setWingMotion(dev.yucktheslime.tensurahearthwright.modules.race.flight.RacialFlightPolicy.Pose motion){wingMotion=motion;}
 
     /** Legacy overload retained for migration compatibility. */
@@ -250,6 +253,7 @@ public final class RaceTraitRenderer {
                            int argb, float ticks, boolean gliding,float stageScale,int tailCopies) {
         ModelPart part = models.get(spec.id());
         if (part == null) return;
+        if (hideHorns && "horns".equals(spec.slot())) return;
         if(wingMotion==dev.yucktheslime.tensurahearthwright.modules.race.flight.RacialFlightPolicy.Pose.GROUND)
             TraitModelRegistry.animate(spec,part,ticks,gliding);
         else TraitModelRegistry.animate(spec,part,ticks,gliding,wingMotion);

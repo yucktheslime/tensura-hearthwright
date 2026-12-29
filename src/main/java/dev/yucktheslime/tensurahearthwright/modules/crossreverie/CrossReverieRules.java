@@ -33,7 +33,7 @@ public final class CrossReverieRules {
         FLARE_BURST(2,false,.15,25,20,.45),
         GRAVITY_ABYSS(3,false,.20,35,30,.6),
         WHITE_NOVA(3,true,.60,60,180,2.25),
-        SHINING_LANCE(3,false,.20,30,30,.55),
+        SHINING_LANCE(3,false,.20,10,30,.55),
         DARKNESS_LANCE(4,false,.20,30,30,.55),
         ANNIHILATION_SPHERE(5,true,.55,70,120,3.25),
         INFINITY_DETONATION(5,true,.60,90,150,1.25),
@@ -46,7 +46,7 @@ public final class CrossReverieRules {
         MATOI_IZUNA(4,false,.27,30,40,1.25), // focused lightning with bounded arc splash
         MAGIC_MINE(2,false,.09,10,12,.28),
         FREEZE_ZONE(2,false,.075,14,14,.32),
-        CROSS_BLIZZARD(3,false,.24,35,32,.65),
+        CROSS_BLIZZARD(3,false,.24,2,32,.65),
         LIGHTNING_BULLET(4,false,.02,0,20,.85),
         AERO_SHREDDER(5,false,.30,35,45,1.1),
         MULTIPLEX_MAGIC(4,false,.36,80,50,2.8); // fourth held Gravity Abyss boss-buster
@@ -67,8 +67,8 @@ public final class CrossReverieRules {
         if(page==null)return UltimateCategory.ORDINARY;
         return switch(page){
             case WHITE_NOVA -> UltimateCategory.BIOME_BUSTER;
-            case APOCALYPSE_ABYSS -> UltimateCategory.WORLD_BUSTER;
-            case ANNIHILATION_SPHERE, MULTIPLEX_MAGIC -> UltimateCategory.BOSS_BUSTER;
+            // WORLD_BUSTER stays a reserved tier with no spell assigned.
+            case ANNIHILATION_SPHERE, MULTIPLEX_MAGIC, APOCALYPSE_ABYSS -> UltimateCategory.BOSS_BUSTER;
             default -> UltimateCategory.ORDINARY;
         };
     }

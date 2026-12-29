@@ -18,7 +18,7 @@ public final class AttackProfilesProbe {
             check(profiles.add(profile),"Unique choreography "+p);
             check(profile.range()>0&&profile.range()<=64&&profile.radius()>=0&&profile.radius()<=64,"bounded spatial work");
             check(profile.targetBudget()>0&&profile.targetBudget()<=128,"per-cast victim budget");
-            check(profile.flightTicks()+profile.delayTicks()+profile.waveTicks()<=(p==Page.MULTIPLEX_MAGIC?MULTIPLEX_END:100),"bounded active ticks");
+            check(profile.flightTicks()+profile.delayTicks()+profile.waveTicks()<=(p==Page.MULTIPLEX_MAGIC?MULTIPLEX_END:p==Page.APOCALYPSE_ABYSS?APOCALYPSE_DURATION:100),"bounded active ticks");
             check(profile.cueImpactTicks()>=16&&profile.cueImpactTicks()<=200,"valid unchanged packet bounds");
             check(!profile.projectile()||profile.focused()||p.rapid()||p==Page.FREEZE_ZONE||p==Page.LIGHTNING_BULLET||p==Page.BLACK_HOLE_ARROW,"projectiles have native target authority");
             check(!profile.projectile()||profile.speed()<=8,"bounded segment speed");
@@ -69,9 +69,9 @@ public final class AttackProfilesProbe {
         check(narakuFinalDamage(20,100,30)>130&&narakuFinalDamage(500,100,30)==500&&narakuFinalDamage(20,Double.NaN,30)==0,"Naraku native final calibrates current health and absorption, finite only");
         check(forCast(Page.DARK_PRESS,26).radius()==1.6&&forCast(Page.DARK_PRESS,55).radius()==3&&forCast(Page.DARK_PRESS,95).radius()==3&&of(Page.NARAKU).radius()==12,"two Dark Press holds; separately cast Naraku");
         check(forCast(Page.ABSOLUTE_ZERO,25).radius()==3&&forCast(Page.ABSOLUTE_ZERO,65).radius()==16,"short ice vs Freezia");
-        check(of(Page.APOCALYPSE_ABYSS).motion()==Motion.RUNE_FIELD&&of(Page.APOCALYPSE_ABYSS).targetBudget()==24&&of(Page.APOCALYPSE_ABYSS).range()==40&&of(Page.APOCALYPSE_ABYSS).radius()==10&&category(Page.APOCALYPSE_ABYSS)==UltimateCategory.WORLD_BUSTER,"bounded world-buster domain");
+        check(of(Page.APOCALYPSE_ABYSS).motion()==Motion.RUNE_FIELD&&of(Page.APOCALYPSE_ABYSS).targetBudget()==24&&of(Page.APOCALYPSE_ABYSS).range()==40&&of(Page.APOCALYPSE_ABYSS).radius()==10&&category(Page.APOCALYPSE_ABYSS)==UltimateCategory.BOSS_BUSTER,"bounded boss-buster domain");
         int apocCount=0,last=-1;double total=0;
-        for(int t=0;t<=100;t++){int stage=apocalypsePulse(t);if(stage<0)continue;
+        for(int t=0;t<=APOCALYPSE_DURATION+10;t++){int stage=apocalypsePulse(t);if(stage<0)continue;
             check(stage==apocCount&&t==apocalypsePulseTick(stage)&&t-last>=14,"ordered native elemental pulse timing");
             total+=apocalypseFraction(stage);apocCount++;last=t;
         }
@@ -87,7 +87,7 @@ public final class AttackProfilesProbe {
         check(darkCooldown.commit(Page.MULTIPLEX_MAGIC,100)&&!darkCooldown.ready(Page.DARK_ARC_SEEK,101)&&!darkCooldown.ready(Page.BLACK_HOLE_ARROW,101)&&!darkCooldown.ready(Page.GRAVITY_ABYSS,101)&&darkCooldown.ready(Page.DARK_ARC_SEEK,1100),"persisted family deadline forbids legacy bypass");
         double comboTotal=beamFraction();int phases=0;for(int tick=0;tick<=MULTIPLEX_WOUND_DURATION+1;tick++){int stage=woundPulse(tick);if(stage>=0){check(stage==phases++,"delayed wound pulse order");comboTotal+=woundFraction(stage);}}
         check(multiplexPulse(MULTIPLEX_BEAM-1)==-1&&multiplexPulse(MULTIPLEX_BEAM)==0&&multiplexPulse(MULTIPLEX_BEAM+1)==-1&&phases==6&&Math.abs(comboTotal-1)<1e-9,"single accepted beam and six alternating delayed wound hits, conserved budget");
-        check(of(Page.BLACK_HOLE_ARROW).motion()==Motion.ARROW&&of(Page.BLACK_HOLE_ARROW).delayTicks()==8&&of(Page.BLACK_HOLE_ARROW).speed()==.85&&of(Page.BLACK_HOLE_ARROW).targetBudget()==1,"seal windup then visible direct piercing arrow");
+        check(of(Page.BLACK_HOLE_ARROW).motion()==Motion.ARROW&&of(Page.BLACK_HOLE_ARROW).delayTicks()==ARROW_DELAY&&of(Page.BLACK_HOLE_ARROW).speed()==.85&&of(Page.BLACK_HOLE_ARROW).targetBudget()==1,"seal windup then visible direct piercing arrow");
         check(of(Page.SHINING_LANCE).speed()>of(Page.DARKNESS_LANCE).speed(),"light lance distinct speed");
         check(of(Page.ABSOLUTE_ZERO).waveTicks()!=of(Page.FLARE_BURST).waveTicks(),"freeze vs fire timing");
         check(of(Page.GRAVITY_ABYSS).motion()==Motion.FIELD&&of(Page.GRAVITY_ABYSS).delayTicks()==72&&wellPulse(18)&&wellPulse(36)&&wellPulse(54)&&wellPulse(72)&&!wellPulse(73),"lingering planar gravity well");
@@ -97,7 +97,7 @@ public final class AttackProfilesProbe {
         check(of(Page.ANNIHILATION_SPHERE).focused()&&of(Page.ANNIHILATION_SPHERE).targetBudget()==1&&of(Page.ANNIHILATION_SPHERE).radius()==0&&category(Page.ANNIHILATION_SPHERE)==UltimateCategory.BOSS_BUSTER,"single boss strike");
         check(category(Page.MULTIPLEX_MAGIC)==UltimateCategory.BOSS_BUSTER&&scaleLabel(Page.MULTIPLEX_MAGIC).equals("Boss Buster"),"gravity abyss boss-buster headliner");
         check(category(Page.DARK_BULLET)==UltimateCategory.ORDINARY&&category(Page.LIGHTNING_BULLET)==UltimateCategory.ORDINARY&&!buster(Page.DARK_BULLET)&&!buster(Page.LIGHTNING_BULLET),"quick casts stay untiered");
-        for(Page tagged:Page.values())check(category(tagged)!=null&&scaleLabel(tagged)!=null,"every page has a scale tag");
+        for(Page tagged:Page.values())check(category(tagged)!=null&&scaleLabel(tagged)!=null&&category(tagged)!=UltimateCategory.WORLD_BUSTER,"every page has a scale tag and World Buster stays reserved");
         int[] pulses={1,9,17,24};
         for(int t=1;t<=24;t++){
             boolean expected=false;for(int pulse:pulses)expected|=t==pulse;

@@ -32,18 +32,8 @@ public final class AbyssV49GeometryTest {
    draw(42,delay+38,.25,.35,true);double small=span(0)+span(2);
    draw(42,delay+38,8,12,true);double giant=span(0)+span(2);assertThat(giant>small*6,"wounds not entity-scaled");
    draw(42,delay+38,8,12,false);assertThat(q()==0,"defeated target wound");draw(42,duration,2,4,true);assertThat(q()==0,"wound never closes");
-   for(double d:new double[]{1,4,12,20,32,40})for(double targetY:new double[]{.2,1.62,3.5}){
-      var g=DiabloFluidScenes.comboGeometry(0,0,0,1.62,0,1,0,targetY,d);
-      assertThat(g.rear()[1]-2.8>2.0,"rear mirror clips floor");
-      assertThat(g.arrowSeal()[1]-verticalExtent(2.25,g.arrowDir())>2.5,"arrow seal clips floor");
-      assertThat(g.well()[1]-verticalExtent(4.4,g.beamDir())>targetY+.1,"well projects into terrain");
-      assertThat(g.well()[2]>=0&&g.well()[2]<=d,"well not between caster/target");
-      assertThat(g.beamDir()[1]<0,"beam must aim down");
-      double dx=0-g.well()[0],dy=targetY-g.well()[1],dz=d-g.well()[2],len=Math.sqrt(dx*dx+dy*dy+dz*dz);
-      assertThat(Math.abs(dx/len-g.beamDir()[0])+Math.abs(dy/len-g.beamDir()[1])+Math.abs(dz/len-g.beamDir()[2])<1e-8,"beam misses target");
-   }
    for(int age=0;age<144;age++){mesh.clear();scene.draw(Page.MULTIPLEX_MAGIC,2,41,age,144,8,0,0,0,0,1,0,1.4,20);finite();
-     if(age>=116)assertThat(q()==0,"quiet beat after sequence");count++;}
-   System.out.println("PASS "+count+" samples; longest per-victim "+peak+" quads; delayed onset42, lifetime170, deterministic variation/scaling, all raised seals and exact descending beam.");
+     if(age>=117&&age<142)assertThat(q()==0,"quiet beat after sequence");count++;}
+   System.out.println("PASS "+count+" samples; longest per-victim "+peak+" quads; delayed onset42, lifetime170, deterministic variation/scaling, quiet beat after the comet.");
  }
 }

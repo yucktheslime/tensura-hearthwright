@@ -48,6 +48,7 @@ public final class HearthwrightClientInit {
         net.neoforged.fml.ModLoadingContext.get().getActiveContainer().registerExtensionPoint(net.neoforged.neoforge.client.gui.IConfigScreenFactory.class, net.neoforged.neoforge.client.gui.ConfigurationScreen::new);
         modEventBus.addListener(dev.yucktheslime.tensurahearthwright.client.dragon.DragonSpawnEggColors::register);
         modEventBus.addListener(HearthwrightClientInit::onRegisterEntityRenderers);
+        modEventBus.addListener(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent.class, e -> e.enqueueWork(dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieGearView::register));
         SyncSpellCirclePayload.setClientCueReceiver(SpellCircleClientRenderer::acceptCue);
         NeoForge.EVENT_BUS.addListener(SpellCircleClientRenderer::onRenderLevelStage);
         dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieCue.setReceiver(cue -> {

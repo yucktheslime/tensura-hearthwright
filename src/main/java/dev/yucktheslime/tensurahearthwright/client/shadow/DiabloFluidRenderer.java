@@ -51,38 +51,39 @@ public final class DiabloFluidRenderer {
         SCENE.quality=(particles==0?.55:particles==1?.42:.28)*(cam.distanceTo(actor)>80?.75:1);
         SCENE.calm=mc.options.hideLightningFlash().get()||mc.options.screenEffectScale().get()<.35;
         Vec3 flat=direction.multiply(1,0,1);flat=flat.lengthSqr()<1e-5?new Vec3(0,0,1):flat.normalize();
-        SCENE.comboBeamEndpoint=null;SCENE.comboEyeHeight=1.62;
-        if(c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.MULTIPLEX_MAGIC&&mc.level!=null){
+        SCENE.staffHeld=mc.level!=null&&mc.level.getEntity(c.caster()) instanceof net.minecraft.world.entity.LivingEntity holder
+            &&(holder.getMainHandItem().is(dev.yucktheslime.tensurahearthwright.registry.ModItems.CROSS_REVERIE_STAFF.get())||holder.getOffhandItem().is(dev.yucktheslime.tensurahearthwright.registry.ModItems.CROSS_REVERIE_STAFF.get()));
+        SCENE.pngSeals=true;
+        SCENE.closeIce=false;
+        if(c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.FREEZE_ZONE&&c.phase()==CrossReverieCue.CHARGE&&mc.level!=null){
             var caster=mc.level.getEntity(c.caster());
-            if(caster!=null){
-                SCENE.comboEyeHeight=caster.getEyeHeight();
-                if(c.phase()==CrossReverieCue.DESCENT&&age>=100&&age<112){
-                    var g=DiabloFluidScenes.comboGeometry(actor.x,actor.y,actor.z,SCENE.comboEyeHeight,flat.x,flat.z,c.x(),c.y(),c.z());
-                    double[] w=g.well(),f=g.end();Vec3 well=new Vec3(w[0],w[1],w[2]),far=new Vec3(f[0],f[1],f[2]);
-                    // Like the server, never draw the opaque beam through an unloaded
-                    // stretch or a physical block, and clip from the raised well.
-                    Vec3 delta=far.subtract(well);int steps=Math.max(1,(int)Math.ceil(delta.length()*2));
-                    for(int i=0;i<=steps;i++){
-                        Vec3 at=well.add(delta.scale(i/(double)steps));
-                        if(!mc.level.hasChunkAt(net.minecraft.core.BlockPos.containing(at))){
-                            far=well.add(delta.scale(Math.max(0,i-1)/(double)steps));break;
-                        }
-                    }
-                    var hit=mc.level.clip(new net.minecraft.world.level.ClipContext(well,far,net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,caster));
-                    Vec3 end=hit.getType()==net.minecraft.world.phys.HitResult.Type.MISS?far:hit.getLocation();
-                    SCENE.comboBeamEndpoint=new double[]{end.x,end.y,end.z};
-                }
+            SCENE.closeIce=caster!=null&&dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieSealRenderer.closeTarget(caster);
+        }
+        SCENE.victimRadius=.5;
+        if(mc.level!=null&&c.phase()!=CrossReverieCue.CHARGE&&dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.darkFamily(c.page())){
+            Vec3 at=new Vec3(c.x(),c.y(),c.z());
+            if(c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.GRAVITY_ABYSS){
+                Vec3 h=at.subtract(actor).multiply(1,0,1).normalize();
+                at=at.add(0,1-dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.WELL_HIGH,0).subtract(h.scale(dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.WELL_BEHIND));
             }
+            SCENE.victimRadius=victimRadius(mc.level,at,c.caster());
         }
         SCENE.draw(c.page(),c.phase(),c.nonce(),age,c.ticks(),c.radius(),actor.x,actor.y,actor.z,flat.x,flat.z,c.x(),c.y(),c.z());
         SIGIL_MESH.clear();
         SIGILS.camX=cam.x;SIGILS.camY=cam.y;SIGILS.camZ=cam.z;
         SIGILS.rx=SCENE.rx;SIGILS.ry=SCENE.ry;SIGILS.rz=SCENE.rz;SIGILS.ux=SCENE.ux;SIGILS.uy=SCENE.uy;SIGILS.uz=SCENE.uz;
         SIGILS.quality=SCENE.quality;SIGILS.calm=SCENE.calm;
-        SIGILS.draw(c.page(),c.phase(),c.nonce(),age,c.ticks(),c.radius(),actor.x,actor.y,actor.z,flat.x,flat.z,c.x(),c.y(),c.z());
+        // Pages with their own texture seal, and the restored V48 dark family, skip procedural sigils.
+        boolean ownSeal=c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.HEAVENS_FALL||c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.MULTIPLEX_MAGIC
+            ||dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.darkFamily(c.page())
+            ||dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieSealRenderer.replaces(dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieSealRenderer.shown(c.page(),c.phase(),age));
+        if(c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.FREEZE_ZONE&&c.phase()==CrossReverieCue.CHARGE)ownSeal=true;
+        if(!ownSeal)SIGILS.draw(c.page(),c.phase(),c.nonce(),age,c.ticks(),c.radius(),actor.x,actor.y,actor.z,flat.x,flat.z,c.x(),c.y(),c.z());
         if(!frost.isEmpty()){
-            double front=16*Math.min(1,age/(c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.CROSS_BLIZZARD?20:32)),fade=Math.min(1,Math.max(0,(100-age)/20.0));
+            boolean blizzard=c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.CROSS_BLIZZARD;
+            double front=blizzard?c.radius()*Math.max(0,Math.min(1,(age-10)/12)):16*Math.min(1,age/32),fade=Math.min(1,Math.max(0,(100-age)/20.0));
             int max=particles==2?700:particles==1?1100:1600,n=0;
+            if(blizzard)max=Math.min(max,Math.max(0,2200-MESH.quads[GlowMesh.SOLID]));
             for(var face:frost){
                 if(face.distance()>front||n++>=max)break;
                 double opacity=Math.min(1,Math.max(0,(front-face.distance())*.7))*fade;
@@ -93,12 +94,31 @@ public final class DiabloFluidRenderer {
         submit(buffers,m,MESH,c,SCENE.calm);
         submit(buffers,m,SIGIL_MESH,c,SIGILS.calm);
     }
+    public static void drawStoneSeal(RenderLevelStageEvent event,CrossReverieCue c,Vec3 actor,Vec3 direction,double age,double a){
+        Minecraft mc=Minecraft.getInstance();Vec3 cam=event.getCamera().getPosition();
+        var left=event.getCamera().getLeftVector();var up=event.getCamera().getUpVector();
+        MESH.clear();SCENE.camX=cam.x;SCENE.camY=cam.y;SCENE.camZ=cam.z;
+        SCENE.rx=-left.x();SCENE.ry=-left.y();SCENE.rz=-left.z();SCENE.ux=up.x();SCENE.uy=up.y();SCENE.uz=up.z();
+        SCENE.quality=.55;SCENE.calm=mc.options.hideLightningFlash().get()||mc.options.screenEffectScale().get()<.35;
+        SCENE.stoneSealDraw(actor.x,actor.y,actor.z,direction.x,direction.z,age,a);
+        submit(mc.renderBuffers().bufferSource(),event.getPoseStack().last().pose(),MESH,c,SCENE.calm);
+    }
+    /** Half-width of the creature standing where a dark spell lands. */
+    public static double victimRadius(net.minecraft.client.multiplayer.ClientLevel level,Vec3 at,int caster){
+        double best=4,r=.5;
+        for(var e:level.entitiesForRendering()){
+            if(e.getId()==caster||!(e instanceof net.minecraft.world.entity.LivingEntity))continue;
+            double d=e.getBoundingBox().getCenter().distanceToSqr(at);
+            if(d<best){best=d;r=Math.max(.5,e.getBbWidth()*.75+.25);}
+        }
+        return Math.min(r,4);
+    }
     private static void submit(net.minecraft.client.renderer.MultiBufferSource.BufferSource buffers,Matrix4f m,GlowMesh mesh,CrossReverieCue c,boolean calm){
         for(int list: new int[]{GlowMesh.SOLID,GlowMesh.LIGHT}){
             int count=Math.min(mesh.quads[list],list==GlowMesh.SOLID?2200:5200)*4;
             if(count<=0)continue;
             boolean additive=list==GlowMesh.LIGHT;
-            boolean emissive=c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.WHITE_NOVA||c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.APOCALYPSE_ABYSS||c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.MATOI_IZUNA||c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.MAGIC_MINE;
+            boolean emissive=c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.WHITE_NOVA||c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.APOCALYPSE_ABYSS||c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.ANNIHILATION_SPHERE||c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.CROSS_BLIZZARD||c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.MATOI_IZUNA||c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.MAGIC_MINE||c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.ABSOLUTE_ZERO&&c.radius()<16;
             var type=additive?Types.LIGHT:emissive?Types.SOLID:Types.MATERIAL;
             VertexConsumer out=buffers.getBuffer(type);float[] data=mesh.at[list];int[] argb=mesh.argb[list];
             try{
@@ -126,6 +146,7 @@ public final class DiabloFluidRenderer {
         // only for Gravity Abyss so each victim has its own reproducible wound.
         int hitSeed=c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.MULTIPLEX_MAGIC
             ?c.nonce()^Integer.rotateLeft(c.uuid().hashCode(),11):c.nonce();
+        HIT_SCENE.playerVictim=mc.level!=null&&mc.level.getEntity(c.target()) instanceof net.minecraft.world.entity.player.Player;
         HIT_SCENE.draw(c.page(),hitSeed,age,target.x,target.y,target.z,c.width(),c.height(),c.survived(),c.coldTicks());
         int total=0;
         var buffers=mc.renderBuffers().bufferSource();

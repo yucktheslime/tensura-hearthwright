@@ -140,12 +140,12 @@ public final class CrossReverieSpellAudio {
                 case HEAVENS_FALL, DARK_BULLET, DARK_ARC_SEEK, BLACK_HOLE_ARROW, SHINING_LANCE, DARKNESS_LANCE, FREEZE_ZONE, LIGHTNING_BULLET->true;
                 default->false;
             };
-            boolean falling=token.page()==Page.WHITE_NOVA||token.page()==Page.ANNIHILATION_SPHERE;
-            from=phase.equals("release")&&token.page()==Page.ANNIHILATION_SPHERE?to.add(0,Math.min(24,Math.max(8,cue.radius()*.3)),0):caster==null?to:caster.position().add(0,token.page()==Page.WHITE_NOVA?1.52:1,0);
+            boolean falling=token.page()==Page.WHITE_NOVA;
+            from=caster==null?to:caster.position().add(0,token.page()==Page.WHITE_NOVA?1.52:1,0);
             travel=(projectile||falling)?Math.max(1,cue.ticks()):1;
             lifetime=switch(phase){
                 case "charge"->Math.max(1,cue.ticks());
-                case "release"->Math.max(1,Math.min(cue.ticks(),token.page()==Page.APOCALYPSE_ABYSS?90:token.page()==Page.MATOI_IZUNA?58:42));
+                case "release"->Math.max(1,Math.min(cue.ticks(),token.page()==Page.APOCALYPSE_ABYSS?160:token.page()==Page.ANNIHILATION_SPHERE?80:token.page()==Page.MATOI_IZUNA?58:42));
                 default->token.page().rapid()?8:85;
             };
             Vec3 start=phase.equals("impact")||phase.equals("release")&&travel<=1?to:from;

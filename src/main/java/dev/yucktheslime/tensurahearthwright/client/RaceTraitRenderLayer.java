@@ -91,6 +91,7 @@ public final class RaceTraitRenderLayer<T extends LivingEntity, M extends Humano
         reptile.render(getParentModel(),pose,buffers,packedLight,overlay,reptileLook);
         traitRenderer.setReptileKind(reptileLook.kind());
         traitRenderer.setWingMotion(wingMotion);
+        traitRenderer.setHideHorns(dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieGearView.wearingHorns(entity));
         try { traitRenderer.renderModular(
                 getParentModel(),
                 pose,
@@ -114,6 +115,6 @@ public final class RaceTraitRenderLayer<T extends LivingEntity, M extends Humano
                 swap != null,
                 !skeletal&&reptileLook.kind()==dev.yucktheslime.tensurahearthwright.client.reptile.ReptileVisuals.Kind.NONE&&dev.yucktheslime.tensurahearthwright.compat.McaModularAppearanceBridge.allowsBeard(entity),
                 displayHair
-        ); } finally { traitRenderer.setReptileKind(dev.yucktheslime.tensurahearthwright.client.reptile.ReptileVisuals.Kind.NONE); traitRenderer.setWingMotion(dev.yucktheslime.tensurahearthwright.modules.race.flight.RacialFlightPolicy.Pose.GROUND); }
+        ); } finally { traitRenderer.setHideHorns(false); traitRenderer.setReptileKind(dev.yucktheslime.tensurahearthwright.client.reptile.ReptileVisuals.Kind.NONE); traitRenderer.setWingMotion(dev.yucktheslime.tensurahearthwright.modules.race.flight.RacialFlightPolicy.Pose.GROUND); }
     }
 }

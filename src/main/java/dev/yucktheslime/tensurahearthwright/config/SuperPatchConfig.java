@@ -913,7 +913,9 @@ public final class SuperPatchConfig {
         HumanoidSocialConfig.define(b);
         shadow(b);
         b.push("crossReverie");
-        CROSS_REVERIE_TERRAIN=b.comment("White Nova terrain conversion of eligible loaded natural ground only. Default off until explicitly enabled.").define("whiteNovaTerrain",false);
+        CROSS_REVERIE_TERRAIN=b.comment("White Nova terrain conversion and Apocalypse Abyss's small rubble crater, on eligible loaded natural ground only. Default off until explicitly enabled.").define("whiteNovaTerrain",false);
+        CROSS_REVERIE_TRUE_DAMAGE=b.comment("Annihilation Sphere deals a capped share of its damage as true damage that bypasses armor and resistances.").define("annihilationTrueDamage",true);
+        CROSS_REVERIE_TRUE_DAMAGE_CAP=b.comment("Maximum true damage per Annihilation Sphere hit.").defineInRange("annihilationTrueDamageCap",400.0,0.0,10000.0);
         b.pop();
         SPEC = b.build();
     }
@@ -921,7 +923,8 @@ public final class SuperPatchConfig {
     // The Shadow Slime
     /** What the Atomics may break. */
     public enum ShadowDestruction { OFF, LAND, EVERYTHING }
-    public static ModConfigSpec.BooleanValue CROSS_REVERIE_TERRAIN;
+    public static ModConfigSpec.BooleanValue CROSS_REVERIE_TERRAIN, CROSS_REVERIE_TRUE_DAMAGE;
+    public static ModConfigSpec.DoubleValue CROSS_REVERIE_TRUE_DAMAGE_CAP;
     public static ModConfigSpec.BooleanValue SHADOW_SLIME;
     public static ModConfigSpec.DoubleValue SHADOW_OWNER_CHANCE, SHADOW_CHANCE, SHADOW_POWER, SHADOW_VOICE_VOLUME, SHADOW_CHARGE_VOLUME, SHADOW_RELEASE_VOLUME, SHADOW_BLAST_VOLUME;
     public static ModConfigSpec.IntValue SHADOW_ATOMIC_SIZE, SHADOW_BOX, SHADOW_BIOME_SIZE, SHADOW_BUDGET, SHADOW_RECOVERY_RING_COLOR;

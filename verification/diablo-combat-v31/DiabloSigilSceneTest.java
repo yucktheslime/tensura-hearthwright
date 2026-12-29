@@ -31,7 +31,7 @@ public final class DiabloSigilSceneTest {
   }
   check(DiabloSigilScenes.scale(Page.MULTIPLEX_MAGIC)>DiabloSigilScenes.scale(Page.DARK_BULLET)*3,"boss sigil not larger than quick cast");
   check(DiabloSigilScenes.scale(Page.WHITE_NOVA)>DiabloSigilScenes.scale(Page.MULTIPLEX_MAGIC),"biome sigil not wider than boss");
-  check(DiabloSigilScenes.scale(Page.APOCALYPSE_ABYSS)>DiabloSigilScenes.scale(Page.WHITE_NOVA),"world sigil not widest");
+  check(DiabloSigilScenes.scale(Page.APOCALYPSE_ABYSS)<DiabloSigilScenes.scale(Page.WHITE_NOVA),"apocalypse sigil not boss-sized");
   check(CrossReverieRules.category(Page.MULTIPLEX_MAGIC)==CrossReverieRules.UltimateCategory.BOSS_BUSTER,"tier mismatch");
   System.out.println("PASS "+pages+" distinct animated sigils; locked Matoi/Dark Press untouched");
  }

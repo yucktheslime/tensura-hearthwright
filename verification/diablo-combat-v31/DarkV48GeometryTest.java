@@ -17,17 +17,15 @@ public final class DarkV48GeometryTest{
   scene.camX=7;scene.camY=1;scene.camZ=0;scene.rx=1;scene.uy=1;scene.quality=.55;
   int count=0,peak=0;
   Page[] dark={Page.DARK_ARC_SEEK,Page.BLACK_HOLE_ARROW,Page.GRAVITY_ABYSS,Page.MULTIPLEX_MAGIC};
-  for(Page page:dark)for(int age=0;age<100;age++){draw(page,0,age,100,2.8,0,1.87,-3.2);check(m.quads[1]==0,"premature mirror/bow/well during charge");check(q()>10,"missing subtle hand sigil");peak=Math.max(peak,q());count++;}
-  for(int age=0;age<100;age++){draw(dark[0],2,age,100,2.8,0,1.87,-3.2);check(span(2)<.013,"mirror not a flat plane");check(Math.abs(min(2)+3.2)<.008,"not behind caster");if(age>10&&age<90){check(black()>250,"mirror not opaque");check(span(0)>5.4&&span(1)>5.4,"mirror not giant");}peak=Math.max(peak,q());count++;}
-  draw(dark[0],3,6,14,2.8,0,1.87,-3.2);check(m.quads[1]==0&&q()>30,"crossing ripple not independent");
-  draw(dark[0],3,6,14,0,0,0,0);check(q()==0,"native bonus hit creates fake mirror");
-  for(int age=0;age<38;age++){draw(dark[1],2,age,38,2,0,1.62,24);if(age<8)check(m.quads[1]==0&&q()>100,"independent arrow seal absent");else check(span(2)>2&&span(2)<4.2,"non-arrow geometry");peak=Math.max(peak,q());count++;}
-  for(int age=0;age<72;age++){draw(dark[2],2,age,72,10,0,5,25);if(age<8)check(m.quads[1]==0&&q()>100,"well before cast seal");else{check(span(2)<1e-6&&Math.abs(min(2)-25)<1e-6,"well not planar or wrong target");check(black()>100,"well nonopaque");}peak=Math.max(peak,q());count++;}
-  for(int age=0;age<144;age++){draw(dark[3],2,age,144,12,0,1.62,18);if(age<30)check(max(2)<-3.1,"forward solid before mirror stage complete");if(age>=116)check(q()==0,"quiet beat violated");peak=Math.max(peak,q());count++;}
-  draw(dark[3],2,34,144,12,0,1.62,18);check(max(2)<-3.1,"arrow seal opaque or premature well");
-  draw(dark[3],2,70,144,12,0,1.62,18);var g=DiabloFluidScenes.comboGeometry(0,0,0,1.62,0,1,0,1.62,18);check(g.well()[2]>0&&g.well()[2]<18&&max(2)>g.well()[2]&&max(2)<18,"raised tilted well must remain in front of enemy");
-  draw(dark[3],2,86,144,12,0,1.62,18);check(black()>500,"three-stage solid geometry absent");
-  draw(dark[3],2,100,144,12,0,1.62,18);check(max(2)>=g.end()[2]-.1&&span(2)>24&&g.beamDir()[1]<0,"descending beam corridor incomplete");
-  System.out.println("PASS "+count+" samples: neutral charge, upright opaque rear mirror, independent crossing pulse, standalone arrow/well seals, phased combo 0/30/60/74/100, quiet after116. peak "+peak+" quads.");
+  for(Page page:dark)for(int age=0;age<100;age++){draw(page,0,age,100,2.8,0,1.87,-3.2);check(m.quads[1]==0,"premature solid during charge");check(q()>5,"missing chant glow");peak=Math.max(peak,q());count++;}
+  for(int age=0;age<100;age++){draw(dark[0],2,age,100,2.8,0,1.87,-3.2);if(age>26&&age<90){check(black()>20,"sky vortex not opaque");check(span(1)<.01&&min(1)>10,"sky vortex not horizontal overhead");}peak=Math.max(peak,q());count++;}
+  draw(dark[0],3,6,14,2.8,0,1.87,-3.2);check(m.quads[1]==0&&q()>10,"crossing ripple not independent");
+  draw(dark[0],3,6,14,0,0,0,0);check(q()==0,"native bonus hit creates fake vortex");
+  for(int age=0;age<60;age++){draw(dark[1],2,age,60,0,0,1.62,24);if(age>=30&&age<55)check(black()>20,"arrow core absent");peak=Math.max(peak,q());count++;}
+  for(int age=0;age<72;age++){draw(dark[2],2,age,72,10,0,3.5,25);if(age>1&&age<6)check(m.quads[1]==0&&q()>5,"rear seal glow missing");if(age>=6&&age<18)check(black()>20,"individual comet absent");if(age>=28&&age<42)check(q()==0,"individual fizzle violated");if(age>60)check(black()>20,"individual tendrils absent");peak=Math.max(peak,q());count++;}
+  for(int age=0;age<44;age++){draw(dark[2],3,age,44,10,0,3.5,25);if(age>12&&age<28)check(black()>20,"individual vortex absent");peak=Math.max(peak,q());count++;}
+  for(int age=0;age<144;age++){draw(dark[3],2,age,144,8,0,1.62,18);if(age>=20&&age<24)check(black()>20&&min(1)>10,"build-up sky vortex absent");if(age>=34&&age<46)check(black()>20,"build-up arrow absent");if(age>=70&&age<100)check(black()>20,"comet core absent");if(age>=117&&age<142)check(q()==0,"fizzle beat violated");peak=Math.max(peak,q());count++;}
+  for(int age=0;age<130;age++){draw(dark[3],3,age,130,8,0,1.62,18);if(age>30&&age<46||age>80&&age<100)check(black()>50,"tendrils or vortex absent");peak=Math.max(peak,q());count++;}
+  System.out.println("PASS "+count+" samples: chant glow, horizontal sky vortex, sky-launched arrow, comet, fizzle beat, tendrils and abyss vortex. peak "+peak+" quads.");
  }
 }

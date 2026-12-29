@@ -107,13 +107,19 @@ public final class CrossReverieCastPose {
     public static void receive(CrossReverieCue cue){
         ClientLevel level=Minecraft.getInstance().level;
         if(level==null||cue==null||cue.page()==null)return;
-        final String page=cue.page().id();
+        String page=cue.page().id();
         if(!CrossReveriePoseTimeline.supports(page))return;
         if(!validPhase(cue.phase()))return;
         long now=level.getGameTime();
         prune(level,now);
         var entity=level.getEntity(cue.caster());
         if(!(entity instanceof Player player)||!player.isAlive())return;
+        Active prior=ACTIVE.get(cue.caster());
+        if(page.equals("freeze_zone")){
+            // A close target turns this charge into Absolute Zero, so it takes the wrist brace.
+            if(prior!=null&&prior.key.nonce()==cue.nonce()&&prior.key.page().equals("absolute_zero"))page="absolute_zero";
+            else if(cue.phase()==CrossReverieCue.CHARGE&&CrossReverieSealRenderer.closeTarget(player))page="absolute_zero";
+        }
         CastKey key=new CastKey(cue.caster(),cue.nonce(),page,player.getUUID());
         Active current=ACTIVE.get(cue.caster());
         boolean matching=current!=null&&key.equals(current.key);

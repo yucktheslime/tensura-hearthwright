@@ -22,29 +22,40 @@ public final class CrossReverieAttackProfiles {
             case DARK_BULLET -> new Profile(Motion.STRAIGHT_BULLET,26,0,8,0,0,1,false);
             case HEAVENS_FALL -> new Profile(Motion.STONE_BARRAGE,24,0,8,2,0,1,false);
             case MATOI_IZUNA -> new Profile(Motion.LIGHTNING_RUSH,32,5,0,MATOI_FINAL_TICKS,0,4,true);
-            case BLACK_HOLE_ARROW -> new Profile(Motion.ARROW,28,0,.85,8,0,1,false);
+            case BLACK_HOLE_ARROW -> new Profile(Motion.ARROW,28,0,.85,ARROW_DELAY,0,1,false);
             case MAGIC_MINE -> new Profile(Motion.GROUND_WARD,20,3.5,0,90,0,8,false);
             case FREEZE_ZONE -> new Profile(Motion.ICE_SHARD,28,0,2.8,0,0,1,false);
             case ABSOLUTE_ZERO -> new Profile(Motion.ICE_LOCK,3,3,0,3,0,1,true);
-            case CROSS_BLIZZARD -> new Profile(Motion.WAVE,16,16,0,0,20,48,false);
+            case CROSS_BLIZZARD -> new Profile(Motion.WAVE,16,16,0,BLIZZARD_BEAM,20,48,false);
             case LIGHTNING_BULLET -> new Profile(Motion.LIGHT_LANCE,32,0,8,0,0,1,false);
             case AERO_SHREDDER -> new Profile(Motion.FIELD,28,10,0,48,0,16,false);
-            case FLARE_BURST -> new Profile(Motion.WAVE,28,7,0,0,8,48,false);
+            case FLARE_BURST -> new Profile(Motion.WAVE,28,7,0,FLARE_BEAM,8,48,false);
             case GRAVITY_ABYSS -> new Profile(Motion.FIELD,28,10,0,WELL_TICKS,0,48,true);
             case WHITE_NOVA -> new Profile(Motion.WHITE_DESCENT,64,64,0,64,24,128,false);
-            case SHINING_LANCE -> new Profile(Motion.LIGHT_LANCE,28,0,8,0,0,1,true);
-            case DARKNESS_LANCE -> new Profile(Motion.DARK_LANCE,28,0,3.4,0,0,1,true);
-            case ANNIHILATION_SPHERE -> new Profile(Motion.FOCUSED_DESCENT,48,0,0,24,0,1,true);
+            case SHINING_LANCE -> new Profile(Motion.LIGHT_LANCE,28,0,3.2,0,0,1,true);
+            case DARKNESS_LANCE -> new Profile(Motion.DARK_LANCE,28,0,2.6,0,0,1,true);
+            case ANNIHILATION_SPHERE -> new Profile(Motion.FOCUSED_DESCENT,48,0,0,ANNIHILATION_DURATION,0,1,true);
             case INFINITY_DETONATION -> new Profile(Motion.INFINITY_CHARGE,28,16,0,18,24,48,false);
             case DARK_PRESS -> new Profile(Motion.COMPRESSION,28,1.6,0,18,0,1,true);
             case NARAKU -> new Profile(Motion.FIELD,28,12,0,72,0,64,false);
-            case APOCALYPSE_ABYSS -> new Profile(Motion.RUNE_FIELD,40,10,0,90,0,24,true);
+            case APOCALYPSE_ABYSS -> new Profile(Motion.RUNE_FIELD,40,10,0,APOCALYPSE_DURATION,0,24,true);
             default -> null;
         };
     }
     public static final int MATOI_HOLD_TICKS=35;
-    public static Page chargedPage(Page page,long held){Page dark=darkForm(page,held);if(dark!=page)return dark;return page==Page.LIGHTNING_BULLET&&held>=MATOI_HOLD_TICKS?Page.MATOI_IZUNA:page;}
-    public static int maxHoldTicks(Page page){return page==Page.DARK_ARC_SEEK?180:page.chargeTicks+100;}
+    public static final int LANCE_DARK_HOLD=40, LANCE_ANNIHILATION_HOLD=80;
+    /** Shining Lance hold ladder: Shining Lance, Darkness Lance, Annihilation Sphere. */
+    public static Page lanceForm(Page page,long held){
+        if(page!=Page.SHINING_LANCE)return page;
+        return held>=LANCE_ANNIHILATION_HOLD?Page.ANNIHILATION_SPHERE:held>=LANCE_DARK_HOLD?Page.DARKNESS_LANCE:Page.SHINING_LANCE;
+    }
+    public static double trueDamageShare(double amount,double maxHealth,boolean boss,boolean player,double cap){
+        if(!Double.isFinite(amount)||amount<=0||!Double.isFinite(maxHealth)||maxHealth<=0||!Double.isFinite(cap)||cap<=0)return 0;
+        double share=amount*(boss||player?.10:.20),limit=maxHealth*(boss?.05:player?.15:.25);
+        return Math.max(0,Math.min(cap,Math.min(share,limit)));
+    }
+    public static Page chargedPage(Page page,long held){Page dark=darkForm(page,held);if(dark!=page)return dark;Page lance=lanceForm(page,held);if(lance!=page)return lance;return page==Page.LIGHTNING_BULLET&&held>=MATOI_HOLD_TICKS?Page.MATOI_IZUNA:page;}
+    public static int maxHoldTicks(Page page){return page==Page.DARK_ARC_SEEK||page==Page.SHINING_LANCE?180:page.chargeTicks+100;}
     public static final int MATOI_WRAP_TICKS=14,MATOI_FINAL_TICKS=58;
     public static double matoiPulseFraction(int elapsed){return elapsed==MATOI_WRAP_TICKS?.35:elapsed==MATOI_FINAL_TICKS?.65:0;}
     public static final int MAGIC_MINE_ARM=8, MAGIC_MINE_MAX=6, SUPER_MINE_HOLD=35;
@@ -71,9 +82,12 @@ public final class CrossReverieAttackProfiles {
     public static final double MAGIC_MINE_TRIGGER=1.35;
     public static final int DARK_ARROW_HOLD=18,DARK_GRAVITY_HOLD=40,DARK_MULTIPLEX_HOLD=80;
     public static final int MULTIPLEX_END=144,MULTIPLEX_BEAM=100,MULTIPLEX_WOUND_DELAY=42,MULTIPLEX_WOUND_INTERVAL=20,MULTIPLEX_WOUND_DURATION=100;
+    public static final int FLARE_BEAM=12, FLARE_AFTERMATH=70;
+    public static final int ARROW_DELAY=8, ABYSS_AFTERMATH=130, ABYSS_ARROW=24, ABYSS_REAR=50, ABYSS_COMET=70;
+    public static final double SKY_VORTEX_HEIGHT=14, SKY_VORTEX_RADIUS=7;
     public static final int BOW_GATE_TICKS=100,BOW_GATE_MAX=6,WELL_TICKS=72;
     public static final double BOW_GATE_RADIUS=2.8,BOW_FORWARD=-3.2,BOW_VERTICAL=.25,BOW_NORMAL_FORWARD=1,BOW_NORMAL_UP=0;
-    public static final double WELL_BEHIND=3.5,WELL_HIGH=3.5,COMBO_BEAM_RADIUS=2.6,COMBO_ORIGIN_ELEVATION=3.2,COMBO_WELL_ELEVATION=4.6;
+    public static final double WELL_BEHIND=3.5,WELL_HIGH=3.5,COMBO_BEAM_RADIUS=2.6,COMBO_ORIGIN_ELEVATION=0,COMBO_WELL_ELEVATION=0;
     public static final int COMBO_ARROW_START=74,COMBO_ARROW_ARRIVE=96;
     public static double comboWellGap(double distance){return Math.min(6,Math.max(0,distance)*.40);}
     public static double comboArrowOffset(double distance){return Math.min(3,Math.max(0,distance)*.25);}
@@ -181,11 +195,19 @@ public final class CrossReverieAttackProfiles {
         if(page==Page.INFINITY_DETONATION)return elapsed==1||elapsed==9||elapsed==17||elapsed==24;
         return elapsed%4==0||elapsed==profile.waveTicks();
     }
-    public static final int APOCALYPSE_DURATION=90;
-    public static final int APOCALYPSE_PULSE_0=24, APOCALYPSE_PULSE_1=38, APOCALYPSE_PULSE_2=52, APOCALYPSE_PULSE_3=66;
-    public static int apocalypsePulse(int tick){return switch(tick){case 24->0;case 38->1;case 52->2;case 66->3;case 90->4;default->-1;};}
+    /** Apocalypse Abyss beats on the descent clock: anchors, lit orbs, pillars, ground seal,
+     * the caster's shout, the locked cage, then water, fire, wind and lightning before detonation. */
+    /** Annihilation Sphere beats: clash, beam, pierce, seal flash, engulfing sphere. */
+    /** Cross Blizzard: instant seal, beam, then the dome and frozen field. */
+    public static final int BLIZZARD_BEAM=14, BLIZZARD_FIRE=3, BLIZZARD_FIELD=100, BLIZZARD_DOME=26;
+    public static final int ANNIHILATION_DURATION=80, ANNIHILATION_CLASH=8, ANNIHILATION_BEAM=12, ANNIHILATION_PIERCE=20, ANNIHILATION_SEAL=30, ANNIHILATION_SPHERE_AT=42;
+    public static final int APOCALYPSE_DURATION=160, APOCALYPSE_ANCHORS=13, APOCALYPSE_IMPACT=80;
+    public static final int APOCALYPSE_LIGHT=16, APOCALYPSE_PILLARS=28, APOCALYPSE_GROUND=40, APOCALYPSE_SHOUT=52, APOCALYPSE_CAGE=68, APOCALYPSE_BARRIER=118;
+    public static final double APOCALYPSE_HEIGHT=14;
+    public static final int APOCALYPSE_PULSE_0=88, APOCALYPSE_PULSE_1=104, APOCALYPSE_PULSE_2=120, APOCALYPSE_PULSE_3=136;
+    public static int apocalypsePulse(int tick){return switch(tick){case APOCALYPSE_PULSE_0->0;case APOCALYPSE_PULSE_1->1;case APOCALYPSE_PULSE_2->2;case APOCALYPSE_PULSE_3->3;case APOCALYPSE_DURATION->4;default->-1;};}
     public static double apocalypseFraction(int phase){return phase>=0&&phase<4?.13:phase==4?.48:0;}
-    public static int apocalypsePulseTick(int phase){return switch(phase){case 0->24;case 1->38;case 2->52;case 3->66;case 4->90;default->-1;};}
+    public static int apocalypsePulseTick(int phase){return switch(phase){case 0->APOCALYPSE_PULSE_0;case 1->APOCALYPSE_PULSE_1;case 2->APOCALYPSE_PULSE_2;case 3->APOCALYPSE_PULSE_3;case 4->APOCALYPSE_DURATION;default->-1;};}
     /** Four distinct cardinal rune markers, staggered across the pre-impact window. */
     public static int runeMarkers(int elapsed){
         return Math.max(0,Math.min(4,elapsed/8));

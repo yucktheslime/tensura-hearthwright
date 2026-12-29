@@ -129,17 +129,21 @@ public final class CrossReverieSpells {
         // Preserve the original native EP curve, one live max-magicule debit and persisted cooldown.
         long held=time-c.start();
         Page resolved=chargedPage(page,held);
+        if(page==Page.SHINING_LANCE){
+            // Step down the ladder when a higher stage is locked or still cooling down.
+            if(resolved==Page.ANNIHILATION_SPHERE&&(!available(p,resolved)||data.remaining(p.getUUID(),resolved,time)!=0))resolved=Page.DARKNESS_LANCE;
+            if(resolved==Page.DARKNESS_LANCE&&(!available(p,resolved)||data.remaining(p.getUUID(),resolved,time)!=0))resolved=Page.SHINING_LANCE;
+        }
         boolean wideFreeze=freezia(resolved,held);
         Aim ranged=page==Page.FREEZE_ZONE&&!wideFreeze?aim(p,of(page),page):null;
         Page actual=iceForm(resolved,held,ranged!=null&&ranged.target()!=null&&closeFreeze(p.getEyePosition().distanceToSqr(ranged.point())));
-        Profile profile=forCast(actual,held);
+        Profile profile=page==Page.SHINING_LANCE?of(actual):forCast(actual,held);
         if(!available(p,actual)||data.remaining(p.getUUID(),actual,time)!=0)return false;
-        double ep=TensuraBridge.getEp(p).orElse(Double.NaN),cost=castCost(actual,held,TensuraBridge.getMaxMagicules(p).orElse(Double.NaN));
+        double ep=TensuraBridge.getEp(p).orElse(Double.NaN),cost=castCost(actual,page==Page.SHINING_LANCE?0:held,TensuraBridge.getMaxMagicules(p).orElse(Double.NaN));
         double amount=damage(actual,progress.route(),progress.tier(),ep);
         if(!Double.isFinite(cost)||cost<=0||!Double.isFinite(amount)||amount<=0)return false;
         Aim aim=wideFreeze&&loaded(p.serverLevel(),p.position())?new Aim(p.position(),p.position(),null):wideFreeze?null:
-            actual==Page.CROSS_BLIZZARD&&loaded(p.serverLevel(),p.position())?new Aim(p.getEyePosition().add(p.getLookAngle().scale(profile.range())),p.position(),null):
-            actual==Page.CROSS_BLIZZARD?null:actual==Page.DARK_ARC_SEEK?bowAim(p):actual==Page.FREEZE_ZONE?ranged:aim(p,profile,actual);
+            actual==Page.CROSS_BLIZZARD?blizzardAim(p,profile):actual==Page.DARK_ARC_SEEK?bowAim(p):actual==Page.FREEZE_ZONE?ranged:aim(p,profile,actual);
         if(aim==null)return false;
         if(actual==Page.GRAVITY_ABYSS){aim=wellAim(p,aim);if(aim==null)return false;}
         if(actual==Page.MULTIPLEX_MAGIC){aim=comboAim(p,aim);if(aim==null)return false;}
@@ -175,7 +179,10 @@ public final class CrossReverieSpells {
             beginWave(p,spell);
         }else{
             spell.begin(Stage.DESCENT);
-            CrossReverieCue.send(p,actual,spell.nonce,CrossReverieCue.DESCENT,spell.at,profile.delayTicks(),(float)profile.radius());
+            float cueRadius=(float)profile.radius();
+            // Visual-only marker: the locked target was shielded, so the client shows the barrier shattering.
+            if(actual==Page.ANNIHILATION_SPHERE&&shielded(locked(p,spell)))cueRadius=1;
+            CrossReverieCue.send(p,actual,spell.nonce,CrossReverieCue.DESCENT,spell.at,profile.delayTicks(),cueRadius);
         }
         return true;
     }
@@ -351,14 +358,8 @@ public final class CrossReverieSpells {
     }
     private static Aim comboAim(ServerPlayer p,Aim raw){
         if(raw.target()==null||!(p.serverLevel().getEntity(raw.target()) instanceof LivingEntity victim)||!enemy(p,victim))return null;
-        Vec3 body=middle(victim),eye=p.getEyePosition(),origin=eye.add(0,COMBO_ORIGIN_ELEVATION,0);
-        Vec3 horizontal=body.subtract(origin).multiply(1,0,1);
-        double distance=horizontal.length();
-        if(distance<.5||body.distanceToSqr(eye)>40*40||!clearLine(p,eye,body))return null;
-        Vec3 heading=horizontal.normalize(),arrow=origin.add(heading.scale(comboArrowOffset(distance)));
-        Vec3 well=body.subtract(heading.scale(comboWellGap(distance))).add(0,COMBO_WELL_ELEVATION,0);
-        if(!clearLine(p,eye,origin)||!clearLine(p,origin,arrow)||!clearLine(p,arrow,well)||!clearLine(p,well,body)
-            ||!p.serverLevel().mayInteract(p,BlockPos.containing(well)))return null;
+        Vec3 body=middle(victim),origin=p.getEyePosition();
+        if(body.distanceToSqr(origin)>40*40||!clearLine(p,origin,body))return null;
         return new Aim(body,body,raw.target());
     }
     private static boolean clearLine(ServerPlayer p,Vec3 from,Vec3 to){
@@ -374,7 +375,9 @@ public final class CrossReverieSpells {
             case FLARE_BURST -> ParticleTypes.FLAME;
             case INFINITY_DETONATION -> ParticleTypes.FLAME;
             case DARK_BULLET,GRAVITY_ABYSS,BLACK_HOLE_ARROW,NARAKU,DARK_PRESS -> ParticleTypes.REVERSE_PORTAL;
-            case DARK_ARC_SEEK,DARKNESS_LANCE,ANNIHILATION_SPHERE,APOCALYPSE_ABYSS -> ParticleTypes.SOUL_FIRE_FLAME;
+            case DARK_ARC_SEEK,APOCALYPSE_ABYSS -> ParticleTypes.SOUL_FIRE_FLAME;
+            case DARKNESS_LANCE -> ParticleTypes.WITCH;
+            case ANNIHILATION_SPHERE,SHINING_LANCE -> ParticleTypes.WAX_ON;
             case MULTIPLEX_MAGIC -> ParticleTypes.REVERSE_PORTAL;
             default -> ParticleTypes.END_ROD;
         };
@@ -405,7 +408,8 @@ public final class CrossReverieSpells {
     }
     private static void beginWave(ServerPlayer p,Active a){
         a.begin(Stage.WAVE);
-        CrossReverieCue.send(p,a.page,a.nonce,CrossReverieCue.IMPACT,a.at,a.profile.cueImpactTicks(),(float)a.profile.radius());
+        CrossReverieCue.send(p,a.page,a.nonce,CrossReverieCue.IMPACT,a.at,a.page==Page.CROSS_BLIZZARD?BLIZZARD_FIELD:a.page==Page.FLARE_BURST?FLARE_AFTERMATH:a.profile.cueImpactTicks(),(float)a.profile.radius());
+        if(a.page==Page.CROSS_BLIZZARD)CrossReverieTerrain.frost(p,a.at,(int)a.profile.radius());
         point(a,particle(a.page),a.at.add(0,.25,0),14,.3,.07);
         if(a.page==Page.WHITE_NOVA)CrossReverieTerrain.start(p,a.at,(int)a.profile.radius());
     }
@@ -555,13 +559,12 @@ public final class CrossReverieSpells {
     private static void apocalypseDomain(ServerPlayer p,Active a){
         if(a.at.distanceToSqr(p.getEyePosition())>48*48){cancelActive(p,a);return;}
         int pulse=apocalypsePulse(a.elapsed);
-        if(a.elapsed%6==0&&a.elapsed<=APOCALYPSE_DURATION){
-            // Small, bounded particle hints; the actual circular wall is procedural client art.
-            int n=12;double angle=a.elapsed*.055;
-            for(int i=0;i<n;i++){double g=i*Math.PI*2/n+angle;point(a,ParticleTypes.END_ROD,a.at.add(Math.cos(g)*a.profile.radius(),1+(i%3)*2.6,Math.sin(g)*a.profile.radius()),1,.02,.01);}
+        if(a.elapsed%8==0&&a.elapsed>=APOCALYPSE_PILLARS&&a.elapsed<=APOCALYPSE_DURATION){
+            // Small, bounded particle hints; the thirteen pillars are procedural client art.
+            for(int i=0;i<APOCALYPSE_ANCHORS;i+=2){double g=i*Math.PI*2/APOCALYPSE_ANCHORS;point(a,ParticleTypes.END_ROD,a.at.add(Math.cos(g)*a.profile.radius(),1+(a.elapsed%5)*2.4,Math.sin(g)*a.profile.radius()),1,.02,.01);}
         }
         if(pulse<0)return;
-        if(pulse==4)CrossReverieCue.send(p,a.page,a.nonce,CrossReverieCue.IMPACT,a.at,64,(float)a.profile.radius());
+        if(pulse==4)CrossReverieCue.send(p,a.page,a.nonce,CrossReverieCue.IMPACT,a.at,APOCALYPSE_IMPACT,(float)a.profile.radius());
         else{
             // Distinct native SFX synchronized to actual server contact; no sampled show music.
             float pitch=.85f+pulse*.09f;
@@ -580,7 +583,7 @@ public final class CrossReverieSpells {
             double fraction=falloff(distance,a.profile.radius())*apocalypseFraction(pulse);
             if(fraction>0)apply(p,a,e,a.damage*fraction);
         }
-        if(pulse==4)finish(p,a);
+        if(pulse==4){CrossReverieTerrain.rubble(p,a.at,7);finish(p,a);}
     }
     private static void focusedRitual(ServerPlayer p,Active a){
         LivingEntity target=locked(p,a);
@@ -656,10 +659,9 @@ public final class CrossReverieSpells {
      * Native multipart hitboxes map to one parent, and protected/neutral entities never acquire wounds. */
     private static void multiplex(ServerPlayer p,Active a){
         if(a.pos.distanceToSqr(p.getEyePosition())>44*44){cancelActive(p,a);return;}
-        Vec3 horizontal=a.at.subtract(a.pos).multiply(1,0,1);
-        double distance=horizontal.length();if(distance<.5){cancelActive(p,a);return;}
-        Vec3 heading=horizontal.normalize(),well=a.at.subtract(heading.scale(comboWellGap(distance))).add(0,COMBO_WELL_ELEVATION,0);
-        Vec3 arrow=a.pos.add(heading.scale(comboArrowOffset(distance))),direction=a.at.subtract(well).normalize();
+        double distance=a.at.distanceTo(a.pos);if(distance<.5){cancelActive(p,a);return;}
+        Vec3 direction=a.at.subtract(a.pos).normalize(),well=a.at.subtract(direction.scale(comboWellGap(distance)));
+        Vec3 arrow=a.pos.add(direction.scale(comboArrowOffset(distance)));
         if(a.elapsed>=COMBO_ARROW_START&&a.elapsed<=COMBO_ARROW_ARRIVE){
             double u=(a.elapsed-COMBO_ARROW_START)/(double)(COMBO_ARROW_ARRIVE-COMBO_ARROW_START);
             double prev=Math.max(0,u-1.0/(COMBO_ARROW_ARRIVE-COMBO_ARROW_START));
@@ -669,7 +671,7 @@ public final class CrossReverieSpells {
         }
         if(a.elapsed==MULTIPLEX_BEAM){
             if(!loaded(a.level,well)||!a.level.mayInteract(p,BlockPos.containing(well))){cancelActive(p,a);return;}
-            Vec3 far=loadedEnd(a.level,well,well.add(direction.scale(Math.max(well.distanceTo(a.at)+1,a.profile.range()-(distance-comboWellGap(distance))))));
+            Vec3 far=loadedEnd(a.level,well,a.pos.add(direction.scale(a.profile.range())));
             BlockHitResult obstacle=a.level.clip(new ClipContext(well,far,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p));
             if(obstacle.getType()!=HitResult.Type.MISS)far=obstacle.getLocation();
             double length=well.distanceTo(far);if(length<.10){cancelActive(p,a);return;}
@@ -701,7 +703,7 @@ public final class CrossReverieSpells {
             if(!wounds.isEmpty())ABYSS_WOUNDS.put(p,wounds);
         }
         if(a.elapsed>=MULTIPLEX_END){
-            CrossReverieCue.send(p,a.page,a.nonce,CrossReverieCue.IMPACT,a.at,48,(float)a.profile.radius());finish(p,a);
+            CrossReverieCue.send(p,a.page,a.nonce,CrossReverieCue.IMPACT,a.at,ABYSS_AFTERMATH,(float)a.profile.radius());finish(p,a);
         }
     }
     private static void tickWound(ServerPlayer p){
@@ -747,10 +749,9 @@ public final class CrossReverieSpells {
             if(a.elapsed%3==0){
                 for(int i=0;i<10;i++){double angle=a.elapsed*.2+i*2.399963,d=FREEZIA_RADIUS*Math.sqrt((i+.5)/10.0);point(a,ParticleTypes.SNOWFLAKE,a.at.add(Math.cos(angle)*d,7,Math.sin(angle)*d),2,.18,.02);}
             }
-        }else if(a.page==Page.ANNIHILATION_SPHERE&&a.elapsed%2==0){
-            Vec3 orb=a.at.add(0,.65+12*fraction,0);
-            point(a,ParticleTypes.SOUL_FIRE_FLAME,orb,14,.26,.03);
-            point(a,ParticleTypes.REVERSE_PORTAL,orb,8,.17,.02);
+        }else if(a.page==Page.ANNIHILATION_SPHERE&&a.elapsed%3==0&&a.elapsed>=ANNIHILATION_SPHERE_AT){
+            Vec3 orb=a.at.add(0,1.2,0);
+            point(a,ParticleTypes.REVERSE_PORTAL,orb,8,1.2,.02);
         }else if(a.page==Page.INFINITY_DETONATION&&a.elapsed%4==0){
             ring(a,Math.max(1,a.profile.radius()*fraction),true);
         }
@@ -760,20 +761,45 @@ public final class CrossReverieSpells {
             // target hit, with no AoE fallback and no bypass of native health/DR rules.
             LivingEntity target=locked(p,a);
             CrossReverieCue.send(p,a.page,a.nonce,CrossReverieCue.IMPACT,a.at,36,0);
-            point(a,ParticleTypes.SOUL_FIRE_FLAME,a.at.add(0,.8,0),24,.7,.09);
+            point(a,ParticleTypes.FLAME,a.at.add(0,1.5,0),24,1.2,.12);
             if(target!=null&&target.position().distanceToSqr(a.at)<=25&&clearLine(p,a.at.add(0,.7,0),middle(target)))apply(p,a,target,a.damage);
             finish(p,a);
         }else beginWave(p,a);
     }
+    private static boolean shielded(LivingEntity e){
+        if(e==null)return false;
+        if(e.isBlocking()||e.getAbsorptionAmount()>0||e.hasEffect(MobEffects.ABSORPTION))return true;
+        for(var effect:e.getActiveEffects()){
+            var key=effect.getEffect().unwrapKey();
+            if(key.isPresent()){String id=key.get().location().getPath();if(id.contains("barrier")||id.contains("shield"))return true;}
+        }
+        return false;
+    }
+    /** Cross Blizzard lands on the ground of the enemy area the caster is aiming at. */
+    private static Aim blizzardAim(ServerPlayer p,Profile profile){
+        ServerLevel l=p.serverLevel();
+        if(!loaded(l,p.position()))return null;
+        Vec3 eye=p.getEyePosition(),fwd=horizontalForward(p);
+        Ray ray=trace(p,eye,eye.add(p.getLookAngle().scale(profile.range())),.25,Page.CROSS_BLIZZARD);
+        Vec3 at=ray.victim()!=null?ray.victim().position():ray.wall()?ray.point().subtract(p.getLookAngle().scale(.3)):ray.point();
+        double reach=Math.hypot(at.x-p.getX(),at.z-p.getZ());
+        if(ray.victim()==null&&reach<6)at=p.position().add(fwd.scale(10));
+        if(!loaded(l,at))return null;
+        Vec3 top=at.add(0,1.5,0),bottom=at.add(0,-8,0);
+        BlockHitResult ground=l.clip(new ClipContext(top,bottom,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p));
+        Vec3 center=ground.getType()==HitResult.Type.MISS?new Vec3(at.x,p.getY(),at.z):ground.getLocation();
+        if(!loaded(l,center))return null;
+        return new Aim(center,center,null);
+    }
     private static void wave(ServerPlayer p,Active a){
         if(a.page==Page.CROSS_BLIZZARD){
-            // A forward cone expanding along the actual aim, not a radial blast behind the caster.
+            // The dome expands from the ground point the beam struck.
             if(wavePulse(a.page,a.profile,a.elapsed)){
                 double radius=waveRadius(a.page,a.profile,a.elapsed);
                 for(LivingEntity target:nearest(p,a,radius)){
                     if(a.attempted.size()>=a.profile.targetBudget())break;
                     double dx=target.getX()-a.at.x,dz=target.getZ()-a.at.z;
-                    if(!blizzardCone(dx,dz,a.dir.x,a.dir.z)||!clearLine(p,a.at.add(0,1,0),middle(target)))continue;
+                    if(!clearLine(p,a.at.add(0,1,0),middle(target)))continue;
                     double factor=falloff(Math.hypot(dx,dz),a.profile.radius());
                     if(factor>0)apply(p,a,target,a.damage*factor);
                 }
@@ -819,17 +845,31 @@ public final class CrossReverieSpells {
             amount=freezeDamage(amount,e.getHealth(),e.getAbsorptionAmount(),lethalFreeze(a.page,a.profile,p.getRandom().nextFloat()));
         // Mark the UUID before hurt even if native avoidance cancels it, so no pulse retries
         // or reentrant callbacks can artificially defeat a damage cap.
-        DamageSource source=new DamageSource(a.level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(damageType(a.page)),p,p);
+        DamageSource source=a.page==Page.SHINING_LANCE||a.page==Page.ANNIHILATION_SPHERE?LanceDamage.source(a.level,p,LanceDamage.HOLY)
+            :a.page==Page.DARKNESS_LANCE?LanceDamage.source(a.level,p,LanceDamage.DARK)
+            :new DamageSource(a.level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(damageType(a.page)),p,p);
+        double truePart=0,darkPart=0;
+        if(a.page==Page.ANNIHILATION_SPHERE){
+            var cfg=dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.CROSS_REVERIE_TRUE_DAMAGE;
+            if(cfg.get())truePart=trueDamageShare(amount,e.getMaxHealth(),e.getType().is(net.neoforged.neoforge.common.Tags.EntityTypes.BOSSES),e instanceof ServerPlayer,dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.CROSS_REVERIE_TRUE_DAMAGE_CAP.get());
+            darkPart=(amount-truePart)*.5;
+            amount=amount-truePart-darkPart;
+        }
         if((a.page==Page.NARAKU||darkFamily(a.page))&&source instanceof io.github.manasmods.tensura.damage.TensuraDamageSource spatial){
             spatial.tensura$setElement(io.github.manasmods.tensura.ability.magic.Element.SPACE);
         }
         float nativeAmount=(float)Math.min(Float.MAX_VALUE,amount);
-        if(CrossReverieReflection.nativeSpell(p,e,source,nativeAmount,reflected->{
+        if(CrossReverieReflection.nativeSpell(p,e,source,(float)Math.min(Float.MAX_VALUE,amount+darkPart+truePart),reflected->{
             int coldTicks=cold?applyColdStatus(a,reflected,e):0;
             if(emit&&e instanceof ServerPlayer holder&&a.hitVisuals<CrossReverieHitCue.MAX_PER_CAST){a.hitVisuals++;CrossReverieHitCue.send(holder,a.page,a.nonce,reflected,coldTicks);}
             applyStatus(a,reflected,true,e);
         }))return false;
-        if(!e.hurt(source,nativeAmount))return false;
+        boolean hurt=e.hurt(source,nativeAmount);
+        if(darkPart>0||truePart>0){
+            if(e.isAlive()&&darkPart>0){e.invulnerableTime=0;hurt|=e.hurt(LanceDamage.source(a.level,p,LanceDamage.DARK),(float)Math.min(Float.MAX_VALUE,darkPart));}
+            if(e.isAlive()&&truePart>0){e.invulnerableTime=0;hurt|=e.hurt(LanceDamage.source(a.level,p,LanceDamage.TRUE),(float)truePart);}
+        }
+        if(!hurt)return false;
         // Visual only, after actual native hurt succeeds; target budgets/debits unchanged.
         int coldTicks=cold&&enemy(p,e,a.page)?applyColdStatus(a,e,p):cold?-1:0;
         // Preserve half of the bounded hit-cue budget for actual Naraku defeats, so a
@@ -1137,7 +1177,7 @@ public final class CrossReverieSpells {
         Active a=ACTIVE.get(p);
         if(a!=null){
             if(!available(p,a.page)||p.serverLevel()!=a.level||!loaded(a.level,(a.stage==Stage.PROJECTILE||a.stage==Stage.RISE)?a.pos:a.at)
-                ||++a.life>(a.page==Page.MULTIPLEX_MAGIC?MULTIPLEX_END:100)){cancelActive(p,a);}
+                ||++a.life>(a.page==Page.MULTIPLEX_MAGIC?MULTIPLEX_END:a.page==Page.APOCALYPSE_ABYSS?APOCALYPSE_DURATION+10:100)){cancelActive(p,a);}
             else{
                 a.elapsed++;
                 switch(a.stage){

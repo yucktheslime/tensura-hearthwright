@@ -16,12 +16,14 @@ Dark Bullet and Lightning Bullet are the named quick casts. Cross Blizzard is ar
 
 Headliner: **Gravity Abyss** (`MULTIPLEX_MAGIC`), the fourth dark-family hold.
 
-Also tagged: **Annihilation Sphere**.
+Also tagged: **Annihilation Sphere** and **Apocalypse Abyss**.
+
+Apocalypse Abyss is a boss-sized domain around its target: layered gold seals, a tall wide barrier, elemental tornadoes in sequence, then one combined finishing blow. It does not edit terrain.
 
 | Language | Boss Buster |
 |---|---|
 | Size | Single target, cinematic. Gravity Abyss beam is a thick opaque column through one body, not a biome front |
-| Screen time | Longest combat cinema. Gravity Abyss holds shots through the wound |
+| Screen time | Long combat cinema. Gravity Abyss returns to first person just before the wound |
 | Camera | Authored local cutscene for the caster only. Collision-clipped. Cancel restores control and does not change damage |
 | Sound | Charge, sequential reveals, silence, beam, then wound. Impact is heavy and close |
 | Buildup | Four dark charges, then mirror, arrow seal, well, arrow, pause, beam, silence, bloom |
@@ -41,16 +43,7 @@ Headliner: **White Nova**.
 
 ## 3. World Buster
 
-Headliner: **Apocalypse Abyss**, the rare domain-like ultimate.
-
-| Language | World Buster |
-|---|---|
-| Size | Domain around the cast. Tall wide barrier, layered sigils, sequential elemental strikes |
-| Screen time | Longest buildup. Markers, wall, four elements, then convergence |
-| Camera | Domain-wide framing. Not a single-target insert and not a crater camera |
-| Sound | Rising domain bed, four distinct elemental hits, then the white close |
-| Buildup | Seals first, barrier second, elements in order, then combine |
-| Terrain | No literal world destruction. Eligible enemies are defeated through native damage, not block edits |
+Reserved. The World Buster tier label stays in place, but no spell is assigned to it. Apocalypse Abyss was moved to Boss Buster.
 
 Ultimate-versus-Ultimate counterbalance stays undecided, as in the handoff brief.
 

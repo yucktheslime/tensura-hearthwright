@@ -10,15 +10,16 @@ public final class DiabloFluidScenes extends GlowPieces {
         VOID=0x451C93, AMETHYST=0xB24AFF, VIOLET_LIGHT=0xEAC3FF,
         CRIMSON=0xC31924,FIRE=0xFF7C21,GOLD=0xFFCF68, PALE=0xFFF3BB;
     public DiabloFluidScenes(GlowMesh mesh){super(mesh);}
-    double[] comboBeamEndpoint;
-    double comboEyeHeight=1.62;
+    boolean staffHeld;
+    boolean closeIce;
+    double victimRadius=.5;
     private static double safe(double x){return Double.isFinite(x)?Math.max(0,Math.min(1,x)):0;}
     private static double smooth(double x){x=safe(x);return x*x*(3-2*x);}
     private static double out3(double x){x=1-safe(x);return 1-x*x*x;}
     public static double whiteFront(double seconds,double radius){return Math.max(.6,Math.min(64,radius))*safe(seconds/24.0);}
     public static double focusedOrb(double time,double duration){return 3.7-2.8*smooth(time/Math.max(1,duration));}
     public static int visualLife(Page page,int phase,int ticks){
-        return phase==3&&page==Page.GRAVITY_ABYSS?Math.max(ticks,44):phase==3&&page.grand?Math.max(ticks,page==Page.WHITE_NOVA?84:page==Page.ANNIHILATION_SPHERE?56:page==Page.APOCALYPSE_ABYSS?64:64):phase==3&&page==Page.SHINING_LANCE?Math.max(ticks,32):phase==3&&(page==Page.ABSOLUTE_ZERO||page==Page.CROSS_BLIZZARD)?Math.max(ticks,100):ticks;
+        return phase==3&&page==Page.GRAVITY_ABYSS?Math.max(ticks,44):phase==3&&page.grand?Math.max(ticks,page==Page.WHITE_NOVA?84:page==Page.ANNIHILATION_SPHERE?56:page==Page.APOCALYPSE_ABYSS?CrossReverieAttackProfiles.APOCALYPSE_IMPACT:64):phase==3&&page==Page.SHINING_LANCE?Math.max(ticks,32):phase==3&&(page==Page.ABSOLUTE_ZERO||page==Page.CROSS_BLIZZARD)?Math.max(ticks,100):ticks;
     }
     private int hue(Page p){return switch(p){case WHITE_NOVA,SHINING_LANCE->0xC6E7FF;case DARK_ARC_SEEK->0xBA74FF;case BLACK_HOLE_ARROW,GRAVITY_ABYSS->0x8550DD;case ABSOLUTE_ZERO->0x8EDFFF;case FLARE_BURST,INFINITY_DETONATION->FIRE;case DARKNESS_LANCE->0xCE57B5;case ANNIHILATION_SPHERE->AMETHYST;case DARK_PRESS->0xAC75FF;case NARAKU->0x649FCB;case APOCALYPSE_ABYSS->0xDD69F4;default->ICE;};}
     private int deep(Page p){return switch(p){case WHITE_NOVA,SHINING_LANCE->0x728EDC;case DARK_ARC_SEEK,BLACK_HOLE_ARROW,GRAVITY_ABYSS,ANNIHILATION_SPHERE,DARK_PRESS->VOID;case ABSOLUTE_ZERO->0x246FAA;case FLARE_BURST,INFINITY_DETONATION->CRIMSON;case DARKNESS_LANCE->0x420C54;case NARAKU->0x163C70;case APOCALYPSE_ABYSS->0x6720A9;default->COLD;};}
@@ -97,6 +98,71 @@ public final class DiabloFluidScenes extends GlowPieces {
         }
         beam(LINE,A,B,w*.94,0xEDF8FF,a*.95,a*.73);
         beam(LINE,A,B,w*.25,0xFFFFFF,a,a*.90);
+    }
+    /** Straight cylinder of light with constant radius. */
+    private void cylinder(double[] A,double[] B,double r,int rgb,double a,int n){
+        double[] d=unit(sub(B,A)),s=planeSide(d),u=unit(cross3(d,s));
+        int c=color(rgb,a);
+        for(int i=0;i<n;i++){
+            double g=i*Math.PI*2/n,h=(i+1)*Math.PI*2/n;
+            quad(GlowMesh.LIGHT,FULL,planePoint(A,s,u,g,r),planePoint(B,s,u,g,r),planePoint(B,s,u,h,r),planePoint(A,s,u,h,r),0,1,c,c,c,c);
+        }
+    }
+    /** Shining Lance: thick straight gold-white shaft with a hazy fiery aura and sparkles. */
+    private void shiningLance(double[] A,double[] B,double w,double a){
+        if(a<.01||w<.01)return;
+        cylinder(A,B,w,0xFFE9A0,a*.35,12);
+        cylinder(A,B,w*.55,0xFFFFF0,a*.6,10);
+        beam(STREAK,A,B,w*3.4,0xFF9A1E,a*.35,a*.35);
+        beam(LINE,A,B,w*1.8,0xFFC93C,a*.6,a*.6);
+        beam(LINE,A,B,w*.7,0xFFFBE0,a,a);
+        dot(A[0],A[1],A[2],w*1.4,w*1.4,0xFFF2B0,a*.7);
+        dot(B[0],B[1],B[2],w*1.4,w*1.4,0xFFF2B0,a*.7);
+        double[] d=unit(sub(B,A)),s=planeSide(d),u=unit(cross3(d,s));
+        for(int i=0;i<many(28);i++){
+            double q=(rnd(i,61)+clock*.03)%1,g=rnd(i,62)*6.283+clock*.1,o=w*(1.2+1.8*rnd(i,63));
+            double[] P=planePoint(lerp(A,B,q),s,u,g,o);
+            double k=.03+.05*rnd(i,64);
+            dot(P[0],P[1],P[2],k,k,i%2==0?0xFFE27A:0xFFFFFF,a*Math.sin(Math.PI*q));
+        }
+    }
+    /** Darkness Lance: jagged white shard core inside a flickering purple-magenta dark-fire aura. */
+    private void darknessLance(double[] A,double[] B,double w,double a){
+        if(a<.01||w<.01)return;
+        double[] d=unit(sub(B,A)),s=planeSide(d),u=unit(cross3(d,s));
+        double[] v=sub(B,A);double len=Math.sqrt(v[0]*v[0]+v[1]*v[1]+v[2]*v[2]);
+        int n=Math.max(6,Math.min(28,(int)(len*5))),frame=(int)(clock/2);
+        double[] last=A;
+        beam(STREAK,A,B,w*3.2,0x5A0F8A,a*.45,a*.45);
+        for(int i=1;i<=n;i++){
+            double q=i/(double)n,env=Math.sin(Math.PI*q);
+            double[] C=lerp(A,B,q);
+            double[] P=i==n?B:planePoint(C,s,u,rnd(i,frame+3)*6.283,w*1.1*env*(.4+.6*rnd(i,frame+9)));
+            beam(LINE,last,P,w*1.3,0xC02BD8,a*.6,a*.6);
+            beam(LINE,last,P,w*.45,0xFFFFFF,a,a);
+            if(i%2==0){
+                double[] tip=planePoint(C,s,u,rnd(i,frame+17)*6.283,w*(1.8+1.4*rnd(i,frame+21)));
+                int c=color(0xFFFFFF,a*.85);
+                quad(GlowMesh.LIGHT,FULL,last,P,tip,tip,0,1,c,c,color(0xE6B0FF,a*.3),color(0xE6B0FF,a*.3));
+                double[] fl=add(C,u,w*(1.5+2*rnd(i,frame+30)));
+                beam(STREAK,C,fl,w*1.2,i%4==0?0xE040C0:0x7A1FC0,a*.55,0);
+            }
+            last=P;
+        }
+    }
+    /** A lance fired alone travels as its own straight spear. */
+    private void lanceFlight(double[] S,double[] T,double q,double a,boolean light){
+        double[] D=unit(sub(T,S)),tip=lerp(S,T,safe(q)),tail=add(tip,D,-2.8);
+        if(light)shiningLance(tail,tip,.16,calm?.5:1);else darknessLance(tail,tip,.16,calm?.5:1);
+    }
+    /** Gold dust streaming into a forming lance. */
+    private void dust(double[] A,double[] B,double a,int rgb){
+        double[] d=unit(sub(B,A)),s=planeSide(d),u=unit(cross3(d,s));
+        for(int i=0;i<many(30);i++){
+            double k=(clock*.04+rnd(i,71))%1,q=rnd(i,72),g=rnd(i,73)*6.283;
+            double[] C=lerp(A,B,q),P=planePoint(C,s,u,g+k*2,1.2*(1-k)),Q=planePoint(C,s,u,g+k*2-.3,1.2*(1-k)+.25);
+            beam(STREAK,Q,P,.03,rgb,0,a*Math.sin(Math.PI*k));
+        }
     }
     private void prismRing(double x,double y,double z,double r,double w,double a){
         ring(x,y,z,r+w*.7,w*.58,0xF5C6E8,a*.32);
@@ -187,6 +253,7 @@ public final class DiabloFluidScenes extends GlowPieces {
     /** Original abstract radial grammar: layered, paired violet sigils and physical pillar wall.
      * No copied rune layout or texture; bounded geometry at each quality tier. */
     private void apocalypseSeal(double x,double y,double z,double r,double a,double turn){
+        if(pngSeals)return;
         ring(x,y,z,r,.10,0xE878FF,a);
         ring(x,y+.025,z,r*.94,.035,0xFFE6FF,a);
         ring(x,y+.05,z,r*.80,.055,0xA759F8,a*.9);
@@ -202,80 +269,6 @@ public final class DiabloFluidScenes extends GlowPieces {
         }
         for(int i=0;i<6;i++){double g=i*Math.PI/3-turn*.6,h=g+Math.PI*2/3;
             beam(LINE,p(x+Math.cos(g)*r*.56,y+.10,z+Math.sin(g)*r*.56),p(x+Math.cos(h)*r*.56,y+.10,z+Math.sin(h)*r*.56),.06,0xFFE0FF,a*.8,a*.8);
-        }
-    }
-    /** Opaque dark ellipse and concentric three-dimensional rim, viewed from the caster.
-     * Original abstract runes and bow geometry (no source show sprites or exact seals). */
-    private void multiplexPortal(double x,double y,double z,double fx,double fz,double r,double a){
-        if(r<.05||a<.005)return;
-        double h=r*1.25,ux=-fz,uz=fx;int n=40,c=color(0x08040F,a);
-        for(int i=0;i<n;i++){
-            double g=i*Math.PI*2/n,k=(i+1)*Math.PI*2/n;
-            double[] A=p(x+ux*Math.cos(g)*r,y+Math.sin(g)*h,z+uz*Math.cos(g)*r),B=p(x+ux*Math.cos(k)*r,y+Math.sin(k)*h,z+uz*Math.cos(k)*r);
-            quad(GlowMesh.SOLID,FULL,p(x,y,z),A,B,p(x,y,z),0,1,c,c,c,c);
-            beam(LINE,A,B,.16,0x7B53D8,a*.9,a*.9);beam(LINE,A,B,.055,0xE8B8FF,a,a);
-            double rr=1.22;double[] C=p(x+ux*Math.cos(g)*r*rr,y+Math.sin(g)*h*rr,z+uz*Math.cos(g)*r*rr),D=p(x+ux*Math.cos(k)*r*rr,y+Math.sin(k)*h*rr,z+uz*Math.cos(k)*r*rr);
-            beam(LINE,C,D,.055,0xAE50E4,a*.72,a*.72);
-            if(i%4==0){double[] E=p(x+ux*Math.cos(g)*r*1.43,y+Math.sin(g)*h*1.43,z+uz*Math.cos(g)*r*1.43);beam(LINE,C,E,.06,0xC75BE2,a*.88,a*.45);}
-        }
-    }
-    private void multiplexBow(double x,double y,double z,double fx,double fz,double r,double a){
-        if(a<.005)return;
-        int n=24;double[] last=null;
-        for(int i=0;i<=n;i++){
-            double q=i/(double)n,g=Math.sin(Math.PI*q),d=(.10+.75*g)*r;
-            double[] at=p(x+fx*d,y+(q-.5)*2.1*r,z+fz*d);
-            if(last!=null){
-                double w=.10+.05*g;
-                int c=color(0x17091F,a);
-                quad(GlowMesh.SOLID,FULL,p(last[0]-fz*w,last[1],last[2]+fx*w),p(last[0]+fz*w,last[1],last[2]-fx*w),p(at[0]+fz*w,at[1],at[2]-fx*w),p(at[0]-fz*w,at[1],at[2]+fx*w),0,1,c,c,c,c);
-                beam(LINE,last,at,.09,0xBB3FBD,a*.8,a*.8);
-            }
-            last=at;
-        }
-        double[] top=p(x+fx*r*.10,y+1.05*r,z+fz*r*.10),bottom=p(x+fx*r*.10,y-1.05*r,z+fz*r*.10);
-        double[] draw=p(x-fx*r*.30,y,z-fz*r*.30);
-        beam(LINE,top,draw,.035,0xF1ABFF,a*.72,a*.72);beam(LINE,draw,bottom,.035,0xF1ABFF,a*.72,a*.72);
-    }
-    private void multiplexArrow(double x,double y,double z,double fx,double fz,double a){
-        double[] tail=p(x-fx*1.15,y,z-fz*1.15),tip=p(x+fx*.48,y,z+fz*.48);
-        beam(LINE,tail,tip,.19,0x5C165F,a*.86,a*.85);beam(LINE,tail,tip,.065,0xF17DD4,a,a);
-        for(int i=0;i<4;i++){double g=i*Math.PI*.5;double ry=Math.sin(g)*.28,side=Math.cos(g)*.28;beam(LINE,tip,p(x-fx*.16-fz*side,y+ry,z-fz*.16+fx*side),.085,0xE45EC5,a,a*.75);}
-    }
-    private void multiplexScene(int phase,double age,int ticks,double radius,double ax,double ay,double az,double fx,double fz,double x,double y,double z){
-        double a=calm?.52:1,px=ax+fx*.9-fz*.38,py=ay+1.72,pz=az+fz*.9+fx*.38;
-        if(phase==0){double g=smooth(age/10);multiplexBow(px,py,pz,fx,fz,1.3+g,a*g);apocalypseSeal(px,ay+3.2,pz,1.2+2.6*g,a*g*.74,age*.018);return;}
-        if(phase==2){
-            double open=smooth(age/12),bowFade=1-smooth((age-18)/10),vortex=smooth((age-4)/10),arrow=safe((age-20)/16),portal=smooth((age-36)/12);
-            if(bowFade>.01)multiplexBow(px,py,pz,fx,fz,1.8,a*open*bowFade);
-            if(age<40)apocalypseSeal(px,ay+3.1,pz,3.3*open,a*bowFade,age*.022);
-            // Hollow spiral opens first, not a solid sphere. Arrow moves on the one authoritative cast cue.
-            if(age<50){
-                double r=2.2*vortex*(1-.5*portal);
-                for(int i=0;i<6;i++){final double g=i*Math.PI/3+age*.11;final double rr=r;
-                    thread(u->{double v=g+u*5.1,d=rr*(1-.65*u);return p(x+Math.cos(v)*d,y+1.8+Math.sin(u*Math.PI)*1.4,z+Math.sin(v)*d);},u->a*vortex*Math.sin(Math.PI*u),26,.16,0xB742A6);
-                }
-                ring(x,y+1.8,z,Math.max(.14,r*.45),.09,0xEC74D6,a*vortex*.75);
-                if(age>=18){apocalypseSeal(x,y+.08,z,Math.max(.2,3.1*vortex),a*.75,age*.025);double sx=px+(x-px)*arrow,sy=py+(y+1.8-py)*arrow,sz=pz+(z-pz)*arrow;multiplexArrow(sx,sy,sz,fx,fz,a*(1-smooth((age-36)/5)));}
-            }
-            if(portal>.01){
-                double r=3.4*portal;double h=2.9;
-                multiplexPortal(x,y+h,z,fx,fz,r,a*portal);
-                apocalypseSeal(x,y+.1,z,Math.max(.2,Math.min(8,radius))*portal,a*.65*portal,-age*.014);
-                // Broad black/magenta eroding tendrils emerge from the combined aperture.
-                double attack=smooth((age-46)/8),pulse=.75+.25*Math.sin(age*.22);
-                for(int i=0;i<many(15);i++){final double g=i*2.399963+age*.046;final double rr=Math.max(1,Math.min(8,radius));final double aa=attack*a*pulse;
-                    thread(u->{double turn=g+u*2.8,dist=rr*(1-.87*u);return p(x+Math.cos(turn)*dist,y+.2+3.8*Math.sin(Math.PI*u),z+Math.sin(turn)*dist);},u->aa*Math.sin(Math.PI*u),24,.27,0x891A61);
-                    thread(u->{double turn=g+u*2.8,dist=rr*(1-.87*u);return p(x+Math.cos(turn)*dist,y+.24+3.8*Math.sin(Math.PI*u),z+Math.sin(turn)*dist);},u->aa*.50*Math.sin(Math.PI*u),18,.075,0xEA70C7);
-                }
-            }
-            return;
-        }
-        if(phase==3){
-            double close=1-smooth(age/22),f=1-smooth(age/48);if(close>.01)multiplexPortal(x,y+2.9,z,fx,fz,3.4*close,a*f);
-            ring(x,y+.10,z,Math.max(.1,8*close),.14,0xB046C1,a*f);
-            vortices(x,y+.08,z,Math.max(.25,7*close),3*close,a*f,0xBB4AAE,0x2C092F,0xEBAFFF,true);
-            if(!calm)dot(x,y+2,z,.85*close,.85*close,0xEAB7FF,a*f*.35);
         }
     }
     // V46 dark-family geometry. FULL atlas pixels, alpha-blended solid surfaces:
@@ -299,303 +292,976 @@ public final class DiabloFluidScenes extends GlowPieces {
     /** Gate plane is shared with the native upward-projectile crossing test. */
     private static double[] planeSide(double[] n){return unit(cross3(Math.abs(n[1])>.98?p(0,0,1):p(0,1,0),n));}
     private static double[] planePoint(double[] center,double[] side,double[] up,double a,double r){return add(add(center,side,Math.cos(a)*r),up,Math.sin(a)*r);}
-    /** A purpose-built suspended geometric spell seal. Polygon lattice and etched short
-     * marks have independent animation; no borrowed textures or show sprites. */
-    private void darkSeal(double[] center,double[] normal,double r,double a,int tint){
-        if(r<.05||a<.004)return;
-        double[] side=planeSide(normal),up=unit(cross3(normal,side));int n=48;
-        double[] rings={1,.86,.64};
-        for(double rr:rings)for(int i=0;i<n;i++){
+    /** Set by the live renderer: texture seals replace these procedural rings. */
+    boolean pngSeals; Page drawing;
+    /** Sky vortex anchor above the caster, shared with the seal renderer and cameras. */
+    public static double[] skyVortex(double ax,double ay,double az,double fx,double fz){return new double[]{ax+fx*2,ay+CrossReverieAttackProfiles.SKY_VORTEX_HEIGHT,az+fz*2};}
+    public static double[] staffGem(double ax,double ay,double az,double fx,double fz){return new double[]{ax+fx*.75-fz*.4,ay+1.5,az+fz*.75+fx*.4};}
+    private void disc(double[] C,double[] U,double[] V,double r,int rgb,double a,int n){
+        int c=color(rgb,a);
+        for(int i=0;i<n;i++){
             double g=i*Math.PI*2/n,h=(i+1)*Math.PI*2/n;
-            double[] A=planePoint(center,side,up,g,r*rr),B=planePoint(center,side,up,h,r*rr);
-            beam(LINE,A,B,r*.035,tint,a*.85,a*.85);
-        }
-        for(int j=0;j<8;j++){
-            double theta=j*Math.PI/4+clock*.008;
-            double[] A=planePoint(center,side,up,theta,r*.64),B=planePoint(center,side,up,theta+Math.PI*.75,r*.64);
-            beam(LINE,A,B,r*.035,tint,a*.60,a*.60);
-            double[] C=planePoint(center,side,up,theta,r*.89),D=planePoint(center,side,up,theta+.065,r*.975);
-            beam(LINE,C,D,r*.019,0xDBB1FD,a*.90,a*.90);
-        }
-        for(int j=0;j<24;j++){
-            double theta=j*Math.PI/12;
-            double[] A=planePoint(center,side,up,theta,r*.71),B=planePoint(center,side,up,theta+.03,r*.80);
-            beam(LINE,A,B,r*.018,tint,a*.75,a*.75);
+            quad(GlowMesh.SOLID,FULL,C,planePoint(C,U,V,g,r),planePoint(C,U,V,h,r),C,0,1,c,c,c,c);
         }
     }
-    /** Smooth, upright obsidian seeker mirror: reflective iris with a polished dark
-     * perimeter and slow curved currents. Deliberately different from the jagged
-     * cracked-space Gravity Well, and no bow geometry at any phase. */
-    private void darkMirror(double[] center,double[] normal,double size,double alpha){
-        if(size<.045||alpha<.004)return;
-        double[] side=planeSide(normal),up=unit(cross3(normal,side));int n=64;
-        int core=color(0x010103,alpha);
+    private void storm(double[] C,double[] U,double[] V,double r,double a,int glow,int deepC){
+        if(r<.1||a<.01)return;
+        disc(C,U,V,r*.55,0x000000,a,Math.max(20,many(48)));
+        int n=Math.max(24,many(64));
         for(int i=0;i<n;i++){
-            double q=i*Math.PI*2/n,k=(i+1)*Math.PI*2/n;
-            double[] A=planePoint(center,side,up,q,size*.82),B=planePoint(center,side,up,k,size*.82);
-            double[] C=planePoint(center,side,up,q,size),D=planePoint(center,side,up,k,size);
-            // Full black opacity, slightly reflective alternating bevel facets at rim.
-            int ca=color(mix(0x050105,0x180B22,.50+.50*Math.sin(q*3+clock*.055)),alpha);
-            int cb=color(mix(0x050105,0x180B22,.50+.50*Math.sin(k*3+clock*.055)),alpha);
-            int outer=color(i%4==0?0x38203B:0x160D20,alpha);
-            quad(GlowMesh.SOLID,FULL,center,A,B,center,0,1,core,ca,cb,core);
-            quad(GlowMesh.SOLID,FULL,A,C,D,B,0,1,ca,outer,outer,cb);
-            beam(LINE,C,D,size*.026,0x722E83,alpha*.67,alpha*.67);
-            if(i%4==0){
-                double[] E=planePoint(center,side,up,q,size*1.11),F=planePoint(center,side,up,k,size*1.11);
-                int fade=color(0x4E154B,alpha*.20),zero=color(0x3D133F,0);
-                quad(GlowMesh.SOLID,FULL,C,E,F,D,0,1,fade,zero,zero,fade);
-            }
+            double g=i*Math.PI*2/n,h=(i+1)*Math.PI*2/n;
+            double w0=1+.12*Math.sin(g*5+clock*.2),w1=1+.12*Math.sin(h*5+clock*.2);
+            int in=color(glow,a*.8),out=color(deepC,0);
+            quad(GlowMesh.LIGHT,FULL,planePoint(C,U,V,g,r*.52),planePoint(C,U,V,g,r*1.15*w0),planePoint(C,U,V,h,r*1.15*w1),planePoint(C,U,V,h,r*.52),0,1,in,out,out,in);
         }
-        // Moving currents inside the surface, like smoky obsidian reflection rather
-        // than brilliant rings or a hole through space. Both faces remain polished.
-        for(int arm=0;arm<5;arm++){
-            double theta=arm*2.399963+clock*.022;
-            for(int j=0;j<13;j++){
-                double q=j/13.0,k=(j+1)/13.0,ang=theta+q*2.4,ang2=theta+k*2.4;
-                double rad=size*(.18+.60*q),rad2=size*(.18+.60*k);
-                double width=size*.10*Math.sin(Math.PI*q),width2=size*.10*Math.sin(Math.PI*k);
-                double[] a=planePoint(center,side,up,ang,rad-width),b=planePoint(center,side,up,ang,rad+width);
-                double[] c=planePoint(center,side,up,ang2,rad2+width2),d=planePoint(center,side,up,ang2,rad2-width2);
-                int dark=color(0x0C0214,alpha*.68),shine=color(0x261034,alpha*.78);
-                for(int face:new int[]{-1,1}){
-                    double delta=face*.006;
-                    quad(GlowMesh.SOLID,FULL,add(a,normal,delta),add(b,normal,delta),add(c,normal,delta),add(d,normal,delta),0,1,dark,shine,shine,dark);
-                }
-            }
+        for(int i=0;i<many(16);i++){
+            final double g0=i*2.399963;
+            thread(q->planePoint(C,U,V,g0+q*1.8-clock*.08,r*(1.2-.65*q)),q->a*.8*Math.sin(Math.PI*q),12,r*.035,i%2==0?glow:mix(glow,0xFFFFFF,.35));
         }
     }
-    /** Unique, short mirror transduction ripple emitted only after actual projectile
-     * crossed the back-facing input plane. No fake spell copies/appearance overrides. */
-    private void mirrorRipple(double[] center,double[] normal,double r,double age,int ticks){
-        double q=safe(age/Math.max(1,ticks)),a=Math.sin(Math.PI*q);
-        if(a<=.004)return;
-        double[] side=planeSide(normal),up=unit(cross3(normal,side));int n=40;
-        for(int row=0;row<2;row++){
-            double radius=r*(.20+.79*smooth(q+row*.15)),depth=(row==0?.035:.08)+q*.22;
-            double[] origin=add(center,normal,depth);
+    private void skyStorm(double[] C,double r,double a){
+        double[] U=p(1,0,0),V=p(0,0,1);
+        storm(C,U,V,r,a,0xE030D0,0x5A0A70);
+        for(int i=0;i<many(30);i++){
+            double k=(clock*.03+rnd(i,41))%1,g=rnd(i,42)*6.283+k*3,d=r*(1.8-1.3*k);
+            double[] P=p(C[0]+Math.cos(g)*d,C[1]-r*.8*(1-k)*rnd(i,43),C[2]+Math.sin(g)*d);
+            dot(P[0],P[1],P[2],.12,.12,0xFF80F0,a*Math.sin(Math.PI*k));
+        }
+        for(int i=0;i<many(10);i++){
+            double k=(clock*.015+rnd(i,44))%1,g=rnd(i,45)*6.283+k*2,d=r*(1.7-1.1*k);
+            dot(C[0]+Math.cos(g)*d,C[1]+.3,C[2]+Math.sin(g)*d,r*.25*(1-k*.6),r*.12,0x6A2A80,a*.35*Math.sin(Math.PI*k));
+        }
+    }
+    private void jaggedArrow(double[] tip,double[] d,double s,double a){
+        if(a<.01)return;
+        double[] sd=planeSide(d),up=unit(cross3(d,sd));
+        double[] tail=add(tip,d,-3.2*s);
+        darkTube(tail,add(tip,d,-.8*s),.12*s,.22*s,6,0x000000,0x1A0018,a);
+        darkTube(add(tip,d,-.8*s),tip,.3*s,0,6,0x000000,0x1A0018,a);
+        int frame=(int)(clock/2);
+        for(int i=0;i<8;i++){
+            double q=i/8.0,g=i*2.4;
+            double[] b0=lerp(tip,tail,.15+q*.7),b1=lerp(tip,tail,.3+q*.7);
+            double[] fin=planePoint(add(b1,d,-.6*s),sd,up,g,(.45+.35*rnd(i,frame))*s);
+            int c=color(0x000000,a);
+            quad(GlowMesh.SOLID,FULL,b0,fin,b1,b1,0,1,c,c,c,c);
+            beam(LINE,b0,fin,.05*s,0xFF40E0,a*.9,a*.5);
+        }
+        beam(STREAK,tip,add(tail,d,-5*s),.7*s,0xE020C8,a*.6,0);
+        beam(LINE,tip,add(tail,d,-3*s),.25*s,0xFF70F0,a*.7,0);
+    }
+    private void comet(double[] head,double[] d,double s,double a){
+        if(a<.01)return;
+        darkTube(add(head,d,-1.4*s),add(head,d,.3*s),.12*s,.32*s,8,0x000000,0x1A0028,a);
+        blackSphere(head[0],head[1],head[2],.32*s,a,12,6);
+        dot(head[0],head[1],head[2],1.8*s,1.8*s,0xA040FF,a);
+        beam(STREAK,head,add(head,d,-6*s),1.1*s,0x8A30FF,a*.7,0);
+        beam(LINE,head,add(head,d,-4*s),.4*s,0xC890FF,a*.8,0);
+        double[] sd=planeSide(d),up=unit(cross3(d,sd));
+        for(int i=0;i<6;i++){
+            double g=i*1.047+clock*.3;
+            beam(STREAK,planePoint(head,sd,up,g,.4*s),planePoint(add(head,d,-4*s),sd,up,g+1,.8*s),.2*s,0xB060FF,a*.6,0);
+        }
+    }
+    private void tendril(double[] A,double[] B,double w,double a,int seedI,double bend){
+        double[] d=unit(sub(B,A)),sd=planeSide(d),up=unit(cross3(d,sd));
+        double[] last=A;int n=8;
+        for(int j=1;j<=n;j++){
+            double q=j/(double)n,env=Math.sin(Math.PI*q);
+            double[] P=planePoint(lerp(A,B,q),sd,up,rnd(seedI,3)*6.283+(rnd(seedI*13+j,4)-.5)*1.2+Math.sin(clock*.1+j)*.2,bend*env*(.6+.4*rnd(seedI*13+j,5)));
+            double w0=w*(1-.6*(q-1.0/n)),w1=w*(1-.6*q);
+            beam(LINE,last,P,w0*2.4,0xFF1030,a*.85,a*.85);
+            darkTube(last,P,w0,w1,4,0x000000,0x1A0004,a);
+            last=P;
+        }
+    }
+    /** The Gravity Abyss payoff shared by the individual cast and the Multiplex cutscene.
+     * L is ticks since the comet struck; W is when the red crack opens; E when it all ends. */
+    private void abyssPayoff(double L,double W,double E,double[] tgt,double[] D,double[] H,double size){
+        double scale=calm?.5:1;
+        double[] R=p(-H[2],0,H[0]),up=p(0,1,0);
+        double x=tgt[0],y=tgt[1],z=tgt[2];
+        double hit=smooth(L/2)*(1-smooth((L-W*.2)/(W*.2)));
+        double[] face=add(tgt,H,-victimRadius);
+        if(L>=0&&hit>0){
+            double[] sd=planeSide(H),u2=up;
+            double k=out3(L/6)*size;
+            int n=Math.max(16,many(32));
+            double[] mouth=add(face,H,-2.2*k);
+            int c=color(0x000000,hit);
             for(int i=0;i<n;i++){
-                double g=i*Math.PI*2/n,k=(i+1)*Math.PI*2/n;
-                double[] A=planePoint(origin,side,up,g,radius),B=planePoint(origin,side,up,k,radius);
-                beam(LINE,A,B,.075+radius*.025,row==0?0xAB1441:0x742D9A,a*.85,a*.85);
+                double g=i*Math.PI*2/n,h=(i+1)*Math.PI*2/n;
+                quad(GlowMesh.SOLID,FULL,planePoint(face,sd,u2,g,.5),planePoint(mouth,sd,u2,g,2.2*k),planePoint(mouth,sd,u2,h,2.2*k),planePoint(face,sd,u2,h,.5),0,1,c,c,c,c);
+                beam(LINE,planePoint(mouth,sd,u2,g,2.2*k),planePoint(mouth,sd,u2,h,2.2*k),.12,0xB060FF,scale*hit,scale*hit);
+            }
+            disc(face,sd,u2,.5,0x000000,hit,n);
+        }
+        if(L<W)return;
+        double w=L-W,span=E-W,tail=1-smooth((L-(E-14))/14),a=scale*tail;
+        double crack=smooth(w/4);
+        double[] last=add(face,up,.5);
+        for(int j=1;j<=6;j++){
+            double[] P=add(add(face,up,.5-j/6.0),R,(rnd(j,7)-.5)*.25);
+            beam(LINE,last,P,.1,0xFF1030,a*crack,a*crack);
+            beam(LINE,last,P,.03,0xFFB0B0,a*crack,a*crack);
+            last=P;
+        }
+        for(int i=0;i<many(24);i++){
+            double k=(clock*.05+rnd(i,11))%1,g=rnd(i,12)*6.283;
+            double[] P=add(add(add(face,H,-k*1.5),R,Math.cos(g)*k),up,Math.sin(g)*k);
+            dot(P[0],P[1],P[2],.07,.07,0xFF2040,a*crack*(1-k));
+        }
+        double t0=span*.1,m0=span*.38;
+        double ten=out3((w-t0)/(span*.12)),merge=smooth((w-m0)/(span*.18));
+        if(ten>0&&merge<1){
+            int n=Math.max(6,many(16));
+            for(int i=0;i<n;i++){
+                double g=i*2.399963,e=(rnd(i,21)-.1)*1.4,len=(5+4*rnd(i,22))*ten*size;
+                double[] dir=unit(p(Math.cos(g),e,Math.sin(g)));
+                double[] out=add(tgt,dir,len);
+                double wr=victimRadius+1.5;
+                double[] wrap=p(x+Math.cos(g+2.5)*wr,y+(rnd(i,23)-.2)*3,z+Math.sin(g+2.5)*wr);
+                double[] end=lerp(out,wrap,.55*smooth((w-t0-span*.12)/(span*.14)));
+                tendril(face,lerp(end,add(tgt,up,6*size),merge*.6),.55*size,tail*(1-merge),i,1.6*size);
             }
         }
-        for(int i=0;i<10;i++){
-            double g=i*2.399963+clock*.06;double[] A=planePoint(center,side,up,g,r*(.90-.70*q)),B=add(A,normal,.8*q);
-            beam(STREAK,A,B,.10,0xB32052,a*.44,a*.76);
-        }
-    }
-    private void abyssArrow(double[] center,double[] direction,double scale,double alpha){
-        if(alpha<.004||scale<.02)return;
-        double[] axis=unit(direction),side=unit(cross3(axis,Math.abs(axis[1])>.94?p(1,0,0):p(0,1,0))),up=unit(cross3(axis,side));
-        double[] tail=add(center,axis,-1.35*scale),head=add(center,axis,.76*scale),tip=add(center,axis,1.32*scale);
-        darkTube(tail,head,.073*scale,.090*scale,8,0x010102,0x21111A,alpha);
-        darkTube(head,tip,.24*scale,0,6,0x010101,0x250C20,alpha);
-        darkTube(add(head,axis,-.22*scale),head,.09*scale,.24*scale,6,0x010102,0x120609,alpha);
-        for(int i=0;i<3;i++){
-            double g=i*Math.PI*2/3;double[] rim=add(add(p(0,0,0),side,Math.cos(g)),up,Math.sin(g));
-            double[] b=add(tail,rim,.32*scale),c=add(add(tail,axis,.42*scale),rim,.22*scale),d=add(tail,axis,.78*scale);
-            int black=color(0x020103,alpha),facet=color(0x260B19,alpha);
-            quad(GlowMesh.SOLID,FULL,tail,b,c,d,0,1,black,facet,facet,black);
-            quad(GlowMesh.SOLID,FULL,d,c,b,tail,0,1,black,facet,facet,black);
-        }
-        beam(STREAK,tail,tip,.28*scale,0xD80C37,alpha*.98,alpha*.98);
-        beam(STREAK,tail,tip,.52*scale,0x511582,alpha*.28,alpha*.32);
-        for(int i=0;i<5;i++){
-            double g=i*2.399963+clock*.14;double[] offset=add(add(p(0,0,0),side,Math.cos(g)),up,Math.sin(g));
-            beam(STREAK,add(tail,offset,.12*scale),add(tip,offset,.16*scale),.12*scale,0xB50A24,alpha*.75,alpha*.67);
-        }
-    }
-    private double wellContour(int i,int n){return 1+.11*Math.sin(i*2.399963)+.045*Math.cos(i*4.143);}
-    private void abyssWell(double[] center,double[] normal,double size,double age,double opacity){
-        if(size<.03||opacity<.004)return;
-        double[] side=planeSide(normal),up=unit(cross3(normal,side));int n=44;
-        int black=color(0x000000,opacity);
-        // Exactly planar black interior with a serrated cracked-space perimeter,
-        // not a sphere or billboard. Offset crack shards are naturally transparent.
-        for(int i=0;i<n;i++){
-            double a=i*Math.PI*2/n,b=(i+1)*Math.PI*2/n;
-            double ra=wellContour(i,n),rb=wellContour((i+1)%n,n);
-            double[] A=planePoint(center,side,up,a,ra*size),B=planePoint(center,side,up,b,rb*size);
-            double[] C=planePoint(center,side,up,a,ra*size*(1.34+.20*rnd(i,31))),D=planePoint(center,side,up,b,rb*size*(1.34+.20*rnd((i+1)%n,31)));
-            quad(GlowMesh.SOLID,FULL,center,A,B,center,0,1,black,black,black,black);
-            int lip=color(0x5E245B,opacity*.76),outer=color(0x534763,opacity*.10);
-            quad(GlowMesh.SOLID,FULL,A,C,D,B,0,1,lip,outer,outer,lip);
-            beam(LINE,A,B,Math.max(.04,size*.035),0xAE266C,opacity*.83,opacity*.83);
-            if(i%2==0){
-                double[] E=planePoint(center,side,up,a+.055,ra*size*1.90),F=planePoint(center,side,up,a-.12,ra*size*1.62);
-                beam(LINE,C,E,.065*size,0xA192BA,opacity*.64,0);
-                beam(LINE,C,F,.032*size,0x865EA2,opacity*.58,0);
+        if(merge>0){
+            double r=(2+5*merge)*size*(1-.25*smooth((w-span*.7)/(span*.2)));
+            double[] V0=add(tgt,up,(1.5+2*merge)*size);
+            storm(V0,planeSide(H),up,r,tail*merge,0xFF1030,0x500008);
+            storm(add(V0,up,r*.8),p(1,0,0),p(0,0,1),r*1.2,tail*merge,0xE0102A,0x400006);
+            for(int i=0;i<many(8);i++){
+                double g=i*.785+clock*.1;
+                tendril(tgt,p(x+Math.cos(g)*r*.7,V0[1]+r*.8,z+Math.sin(g)*r*.7),.3*size,tail*merge,100+i,.8*size);
             }
         }
-        int count=Math.max(16,many(54));
-        for(int i=0;i<count;i++){
-            double u=(age*.014+rnd(i,44))%1,g=i*2.399963+u*2.14,dist=(2.7-2.45*u)*size;
-            double[] tip=planePoint(center,side,up,g,dist),tail=planePoint(center,side,up,g-.15,dist+size*.56);
-            // Draw trajectories from the actual region in front of well into its center,
-            // moving away from the caster to the aperture behind the mob.
-            tip=add(tip,normal,-(1-u)*size*.85);tail=add(tail,normal,-(1-u)*size*1.35);
-            double a=opacity*Math.sin(Math.PI*u);
-            beam(STREAK,tail,tip,size*.045,0x73446F,a*.22,a*.76);
-            dot(tip[0],tip[1],tip[2],.065*size,.10*size,0xA07B9E,a*.68);
+    }
+    private void skyCall(double T,double[] gem,double[] sky,double a,double SR){
+        double scale=calm?.5:1;
+        double beamA=smooth(T/2)*(1-smooth((T-12)/6));
+        if(beamA>0){
+            double[] top=lerp(gem,sky,safe(T/5));
+            beam(STREAK,gem,top,.7,0xFF1030,scale*beamA*.6,scale*beamA*.6);
+            beam(LINE,gem,top,.25,0xFF4050,scale*beamA,scale*beamA);
+            beam(LINE,gem,top,.08,0xFFD0D0,scale*beamA,scale*beamA);
+        }
+        if(T>=5){
+            ring(sky[0],sky[1],sky[2],SR*1.3*out3((T-5)/5),.35,0xFF30E0,scale*a*(1-smooth((T-14)/8)));
+            double open=smooth((T-8)/10);
+            if(open>0)skyStorm(sky,SR*open,a);
         }
     }
-    private void abyssBeam(double[] start,double[] end,double radius,double alpha){
-        if(alpha<.005||radius<.01)return;
-        darkTube(start,end,radius,radius*.63,18,0x000000,0x13030D,alpha);
-        double[] axis=unit(sub(end,start)),side=unit(cross3(axis,Math.abs(axis[1])>.94?p(1,0,0):p(0,1,0))),up=unit(cross3(axis,side));
-        for(int i=0;i<10;i++){
-            double g=i*2.399963+clock*.12;
-            double[] U=add(add(p(0,0,0),side,Math.cos(g)),up,Math.sin(g)),V=add(add(p(0,0,0),side,Math.cos(g+.42)),up,Math.sin(g+.42));
-            beam(STREAK,add(start,U,radius*1.03),add(end,V,radius*.70),radius*.095,0x68429F,alpha*.40,alpha*.30);
-        }
-        beam(STREAK,start,end,radius*1.36,0x39104D,alpha*.16,alpha*.10);
+    private void groundTouch(double T,double ax,double ay,double az,double[] gem){
+        double touch=smooth(T/2)*(1-smooth((T-8)/6))*(calm?.5:1);
+        if(touch<=0)return;
+        dot(gem[0],ay+.2,gem[2],.6,.35,0xC060FF,touch);
+        ring(ax,ay+.08,az,2.1*out3(T/8),.08,0xB050FF,touch);
     }
-    /** Pure shared client geometry: native server uses the same elevation/gap
-     * constants. The arrow proceeds between raised seals; the far aperture's
-     * normal points diagonally down to the actual target, not toward the sky. */
-    record ComboGeometry(double[] rear,double[] heading,double[] arrowSeal,double[] arrowDir,double[] well,double[] beamDir,double[] end){}
-    static ComboGeometry comboGeometry(double ax,double ay,double az,double eyeHeight,double fx,double fz,double x,double y,double z){
-        double[] target=p(x,y,z),origin=p(ax,ay+eyeHeight+CrossReverieAttackProfiles.COMBO_ORIGIN_ELEVATION,az);
-        double horizontal=Math.hypot(x-ax,z-az);
-        double[] heading=horizontal<1e-5?unit(p(fx,0,fz)):p((x-ax)/horizontal,0,(z-az)/horizontal);
-        double gap=CrossReverieAttackProfiles.comboWellGap(horizontal);
-        double[] rear=add(p(origin[0],origin[1]+.25,origin[2]),heading,-3.2);
-        double[] arrowSeal=add(origin,heading,CrossReverieAttackProfiles.comboArrowOffset(horizontal));
-        double[] well=add(p(x,y+CrossReverieAttackProfiles.COMBO_WELL_ELEVATION,z),heading,-gap);
-        double[] arrowDir=unit(sub(well,arrowSeal)),beamDir=unit(sub(target,well));
-        double[] delta=sub(target,well);
-        double beamLength=Math.max(Math.sqrt(delta[0]*delta[0]+delta[1]*delta[1]+delta[2]*delta[2])+1,40-(horizontal-gap));
-        return new ComboGeometry(rear,heading,arrowSeal,arrowDir,well,beamDir,add(well,beamDir,beamLength));
+    private void rearGlow(double ax,double ay,double az,double[] H,double k,double r){
+        if(k<=0)return;
+        double[] R=p(-H[2],0,H[0]),S=add(p(ax,ay+r,az),H,-3);
+        double a=(calm?.5:1)*k;
+        dot(S[0],S[1],S[2],r*1.1,r*1.1,0x8A30FF,a*.25);
+        for(int i=0;i<many(20);i++){double g=i*2.4+clock*.05,d=r*(.85+rnd(i,1)*.3);dot(S[0]+R[0]*Math.cos(g)*d,S[1]+Math.sin(g)*d,S[2]+R[2]*Math.cos(g)*d,.15,.15,0xC080FF,a*.7);}
+    }
+    private void abyssCombo(double T,double ax,double ay,double az,double x,double y,double z){
+        double scale=calm?.5:1;
+        double[] H=unit(p(x-ax,0,z-az)),tgt=p(x,y,z);
+        double[] gem=staffGem(ax,ay,az,H[0],H[2]),sky=skyVortex(ax,ay,az,H[0],H[2]);
+        int AR=CrossReverieAttackProfiles.ABYSS_ARROW,RE=CrossReverieAttackProfiles.ABYSS_REAR,CO=CrossReverieAttackProfiles.ABYSS_COMET,BM=CrossReverieAttackProfiles.MULTIPLEX_BEAM;
+        int END=CrossReverieAttackProfiles.MULTIPLEX_END+CrossReverieAttackProfiles.ABYSS_AFTERMATH;
+        double skyA=1-smooth((T-RE)/10);
+        if(skyA>0)skyCall(T,gem,sky,skyA,CrossReverieAttackProfiles.SKY_VORTEX_RADIUS);
+        if(T>=AR&&T<RE){
+            groundTouch(T-AR,ax,ay,az,gem);
+            if(T>=AR+8){double u=safe((T-AR-8)/(RE-AR-8));double[] to=add(tgt,p(0,1,0),3);jaggedArrow(lerp(sky,to,u),unit(sub(to,sky)),1.1,1-smooth((T-RE+3)/3));}
+        }
+        rearGlow(ax,ay,az,H,smooth((T-RE)/3)*(1-smooth((T-BM+10)/10)),6);
+        double[] D=unit(sub(tgt,gem));
+        if(T>=CO-8&&T<CO){double k=smooth((T-CO+8)/8);dot(gem[0],gem[1],gem[2],.3+.8*k,.3+.8*k,0xA040FF,scale*k);}
+        if(T>=CO&&T<BM){double u=safe((T-CO)/(BM-CO));comet(lerp(gem,tgt,u*u*.4+u*.6),D,1.2,scale);}
+        if(T>=BM)abyssPayoff(T-BM,CrossReverieAttackProfiles.MULTIPLEX_WOUND_DELAY,END-BM,tgt,D,H,1);
     }
     private void darkFamilyScene(Page page,int phase,double age,int ticks,double radius,double ax,double ay,double az,double fx,double fz,double x,double y,double z){
-        double[] forward=unit(p(fx,0,fz)),eye=p(ax,ay+1.62,az),target=p(x,y,z);
-        // During shared held/released dark family selection, only a restrained hand
-        // sigil is visible. Never flash any other stage's large mirror or well early.
+        double[] forward=unit(p(fx,0,fz)),target=p(x,y,z);
+        double scale=calm?.5:1;
+        double[] gem=staffGem(ax,ay,az,forward[0],forward[2]);
         if(phase==0){
-            double[] hand=add(add(eye,forward,.72),planeSide(forward),.42);
-            double grow=.20+.22*smooth(age/8),a=Math.min(1,(age+1)/4)*.64;
-            darkSeal(hand,forward,grow,a,0x9E3EC7);return;
+            double a=scale*smooth((age+1)/4);
+            dot(gem[0],gem[1],gem[2],.25+.1*Math.sin(age*.4),.25+.1*Math.sin(age*.4),0xFF2040,a*.8);
+            for(int i=0;i<many(12);i++){double k=(age*.05+rnd(i,2))%1,g=i*2.4;dot(gem[0]+Math.cos(g)*.8*(1-k),gem[1]+(rnd(i,3)-.5)*(1-k),gem[2]+Math.sin(g)*.8*(1-k),.04,.04,0xFF5070,a);}
+            return;
         }
+        double[] sky=skyVortex(ax,ay,az,forward[0],forward[2]);
+        double SR=CrossReverieAttackProfiles.SKY_VORTEX_RADIUS;
         if(page==Page.DARK_ARC_SEEK){
-            if(phase==2){
-                double a=1-smooth((age-(ticks-10))/10),grow=.28+.72*smooth(age/10);
-                darkMirror(target,forward,2.8*grow,a);
-            }else if(phase==3&&radius>=2){
-                // Independent nonce: do not replace the persistent mirror entity cue.
-                mirrorRipple(target,forward,radius,age,ticks);
-            }
+            if(phase==2)skyCall(age,gem,sky,1-smooth((age-(ticks-10))/10),SR);
+            else if(phase==3&&radius>=2){double a=1-smooth(age/Math.max(1,ticks));ring(sky[0],sky[1],sky[2],SR*(.6+.6*(1-a)),.3,0xFF60F0,scale*a);}
             return;
         }
         if(page==Page.BLACK_HOLE_ARROW){
-            double[] d=unit(sub(target,eye)),seal=add(eye,d,.8);
+            int DL=CrossReverieAttackProfiles.ARROW_DELAY;
+            double[] d=unit(sub(target,sky));
             if(phase==2){
-                double u=safe((age-8)/Math.max(1,ticks-8));
-                if(age<18)darkSeal(seal,d,1.85,1-smooth((age-12)/6),0xA354F0);
-                if(age<8)return;
-                double[] tip=add(seal,sub(target,seal),u),body=add(tip,d,-1.32*1.18);
-                abyssArrow(body,d,1.18,1);
-            }else if(phase==3){double a=1-smooth(age/Math.max(1,ticks));abyssArrow(add(target,d,-1.32),d,1.0,a);}
+                groundTouch(age,ax,ay,az,gem);
+                double va=smooth(age/4)*(1-smooth((age-(ticks-4))/4));
+                skyStorm(sky,SR*.8*(.3+.7*va),va);
+                if(age<DL)return;
+                jaggedArrow(lerp(sky,target,safe((age-DL)/Math.max(1,ticks-DL))),d,1.1,1);
+            }else if(phase==3){
+                double a=1-smooth(age/Math.max(1,ticks));
+                jaggedArrow(target,d,1.0,a);
+                dot(x,y,z,1.5,1.5,0xE030D0,scale*a*.6);
+            }
             return;
         }
         if(page==Page.GRAVITY_ABYSS){
-            if(phase==2){
-                // Separate forward spell seal first; then open the fixed rear well.
-                if(age<14)darkSeal(add(eye,forward,1.65),forward,1.95*(.65+.35*smooth(age/3)),1-smooth((age-8)/6),0xA964DA);
-                if(age>=8){
-                    double r=Math.min(4.6,Math.max(2.4,radius*.46))*(.22+.78*smooth((age-8)/10));abyssWell(target,forward,r,age,1);
-                }
-            }else if(phase==3){double a=1-smooth(age/Math.max(1,visualLife(page,phase,ticks)));abyssWell(target,forward,Math.min(4.6,Math.max(2.4,radius*.46))*(.28+.72*a),age,a);}
+            double T=phase==3?CrossReverieAttackProfiles.WELL_TICKS+age:age;
+            double[] H=unit(p(x-ax,0,z-az));
+            // The server anchors the well behind and above the victim; the payoff plays on the victim.
+            double[] body=add(p(x,y-CrossReverieAttackProfiles.WELL_HIGH+1,z),H,-CrossReverieAttackProfiles.WELL_BEHIND);
+            double[] g2=staffGem(ax,ay,az,H[0],H[2]),D=unit(sub(body,g2));
+            rearGlow(ax,ay,az,H,smooth(T/3)*(1-smooth((T-18)/8)),4.5);
+            if(T>=6&&T<18)comet(lerp(g2,body,safe((T-6)/12)),D,1,scale);
+            if(T>=18)abyssPayoff(T-18,24,CrossReverieAttackProfiles.WELL_TICKS+44-18,body,D,H,.75);
             return;
         }
         if(page==Page.MULTIPLEX_MAGIC){
-            ComboGeometry combo=comboGeometry(ax,ay,az,comboEyeHeight,fx,fz,x,y,z);
-            double[] rear=combo.rear(),heading=combo.heading(),aperture=combo.well(),arrowSeal=combo.arrowSeal(),
-                arrowDir=combo.arrowDir(),beamDir=combo.beamDir(),endpoint=comboBeamEndpoint==null?combo.end():comboBeamEndpoint;
-            if(phase==2){
-                // Three independent discoveries, with negative space between sounds/cues:
-                // rear mirror 0–28, forward arrow seal 30–58, far well 60–88.
-                if(age<103){
-                    double open=.24+.76*smooth(age/16),close=1-smooth((age-93)/10);
-                    darkMirror(rear,heading,2.8*open,close);
-                }
-                if(age>=30&&age<100){
-                    double open=.22+.78*smooth((age-30)/12),close=1-smooth((age-90)/10);
-                    darkSeal(arrowSeal,arrowDir,2.25*open,close,0x9C43F3);
-                }
-                if(age>=60&&age<116){
-                    double open=smooth((age-60)/16),close=1-smooth((age-108)/8);
-                    darkSeal(aperture,beamDir,4.4*Math.max(.04,open),close,0x8D43F7);
-                    abyssWell(aperture,beamDir,Math.max(.04,3.55*open*close),age,close);
-                }
-                // Arrow departs independent seal at 74, physically passes into far well
-                // at 96. Four ticks of anticipation before the actual beam hit at 100.
-                if(age>=74&&age<98){
-                    double flight=safe((age-74)/22),load=.55+.45*smooth((age-74)/4);
-                    double[] loadedTip=add(arrowSeal,arrowDir,-.22),tip=add(loadedTip,sub(aperture,loadedTip),flight);
-                    abyssArrow(add(tip,arrowDir,-1.32*1.42),arrowDir,1.42*load,1-smooth((age-96)/2));
-                }
-                if(age>=100&&age<112){
-                    double a=1-smooth((age-106)/6);
-                    abyssBeam(add(aperture,beamDir,.06),endpoint,3.5*(.65+.35*smooth((age-100)/2)),a);
-                }
-                // Quiet beat after 116 while actual victim's target-bound hit cue waits
-                // for its new shared delay (server beam100, wound delayed).
+            if(phase==2)abyssCombo(age,ax,ay,az,x,y,z);
+            else if(phase==3)abyssCombo(CrossReverieAttackProfiles.MULTIPLEX_END+age,ax,ay,az,x,y,z);
+        }
+    }
+    private void orb(double x,double y,double z,double r,int base,int rim,double a){
+        if(r<.05||a<.01)return;
+        int n=Math.max(16,many(48)),rows=n/2;
+        for(int j=0;j<rows;j++)for(int i=0;i<n;i++){
+            double f=Math.PI*(j/(double)rows-.5),g=Math.PI*((j+1)/(double)rows-.5),u=i*Math.PI*2/n,v=(i+1)*Math.PI*2/n;
+            double[][] N={p(Math.cos(f)*Math.cos(u),Math.sin(f),Math.cos(f)*Math.sin(u)),p(Math.cos(g)*Math.cos(u),Math.sin(g),Math.cos(g)*Math.sin(u)),
+                p(Math.cos(g)*Math.cos(v),Math.sin(g),Math.cos(g)*Math.sin(v)),p(Math.cos(f)*Math.cos(v),Math.sin(f),Math.cos(f)*Math.sin(v))};
+            double[][] V=new double[4][];int[] C=new int[4];
+            for(int k=0;k<4;k++){
+                V[k]=p(x+r*N[k][0],y+r*N[k][1],z+r*N[k][2]);
+                double[] to=unit(sub(p(camX,camY,camZ),V[k]));
+                double e=1-Math.abs(to[0]*N[k][0]+to[1]*N[k][1]+to[2]*N[k][2]);
+                C[k]=color(mix(base,rim,e*e*.8),a);
             }
+            quad(GlowMesh.SOLID,FULL,V[0],V[1],V[2],V[3],0,1,C[0],C[1],C[2],C[3]);
         }
     }
-    private void apocalypseWall(double x,double y,double z,double r,double height,double a){
-        int n=Math.max(18,many(44));
-        for(int i=0;i<n;i++){
-            double g=i*Math.PI*2/n,px=x+Math.cos(g)*r,pz=z+Math.sin(g)*r;
-            pillarColor(px,y,pz,height,.20,a*.88,0xEDD4FF,0x8143DB,0xFFFFFF);
-            dot(px,y+.13,pz,.30,.19,0xF0DFFF,a*.45);
+    private void hexShard(double[] C,double s,double spin,double a){
+        double[] prev=null,first=null;
+        for(int i=0;i<=6;i++){
+            double g=spin+i*Math.PI/3;
+            double[] P=p(C[0]+(rx*Math.cos(g)+ux*Math.sin(g))*s,C[1]+(ry*Math.cos(g)+uy*Math.sin(g))*s,C[2]+(rz*Math.cos(g)+uz*Math.sin(g))*s);
+            if(prev!=null){
+                int c=color(0x9A3CFF,a*.45);
+                quad(GlowMesh.LIGHT,FULL,C,prev,P,C,0,1,c,c,c,c);
+                beam(LINE,prev,P,s*.08,0xFFFFFF,a,a);
+            }
+            prev=P;
         }
+        dot(C[0],C[1],C[2],s*.35,s*.18,0xFFFFFF,a*.8);
+        dot(C[0],C[1],C[2],s*.12,s*.12,0x6A10C0,a);
     }
-    private void apocalypseScene(int phase,double age,int ticks,double radius,double ax,double ay,double az,double fx,double fz,double x,double y,double z){
-        double scale=calm?.50:1.0;double r=Math.max(7,Math.min(10,radius)),height=16;
+    private void annihilationScene(int phase,double age,int ticks,double radius,double ax,double ay,double az,double fx,double fz,double x,double y,double z){
+        double scale=calm?.5:1;
+        double[] F=unit(p(fx,0,fz)),R=p(-F[2],0,F[0]);
+        double[] feet=p(ax,ay,az);
+        double[] rightHand=add(add(p(ax,ay+1.45,az),F,.5),R,.75),leftHand=add(add(p(ax,ay+1.45,az),F,.5),R,-.75);
         if(phase==0){
-            double a=scale*smooth(age/12),grow=.9+3.4*smooth(age/35);
-            double cx=ax+fx*.8,cz=az+fz*.8;
-            apocalypseSeal(cx,ay+3.7,cz,grow,a,age*.012);
-            apocalypseSeal(cx,ay+.08,cz,grow*.67,a*.65,-age*.009);
-            for(int i=0;i<5;i++){double g=i*Math.PI*2/5;pillarColor(cx+Math.cos(g)*grow*.58,ay+.22,cz+Math.sin(g)*grow*.58,2.8,.08,a*.45,0xD682F1,0x7130C0,0xF7D5FF);}
+            double a=scale*smooth(age/6),g=smooth(age/70);
+            // Big pink aura around the caster.
+            dot(ax,ay+1.2,az,1.6+1.2*g,2.0+1.4*g,0xFF3FA8,a*.35);
+            plume(ax,ay,az,1.0+.6*g,2.4+1.6*g,24,a*.8,0xFF4FB0,0xB0106A,0xFFC0E4);
+            ring(ax,ay+.06,az,1.2+1.4*g,.1,0xFF5FBA,a*.7);
+            double[] up=p(0,1,0);
+            double[] A0=add(rightHand,up,-.4),A1=add(rightHand,up,.6+1.6*g);
+            double[] B0=add(leftHand,up,-.4),B1=add(leftHand,up,.6+1.6*g);
+            dust(A0,A1,a*(1-g*.7),0xFFC93C);dust(B0,B1,a*(1-g*.7),0xC04BFF);
+            shiningLance(A0,A1,.05+.09*g,a);darknessLance(B0,B1,.05+.09*g,a);
             return;
         }
+        double[] toT=unit(p(x-ax,0,z-az));
+        double[] clash=add(p(ax,ay+1.5,az),toT,1.4);
+        double[] chest=p(x,y+1.1,z);
         if(phase==2){
-            double a=scale*smooth(age/6),open=smooth((age-4)/12),rise=smooth((age-8)/10);
-            apocalypseSeal(x,y+.09,z,r*open,a,-age*.007);
-            apocalypseSeal(x,y+height,z,r*(.65+.35*open),a,age*.010);
-            apocalypseSeal(x,y+height+.20,z,r*.78*open,a*.6,-age*.013);
-            if(rise>.01)apocalypseWall(x,y+.12,z,r,height*rise,a*rise);
-            int[] colors={0xFDD85C,0x86E86F,0x63E3FF,0xFF9050};
-            int[] darks={0xC39736,0x369E50,0x258AD4,0xC64B25};
-            double convergence=smooth((age-72)/18);
-            for(int i=0;i<4;i++){
-                double start=CrossReverieAttackProfiles.apocalypsePulseTick(i)-7;
-                if(age<start)continue;
-                double local=age-start,grow=smooth(local/6),linger=.55+.45*(1-smooth((local-8)/12));
-                double ang=i*Math.PI/2+.4+age*.013,d=r*.57*(1-convergence),px=x+Math.cos(ang)*d,pz=z+Math.sin(ang)*d;
-                double swirl=(1.6+1.1*grow)*(1-.65*convergence);
-                ribbons(px,y+.25,pz,swirl,6.2+grow*2.4,5,.68,a*grow*linger,colors[i],0xFFFBEE);
-                plume(px,y+.12,pz,swirl,3.2+grow*2.1,22,a*grow*linger*.85,colors[i],darks[i],0xFFFBEE);
-                pillarColor(px,y+.12,pz,8.5*grow,.17,a*grow*.72,colors[i],darks[i],0xFFF9EE);
-                ring(px,y+.12,pz,swirl,.12,colors[i],a*grow*.8);
+            double T=age*CrossReverieAttackProfiles.ANNIHILATION_DURATION/Math.max(1,ticks);
+            double a=scale;
+            int CL=CrossReverieAttackProfiles.ANNIHILATION_CLASH,BM=CrossReverieAttackProfiles.ANNIHILATION_BEAM,PI=CrossReverieAttackProfiles.ANNIHILATION_PIERCE,SP=CrossReverieAttackProfiles.ANNIHILATION_SPHERE_AT;
+            double[] side=p(-toT[2],0,toT[0]),up=p(0,1,0);
+            if(T<CL+2){
+                double k=smooth(T/CL);
+                double[] r0=lerp(add(add(p(ax,ay+1.45,az),toT,.5),side,.75),add(clash,side,.08),k);
+                double[] l0=lerp(add(add(p(ax,ay+1.45,az),toT,.5),side,-.75),add(clash,side,-.08),k);
+                shiningLance(add(r0,up,-.8),add(r0,up,1.2),.14,a);
+                darknessLance(add(l0,up,-.8),add(l0,up,1.2),.14,a);
+                dot(ax,ay+1.2,az,2.4,3,0xFF3FA8,a*.3*(1-k));
             }
-            if(convergence>0){dot(x,y+3,z,.40+1.8*convergence,.40+1.4*convergence,0xFFFFFF,a*convergence*.75);pillarColor(x,y,z,height,.35+convergence*.5,a*convergence,0xE6CEFF,0xB769FC,0xFFFFFF);}
+            double fl=smooth((T-CL+1)/1.5)*(1-smooth((T-CL-2)/8));
+            if(fl>0){
+                dot(clash[0],clash[1],clash[2],2.2,2.2,0xFFFFFF,a*fl);
+                dot(clash[0]+side[0]*.8,clash[1],clash[2]+side[2]*.8,1.8,2.2,0xFFD23C,a*fl*.8);
+                dot(clash[0]-side[0]*.8,clash[1],clash[2]-side[2]*.8,1.8,2.2,0xA040FF,a*fl*.8);
+            }
+            double bm=smooth((T-BM)/2)*(1-smooth((T-PI-3)/5));
+            if(bm>0){
+                double reach=smooth((T-BM)/(PI-BM));
+                double[] D=unit(sub(chest,clash)),end=lerp(clash,add(chest,D,6),reach);
+                double w=1.1*(.6+.4*bm);
+                cylinder(clash,end,w,0xFFFFFF,a*bm*.35,14);
+                beam(LINE,clash,end,w*1.5,0xFFFFFF,a*bm,a*bm);
+                beam(LINE,add(clash,up,w*1.05),add(end,up,w*1.05),w*.55,0xFFD23C,a*bm,a*bm);
+                beam(LINE,add(clash,up,-w*1.05),add(end,up,-w*1.05),w*.55,0x9A3CFF,a*bm,a*bm);
+                beam(STREAK,add(clash,up,w*1.4),add(end,up,w*1.4),w*.9,0xFFB020,a*bm*.35,a*bm*.35);
+                beam(STREAK,add(clash,up,-w*1.4),add(end,up,-w*1.4),w*.9,0x7A20E0,a*bm*.35,a*bm*.35);
+            }
+            double cr=smooth((T-PI)/3)*(1-smooth((T-SP)/10));
+            if(cr>0){
+                double spread=smooth((T-PI)/6);
+                int frame=(int)(clock/2);
+                for(int i=0;i<many(18);i++){
+                    double g=i*2.4,len=(1.2+2.4*rnd(i,81))*spread;
+                    double[] dir=unit(p(Math.cos(g),(rnd(i,82)-.4)*1.4,Math.sin(g)));
+                    double[] last=chest;
+                    for(int j=1;j<=5;j++){
+                        double q=j/5.0;
+                        double[] nx=add(chest,dir,len*q);
+                        nx=p(nx[0]+(rnd(i*7+j,frame)-.5)*.5,nx[1]+(rnd(i*7+j,frame+1)-.5)*.5,nx[2]+(rnd(i*7+j,frame+2)-.5)*.5);
+                        beam(LINE,last,nx,.2,0xFF1A2A,a*cr,a*cr*.8);
+                        beam(LINE,last,nx,.04,0xFFB0B0,a*cr,a*cr*.7);
+                        last=nx;
+                    }
+                }
+                dot(chest[0],chest[1],chest[2],1.2,1.2,0xFF2030,a*cr*.7);
+            }
+            if(radius>0&&T>=PI&&T<PI+30){
+                double k=safe((T-PI)/30);
+                for(int i=0;i<many(40);i++){
+                    double g=rnd(i,91)*6.283,d=1.6+4*out3(k)*(.5+rnd(i,92));
+                    double[] C=p(x+Math.cos(g)*d,y+1.2+(rnd(i,93)-.3)*3*k,z+Math.sin(g)*d);
+                    hexShard(C,.35+.25*rnd(i,94),age*.2+i,a*(1-k*k));
+                }
+            }
+            double sp=smooth((T-SP)/30);
+            if(T>=SP){
+                double r=.6+4.4*out3((T-SP)/36);
+                double[] C=p(x,y+Math.max(1.2,r*.55),z);
+                if(!calm)orb(C[0],C[1],C[2],r,0x050A24,0x2A50C8,1);
+                else ball(C[0],C[1],C[2],r,0x2A50C8,a*.6,a*.3,a*.05,clock*.02);
+                for(int i=0;i<many(36);i++){
+                    double th=rnd(i,101)*6.283+clock*.01,ph=(rnd(i,102)-.5)*2.6;
+                    double[] last=null;
+                    for(int j=0;j<5;j++){
+                        th+=(rnd(i*9+j,103)-.5)*.5;ph+=(rnd(i*9+j,104)-.5)*.5;
+                        double[] P=p(C[0]+r*1.01*Math.cos(ph)*Math.cos(th),C[1]+r*1.01*Math.sin(ph),C[2]+r*1.01*Math.cos(ph)*Math.sin(th));
+                        if(last!=null)beam(LINE,last,P,.05+r*.015,0x6FB0FF,a*(.5+.5*sp),a*(.5+.5*sp));
+                        last=P;
+                    }
+                }
+                for(int i=0;i<many(16);i++){
+                    double g=i*2.4,e=(rnd(i,105)-.5)*1.6;
+                    double[] dir=unit(p(Math.cos(g),e,Math.sin(g)));
+                    beam(STREAK,add(C,dir,r*1.8),add(C,dir,r*1.05),.08,0xBFE0FF,0,a*.6*sp);
+                }
+            }
             return;
         }
         if(phase==3){
-            double bloom=out3(age/5),sealFade=1-smooth((age-18)/40),opaque=smooth(age/2)*(1-smooth((age-12)/12));
-            double a=scale*sealFade,front=r*.96*bloom;
-            if(!calm&&front>.08)solidNovaDome(x,y+.06,z,front,front*1.12,opaque);
-            apocalypseSeal(x,y+.1,z,r,a,-age*.015);apocalypseSeal(x,y+height,z,r,a,age*.013);
-            if(age<25)apocalypseWall(x,y+.1,z,r,height,a*(1-smooth(age/25)));
-            if(bloom>.02){pillarColor(x,y,z,height+2,.65*bloom,a*(1-smooth(age/25)),0xECE0FF,0xA455EF,0xFFFFFF);
-                prismRing(x,y+.12,z,Math.max(.08,front),.12,a*.8);
-                dot(x,y+2,z,front*.8,front*.7,0xFFFFFF,a*(calm?.12:.38)*(1-smooth(age/20)));
+            double a=scale*(1-smooth((age-(life-14))/14));
+            double[] C=p(x,y+2.75,z);
+            double white=1-smooth((age-6)/6);
+            if(white>0){
+                if(!calm)orb(C[0],C[1],C[2],5,0xFFFFFF,0xFFFFFF,white);
+                dot(C[0],C[1],C[2],7,7,0xFFFFFF,a*white*.6);
+            }
+            double burst=out3((age-5)/10),fadeB=1-smooth((age-14)/30);
+            if(age>=5&&fadeB>0){
+                int rays=Math.max(10,many(28));
+                for(int i=0;i<rays;i++){
+                    double g=i*Math.PI*2/rays,len=(i%2==0?11:6.5)*burst;
+                    double[] dir=unit(p(rx*Math.cos(g)+ux*Math.sin(g),ry*Math.cos(g)+uy*Math.sin(g),rz*Math.cos(g)+uz*Math.sin(g)));
+                    double[] tip=add(C,dir,len);
+                    beam(STREAK,C,tip,1.6,0xFF8A1E,a*fadeB*.6,0);
+                    beam(LINE,C,tip,.8,0xFFD23C,a*fadeB*.8,0);
+                    beam(LINE,C,add(C,dir,len*.6),.35,0xFFFFFF,a*fadeB,0);
+                }
+                dot(C[0],C[1],C[2],4*burst,4*burst,0xFFF4C0,a*fadeB*.8);
+                double wave=2+14*out3((age-5)/24);
+                ring(x,y+.2,z,wave,.5,0xFFB040,a*fadeB*.7);
+                ring(x,y+.3,z,wave*.97,.18,0xFFFFFF,a*fadeB*.9);
+                ring(x,C[1],z,wave*.8,.25,0xFFE08A,a*fadeB*.5);
             }
         }
+    }
+    /** Staff-tip origin for Cross Blizzard; the seal renderer uses the same point. */
+    public static double[] blizzardTip(double ax,double ay,double az,double fx,double fz){return new double[]{ax+fx*1.0-fz*.35,ay+1.45,az+fz*1.0+fx*.35};}
+    private void crystal(double x,double y,double z,double w,double h,double lean,double turn,double a){
+        if(h<.05||a<.02)return;
+        int[] pal={0x5CC8FF,0x1E5FB8,0x8FDCFF,0x174A9A,0x4AB4F5,0x2A78D0};
+        double[] tip=p(x+Math.cos(turn)*lean,y+h,z+Math.sin(turn)*lean);
+        double[][] b=new double[5][],m=new double[5][];
+        for(int i=0;i<5;i++){
+            double g=turn+i*1.2566;
+            b[i]=p(x+Math.cos(g)*w*.8,y,z+Math.sin(g)*w*.8);
+            m[i]=p(x+Math.cos(turn)*lean*.5+Math.cos(g)*w,y+h*.55,z+Math.sin(turn)*lean*.5+Math.sin(g)*w);
+        }
+        for(int i=0;i<5;i++){
+            int j=(i+1)%5,c0=color(mix(pal[i],0x0E2E70,.35),a),c1=color(pal[i],a),c2=color(0xF2FCFF,a);
+            quad(GlowMesh.SOLID,FULL,b[i],m[i],m[j],b[j],0,1,c0,c1,c1,c0);
+            quad(GlowMesh.SOLID,FULL,m[i],tip,tip,m[j],0,1,c1,c2,c2,c1);
+        }
+        beam(LINE,m[0],tip,.035,0xFFFFFF,a*.7,a*.9);
+    }
+    private void iceBoulder(double x,double y,double z,double s,double turn,double a){
+        if(s<.05||a<.02)return;
+        int[] pal={0x6CCEFF,0x1F5FB5,0x9BE2FF,0x184C9E,0x48B2F2,0x2C7CD4};
+        double[] top=p(x+.1*s,y+s*1.1,z),bot=p(x,y-.1,z);
+        for(int i=0;i<6;i++){
+            double g=turn+i*1.0472,h=g+1.0472;
+            double r0=s*(.8+.3*rnd(i+(int)(turn*10),3)),r1=s*(.8+.3*rnd((i+1)%6+(int)(turn*10),3));
+            double[] A=p(x+Math.cos(g)*r0,y+s*.45,z+Math.sin(g)*r0),B=p(x+Math.cos(h)*r1,y+s*.45,z+Math.sin(h)*r1);
+            int c=color(pal[i],a),d=color(mix(pal[i],0x0C2A66,.5),a),e=color(0xE8F8FF,a);
+            quad(GlowMesh.SOLID,FULL,A,top,top,B,0,1,c,e,e,c);
+            quad(GlowMesh.SOLID,FULL,A,bot,bot,B,0,1,c,d,d,c);
+        }
+    }
+    private void blizzardScene(int phase,double age,int ticks,double radius,double ax,double ay,double az,double fx,double fz,double x,double y,double z){
+        double scale=calm?.5:1;
+        double[] F0=unit(p(fx,0,fz)),tip=blizzardTip(ax,ay,az,F0[0],F0[2]);
+        if(phase==0){dot(tip[0],tip[1],tip[2],.25,.25,0xBFEFFF,scale*.6);return;}
+        double[] G=p(x,y+.2,z),D=unit(sub(G,tip)),seal=add(tip,D,1.2);
+        if(phase==2){
+            double T=age*CrossReverieAttackProfiles.BLIZZARD_BEAM/Math.max(1,ticks);
+            double s=1-smooth((T-11)/3);
+            dot(seal[0],seal[1],seal[2],1.3,1.3,0x8FD8FF,scale*s*.45);
+            double fire=CrossReverieAttackProfiles.BLIZZARD_FIRE;
+            if(T<fire)return;
+            double reach=safe((T-fire)/5);
+            double[] end=lerp(tip,G,reach);
+            double a=scale,w=.55;
+            cylinder(tip,end,w,0xFFFFFF,a*.4,12);
+            beam(STREAK,tip,end,w*2.6,0x9A7CFF,a*.3,a*.3);
+            beam(LINE,tip,end,w*2.0,0x6CCBFF,a*.7,a*.7);
+            beam(LINE,tip,end,w*1.1,0xFFFFFF,a,a);
+            double[] sd=planeSide(D),up=unit(cross3(D,sd));
+            for(int i=0;i<6;i++){
+                double g=i*1.047+clock*.3;
+                beam(LINE,planePoint(tip,sd,up,g,w*1.15),planePoint(end,sd,up,g,w*1.15),.06,i%2==0?0xB8A0FF:0xA8E4FF,a*.6,a*.6);
+            }
+            dot(end[0],end[1],end[2],1.2,1.2,0xFFFFFF,a*.8);
+            return;
+        }
+        if(phase!=3)return;
+        double r=Math.max(4,Math.min(16,radius)),tail=1-smooth((age-(life-20))/20),a=scale*tail;
+        double dome=out3(age/8),domeA=1-smooth((age-10)/16);
+        if(domeA>0){
+            double R=Math.max(.5,r*1.05*dome);
+            if(!calm)solidNovaDome(x,y+.03,z,R,R*.75,domeA);
+            else ball(x,y+R*.3,z,R*.7,0xD8F4FF,a*.4*domeA,a*.2*domeA,a*.05*domeA,clock*.02);
+            ring(x,y+.1,z,R*1.02,.3,0x8FD8FF,a*domeA*.8);
+            ring(x,y+.15,z,R*1.08,.2,0xA890FF,a*domeA*.4);
+        }
+        double sw=smooth((age-8)/6)*(1-smooth((age-34)/16));
+        if(sw>0){
+            for(int i=0;i<many(18);i++){
+                final double g0=i*2.4,d=r*(.3+.65*rnd(i,5)),h0=.5+3*rnd(i,6);
+                thread(q->{double g=g0+q*2.2+clock*.18;return p(x+Math.cos(g)*d,y+h0+q*1.5,z+Math.sin(g)*d);},q->a*sw*.7*Math.sin(Math.PI*q),14,.12,i%3==0?0xFFFFFF:0xA8E4FF);
+            }
+            for(int i=0;i<many(40);i++){
+                double g=rnd(i,8)*6.283+clock*.12,d=r*rnd(i,9);
+                dot(x+Math.cos(g)*d,y+.3+4*rnd(i,10),z+Math.sin(g)*d,.08,.08,0xFFFFFF,a*sw);
+            }
+        }
+        int n=many(70);
+        for(int i=0;i<n;i++){
+            double g=i*2.399963+rnd(i,21)*.4,d=r*Math.sqrt((i+.5)/n)*(.85+.15*rnd(i,22));
+            double grow=out3((age-10-d/r*12)/8);
+            if(grow<=0)continue;
+            double px=x+Math.cos(g)*d,pz=z+Math.sin(g)*d;
+            if(i%3==0)iceBoulder(px,y,pz,(.7+1.0*rnd(i,23))*grow,g,tail*.96);
+            else crystal(px,y-.05,pz,(.3+.45*rnd(i,24))*grow,(1.6+4.2*rnd(i,25)*(1-.5*d/r))*grow,.4+1.2*rnd(i,26),g,tail*.96);
+        }
+    }
+    /** Front-of-staff seal point shared with the seal renderer. */
+    public static final double STAFF_SEAL_GAP=1.1;
+    public static double[] palm(double ax,double ay,double az,double fx,double fz){return new double[]{ax+fx*.8-fz*.22,ay+1.38,az+fz*.8+fx*.22};}
+    /** A faceted crystal spike from A to B. */
+    private void shard(double[] A,double[] B,double w,double a,int rgb){
+        if(a<.02||w<.01)return;
+        double[] d=unit(sub(B,A)),sd=planeSide(d),up=unit(cross3(d,sd)),M=lerp(A,B,.35);
+        for(int i=0;i<4;i++){
+            double g=i*Math.PI/2,h=g+Math.PI/2;
+            double[] P=planePoint(M,sd,up,g,w),Q=planePoint(M,sd,up,h,w);
+            int c=color(i%2==0?rgb:mix(rgb,0xFFFFFF,.45),a),e=color(0xF4FCFF,a),o=color(mix(rgb,0x0A3A90,.4),a);
+            quad(GlowMesh.SOLID,FULL,A,P,Q,A,0,1,o,c,c,o);
+            quad(GlowMesh.SOLID,FULL,P,B,B,Q,0,1,c,e,e,c);
+        }
+        beam(LINE,M,B,.03,0xE8FAFF,a*.6,a*.8);
+    }
+    private void iceAura(double ax,double ay,double az,double age){
+        double a=(calm?.5:1)*smooth((age+1)/6)*(1-.6*smooth((age-CrossReverieAttackProfiles.FREEZIA_HOLD_TICKS+15)/15));
+        dot(ax,ay+1,az,1.1,1.5,0x70F0FF,a*.4);
+        for(int i=0;i<many(18);i++){
+            double k=(age*.06+rnd(i,5))%1,g=i*2.399963,d=.45+.25*rnd(i,6);
+            double[] P=p(ax+Math.cos(g)*d,ay+k*2.2,az+Math.sin(g)*d);
+            beam(STREAK,P,add(P,p(0,1,0),.6),.14,i%2==0?0x80F4FF:0xF0FFFF,a*Math.sin(Math.PI*k)*.8,0);
+        }
+    }
+    /** Absolute Zero encase: icy blast, then a temporary winged crystal sculpture around the victim. */
+    private void encaseScene(int phase,double age,double ax,double ay,double az,double fx,double fz,double x,double y,double z){
+        double scale=calm?.5:1;
+        double[] H=unit(p(x-ax,0,z-az)),R=p(-H[2],0,H[0]),up=p(0,1,0);
+        double[] P=palm(ax,ay,az,H[0],H[2]),C=p(x,y+1,z);
+        double T=phase==2?age:age+3;
+        double blast=1-smooth((T-8)/8);
+        if(blast>0){
+            double[] S=add(P,H,.6),E=lerp(S,C,safe((T+1)/3));
+            beam(STREAK,S,E,1.6,0x2A8CFF,scale*blast*.6,scale*blast*.7);
+            beam(LINE,S,E,.8,0x6CC8FF,scale*blast,scale*blast);
+            beam(LINE,S,E,.3,0xF0FCFF,scale*blast,scale*blast);
+            dot(C[0],C[1],C[2],1.4,1.4,0x8FD8FF,scale*blast*.7);
+            for(int i=0;i<many(14);i++){
+                double k=(T*.12+rnd(i,3))%1;
+                double[] Q=planePoint(lerp(S,E,k),R,up,i*2.4+T*.3,.3+.4*k);
+                dot(Q[0],Q[1],Q[2],.08,.08,0xE8FAFF,scale*blast);
+            }
+        }
+        if(phase!=3)return;
+        // Grow, hold, shatter.
+        double grow=out3((age-16)/20),brk=safe((age-(life-16))/16);
+        if(grow<=0)return;
+        double a=.85*(1-brk);
+        double[] base=p(x,y,z),back=add(p(x,y+1.4,z),H,.6);
+        if(brk>0){
+            for(int i=0;i<many(40);i++){
+                double g=i*2.399963,d=(.5+3*rnd(i,21))*brk+.6,hy=Math.max(0,(.5+3*rnd(i,22))+brk*1.5-brk*brk*4);
+                double[] Q=p(x+Math.cos(g)*d,y+hy,z+Math.sin(g)*d);
+                shard(Q,add(Q,unit(p(Math.cos(g+brk*6),.5,Math.sin(g+brk*6))),.35),.1,a,0x5CC4FF);
+            }
+            dot(x,y+1.4,z,2.5,2.5,0xCFF4FF,scale*(1-brk)*.6);
+            return;
+        }
+        // Large faceted crystal shell.
+        int n=6;double rr=1.15*grow,hh=3.2*grow;
+        double[] apex=p(x,y+hh,z);
+        for(int i=0;i<n;i++){
+            double g=i*Math.PI/3+.5,h=g+Math.PI/3;
+            double[] A0=p(x+Math.cos(g)*rr*.8,y,z+Math.sin(g)*rr*.8),B0=p(x+Math.cos(h)*rr*.8,y,z+Math.sin(h)*rr*.8);
+            double[] A1=p(x+Math.cos(g)*rr,y+hh*.35,z+Math.sin(g)*rr),B1=p(x+Math.cos(h)*rr,y+hh*.35,z+Math.sin(h)*rr);
+            double[] A2=p(x+Math.cos(g)*rr*.75,y+hh*.72,z+Math.sin(g)*rr*.75),B2=p(x+Math.cos(h)*rr*.75,y+hh*.72,z+Math.sin(h)*rr*.75);
+            int c0=color(i%2==0?0x3AA8F0:0x7FD6FF,.38),c1=color(0xBDEEFF,.32),c2=color(0xF0FCFF,.45);
+            quad(GlowMesh.SOLID,FULL,A0,A1,B1,B0,0,1,c0,c0,c0,c0);
+            quad(GlowMesh.SOLID,FULL,A1,A2,B2,B1,0,1,c0,c1,c1,c0);
+            quad(GlowMesh.SOLID,FULL,A2,apex,apex,B2,0,1,c1,c2,c2,c1);
+            beam(LINE,A0,A1,.03,0xE8FAFF,scale*.6,scale*.6);beam(LINE,A1,A2,.03,0xE8FAFF,scale*.6,scale*.6);beam(LINE,A2,apex,.03,0xE8FAFF,scale*.6,scale*.8);
+            double[] o=p(Math.cos(g),0,Math.sin(g));
+            shard(add(base,o,rr*.8),add(add(base,o,rr*1.7),up,(.8+.8*rnd(i,9))*grow),.22*grow,a,0x4FB8FF);
+        }
+        // Winged crystal flare.
+        for(int sg=-1;sg<=1;sg+=2){
+            double[] elbow=add(add(back,R,sg*1.3*grow),up,1.6*grow);
+            shard(back,elbow,.38*grow,a,0x8FDCFF);
+            for(int i=0;i<8;i++){
+                double q=i/7.0,ang=1.1-q*2.0,len=(3.2-1.4*q)*grow;
+                double[] root=lerp(elbow,back,q*.6);
+                double[] dir=unit(add(add(add(p(0,0,0),R,sg*Math.cos(ang)),up,Math.sin(ang)),H,.2));
+                shard(root,add(root,dir,len),.3*grow,a,i%2==0?0x5CC4FF:0x2F8CF0);
+            }
+        }
+        dot(x,y+1.6,z,2.4*grow,2.4*grow,0x3A9CFF,scale*.25);
+        flat(GlowMesh.LIGHT,DOT,x,y+.03,z,2.6*grow,0x7FD0FF,scale*.35);
+    }
+    /** The floating pink-magenta seal that gathers Heaven's Fall stones. */
+    public void stoneSealDraw(double ax,double ay,double az,double fx,double fz,double age,double a){
+        clock=age;t=age;
+        double[] F0=unit(p(fx,0,fz)),S=stoneSeal(ax,ay,az,F0[0],F0[2]),R=p(-F0[2],0,F0[0]),up=p(0,1,0);
+        hexSeal(S,R,up,1.5*(.6+.4*a),age*.05,0xFF3FA8,(calm?.5:1)*a);
+        for(int i=0;i<6;i++){
+            double k=(age*.05+i/6.0)%1;
+            double[] P=planePoint(add(S,F0,-.3),R,up,i*1.047+age*.03,2.6-1.8*k);
+            blackRock(P[0],P[1],P[2],.22*a,age*.2+i,a,i+10);
+        }
+    }
+    public static double[] stoneSeal(double ax,double ay,double az,double fx,double fz){return new double[]{ax+fx*1.6,ay+3.4,az+fz*1.6};}
+    private void blackRock(double x,double y,double z,double r,double rotation,double alpha,int salt){
+        double[][][] pts=new double[3][6][];
+        for(int j=0;j<3;j++)for(int i=0;i<6;i++){
+            double f=-.9+j*.9,g=i*1.0472+rotation+j*.4;
+            double d=r*(.6+.8*rnd(salt*31+i+j*6,41));
+            pts[j][i]=p(x+d*Math.cos(f)*Math.cos(g),y+d*Math.sin(f),z+d*Math.cos(f)*Math.sin(g));
+        }
+        double[] top=p(x,y+r*1.1,z),bot=p(x,y-r*1.1,z);
+        for(int i=0;i<6;i++){
+            int k=(i+1)%6;
+            int c=color(mix(0x0C0A0E,0x3A2A3A,rnd(salt*17+i,68)),alpha),e=color(0x5A3A55,alpha);
+            quad(GlowMesh.SOLID,FULL,pts[0][i],pts[0][k],pts[1][k],pts[1][i],0,1,c,c,c,c);
+            quad(GlowMesh.SOLID,FULL,pts[1][i],pts[1][k],pts[2][k],pts[2][i],0,1,e,e,e,e);
+            quad(GlowMesh.SOLID,FULL,pts[2][i],pts[2][k],top,top,0,1,c,c,c,c);
+            quad(GlowMesh.SOLID,FULL,pts[0][i],bot,bot,pts[0][k],0,1,c,c,c,c);
+        }
+    }
+    private void hexSeal(double[] C,double[] U,double[] V,double r,double spin,int rgb,double a){
+        if(a<.01||r<.05)return;
+        int n=Math.max(24,many(48));
+        for(int i=0;i<n;i++){
+            double g=i*Math.PI*2/n,h=(i+1)*Math.PI*2/n;
+            beam(LINE,planePoint(C,U,V,g,r),planePoint(C,U,V,h,r),r*.06,rgb,a,a);
+            beam(LINE,planePoint(C,U,V,g,r*.82),planePoint(C,U,V,h,r*.82),r*.03,rgb,a,a);
+            if(i%2==0)beam(LINE,planePoint(C,U,V,g+spin,r*.85),planePoint(C,U,V,g+spin+.05,r*.96),r*.025,rgb,a*.9,a*.9);
+        }
+        for(int k=0;k<2;k++)for(int i=0;i<3;i++){
+            double g=spin+k*Math.PI/3+i*Math.PI*2/3;
+            beam(LINE,planePoint(C,U,V,g,r*.82),planePoint(C,U,V,g+Math.PI*2/3,r*.82),r*.045,mix(rgb,0xFFFFFF,.3),a,a);
+        }
+        for(int i=0;i<6;i++){
+            double g=-spin+i*Math.PI/3;
+            beam(LINE,planePoint(C,U,V,g,r*.3),planePoint(C,U,V,g+Math.PI/3,r*.3),r*.035,rgb,a,a);
+        }
+        dot(C[0],C[1],C[2],r*1.2,r*1.2,rgb,a*.3);
+    }
+    private void redArcs(double[] A,double[] B,double a){
+        double[] d=unit(sub(B,A)),sd=planeSide(d),up=unit(cross3(d,sd));
+        int frame=(int)(clock/1.5);
+        for(int i=0;i<3;i++){
+            double[] last=A;
+            for(int j=1;j<=6;j++){
+                double q=j/6.0;
+                double[] P=j==6?B:planePoint(lerp(A,B,q),sd,up,rnd(i*9+j,frame)*6.283,.22*Math.sin(Math.PI*q));
+                beam(LINE,last,P,.05,0xFF1A2A,a,a);
+                beam(LINE,last,P,.018,0xFFC0C0,a,a);
+                last=P;
+            }
+        }
+    }
+    private void flareScene(int phase,double age,int ticks,double radius,double ax,double ay,double az,double fx,double fz,double x,double y,double z){
+        double scale=calm?.5:1;
+        double[] F0=unit(p(fx,0,fz)),gem=staffHeld?staffGem(ax,ay,az,F0[0],F0[2]):palm(ax,ay,az,F0[0],F0[2]);
+        if(phase==0){
+            double[] S=add(gem,F0,STAFF_SEAL_GAP);
+            redArcs(gem,S,scale);
+            dot(gem[0],gem[1],gem[2],.2,.2,0xFF3040,scale*.8);
+            dot(S[0],S[1],S[2],1.1,1.1,0xFF2030,scale*.3);
+            return;
+        }
+        double[] T=p(x,y+1,z),D=unit(sub(T,gem)),S=add(gem,D,STAFF_SEAL_GAP);
+        if(phase==2){
+            double u=safe(age/Math.max(1,ticks*.5));
+            redArcs(gem,S,scale);
+            double[] end=lerp(S,T,u);
+            double w=.9,a=scale;
+            cylinder(S,end,w,0xFFB040,a*.3,12);
+            beam(STREAK,S,end,w*3,0xFF3010,a*.5,a*.5);
+            beam(LINE,S,end,w*2,0xFF7A1A,a*.8,a*.8);
+            beam(LINE,S,end,w*.9,0xFFF0B0,a,a);
+            double[] sd=planeSide(D),up=unit(cross3(D,sd));
+            for(int i=0;i<many(14);i++){
+                final double g0=i*2.4;
+                thread(q->planePoint(lerp(S,end,q),sd,up,g0+q*6-clock*.5,w*(1+.25*Math.sin(q*20+clock*.8+g0))),q->a*.7,16,.18,i%2==0?0xFF4010:0xFF9020);
+            }
+            dot(end[0],end[1],end[2],1.6,1.6,0xFFE0A0,a*.8);
+            return;
+        }
+        if(phase!=3)return;
+        double r=Math.max(3,radius),a=scale*(1-smooth((age-(life-15))/15));
+        double boom=out3(age/8),fadeB=1-smooth((age-12)/20);
+        if(fadeB>0){
+            double R=r*.75*boom;
+            ball(x,y+R*.5,z,Math.max(.2,R),0xFF5A1A,a*fadeB*.8,a*fadeB*.6,a*fadeB*.1,clock*.05);
+            dot(x,y+R*.5,z,R*.8,R*.8,0xFFE0A0,a*fadeB*.6);
+            plume(x,y,z,Math.max(.2,r*boom),3+r*.4*boom,40,a*fadeB,0xFF7C21,0xC31924,0xFFF3BB);
+            pulse(x,y+.08,z,Math.max(.2,r*boom),.22,a*fadeB*.85,0xFF7C21,0xFFF3BB);
+        }
+        embers(x,y,z,r,5,a,0xFF7C21,0xFFF3BB);
+        double sm=smooth((age-10)/10);
+        for(int i=0;i<many(16);i++){
+            double k=(age*.02+rnd(i,31))%1,g=rnd(i,32)*6.283,d=r*.5*rnd(i,33);
+            blot(GlowMesh.SOLID,x+Math.cos(g)*d,y+.5+k*4,z+Math.sin(g)*d,.8+k,0x2A2422,a*sm*.45*Math.sin(Math.PI*k),false);
+        }
+    }
+    /** Growing hold indicator: fills toward the next tier threshold and flashes when it is crossed. */
+    private void holdGauge(double x,double y,double z,double fx,double fz,double age,int[] marks,int[] colors){
+        int tier=0;while(tier<marks.length&&age>=marks[tier])tier++;
+        double from=tier==0?0:marks[tier-1];
+        double fill=tier<marks.length?safe((age-from)/(marks[tier]-from)):1;
+        double r=.35+.22*tier+.12*fill;
+        int c=colors[Math.min(tier,colors.length-1)];
+        double a=(calm?.5:1)*smooth((age+1)/3);
+        double[] C=p(x,y,z),U=p(-fz,0,fx),V=p(0,1,0);
+        int n=32;
+        for(int i=0;i<n;i++){
+            double g=Math.PI/2-i*Math.PI*2/n,h=Math.PI/2-(i+1)*Math.PI*2/n;
+            boolean on=(i+1)/(double)n<=fill+1e-6;
+            beam(LINE,planePoint(C,U,V,g,r),planePoint(C,U,V,h,r),on?.06:.025,c,a*(on?1:.3),a*(on?1:.3));
+        }
+        for(int k=0;k<=tier;k++){
+            double rr=r*(.7-.15*k);
+            if(rr<=.05)break;
+            for(int i=0;i<6;i++){
+                double g=i*Math.PI/3+clock*.05*(k%2==0?1:-1),h=g+Math.PI/3;
+                beam(LINE,planePoint(C,U,V,g,rr),planePoint(C,U,V,h,rr),.03,c,a*.8,a*.8);
+            }
+        }
+        if(tier>0){
+            double f=1-smooth((age-from)/8);
+            if(f>0)dot(x,y,z,r*2.2,r*2.2,c,a*f*.8);
+        }
+    }
+    private void holdTier(Page page,double age,double ax,double ay,double az,double fx,double fz){
+        double[] F0=unit(p(fx,0,fz));
+        double[] G=add(add(p(ax,ay+2.45,az),F0,.6),p(0,0,0),0);
+        switch(page){
+            case FREEZE_ZONE,ABSOLUTE_ZERO->holdGauge(G[0],G[1],G[2],F0[0],F0[2],age,new int[]{CrossReverieAttackProfiles.FREEZIA_HOLD_TICKS},new int[]{page==Page.FREEZE_ZONE?0x9FE6FF:0x40E0FF,0xE8FBFF});
+            case MAGIC_MINE->holdGauge(G[0],G[1],G[2],F0[0],F0[2],age,new int[]{CrossReverieAttackProfiles.SUPER_MINE_HOLD},new int[]{0xC8D8FF,0xFFD060});
+            case DARK_PRESS->holdGauge(G[0],G[1],G[2],F0[0],F0[2],age,new int[]{CrossReverieAttackProfiles.DARK_PRESS_GREATER_HOLD},new int[]{0xE2CFB0,0xFFB040});
+            case SHINING_LANCE->holdGauge(G[0],G[1],G[2],F0[0],F0[2],age,new int[]{CrossReverieAttackProfiles.LANCE_DARK_HOLD,CrossReverieAttackProfiles.LANCE_ANNIHILATION_HOLD},new int[]{0xFFC93C,0xC040FF,0xFF4FB0});
+            case DARK_ARC_SEEK->holdGauge(G[0],G[1],G[2],F0[0],F0[2],age,new int[]{CrossReverieAttackProfiles.DARK_ARROW_HOLD,CrossReverieAttackProfiles.DARK_GRAVITY_HOLD,CrossReverieAttackProfiles.DARK_MULTIPLEX_HOLD},new int[]{0xFF3050,0xE040E0,0xA040FF,0xFF1030});
+            default->{}
+        }
+    }
+    private void snowfall(double x,double y,double z,double r,double a){
+        for(int i=0;i<many(160);i++){
+            double g=rnd(i,51)*6.283,d=r*Math.sqrt(rnd(i,52)),k=(clock*.025+rnd(i,53))%1;
+            dot(x+Math.cos(g)*d+Math.sin(clock*.1+i)*.3,y+8*(1-k),z+Math.sin(g)*d,.06,.06,0xFFFFFF,a*.9);
+        }
+    }
+    /** One flat stroke lying on the floor. */
+    private void floorLine(double x0,double y,double z0,double x1,double z1,double w,int rgb,double a){
+        bar(x0,y,z0,x1,z1,w,rgb,a);
+    }
+    private void floorStar(double x,double y,double z,double r,int n,int step,double turn,double w,int rgb,double a){
+        for(int i=0;i<n;i++){
+            double g=turn+i*Math.PI*2/n,h=turn+(i+step)*Math.PI*2/n;
+            floorLine(x+Math.cos(g)*r,y,z+Math.sin(g)*r,x+Math.cos(h)*r,z+Math.sin(h)*r,w,rgb,a);
+        }
+    }
+    /** Thick white pillar with an even core from base to tip. */
+    private void whitePillar(double x,double y,double z,double height,double w,double a){
+        if(height<.05||a<.01)return;
+        double[] lo=p(x,y,z),hi=p(x,y+height,z);
+        beam(LINE,lo,hi,w*3.2,0xB9C8FF,a*.30,a*.22);
+        beam(LINE,lo,hi,w*1.6,0xE8EEFF,a*.65,a*.55);
+        beam(LINE,lo,hi,w*.8,0xFFFFFF,a,a*.92);
+    }
+    /** Elemental funnel: broad colored bands spiraling upward. */
+    private void tornado(double x,double y,double z,double r,double height,double a,int rgb,int dark,int bright,double phase){
+        if(r<.1||height<.2||a<.01)return;
+        int bands=Math.max(3,many(8)),steps=Math.max(10,many(28));
+        for(int i=0;i<bands;i++){
+            double start=phase+i*Math.PI*2/bands+clock*.16;
+            double[] last=null;
+            for(int j=0;j<=steps;j++){
+                double q=j/(double)steps,g=start+q*7.5,d=r*(.45+.55*q)*(.9+.1*Math.sin(q*9+i+clock*.2));
+                double[] next=p(x+Math.cos(g)*d,y+height*q,z+Math.sin(g)*d);
+                if(last!=null){
+                    double f=a*Math.sin(Math.PI*Math.min(1,q*1.05+.04));
+                    beam(STREAK,last,next,r*.30,i%2==0?rgb:dark,f*.55,f*.55);
+                    beam(LINE,last,next,r*.07,bright,f*.6,f*.6);
+                }
+                last=next;
+            }
+        }
+        // A translucent body so each element reads as a mass, not only strands.
+        int seg=Math.max(8,many(20)),rows=4;
+        for(int j=0;j<rows;j++)for(int i=0;i<seg;i++){
+            double v0=j/(double)rows,v1=(j+1)/(double)rows;
+            double g0=phase+clock*.12+i*Math.PI*2/seg+v0*1.5,g1=g0+Math.PI*2/seg;
+            double d0=r*(.45+.5*v0),d1=r*(.45+.5*v1);
+            double tw=.35;
+            int c0=color(i%2==0?rgb:dark,a*.30*Math.sin(Math.PI*(.1+.8*v0))),c1=color(i%2==0?rgb:dark,a*.30*Math.sin(Math.PI*(.1+.8*v1)));
+            quad(GlowMesh.LIGHT,FULL,p(x+Math.cos(g0+tw)*d1,y+height*v1,z+Math.sin(g0+tw)*d1),p(x+Math.cos(g0)*d0,y+height*v0,z+Math.sin(g0)*d0),
+                p(x+Math.cos(g1)*d0,y+height*v0,z+Math.sin(g1)*d0),p(x+Math.cos(g1+tw)*d1,y+height*v1,z+Math.sin(g1+tw)*d1),0,1,c1,c0,c0,c1);
+        }
+        int puffs=Math.max(4,many(12));
+        for(int i=0;i<puffs;i++){
+            double q=(i/(double)puffs+clock*.02)%1,g=phase+i*2.4+clock*.16,d=r*(.3+.5*q);
+            double s=r*(.35+.35*q);
+            dot(x+Math.cos(g)*d,y+height*q,z+Math.sin(g)*d,s,s*.8,i%3==0?bright:rgb,a*.32*Math.sin(Math.PI*q));
+        }
+    }
+    /** Soft round blot built from a fading fan, usable on either mesh. */
+    private void blot(int list,double x,double y,double z,double s,int rgb,double a,boolean floor){
+        if(s<.05||a<.01)return;
+        int n=10,c=color(rgb,a),e=color(rgb,0);
+        double[] o=p(x,y,z);
+        for(int i=0;i<n;i++){
+            double g=i*Math.PI*2/n,h=(i+1)*Math.PI*2/n;
+            double[] A=floor?p(x+Math.cos(g)*s,y,z+Math.sin(g)*s):p(x+(rx*Math.cos(g)+ux*Math.sin(g))*s,y+(ry*Math.cos(g)+uy*Math.sin(g))*s,z+(rz*Math.cos(g)+uz*Math.sin(g))*s);
+            double[] B=floor?p(x+Math.cos(h)*s,y,z+Math.sin(h)*s):p(x+(rx*Math.cos(h)+ux*Math.sin(h))*s,y+(ry*Math.cos(h)+uy*Math.sin(h))*s,z+(rz*Math.cos(h)+uz*Math.sin(h))*s);
+            quad(list,FULL,o,A,B,o,0,1,c,e,e,c);
+        }
+    }
+    private void apocalypseScene(int phase,double age,int ticks,double radius,double ax,double ay,double az,double fx,double fz,double x,double y,double z){
+        double scale=calm?.50:1.0;double r=Math.max(7,Math.min(10,radius)),height=CrossReverieAttackProfiles.APOCALYPSE_HEIGHT;
+        int n=CrossReverieAttackProfiles.APOCALYPSE_ANCHORS;
+        if(phase==0){
+            double a=scale*smooth(age/12),grow=smooth(age/90);
+            // Gathering at the caster; the staff strike that plants the last anchor crackles near full charge.
+            double sx=ax+fx*.9-fz*.45,sz=az+fz*.9+fx*.45;
+            ring(ax,ay+.06,az,.8+.8*grow,.06,0xC45CFF,a*.6);
+            for(int i=0;i<many(14);i++){
+                double q=(age*.03+rnd(i,7))%1,g=i*2.4+age*.05,d=1.6*(1-q);
+                dot(ax+Math.cos(g)*d,ay+.2+q*2.2,az+Math.sin(g)*d,.08,.08,0xE2A8FF,a*Math.sin(Math.PI*q));
+            }
+            if(age>=76&&age<100){
+                double c=1-smooth((age-80)/20);
+                dot(sx,ay+.15,sz,.9,.5,0xFFFFFF,a*c);
+                for(int i=0;i<6;i++){double g=i*1.047+.3;bar(sx,ay+.08,sz,sx+Math.cos(g)*1.4,sz+Math.sin(g)*1.4,.05,0xFFFFFF,a*c);}
+                lightning(p(sx,ay+1.2,sz),p(sx,ay+.05,sz),71,.06,a*c);
+            }
+            return;
+        }
+        double[] toCaster=unit(p(ax-x,0,az-z));
+        double base=Math.atan2(toCaster[2],toCaster[0]);
+        if(phase==2){
+            double k=ticks/(double)CrossReverieAttackProfiles.APOCALYPSE_DURATION,T=age/k;
+            double a=scale*smooth(age/4);
+            int LIGHT=CrossReverieAttackProfiles.APOCALYPSE_LIGHT,PIL=CrossReverieAttackProfiles.APOCALYPSE_PILLARS,
+                GROUND=CrossReverieAttackProfiles.APOCALYPSE_GROUND,SHOUT=CrossReverieAttackProfiles.APOCALYPSE_SHOUT,CAGE=CrossReverieAttackProfiles.APOCALYPSE_CAGE;
+            // Thirteen anchors, the last planted on the caster's side with a white crackle.
+            for(int i=0;i<n;i++){
+                int order=(i+n-1)%n; // index 0 faces the caster and is planted last
+                double set=smooth((T-order*.9)/3);
+                if(set<=0)continue;
+                double g=base+i*Math.PI*2/n,px=x+Math.cos(g)*r,pz=z+Math.sin(g)*r;
+                double lit=smooth((T-LIGHT-order*.5)/5);
+                flat(GlowMesh.LIGHT,DOT,px,y+.07,pz,.7,0xB98CFF,a*set*.5);
+                dot(px,y+.25,pz,.16+.22*lit,.16+.22*lit,lit>0?0xFFFFFF:0xC9A6FF,a*set*(.45+.55*lit));
+                if(lit>0)dot(px,y+.25,pz,.9*lit,.9*lit,0xC8D4FF,a*lit*.4);
+                double rise=smooth((T-PIL-order*.35)/10),lock=smooth((T-CAGE)/8);
+                double h=height*(.72*rise+.28*lock);
+                whitePillar(px,y+.1,pz,h,.22+.06*lock,a*rise);
+                if(lock>0){
+                    double g2=g+Math.PI*2/n;
+                    beam(LINE,p(px,y+height,pz),p(x+Math.cos(g2)*r,y+height,z+Math.sin(g2)*r),.12,0xE6ECFF,a*lock*.7,a*lock*.7);
+                    beam(LINE,p(px,y+height*.5,pz),p(x+Math.cos(g2)*r,y+height*.5,z+Math.sin(g2)*r),.05,0xB9C8FF,a*lock*.35,a*lock*.35);
+                }
+            }
+            double crack=smooth((T-10)/2)*(1-smooth((T-14)/8));
+            if(crack>0){
+                double px=x+Math.cos(base)*r,pz=z+Math.sin(base)*r;
+                dot(px,y+.3,pz,1.4,.8,0xFFFFFF,a*crack);
+                for(int i=0;i<7;i++){double g=i*.9;bar(px,y+.09,pz,px+Math.cos(g)*1.8,pz+Math.sin(g)*1.8,.06,0xFFFFFF,a*crack);}
+            }
+            // White ground seal joining the pillar bases.
+            double gs=smooth((T-GROUND)/12)*a;
+            if(gs>0){
+                double gy=y+.08;
+                ring(x,gy,z,r,.32,0xFFFFFF,gs*.9);
+                ring(x,gy+.01,z,r*.9,.08,0xDDE6FF,gs*.8);
+                floorStar(x,gy+.02,z,r*.9,n,5,base,.07,0xFFFFFF,gs*.85);
+                floorStar(x,gy+.03,z,r*.62,n,4,base+Math.PI/n,.05,0xDDE6FF,gs*.7);
+                ring(x,gy+.03,z,r*.62,.06,0xFFFFFF,gs*.7);
+                for(int i=0;i<3;i++)ring(x,gy+.04,z,r*(.08+.06*i),.05,0xFFFFFF,gs*.9);
+                flat(GlowMesh.LIGHT,DOT,x,gy-.01,z,r,0xAFC0FF,gs*.18);
+            }
+            // The shout: purple flare around the caster and a small star circle at the feet.
+            double sh=smooth((T-SHOUT)/4)*(1-smooth((T-SHOUT-18)/12))*a;
+            if(sh>0){
+                double up=smooth((T-SHOUT)/10);
+                for(int i=0;i<many(16);i++){
+                    double g=i*2.4+age*.08,d=.6+.5*rnd(i,3),h=1.5+2.2*up*rnd(i,4);
+                    beam(STREAK,p(ax+Math.cos(g)*d,ay+.05,az+Math.sin(g)*d),p(ax+Math.cos(g)*d*1.2,ay+h,az+Math.sin(g)*d*1.2),.35,0xA43CFF,sh*.6,0);
+                }
+                dot(ax,ay+1.2,az,1.6,2.2,0x8E2CFF,sh*.35);
+                ring(ax,ay+.07,az,1.5,.07,0xC46BFF,sh);
+                floorStar(ax,ay+.08,az,1.45,6,2,age*.03,.05,0xD9A0FF,sh);
+            }
+            // Elements: water and ice on the right, fire on the left, then a four-color column.
+            int[] colors={0x3FA8FF,0xFF6A1E,0x3EE07A,0xFFE23A};
+            int[] darks={0x1B5FC8,0xD02A10,0x1E9A4A,0xE0A800};
+            int[] brights={0xCFF4FF,0xFFD27A,0xC8FFD8,0xFFFBD0};
+            double[] right=p(toCaster[2],0,-toCaster[0]);
+            double fill=smooth((T-CrossReverieAttackProfiles.APOCALYPSE_PULSE_1)/30);
+            for(int i=0;i<4;i++){
+                double start=CrossReverieAttackProfiles.apocalypsePulseTick(i)-10;
+                if(T<start)continue;
+                double grow=smooth((T-start)/10);
+                double side=i==0?1:i==1?-1:0;
+                double off=r*.45*(1-fill*.75)*side;
+                double ox=right[0]*off,oz=right[2]*off;
+                if(i>=2){double g=base+i*1.7+age*.05;ox=Math.cos(g)*r*.25;oz=Math.sin(g)*r*.25;}
+                double rr=r*(.28+.55*fill)*(.4+.6*grow);
+                tornado(x+ox,y+.1,z+oz,rr,height*(.35+.65*grow)*(.6+.4*fill),a*grow*(i<2?.9:.75),colors[i],darks[i],brights[i],i*1.6);
+                if(i==0&&T<start+20)for(int j=0;j<many(10);j++){
+                    double g=j*2.4,d=rr*(.5+.6*rnd(j,9));
+                    beam(LINE,p(x+ox+Math.cos(g)*d,y+.1,z+oz+Math.sin(g)*d),p(x+ox+Math.cos(g)*d*1.2,y+1.5+2*rnd(j,8)*grow,z+oz+Math.sin(g)*d*1.2),.18,0xBFF0FF,a*grow*.8,a*grow*.3);
+                }
+                if(i==3)for(int j=0;j<3;j++){
+                    double g=j*2.1+age*.1;
+                    lightning(p(x+Math.cos(g)*r*.6,y+height,z+Math.sin(g)*r*.6),p(x+Math.cos(g+1)*r*.4,y+.2,z+Math.sin(g+1)*r*.4),300+j,.12,a*grow*.8);
+                }
+            }
+            double conv=smooth((T-140)/20);
+            if(conv>0){
+                dot(x,y+height*.45,z,r*.8*conv,height*.5*conv,0xFFFFFF,a*conv*.5);
+                whitePillar(x,y,z,height,.4+1.2*conv,a*conv);
+            }
+            // Translucent blue-white curved barrier on the caster's side.
+            double bar0=smooth((T-CrossReverieAttackProfiles.APOCALYPSE_BARRIER)/10)*a;
+            if(bar0>0){
+                double dist=Math.hypot(ax-x,az-z),at=Math.min(r+1.6,Math.max(1,dist-1.2));
+                int cols=Math.max(8,many(20)),rows=4;
+                for(int c=0;c<cols;c++)for(int w=0;w<rows;w++){
+                    double u0=c/(double)cols,u1=(c+1)/(double)cols,v0=w/(double)rows,v1=(w+1)/(double)rows;
+                    double[] A=shield(x,y,z,base,at,u0,v0),B=shield(x,y,z,base,at,u1,v0),C=shield(x,y,z,base,at,u1,v1),D=shield(x,y,z,base,at,u0,v1);
+                    int c0=color(0x8FD8FF,bar0*.22*(1-v0*.5)),c1=color(0xDDF4FF,bar0*.22*(1-v1*.5));
+                    quad(GlowMesh.LIGHT,FULL,D,A,B,C,0,1,c1,c0,c0,c1);
+                    if(w==rows-1)beam(LINE,D,C,.08,0xE8F8FF,bar0*.7,bar0*.7);
+                    if(w==0)beam(LINE,A,B,.08,0x8FD8FF,bar0*.7,bar0*.7);
+                }
+            }
+            return;
+        }
+        if(phase==3){
+            double life0=life,bloom=out3(age/5),opaque=smooth(age/2)*(1-smooth((age-12)/10));
+            double a=scale*(1-smooth((age-(life0-16))/16));
+            double front=r*1.05*bloom;
+            if(!calm&&front>.08)solidNovaDome(x,y+.06,z,front,height*1.05,opaque);
+            double flash=1-smooth(age/18);
+            if(flash>0){
+                dot(x,y+height*.4,z,r*1.6,r*1.6,0xFFFFFF,a*flash*(calm?.15:.6));
+                prismRing(x,y+.12,z,Math.max(.08,front),.14,a*flash);
+            }
+            // Sky seal shatters into glass-like shards.
+            double sh=safe((age-10)/34);
+            if(age>=10&&sh<1){
+                int count=many(110);
+                for(int i=0;i<count;i++){
+                    double g=rnd(i,21)*Math.PI*2,d=r*Math.sqrt(rnd(i,22));
+                    double out=1+sh*(.3+.6*rnd(i,23)),fall=sh*sh*(4+6*rnd(i,24));
+                    double sx=x+Math.cos(g)*d*out,sy=y+height-fall,sz=z+Math.sin(g)*d*out;
+                    double s=(.18+.4*rnd(i,25))*(1-sh*.5),spin=age*.2+i;
+                    double fa=a*(1-sh);
+                    double[] A=p(sx+Math.cos(spin)*s,sy+s,sz+Math.sin(spin)*s),B=p(sx-Math.cos(spin)*s*.6,sy-s,sz-Math.sin(spin)*s*.6),C=p(sx+Math.sin(spin)*s*.8,sy,sz-Math.cos(spin)*s*.8);
+                    int c=color(i%3==0?0xFFE7A8:0xD8C2FF,fa*.75);
+                    quad(GlowMesh.LIGHT,FULL,A,B,C,C,0,1,c,c,c,c);
+                    beam(LINE,A,B,.03,0xFFFFFF,fa,fa*.6);
+                }
+            }
+            // Smoke clears over a rubble-strewn floor.
+            double smoke=smooth((age-30)/10)*(1-smooth((age-48)/24));
+            if(smoke>0&&!calm){
+                int puffs=many(40);
+                for(int i=0;i<puffs;i++){
+                    double g=i*2.4+age*.01,d=r*(.2+.8*rnd(i,31))*(1+age*.006),s=1.6+1.6*rnd(i,32);
+                    double sx=x+Math.cos(g)*d,sy=y+.8+3*rnd(i,33)+age*.03,sz=z+Math.sin(g)*d;
+                    blot(GlowMesh.SOLID,sx,sy,sz,s,i%2==0?0x3A3640:0x55505C,smoke*.6,false);
+                }
+            }
+            double rubble=smooth((age-14)/6)*(1-smooth((age-(life0-14))/14));
+            if(rubble>0&&!calm){
+                blot(GlowMesh.SOLID,x,y+.05,z,r*.95,0x1C1A20,rubble*.85,true);
+                for(int i=0;i<many(36);i++){
+                    double g=rnd(i,41)*Math.PI*2,d=r*(.25+.7*rnd(i,42)),s=.25+.5*rnd(i,43);
+                    block(x+Math.cos(g)*d,y+s*.3,z+Math.sin(g)*d,s,g,.3*rnd(i,44),i%2==0?0x4A4750:0x2E2C33,rubble);
+                }
+            }
+        }
+    }
+    private static double[] shield(double x,double y,double z,double base,double at,double u,double v){
+        double g=base+(u-.5)*1.3,h=7*Math.sin(Math.PI*(.15+.7*u));
+        double d=at-.8*v*v;
+        return p(x+Math.cos(g)*d,y+h*v,z+Math.sin(g)*d);
     }
     /** Opaque world-space light column, not a screen flash. */
     private void matoiColumn(double x,double y,double z,double r,double high,double a){
@@ -762,20 +1428,18 @@ public final class DiabloFluidScenes extends GlowPieces {
             embers(x,y,z,r,1.2,fade,0xDCEEFF,0xFFFFFF);return;
         }
         if(phase==0){
-            iceSeal(hx,hy,hz,dx,dz,page==Page.CROSS_BLIZZARD?1.8:.68,fade);
-            if(page==Page.FREEZE_ZONE&&t>=CrossReverieAttackProfiles.FREEZIA_HOLD_TICKS-12)
+            if(!pngSeals)iceSeal(hx,hy,hz,dx,dz,page==Page.CROSS_BLIZZARD?1.8:.68,fade);
+            if(!pngSeals&&page==Page.FREEZE_ZONE&&t>=CrossReverieAttackProfiles.FREEZIA_HOLD_TICKS-12)
                 for(int i=0;i<6;i++){double g=i*Math.PI/3;ring(ax+Math.cos(g)*4,ay+6,az+Math.sin(g)*4,1.7,.075,0xD4F4FF,fade);}
             return;
         }
         if(page==Page.FREEZE_ZONE){
             if(phase==2){
                 double u=safe(q),px=hx+(x-hx)*u,py=hy+(y-hy)*u,pz=hz+(z-hz)*u;
-                for(int i=-1;i<=1;i+=2){
-                    beam(LINE,p(px-dz*.52,py-.52*i,pz+dx*.52),p(px+dz*.52,py+.52*i,pz-dx*.52),.26,0x8DDCFF,fade,fade);
-                    beam(LINE,p(px-dz*.38,py-.38*i,pz+dx*.38),p(px+dz*.38,py+.38*i,pz-dx*.38),.09,0xFFFFFF,fade,fade);
-                }
-                frostSpire(px,py-.35,pz,.22,.85,fade*.92,3);
-                dot(px,py,pz,.28,.28,0xDFFFFF,fade*.45);
+                double[] P=p(px,py,pz),D=unit(p(x-hx,y-hy,z-hz));
+                darkTube(add(P,D,-.6),add(P,D,.5),.2,0,6,0x7FD4FF,0xE8FBFF,fade);
+                beam(STREAK,P,add(P,D,-2),.25,0x8DDCFF,fade*.8,0);
+                dot(px,py,pz,.45,.45,0xDFFFFF,fade*.6);
             }else{
                 for(int i=0;i<5;i++){double g=i*2.399963;dot(x+Math.cos(g)*.8*out3(t/8),y+.3+t*.04,z+Math.sin(g)*.8*out3(t/8),.1,.23,0xE7FFFF,fade);}
             }
@@ -813,14 +1477,6 @@ public final class DiabloFluidScenes extends GlowPieces {
             double full=smooth(t/Math.max(1,page.chargeTicks));
             double a=fade*.88;
             switch(page){
-                case DARK_ARC_SEEK -> {
-                    double r=.25+.75*full;
-                    thread(v->{double g=(v-.5)*2.5+clock*.06;return p(hx+Math.cos(g)*r,hy+Math.sin(g)*r,hz+dz*.18);},v->a*Math.sin(Math.PI*v),24,.10,rgb);
-                }
-                case BLACK_HOLE_ARROW -> {
-                    vortices(hx,hy-.6,hz,1.0+full,1,a*.75,rgb,dark,bright,true);
-                    arc(hx-dx*.65,hy,hz-dz*.65,hx+dx*.8,hy,hz+dz*.8,.08,a,rgb,bright,false);
-                }
                 case ABSOLUTE_ZERO -> {
                     for(int i=0;i<5;i++){double g=i*6.283/5+clock*.025,r=.55+full*.6;
                         beam(STREAK,p(hx+Math.cos(g)*r,hy-.44,hz+Math.sin(g)*r),p(hx+Math.cos(g)*r*.6,hy+.8+full*.55,hz+Math.sin(g)*r*.6),.12,rgb,a*.8,a*.35);}
@@ -830,18 +1486,21 @@ public final class DiabloFluidScenes extends GlowPieces {
                     plume(hx,hy-.65,hz,.6+full*.48,.75+full*1.05,17,a,rgb,dark,bright);
                     ribbons(hx,hy-.55,hz,.7+full,1.6,4,.85,a,rgb,bright);
                 }
-                case GRAVITY_ABYSS -> {
-                    vortices(ax,ay+.08,az,1.3+2*full,2.4,a,rgb,dark,bright,true);
-                    ball(hx,hy+.45,hz,.15+.55*full,dark,a*.58,a*.52,a*.02,clock*.03);
-                }
                 case SHINING_LANCE -> {
-                    dot(hx,hy,hz,.45+.45*full,.45+.45*full,bright,a*.7);
-                    prismRing(hx,hy,hz,.4+.8*full,.06,a);
-                    prismBeam(hx-dx*.45,hy,hz-dz*.45,hx+dx*(.65+full),hy,hz+dz*(.65+full),.13+.16*full,a*.77);
+                    double[] F=p(dx,0,dz),H=p(hx,hy,hz),A=add(H,F,-.5-.3*full),B=add(H,F,.6+1.3*full);
+                    dust(A,B,a*(1-.6*full),0xFFC93C);
+                    shiningLance(A,B,.04+.10*full,a*(.3+.7*full));
+                    if(staffHeld){
+                        double[] S0=p(ax+dx*.3-dz*.42,ay+.15,az+dz*.3+dx*.42),S1=p(ax+dx*.3-dz*.42,ay+2.05,az+dz*.3+dx*.42);
+                        cylinder(S0,S1,.09,0xFFE9A0,a*.4*full,10);
+                        beam(STREAK,S0,S1,.3,0xFF9A1E,a*.35*full,a*.35*full);
+                        thread(v->{double g=v*18-clock*.4;return p(S0[0]+Math.cos(g)*.14,S0[1]+1.9*v,S0[2]+Math.sin(g)*.14);},v->a*full*.8,36,.03,0xFFC93C);
+                    }
                 }
                 case DARKNESS_LANCE -> {
-                    arc(hx-dx*.9,hy,hz-dz*.9,hx+dx*full,hy+.3,hz+dz*full,.13,a,dark,bright,false);
-                    ribbons(hx,hy-.4,hz,.65,1.5,4,.7,a,rgb,bright);
+                    double[] F=p(dx,0,dz),H=p(ax+dx*.82+dz*.49,hy,az+dz*.82-dx*.49),A=add(H,F,-.5-.3*full),B=add(H,F,.6+1.3*full);
+                    dust(A,B,a*(1-.6*full),0xC04BFF);
+                    darknessLance(A,B,.04+.10*full,a*(.3+.7*full));
                 }
                 case DARK_PRESS -> {
                     darkPressArray(hx,hy,hz,1.2,.38+full*.17,clock*.045,a,t>=CrossReverieAttackProfiles.DARK_PRESS_GREATER_HOLD);
@@ -853,36 +1512,17 @@ public final class DiabloFluidScenes extends GlowPieces {
         }
         if(phase==2){
             switch(page){
-                case DARK_ARC_SEEK -> {
-                    double u=safe(q),px=hx+(x-hx)*u,py=hy+(y-hy)*u,pz=hz+(z-hz)*u;
-                    if(t<6)multiplexBow(hx,hy,hz,dx,dz,1.3,fade*(1-smooth(t/6)));
-                    double vx=px-hx,vy=py-hy,vz=pz-hz,len=Math.max(.001,Math.sqrt(vx*vx+vy*vy+vz*vz)),tail=Math.min(.9,len);
-                    arc(px-vx/len*tail,py-vy/len*tail,pz-vz/len*tail,px,py,pz,.11,fade,rgb,bright,true);
-                    dot(px,py,pz,.24,.24,bright,fade*.8);
-                }
-                case BLACK_HOLE_ARROW -> {
-                    double u=safe(q),px=hx+(x-hx)*u,py=hy+(y-hy)*u,pz=hz+(z-hz)*u;
-                    multiplexArrow(px,py,pz,dx,dz,fade);
-                    vortices(px,py-.4,pz,.45,.55,fade*.38,rgb,dark,bright,true);
-                }
-                case SHINING_LANCE -> prismBeam(hx,hy,hz,x,y,z,.62,fade);
-                case DARKNESS_LANCE -> {
-                    arc(hx,hy,hz,x,y,z,.48,fade,rgb,bright,false);
-                    arc(hx,hy,hz,x,y,z,.19,fade,dark,bright,true);
-                }
+                case SHINING_LANCE -> lanceFlight(p(hx,hy,hz),p(x,y,z),q,fade,true);
+                case DARKNESS_LANCE -> lanceFlight(p(ax+dx*.82+dz*.49,hy,az+dz*.82-dx*.49),p(x,y,z),q,fade,false);
                 case ABSOLUTE_ZERO -> {
                     if(radius>=16){
+                        snowfall(x,y,z,radius,fade);
                         for(int i=0;i<many(28);i++){
                             double g=i*2.399963,d=radius*Math.sqrt(rnd(i,77)),drop=(q*1.65+rnd(i,79))%1;
                             double sx=x+Math.cos(g)*d,sz=z+Math.sin(g)*d,sy=y+8*(1-drop);
                             frostSpire(sx,sy-.4,sz,.08,.55,fade*.55,i);
                         }
                     }
-                }
-                case GRAVITY_ABYSS -> {
-                    double r=Math.max(.8,10*(1-.72*s));
-                    vortices(x,y+.03,z,r,3.8,fade,rgb,dark,bright,true);
-                    ball(x,y+1,z,.65+1.3*s,dark,fade*.74,fade*.56,fade*.035,clock*.04);
                 }
                 case DARK_PRESS -> {
                     double h=5.8*(1-s)+.45,r=(radius>=3?1.45:.65)-.14*s;
@@ -904,15 +1544,6 @@ public final class DiabloFluidScenes extends GlowPieces {
         if(phase!=3)return;
         double b=out3(t/8),a=fade;
         switch(page){
-            case DARK_ARC_SEEK -> {
-                for(int i=0;i<3;i++){final double g=i*2.094+clock*.04;thread(v->{double theta=g+v*2.4;return p(x+Math.cos(theta)*2*b,y+.3+Math.sin(Math.PI*v)*1.4*b,z+Math.sin(theta)*2*b);},v->a*Math.sin(Math.PI*v),22,.13,rgb);}
-                dot(x,y+.5,z,.85*(1-s),.85*(1-s),bright,a*.8);
-            }
-            case BLACK_HOLE_ARROW -> {
-                double rr=4*(1-.72*s);vortices(x,y+.1,z,rr,2.0,a,rgb,dark,bright,true);
-                ball(x,y+.65,z,.4+1.15*b*(1-s),dark,a*.88,a*.62,a*.02,-clock*.045);
-                pulse(x,y+.08,z,4*b*(1-.45*s),.12,a*.57,rgb,bright);
-            }
             case ABSOLUTE_ZERO -> {
                 boolean wide=radius>=16;
                 double max=wide?16:Math.max(3,radius),rr=max*safe(t/(wide?32:12));
@@ -923,6 +1554,7 @@ public final class DiabloFluidScenes extends GlowPieces {
                     double h=(wide?.9:1.1)+(wide?3.8:1.4)*rnd(j,82);
                     frostSpire(x+Math.cos(angle)*dist,y-.05,z+Math.sin(angle)*dist,.22+.47*rnd(j,83),h*spikeGrowth,frozen*.89,j);
                 }
+                if(wide)snowfall(x,y,z,max,fade);
                 if(wide&&t<42)for(int i=0;i<many(24);i++){
                     double g=i*2.399963,d=max*Math.sqrt(rnd(i,77)),drop=(t*.07+rnd(i,79))%1;
                     frostSpire(x+Math.cos(g)*d,y+7.2*(1-drop),z+Math.sin(g)*d,.07,.42,a*.70,i);
@@ -934,24 +1566,19 @@ public final class DiabloFluidScenes extends GlowPieces {
                 ball(x,y+.45,z,rr*.7,rgb,a*.66,a*.45,a*.016,clock*.021);
                 pulse(x,y+.08,z,rr,.22,a*.85,rgb,bright);embers(x,y,z,7,5,a,rgb,bright);
             }
-            case GRAVITY_ABYSS -> {
-                double rr=10*(1-.83*s);vortices(x,y+.1,z,rr,4.4,a,rgb,dark,bright,true);
-                ball(x,y+1.2,z,2.4*(1-.8*s),rgb,a*.81,a*.74,a*.02,-clock*.037);
-                plume(x,y,z,rr,2.6,24,a*.38,rgb,dark,bright);
-            }
             case SHINING_LANCE -> {
                 // Beam endpoint is the actual server contact, never a guessed extended range.
-                double envelope=smooth(t/1.0)*(1-smooth((t-9)/22));
-                prismBeam(hx,hy,hz,x,y,z,1.55*envelope+.12,a*envelope);
-                prismRing(x,y+.1,z,3.2*b,.17,a*.70);
-                flat(GlowMesh.LIGHT,DOT,x,y-.2,z,3.8*b,0xCEDFFF,a*.34*envelope);
-                dot(x,y,z,1.9*b,1.2*b,bright,a*.65*envelope);
+                double envelope=1-smooth((t-6)/20);
+                double[] T=p(x,y,z),D=unit(sub(T,p(hx,hy,hz)));
+                shiningLance(add(T,D,-2.6),add(T,D,.4),.16,a*envelope);
+                ring(x,y+.1,z,2.6*b,.14,0xFFC93C,a*.7);
+                dot(x,y,z,1.6*b,1.2*b,0xFFF2B0,a*.7*envelope);
             }
             case DARKNESS_LANCE -> {
-                double envelope=smooth(t/1.5)*(1-smooth((t-4)/11));
-                arc(hx,hy,hz,x,y,z,.65*envelope,a*envelope,rgb,bright,false);
-                arc(hx,hy,hz,x,y,z,.23,a*.46,dark,bright,true);
-                plume(x,y-.15,z,1.5*b,2.3*b,19,a*.68,rgb,dark,bright);
+                double envelope=1-smooth((t-4)/11);
+                double[] T=p(x,y,z),D=unit(sub(T,p(ax+dx*.82+dz*.49,hy,az+dz*.82-dx*.49)));
+                darknessLance(add(T,D,-2.6),add(T,D,.4),.16,a*envelope);
+                plume(x,y-.15,z,1.5*b,2.3*b,19,a*.68,0xC02BD8,0x5A0F8A,0xFFFFFF);
             }
             case DARK_PRESS -> {
                 double r=Math.max(.10,(radius>=3?1.2:.65)*(1-s));
@@ -1003,10 +1630,32 @@ public final class DiabloFluidScenes extends GlowPieces {
         if(page==null||page==Page.FLIGHT||phase==1||!Double.isFinite(age)||age<0||ticks<=0)return;
         int duration=visualLife(page,phase,ticks);
         if(age>=duration)return;
-        t=age;clock=age;life=duration;seed=nonce;
+        t=age;clock=age;life=duration;seed=nonce;drawing=page;
         int rgb=hue(page),dark=deep(page),bright=core(page);
         double q=safe(age/ticks),fade=alpha(age,duration,phase==3?1.5:4,phase==3?20:5);
+        if(phase==0&&pngSeals)holdTier(page,age,ax,ay,az,fx0,fz0);
+        if(phase==0&&page==Page.SHINING_LANCE){
+            Page form=CrossReverieAttackProfiles.lanceForm(page,(long)age);
+            if(form==Page.ANNIHILATION_SPHERE){annihilationScene(0,age-CrossReverieAttackProfiles.LANCE_ANNIHILATION_HOLD+20,ticks,radius,ax,ay,az,fx0,fz0,x,y,z);return;}
+            if(form==Page.DARKNESS_LANCE){
+                double[] F0=unit(p(fx0,0,fz0)),H=p(ax+F0[0]*.82+F0[2]*.49,ay+1.36,az+F0[2]*.82-F0[0]*.49);
+                double full=smooth((age-CrossReverieAttackProfiles.LANCE_DARK_HOLD)/15),a=calm?.5:1;
+                double[] A=add(H,F0,-.5-.3*full),B=add(H,F0,.6+1.3*full);
+                dust(A,B,a*(1-.6*full),0xC04BFF);darknessLance(A,B,.06+.08*full,a);return;
+            }
+        }
         if(page==Page.DARK_ARC_SEEK||page==Page.BLACK_HOLE_ARROW||page==Page.GRAVITY_ABYSS||page==Page.MULTIPLEX_MAGIC){darkFamilyScene(page,phase,age,ticks,radius,ax,ay,az,fx0,fz0,x,y,z);return;}
+        if(phase==0&&pngSeals&&(page==Page.ABSOLUTE_ZERO||page==Page.FREEZE_ZONE&&closeIce)){
+            iceAura(ax,ay,az,age);
+            double[] F0=unit(p(fx0,0,fz0)),S=add(palm(ax,ay,az,F0[0],F0[2]),F0,.6);
+            double k=smooth((age-6)/6)*(calm?.5:1);
+            dot(S[0],S[1],S[2],1.0,1.0,0x30D0FF,k*.45);
+            return;
+        }
+        if(page==Page.ABSOLUTE_ZERO&&phase!=0&&radius<16&&pngSeals){encaseScene(phase,age,ax,ay,az,fx0,fz0,x,y,z);return;}
+        if(page==Page.FLARE_BURST){flareScene(phase,age,ticks,radius,ax,ay,az,fx0,fz0,x,y,z);return;}
+        if(page==Page.CROSS_BLIZZARD){blizzardScene(phase,age,ticks,radius,ax,ay,az,fx0,fz0,x,y,z);return;}
+        if(page==Page.ANNIHILATION_SPHERE){annihilationScene(phase,age,ticks,radius,ax,ay,az,fx0,fz0,x,y,z);return;}
         if(page==Page.APOCALYPSE_ABYSS){apocalypseScene(phase,age,ticks,radius,ax,ay,az,fx0,fz0,x,y,z);return;}
         if(page==Page.LIGHTNING_BULLET){
             double scale=calm?.45:1,sx=ax+fx0*.82-fz0*.48,sy=ay+1.42,sz=az+fz0*.82+fx0*.48;
@@ -1094,17 +1743,23 @@ public final class DiabloFluidScenes extends GlowPieces {
         }
         if(page==Page.HEAVENS_FALL){
             if(phase==2){
+                double[] F0=unit(p(fx0,0,fz0)),S=stoneSeal(ax,ay,az,F0[0],F0[2]),R=p(-F0[2],0,F0[0]),up=p(0,1,0);
                 double rise=safe(age/2),u=safe((age-2)/Math.max(1,ticks-2));
-                double side=radius>0?((nonce&1)==0?1.15:-1.15):0;
-                double sx=ax-fz0*side,sy=ay+1.62,sz=az+fx0*side;
-                double px=sx+(x-sx)*u,py=sy+(y-sy)*u-(1-rise)*1.2,pz=sz+(z-sz)*u;
-                boulder(px,py,pz,.92+.12*rnd(0,17),age*.53,1);
+                double[] T=p(x,y,z),D=unit(sub(T,S));
+                for(int i=0;i<5;i++){
+                    double g=i*1.2566+rnd(i,3),lag=i*.06,v=safe(u*1.25-lag);
+                    double[] from=planePoint(S,R,up,g,1.8-1.2*rise);
+                    double[] at=lerp(from,planePoint(T,R,up,g,.35),v);
+                    blackRock(at[0],at[1],at[2],(i==0?.6:.38)+.1*rnd(i,17),age*.6+i,1,i);
+                    if(v>0)beam(STREAK,at,add(at,D,-1.6),.25,0xFF3FA8,(calm?.5:1)*.5,0);
+                }
             }else if(phase==3){
                 double end=1-safe(age/duration);
-                for(int i=0;i<7;i++){
+                for(int i=0;i<9;i++){
                     double g=i*2.399963+rnd(i,60),d=(1-end)*(.8+rnd(i,30));
-                    boulder(x+Math.cos(g)*d,y+Math.sin(age*.38)*(.4+rnd(i,9)),z+Math.sin(g)*d,.10+.16*rnd(i,20),age*.42+i,end);
+                    blackRock(x+Math.cos(g)*d,y+Math.sin(age*.38)*(.4+rnd(i,9)),z+Math.sin(g)*d,.10+.16*rnd(i,20),age*.42+i,end,i);
                 }
+                dot(x,y,z,.9,.9,0xFF3FA8,(calm?.5:1)*end*.5);
             }
             return;
         }

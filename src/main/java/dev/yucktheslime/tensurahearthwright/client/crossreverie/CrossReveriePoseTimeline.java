@@ -83,6 +83,23 @@ public final class CrossReveriePoseTimeline {
         b(12,p(-92,23,29, -92,-23,-29, 5,0,0, 0,0,0, 10,-6,10, -12,6,-10)),
         b(16,p(-52,9,17, -52,-9,-17, -2,0,0, 1,0,0, 3,-3,4, -4,3,-4)));
 
+    // ABSOLUTE ZERO encase: right arm thrust out, left hand bracing the right wrist.
+    private static final Gesture BRACE=g(
+        p(-30,-8,10, -25,20,-10, -2,-6,2, 2,4,0, -6,-4,6, 8,4,-6),
+        p(-70,-12,4, -60,40,-4, 2,-10,2, 0,8,0, -12,-5,8, 12,5,-8),
+        p(-90,-14,0, -84,48,0, 5,-12,2, 2,10,0, -14,-5,9, 14,5,-9),12,
+        b(3,p(-96,-14,0, -90,48,0, 9,-12,2, 4,10,0, -16,-5,10, 16,5,-10)),
+        b(14,p(-90,-14,0, -84,48,0, 6,-12,2, 2,10,0, -14,-5,9, 14,5,-9)),
+        b(20,p(-60,-10,4, -55,30,-4, 2,-6,1, 1,5,0, -6,-3,5, 6,3,-5)));
+    // FLARE BURST: palm thrust forward for the fire beam.
+    private static final Gesture PALM=g(
+        p(-30,10,15, -15,10,-10, -2,-6,2, 2,4,0, -6,-4,6, 8,4,-6),
+        p(-70,-5,8, -25,15,-12, 0,-10,2, 0,8,0, -10,-5,8, 12,5,-8),
+        p(-90,-8,0, -30,15,-14, 4,-12,2, 2,10,0, -14,-5,9, 14,5,-9),12,
+        b(3,p(-98,-8,0, -25,10,-16, 8,-12,2, 4,10,0, -16,-5,10, 16,5,-10)),
+        b(12,p(-90,-8,0, -28,12,-14, 5,-12,2, 2,10,0, -14,-5,9, 14,5,-9)),
+        b(16,p(-55,-5,6, -20,10,-10, 2,-6,1, 1,5,0, -6,-3,5, 6,3,-5)));
+
     // 4. FLARE BURST: large rising sweep, crown the fire, release downward and away.
     private static final Gesture FIRE=g(
         p(-14,34,42, -55,28,-18, 1,13,5, 4,-10,-2, 6,-7,9, -10,6,-8),
@@ -222,7 +239,7 @@ public final class CrossReveriePoseTimeline {
         Map.entry("heavens_fall",EARTH_VOLLEY),
         Map.entry("matoi_izuna",LIGHTNING),Map.entry("lightning_bullet",BULLET),Map.entry("aero_shredder",GRAVITY),Map.entry("freeze_zone",ICE),Map.entry("cross_blizzard",ICE),Map.entry("magic_mine",FIRE),
         Map.entry("dark_bullet",BULLET),Map.entry("dark_arc_seek",ARC),Map.entry("black_hole_arrow",ARROW),
-        Map.entry("absolute_zero",ICE),Map.entry("flare_burst",FIRE),
+        Map.entry("absolute_zero",BRACE),Map.entry("flare_burst",PALM),
         Map.entry("gravity_abyss",GRAVITY),Map.entry("gravity_abyssal",GRAVITY),
         Map.entry("white_nova",WHITE),Map.entry("shining_lance",SHINING),
         Map.entry("darkness_lance",DARK_LANCE),Map.entry("annihilation_sphere",SPHERE),

@@ -23,17 +23,16 @@
   ],
   "boss_buster": [
     "annihilation_sphere",
-    "multiplex_magic"
+    "multiplex_magic",
+    "apocalypse_abyss"
   ],
   "biome_buster": [
     "white_nova"
   ],
-  "world_buster": [
-    "apocalypse_abyss"
-  ],
+  "world_buster": [],
   "headliners": {
     "boss_buster": "multiplex_magic",
     "biome_buster": "white_nova",
-    "world_buster": "apocalypse_abyss"
+    "world_buster": null
   }
 }

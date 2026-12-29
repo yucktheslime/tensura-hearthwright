@@ -25,12 +25,34 @@ final class CrossReverieTerrain {
     private static final Set<Block> EARTH=Set.of(Blocks.GRASS_BLOCK,Blocks.DIRT,Blocks.COARSE_DIRT,Blocks.GRAVEL,Blocks.SAND,Blocks.RED_SAND,Blocks.STONE,Blocks.ANDESITE,Blocks.GRANITE,Blocks.DIORITE,Blocks.TUFF);
     private static final class Job {
         final ServerLevel level;final BlockPos center;final int radius;final int[] ordered;int cursor;
-        final Map<BlockPos,BlockState> basinFloors=new HashMap<>();boolean basinChecked;
+        final Map<BlockPos,BlockState> basinFloors=new HashMap<>();boolean basinChecked,rubble;
         Job(ServerPlayer p,Vec3 at,int radius){level=p.serverLevel();center=BlockPos.containing(at.x,at.y,at.z);this.radius=radius;ordered=CrossReverieTerrainOrder.disc(radius);}
     }
     static void start(ServerPlayer p,Vec3 at,int radius){
         if(!SuperPatchConfig.CROSS_REVERIE_TERRAIN.get()||radius<1||radius>64||JOBS.containsKey(p))return;
         JOBS.put(p,new Job(p,at,radius));
+    }
+    /** Boss-sized rubble crater for Apocalypse Abyss: same default-off gate, no magma or lava. */
+    static void rubble(ServerPlayer p,Vec3 at,int radius){
+        if(!SuperPatchConfig.CROSS_REVERIE_TERRAIN.get()||radius<1||radius>8||JOBS.containsKey(p))return;
+        Job j=new Job(p,at,radius);j.rubble=true;j.basinChecked=true;JOBS.put(p,j);
+    }
+    /** Cross Blizzard's opt-in terrain ice: exposed water becomes vanilla frosted ice, which melts back on its own. */
+    static void frost(ServerPlayer p,Vec3 at,int radius){
+        if(!SuperPatchConfig.CROSS_REVERIE_TERRAIN.get()||radius<1||radius>16)return;
+        ServerLevel l=p.serverLevel();BlockPos c=BlockPos.containing(at.x,at.y,at.z);
+        int placed=0;
+        for(int dx=-radius;dx<=radius;dx++)for(int dz=-radius;dz<=radius;dz++){
+            if(dx*dx+dz*dz>radius*radius||placed>=256)continue;
+            int x=c.getX()+dx,z=c.getZ()+dz;
+            LevelChunk chunk=l.getChunkSource().getChunkNow(x>>4,z>>4);if(chunk==null)continue;
+            int y=chunk.getHeight(Heightmap.Types.WORLD_SURFACE,x&15,z&15);
+            if(Math.abs(y-c.getY())>6)continue;
+            BlockPos pos=new BlockPos(x,y,z);BlockState old=l.getBlockState(pos);
+            if(!old.is(Blocks.WATER)||!old.getFluidState().isSource()||!l.getBlockState(pos.above()).isAir())continue;
+            if(!l.getWorldBorder().isWithinBounds(pos)||!l.mayInteract(p,pos)||protectedColumn(l,x,y,z,chunk))continue;
+            if(l.setBlock(pos,Blocks.FROSTED_ICE.defaultBlockState(),3)){l.scheduleTick(pos,Blocks.FROSTED_ICE,60+l.random.nextInt(60));placed++;}
+        }
     }
     static void clear(ServerPlayer p){JOBS.remove(p);}
     static void tick(ServerPlayer p){
@@ -68,7 +90,7 @@ final class CrossReverieTerrain {
         int y=chunk.getHeight(Heightmap.Types.WORLD_SURFACE,x&15,z&15);
         if(y<l.getMinBuildHeight()+5||Math.abs(y-j.center.getY())>18||protectedColumn(l,x,y,z,chunk))return;
         int dx=x-j.center.getX(),dz=z-j.center.getZ();
-        int depth=(int)Math.floor(4*(1-far)*(1-far)); // shallow outer ring, deeper but bounded center
+        int depth=j.rubble?(int)Math.floor(3*(1-far*far)):(int)Math.floor(4*(1-far)*(1-far)); // shallow outer ring, deeper but bounded center
         // A small level pocket at the impact center; the surrounding scar forms its rim.
         if(j.radius>=8&&Math.max(Math.abs(dx),Math.abs(dz))<=1)depth=4;
         List<BlockPos> positions=new ArrayList<>();List<BlockState> states=new ArrayList<>();
@@ -86,6 +108,7 @@ final class CrossReverieTerrain {
             if(l.getChunkSource().getChunkNow(x>>4,z>>4)!=chunk||!l.getBlockState(at).equals(states.get(i)))return;
             BlockState to;
             if(i<depth)to=Blocks.AIR.defaultBlockState();
+            else if(j.rubble)to=(switch(Math.floorMod(x*31+z*17,4)){case 0->Blocks.COBBLESTONE;case 1->Blocks.GRAVEL;case 2->Blocks.COBBLED_DEEPSLATE;default->Blocks.TUFF;}).defaultBlockState();
             else if(CrossReverieTerrainPattern.magmaCrack(x-j.center.getX(),z-j.center.getZ(),j.radius,j.center.getX(),j.center.getZ()))to=Blocks.MAGMA_BLOCK.defaultBlockState();
             else if(far>.72)to=(states.get(i).is(Blocks.SAND)||states.get(i).is(Blocks.RED_SAND)?states.get(i).getBlock():((x+z)&1)==0?Blocks.COARSE_DIRT:Blocks.GRAVEL).defaultBlockState();
             else if(far<.2&&Math.floorMod(x*31+z*17,11)==0)to=Blocks.OBSIDIAN.defaultBlockState();

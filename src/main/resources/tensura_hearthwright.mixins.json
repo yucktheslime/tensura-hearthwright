@@ -61,6 +61,7 @@
     "McaOnlyUndertakerResurrectionMixin"
   ],
   "client": [
+    "client.TensuraCinematicHudMixin",
     "client.HumanoidModelReputationMixin",
     "client.UnifiedLivingRenderMixin",
     "client.UnifiedModelRenderMixin",

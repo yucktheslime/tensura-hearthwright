@@ -351,7 +351,7 @@ public final class DiabloAttackFixture {
         Vec3 center=p.position().add(forward.scale(page==Page.ABSOLUTE_ZERO||label.equals("FREEZE_CLOSE")?2.0:7));
         // Separate hostile and neutral targets both within all area-effect radii.
         Mob hostile=spawn(p,EntityType.ZOMBIE,center);
-        Mob secondary=spawn(p,EntityType.ZOMBIE,label.equals("FREEZIA")?center.add(forward.scale(5)):page==Page.MULTIPLEX_MAGIC?center.add(forward.scale(-1.35)).add(side.scale(1.45)):center.add(side.scale(page==Page.MAGIC_MINE?4.8:2.8)));
+        Mob secondary=spawn(p,EntityType.ZOMBIE,label.equals("FREEZIA")||page==Page.MULTIPLEX_MAGIC?center.add(forward.scale(5)):center.add(side.scale(page==Page.MAGIC_MINE?4.8:2.8)));
         Mob neutral=spawn(p,EntityType.PIG,center.add(side.scale(-1.8)));
         if(hostile==null||secondary==null||neutral==null){
             if(hostile!=null)hostile.discard();

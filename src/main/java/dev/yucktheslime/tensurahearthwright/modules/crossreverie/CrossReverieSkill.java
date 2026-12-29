@@ -46,7 +46,7 @@ final class CrossReverieSkill extends Skill {
         int count=getModes(skill);
         for(int i=1;i<=count;i++){int next=Math.floorMod(mode+(reverse?-i:i),count);if(facade){
             var candidate=page(next);
-            if(candidate==CrossReverieRules.Page.MATOI_IZUNA||candidate==CrossReverieRules.Page.BLACK_HOLE_ARROW||candidate==CrossReverieRules.Page.GRAVITY_ABYSS||candidate==CrossReverieRules.Page.MULTIPLEX_MAGIC)continue;
+            if(candidate==CrossReverieRules.Page.MATOI_IZUNA||candidate==CrossReverieRules.Page.MULTIPLEX_MAGIC)continue;
             if(candidate==CrossReverieRules.Page.ABSOLUTE_ZERO&&open(who,CrossReverieRules.Page.FREEZE_ZONE.ordinal()+1))continue;
         }if(open(who,next))return next;}
         return mode;

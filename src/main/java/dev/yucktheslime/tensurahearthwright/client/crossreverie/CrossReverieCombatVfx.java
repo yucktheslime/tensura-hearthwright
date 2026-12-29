@@ -54,7 +54,14 @@ public final class CrossReverieCombatVfx {
         Map.entry(Page.NARAKU,             new Profile(2.10f,4.0f,-1.7f,.6f,true)),
         Map.entry(Page.APOCALYPSE_ABYSS,   new Profile(2.90f,9.5f,  .9f,.8f,true))
     );
+    private record Stone(CrossReverieCue cue,ClientLevel level,long first,long last){}
+    private static final Map<Integer,Stone> STONES=new LinkedHashMap<>();
     public static void receive(CrossReverieCue cue){
+        ClientLevel here=Minecraft.getInstance().level;
+        if(here!=null&&cue.page()==Page.HEAVENS_FALL&&cue.phase()==CrossReverieCue.DESCENT){
+            long now=here.getGameTime();Stone old=STONES.get(cue.caster());
+            STONES.put(cue.caster(),new Stone(cue,here,old!=null&&old.level()==here&&now-old.last()<20?old.first():now,now));
+        }
         ClientLevel level=Minecraft.getInstance().level;
         if(level==null){ACTIVE.clear();return;}
         Key key=new Key(cue.caster(),cue.nonce());
@@ -70,14 +77,25 @@ public final class CrossReverieCombatVfx {
         List<FreeziaFrostSurface.Face> frost=cue.page()==Page.ABSOLUTE_ZERO&&cue.phase()==CrossReverieCue.IMPACT&&cue.radius()>=16?FreeziaFrostSurface.capture(level,new Vec3(cue.x(),cue.y(),cue.z())):List.of();
         if(cue.page()==Page.CROSS_BLIZZARD&&cue.phase()==CrossReverieCue.IMPACT)
             frost=FreeziaFrostSurface.capture(level,new Vec3(cue.x(),cue.y(),cue.z())).stream()
-                .filter(face->dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.blizzardCone(face.x()+.5-cue.x(),face.z()+.5-cue.z(),direction.x,direction.z)).toList();
+                .filter(face->face.distance()<=cue.radius()).toList();
         ACTIVE.put(key,new Active(cue,level,level.getGameTime(),origin,direction,frost));
+        if(actor!=null)CrossReverieSealRenderer.receive(cue,level,actor,actor.position(),direction);
         while(ACTIVE.size()>24)ACTIVE.remove(ACTIVE.keySet().iterator().next());
     }
     public static void render(RenderLevelStageEvent event){
         if(event.getStage()!=RenderLevelStageEvent.Stage.AFTER_PARTICLES)return;
         Minecraft mc=Minecraft.getInstance();
-        if(mc.level==null){ACTIVE.clear();return;}
+        if(mc.level==null){ACTIVE.clear();CrossReverieSealRenderer.renderReleased(event);return;}
+        CrossReverieSealRenderer.renderReleased(event);
+        var stones=STONES.values().iterator();
+        while(stones.hasNext()){
+            Stone s=stones.next();
+            var who=mc.level.getEntity(s.cue().caster());
+            double now=mc.level.getGameTime()+event.getPartialTick().getGameTimeDeltaPartialTick(false);
+            double a=Math.min(1,(now-s.first()+1)/4)*Math.max(0,Math.min(1,(s.last()+20-now)/8));
+            if(s.level()!=mc.level||who==null||!who.isAlive()||now-s.last()>=20||now<s.first()){stones.remove();continue;}
+            DiabloFluidRenderer.drawStoneSeal(event,s.cue(),who.getPosition(event.getPartialTick().getGameTimeDeltaPartialTick(false)),who.getLookAngle(),now-s.first(),a);
+        }
         if(ACTIVE.isEmpty())return;
         var buffers=mc.renderBuffers().bufferSource();
         var pose=event.getPoseStack();
@@ -94,11 +112,16 @@ public final class CrossReverieCombatVfx {
             {
                 var actor=mc.level.getEntity(c.caster());
                 if(actor==null||!actor.isAlive()){it.remove();continue;}
-                if(grandDraws<6){DiabloFluidRenderer.draw(event,c,age,c.phase()==CrossReverieCue.CHARGE?actor.getPosition(partial):active.origin().subtract(0,actor.getBbHeight()*.72,0),active.direction(),active.frost());grandDraws++;}
+                if(grandDraws<6){
+                    Vec3 feet=c.phase()==CrossReverieCue.CHARGE?actor.getPosition(partial):active.origin().subtract(0,actor.getBbHeight()*.72,0);
+                    DiabloFluidRenderer.draw(event,c,age,feet,active.direction(),active.frost());
+                    CrossReverieSealRenderer.draw(event,c,age,actor,feet,active.direction());
+                    grandDraws++;
+                }
             }
             if(age>=c.ticks()||c.page()==Page.WHITE_NOVA&&c.phase()==CrossReverieCue.DESCENT)continue;
-            // Dark Press keeps its approved PNG seal. Every other page now uses the
-            // original procedural demonic sigils in DiabloSigilScenes. Matoi keeps its lightning sigil.
+            // Dark Press keeps its approved PNG seal path. Other Forbidden Seals are drawn by
+            // CrossReverieSealRenderer. Matoi keeps its lightning sigil.
             if(c.page()!=Page.DARK_PRESS)continue;
             Profile p=PROFILE.get(c.page());
             if(p==null){it.remove();continue;}

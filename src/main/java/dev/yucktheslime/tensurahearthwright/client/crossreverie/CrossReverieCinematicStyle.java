@@ -14,24 +14,24 @@ public record CrossReverieCinematicStyle(int color, int core, double size, int g
             case AERO_SHREDDER -> new CrossReverieCinematicStyle(0xA9D754,0xF4FFDA,3.1,5,"AERO SHREDDER","Gather the wind","Sweeping gusts","Cyclone dispersal");
             case MAGIC_MINE -> new CrossReverieCinematicStyle(0xC8EBFF,0xFFFFFF,1.3,6,"MAGIC MINE / SUPER MINE","Inscribe; hold to scatter","Wait for contact","White detonation");
             case FREEZE_ZONE -> new CrossReverieCinematicStyle(0x6AD2FF,0xF4FEFF,.68,6,"FREEZE ZONE","Crossed rune","Ice dart","Jagged crystal");
-            case CROSS_BLIZZARD -> new CrossReverieCinematicStyle(0x48AFFF,0xF4FEFF,1.8,6,"CROSS BLIZZARD","Frozen seal","Advancing white wave","Frozen frontier");
+            case CROSS_BLIZZARD -> new CrossReverieCinematicStyle(0x48AFFF,0xF4FEFF,1.8,6,"CROSS BLIZZARD","Cross Blizzard!","Frozen beam","Frozen frontier");
             case MATOI_IZUNA -> new CrossReverieCinematicStyle(0x7661EE,0xFAF5FF,2.4,8,"MATOI IZUNA","Raise the lightning sigil","Forked discharge","Electrical aftershock");
-            case HEAVENS_FALL -> new CrossReverieCinematicStyle(0x696152,0xD7CCB9,.55,3,"HEAVEN’S FALL","Raise rough stone","Stone volley","Shatter");
+            case HEAVENS_FALL -> new CrossReverieCinematicStyle(0x696152,0xD7CCB9,.55,3,"HEAVEN’S FALL","Gather black stone","Stone volley","Shatter");
             case DARK_BULLET -> new CrossReverieCinematicStyle(0x45205D,0xD49AFF,.36,3,"DARK BULLET","Gather a pellet","Dark shot","Disperse");
-            case MULTIPLEX_MAGIC -> new CrossReverieCinematicStyle(0xA62B75,0xF0B6FF,2.7,8,"GRAVITY ABYSS  /  BOSS-BUSTER","Open the seeker mirror","Arrow enters Gravity Well","Delayed abyssal wound");
-            case DARK_ARC_SEEK -> new CrossReverieCinematicStyle(0x7335BD,0xD9B2FF,.85,3,"DARK ARC SEEK","Open the rear mirror","Multiply native spells","Lingering void");
-            case BLACK_HOLE_ARROW -> new CrossReverieCinematicStyle(0x482187,0xC5ABFF,1.3,6,"BLACK HOLE ARROW","Seal the singularity","Arrow released","Gravity collapse");
-            case ABSOLUTE_ZERO -> new CrossReverieCinematicStyle(0x48BFF1,0xD8FAFF,1.35,6,"ABSOLUTE ZERO","Cold crystallizes","Frozen frontier","Crystalline aftermath");
+            case MULTIPLEX_MAGIC -> new CrossReverieCinematicStyle(0xA62B75,0xF0B6FF,2.7,8,"GRAVITY ABYSS  /  BOSS-BUSTER","Gather the abyss","Sky, arrow, seal and comet","The abyss crushes");
+            case DARK_ARC_SEEK -> new CrossReverieCinematicStyle(0x7335BD,0xD9B2FF,.85,3,"DARK ARC SEEK","Chant to the sky","Open the sky vortex","Lingering void");
+            case BLACK_HOLE_ARROW -> new CrossReverieCinematicStyle(0x482187,0xC5ABFF,1.3,6,"BLACK HOLE ARROW","Touch the ground seal","Arrow released","Gravity collapse");
+            case ABSOLUTE_ZERO -> new CrossReverieCinematicStyle(0x48BFF1,0xD8FAFF,1.35,6,"ABSOLUTE ZERO","Brace the wrist","Icy blast","Crystal sculpture");
             case FLARE_BURST -> new CrossReverieCinematicStyle(0xFF5420,0xFFCA63,1.2,8,"FLARE BURST","Concentrating fire","Flame released","Ember rain");
-            case GRAVITY_ABYSS -> new CrossReverieCinematicStyle(0x3827A7,0xB98EFF,1.7,5,"GRAVITY WELL","Tear the plane","Slow inward creep","Lingering fractures");
+            case GRAVITY_ABYSS -> new CrossReverieCinematicStyle(0x3827A7,0xB98EFF,1.7,5,"GRAVITY ABYSS","Raise the rear seal","Abyssal comet","The abyss crushes");
             case WHITE_NOVA -> new CrossReverieCinematicStyle(0xB2DFFF,0xE9F5FF,2.2,8,"WHITE NOVA  /  BIOME-BUSTER","Gathering a spark","Quiet descent","The widening nova");
             case SHINING_LANCE -> new CrossReverieCinematicStyle(0xF6BB48,0xFFF2B7,1.05,4,"SHINING LANCE","Forging the light","Lance released","Light fracture");
             case DARKNESS_LANCE -> new CrossReverieCinematicStyle(0x83246E,0xEB81CB,1.1,4,"DARKNESS LANCE","Forging the dark","Lance released","Dark fracture");
-            case ANNIHILATION_SPHERE -> new CrossReverieCinematicStyle(0xB75BDA,0xF2A0FF,1.8,8,"ANNIHILATION SPHERE  /  BOSS-BUSTER","Condensing the abyss","Singularity descends","Focused annihilation");
+            case ANNIHILATION_SPHERE -> new CrossReverieCinematicStyle(0xB75BDA,0xF2A0FF,1.8,8,"ANNIHILATION SPHERE  /  BOSS-BUSTER","Twin lances raised","Light and dark collide","Annihilation");
             case INFINITY_DETONATION -> new CrossReverieCinematicStyle(0xFF384F,0xFFD47B,2,8,"INFINITY DETONATION","Three detonations converge","Recursive compression","Successive detonations");
             case DARK_PRESS -> new CrossReverieCinematicStyle(0x6944BD,0xB8A0FF,1.2,4,"DARK PRESS","Gathering pressure","Descending pressure","Pressure collapse");
             case NARAKU -> new CrossReverieCinematicStyle(0x146D9B,0x87DDF9,1.5,4,"NARAKU","Opening the dark prison","Abyssal enclosure","Prison collapse");
-            case APOCALYPSE_ABYSS -> new CrossReverieCinematicStyle(0xD960EE,0xFFF0FF,2.6,8,"APOCALYPSE ABYSS  /  WORLD BUSTER","Open the paired domain seals","Four elemental cyclones","White convergence");
+            case APOCALYPSE_ABYSS -> new CrossReverieCinematicStyle(0xD960EE,0xFFF0FF,2.6,8,"APOCALYPSE ABYSS  /  BOSS BUSTER","Plant the anchors","Thirteen pillars","The sky seal shatters");
         };
     }
     /** Maximum motion stays modest and fades continuously to baseline. */
