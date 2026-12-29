@@ -50,6 +50,15 @@ public final class CrossReverieMahouAccess {
         return payer!=holder?payer:null;
     }
 
+    /** Exact eligible Drain Life boundary hit; absorb if payer is unavailable. */
+    public static boolean wardDrainLife(LivingEntity target,float amount,LivingEntity nativeCaster){
+        if(!(target instanceof ServerPlayer holder)||!CrossReverieReflection.equipped(holder))return false;
+        if(nativeCaster instanceof ServerPlayer payer&&!(payer instanceof FakePlayer)
+            &&payer!=holder&&payer.level()==holder.level()&&payer.isAlive()&&!payer.isRemoved())
+            CrossReverieReflection.explicitMagicDamage(holder,payer,target.damageSources().magic(),amount);
+        return true;
+    }
+
     public static boolean reflectFocused(Entity spell,LivingEntity target,LivingEntity actualCaster,DamageSource source,float amount){
         if(!(target instanceof ServerPlayer holder)||!(spell.level() instanceof ServerLevel)
             ||!CrossReverieReflection.equipped(holder))return false;

@@ -73,8 +73,11 @@ final class MahouEmrysReflectionFixture {
                     String chain=chainControl(p,mock.player,intermediary,cooldown,original);
                     if(!chain.startsWith("PASS "))return chain;
                     System.out.println("DIABLO_REFLECTION "+chain);
+                    String drain=drainLifeControl(p,mock.player,intermediary,original);
+                    if(!drain.startsWith("PASS "))return drain;
+                    System.out.println("DIABLO_REFLECTION "+drain);
                 }
-                return "PASS Mahou native Emrys focus returned native source/defense, unknown Zap absorbed, paid chain damage+cooldown returned";
+                return "PASS Mahou native Emrys focus returned native source/defense, unknown Zap absorbed, paid chain damage+cooldown returned; Drain Life boundary reflection";
             }finally{
                 if(data!=null&&dodge>0){data.setDodgeInvulnerability(dodge);data.markDirty();}
             }
@@ -250,6 +253,65 @@ final class MahouEmrysReflectionFixture {
         }finally{
             NeoForge.EVENT_BUS.unregister(incomingHigh);NeoForge.EVENT_BUS.unregister(incomingLow);
             if(payerData!=null){payerData.setDodgeInvulnerability(Math.max(0,priorDodge));payerData.markDirty();}
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static String drainLifeControl(ServerPlayer p,ServerPlayer payer,Mob intermediary,float hp)throws ReflectiveOperationException{
+        Class<?> type=Class.forName(MAHOU+"tile.boundary.DrainLifeBoundaryMahoujinTileEntity");
+        var block=net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mahoutsukai","mahoujin_drain_life_barrier"));
+        if(block==net.minecraft.world.level.block.Blocks.AIR)return "FAIL native Drain Life block registry";
+        var pos=p.blockPosition().above(8);
+        if(!p.serverLevel().isEmptyBlock(pos))return "FAIL native Drain Life fixture air position";
+        p.serverLevel().setBlockAndUpdate(pos,block.defaultBlockState());
+        var tile=p.serverLevel().getBlockEntity(pos);
+        if(!type.isInstance(tile)){p.serverLevel().removeBlock(pos,false);return "FAIL native Drain Life tile";}
+        var casterSet=type.getMethod("setCasterUUID",UUID.class);
+        var casterGet=type.getMethod("getCaster");
+        var barrier=type.getMethod("doBarrier",List.class);
+        var data=io.github.manasmods.tensura.storage.TensuraStorages.getPlayerDataFrom(payer);
+        int priorDodge=data==null?-1:data.getDodgeInvulnerability();
+        // Native Utils.schedule enqueues TickTask; run only this spell's new callback.
+        Field pending=net.minecraft.util.thread.BlockableEventLoop.class.getDeclaredField("pendingRunnables");
+        pending.setAccessible(true);
+        var queue=(java.util.Queue<Runnable>)pending.get(p.serverLevel().getServer());
+        boolean oldInvul=payer.isInvulnerable();
+        int[] returned={0};
+        Consumer<LivingIncomingDamageEvent> observer=e->{
+            if(e.getEntity()==payer&&e.getSource().getEntity()==p&&e.getSource().is(DamageTypes.MAGIC)&&e.getAmount()>0)returned[0]++;
+        };
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST,false,LivingIncomingDamageEvent.class,observer);
+        try{
+            casterSet.invoke(tile,payer.getUUID());
+            if(casterGet.invoke(tile)!=payer)return "FAIL native Drain Life actual tile payer";
+            for(int mode=0;mode<4;mode++){
+                boolean ward=mode!=0,protectedCaster=mode==2,unknown=mode==3;
+                ring(p,ward);clean(p,intermediary,hp);payer.setHealth(payer.getMaxHealth()-4);payer.invulnerableTime=0;
+                payer.setInvulnerable(protectedCaster);
+                if(data!=null){data.setDodgeInvulnerability(0);data.markDirty();}
+                if(unknown){casterSet.invoke(tile,UUID.randomUUID());if(casterGet.invoke(tile)!=null)return "FAIL Drain Life absent caster control";}
+                returned[0]=0;float payerHp=payer.getHealth(),other=intermediary.getHealth();
+                var before=new ArrayList<Runnable>(queue);
+                barrier.invoke(tile,List.of(p));
+                var tasks=new ArrayList<Runnable>(queue);tasks.removeAll(before);
+                float wearerDirect=p.getHealth();
+                for(Runnable task:tasks){if(!queue.remove(task))return "FAIL Drain Life callback not in native queue";task.run();}
+                System.out.println("DIABLO_REFLECTION Mahou Drain Life mode="+mode+" wearer="+hp+"->"+wearerDirect+"->"+p.getHealth()
+                    +" payer="+payerHp+"->"+payer.getHealth()+" queued="+tasks.size()+" returned="+returned[0]);
+                if(intermediary.getHealth()!=other)return "FAIL Drain Life harmed innocent intermediary";
+                if(!ward&&(wearerDirect>=hp||tasks.size()!=1||payer.getHealth()<=payerHp||returned[0]!=0))return "FAIL native Drain Life ringless damage/reward queued control";
+                if(ward&&(p.getHealth()!=hp||!tasks.isEmpty()))return "FAIL Drain Life ward allowed damage or generic reward/punishment callback";
+                if(mode==1&&(payer.getHealth()>=payerHp||returned[0]!=1))return "FAIL Drain Life not actually returned to payer";
+                if(mode>=2&&payer.getHealth()!=payerHp)return "FAIL Drain Life ignored native caster protection or invented source";
+                if(unknown&&returned[0]!=0)return "FAIL Drain Life returned to absent caster";
+            }
+            ring(p,true);clean(p,intermediary,hp);
+            if(!p.hurt(p.damageSources().mobAttack(intermediary),4)||p.getHealth()>=hp)return "FAIL Drain Life altered physical vulnerability";
+            return "PASS Mahou actual Drain Life boundary returns native magic to payer, blocks delayed generic punishment/reward, preserves protected/unknown caster and physical controls";
+        }finally{
+            NeoForge.EVENT_BUS.unregister(observer);payer.setInvulnerable(oldInvul);
+            if(data!=null){data.setDodgeInvulnerability(Math.max(0,priorDodge));data.markDirty();}
+            p.serverLevel().removeBlock(pos,false);
         }
     }
 
