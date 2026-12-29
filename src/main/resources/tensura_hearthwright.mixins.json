@@ -45,6 +45,7 @@
     "IafGorgonHeadImmunityMixin",
     "MahouFallenDownReflectionMixin",
     "MahouLightningReflectionMixin",
+    "MahouEmrysZapProvenanceMixin",
     "McaOnlyCitizenManagerMixin",
     "McaOnlyReproductionMixin",
     "McaOnlyTavernMixin",

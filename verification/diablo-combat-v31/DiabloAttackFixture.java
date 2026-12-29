@@ -174,6 +174,7 @@ public final class DiabloAttackFixture {
             String arsArea=ArsAreaDelayReflectionFixture.verify(p);if(!arsArea.startsWith("PASS Ars"))return arsArea;System.out.println("DIABLO_ATTACK_TEST "+arsArea);
             String arsExplosion=ArsExplosionReflectionFixture.verify(p);if(!arsExplosion.startsWith("PASS Ars"))return arsExplosion;System.out.println("DIABLO_ATTACK_TEST "+arsExplosion);
             String solar=MowzieSolarReflectionFixture.verify(p);if(!solar.startsWith("PASS Mowzie"))return solar;System.out.println("DIABLO_ATTACK_TEST "+solar);
+            String mahou=MahouEmrysReflectionFixture.verify(p);if(!mahou.startsWith("PASS Mahou"))return mahou;System.out.println("DIABLO_ATTACK_TEST "+mahou);
             // Verify exact staff impulse provenance and ring return on an actual native mob.
             caster.setPos(origin.x+2,origin.y,origin.z);caster.setDeltaMovement(Vec3.ZERO);
             var kbAttr=caster.getAttribute(Attributes.KNOCKBACK_RESISTANCE);

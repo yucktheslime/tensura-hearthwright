@@ -1,11 +1,11 @@
-name: V47 corrected dark family gameplay and Ars reflection verification
+name: Mahou Emrys native reflection verification
 on:
   push:
-    branches: [rodwave/v47-dark-family]
+    branches: [rodwave/v47-mahou-emrys-native]
 permissions:
   contents: read
 concurrency:
-  group: v47-dark-family
+  group: v47-mahou-emrys-native
   cancel-in-progress: true
 jobs:
   graphical-test:
@@ -49,6 +49,8 @@ jobs:
           echo "b8e7e39fb6430326de7fbb193db56588ee8bd04d0054527924fe588f37131e4f  $RUNNER_TEMP/hearthwright-runtime/mowziesmobs-1.21.1-1.8.2.jar" | sha256sum -c -
           curl -fsSL --retry 3 'https://cdn.modrinth.com/data/TKB6INcv/versions/QdnXYimH/ars_nouveau-1.21.1-5.14.0.jar' -o "$RUNNER_TEMP/hearthwright-runtime/ars_nouveau-1.21.1-5.14.0.jar"
           echo "24cb2ec429f830428fb7d133c6240605431d3ea6dfa0a0e5dc513a0f52b22092  $RUNNER_TEMP/hearthwright-runtime/ars_nouveau-1.21.1-5.14.0.jar" | sha256sum -c -
+          curl -fsSL --retry 3 'https://cdn.modrinth.com/data/7jOxn6qJ/versions/DPzGcAY0/mahoutsukai-1.21.1-v1.36.32.jar' -o "$RUNNER_TEMP/hearthwright-runtime/mahoutsukai-1.21.1-v1.36.32.jar"
+          echo "2093fe12ab7b61399f3e90ee99f29d3daee2ffbe6667435e455d2815edc16658  $RUNNER_TEMP/hearthwright-runtime/mahoutsukai-1.21.1-v1.36.32.jar" | sha256sum -c -
           mkdir -p ../jars
           cp "$RUNNER_TEMP/hearthwright-deps/"*.jar ../jars/
           unzip -qo "$RUNNER_TEMP/hearthwright-deps"/manascore*.jar 'META-INF/jars/*' -d "$RUNNER_TEMP/manascore"
@@ -125,6 +127,7 @@ jobs:
           cp verification/diablo-combat-v31/MowzieSolarReflectionFixture.java src/main/java/dev/yucktheslime/tensurahearthwright/modules/crossreverie/
           cp verification/diablo-combat-v31/ArsAreaDelayReflectionFixture.java src/main/java/dev/yucktheslime/tensurahearthwright/modules/crossreverie/
           cp verification/diablo-combat-v31/ArsExplosionReflectionFixture.java src/main/java/dev/yucktheslime/tensurahearthwright/modules/crossreverie/
+          cp verification/diablo-combat-v31/MahouEmrysReflectionFixture.java src/main/java/dev/yucktheslime/tensurahearthwright/modules/crossreverie/
           sed -i '/if (v == null) v = CrossReverieCinematics.view/a\        if (v == null) v = dev.yucktheslime.tensurahearthwright.client.crossreverie.DiabloGraphicsClientFixture.view(partial);' src/main/java/dev/yucktheslime/tensurahearthwright/mixin/client/TalkCameraMixin.java
       - name: Build disposable graphics fixture
         run: |
@@ -274,7 +277,7 @@ jobs:
           command('gamemode survival @a')
           results=[]
           native_audio_log_offset=pathlib.Path('client.log').stat().st_size
-          native_pages=['DARK_ARC_SEEK','BLACK_HOLE_ARROW','GRAVITY_ABYSS','MULTIPLEX_MAGIC']
+          native_pages=['AERO_SHREDDER']
           for page in native_pages:
               flag=pathlib.Path('graphics-client/cinematic-observer.flag')
               if page in ('LIGHTNING_BULLET','FREEZE_ZONE','DARK_BULLET','HEAVENS_FALL','DARK_ARC_SEEK','BLACK_HOLE_ARROW','SHINING_LANCE','DARKNESS_LANCE','MAGIC_MINE','SUPER_MINE'): flag.touch()
