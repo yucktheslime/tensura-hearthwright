@@ -332,7 +332,7 @@ jobs:
                       status=command('execute as @a at @s run diabloattackfixture status')
                       if 'PASS ' in status or 'FAIL ' in status: break
                       if page=='MULTIPLEX_MAGIC' and 'stage=ACTIVE' in status:
-                          active_age=imports.search(r'age=(\d+)',status)
+                          active_age=__import__('re').search(r'age=(\d+)',status)
                           if active_age and int(active_age.group(1))>=116: woundflag.touch()
                       time.sleep(.5)
                   results.append(status)
