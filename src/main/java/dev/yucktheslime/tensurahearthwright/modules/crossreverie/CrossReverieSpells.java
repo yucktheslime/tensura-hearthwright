@@ -57,7 +57,7 @@ public final class CrossReverieSpells {
         Stage stage; Vec3 at,pos,dir; int elapsed,life,hitVisuals; double remaining;
         Active(ServerPlayer p,Page page,Profile chosen,Aim aim,double damage,int nonce){
             this.page=page;profile=chosen;level=p.serverLevel();target=aim.target();
-            this.damage=damage;this.nonce=nonce;at=aim.center();pos=p.getEyePosition();
+            this.damage=damage;this.nonce=nonce;at=aim.center();pos=p.getEyePosition().add(0,page==Page.MULTIPLEX_MAGIC?COMBO_ORIGIN_ELEVATION:0,0);
             dir=aim.point().subtract(pos).normalize(); remaining=profile.range();
         }
         void begin(Stage next){stage=next;elapsed=0;}
@@ -351,8 +351,14 @@ public final class CrossReverieSpells {
     }
     private static Aim comboAim(ServerPlayer p,Aim raw){
         if(raw.target()==null||!(p.serverLevel().getEntity(raw.target()) instanceof LivingEntity victim)||!enemy(p,victim))return null;
-        Vec3 body=middle(victim),origin=p.getEyePosition();
-        if(body.distanceToSqr(origin)>40*40||!clearLine(p,origin,body))return null;
+        Vec3 body=middle(victim),eye=p.getEyePosition(),origin=eye.add(0,COMBO_ORIGIN_ELEVATION,0);
+        Vec3 horizontal=body.subtract(origin).multiply(1,0,1);
+        double distance=horizontal.length();
+        if(distance<.5||body.distanceToSqr(eye)>40*40||!clearLine(p,eye,body))return null;
+        Vec3 heading=horizontal.normalize(),arrow=origin.add(heading.scale(comboArrowOffset(distance)));
+        Vec3 well=body.subtract(heading.scale(comboWellGap(distance))).add(0,COMBO_WELL_ELEVATION,0);
+        if(!clearLine(p,eye,origin)||!clearLine(p,origin,arrow)||!clearLine(p,arrow,well)||!clearLine(p,well,body)
+            ||!p.serverLevel().mayInteract(p,BlockPos.containing(well)))return null;
         return new Aim(body,body,raw.target());
     }
     private static boolean clearLine(ServerPlayer p,Vec3 from,Vec3 to){
@@ -650,9 +656,10 @@ public final class CrossReverieSpells {
      * Native multipart hitboxes map to one parent, and protected/neutral entities never acquire wounds. */
     private static void multiplex(ServerPlayer p,Active a){
         if(a.pos.distanceToSqr(p.getEyePosition())>44*44){cancelActive(p,a);return;}
-        double distance=a.at.distanceTo(a.pos);if(distance<.5){cancelActive(p,a);return;}
-        Vec3 direction=a.at.subtract(a.pos).normalize(),well=a.at.subtract(direction.scale(comboWellGap(distance)));
-        Vec3 arrow=a.pos.add(direction.scale(comboArrowOffset(distance)));
+        Vec3 horizontal=a.at.subtract(a.pos).multiply(1,0,1);
+        double distance=horizontal.length();if(distance<.5){cancelActive(p,a);return;}
+        Vec3 heading=horizontal.normalize(),well=a.at.subtract(heading.scale(comboWellGap(distance))).add(0,COMBO_WELL_ELEVATION,0);
+        Vec3 arrow=a.pos.add(heading.scale(comboArrowOffset(distance))),direction=a.at.subtract(well).normalize();
         if(a.elapsed>=COMBO_ARROW_START&&a.elapsed<=COMBO_ARROW_ARRIVE){
             double u=(a.elapsed-COMBO_ARROW_START)/(double)(COMBO_ARROW_ARRIVE-COMBO_ARROW_START);
             double prev=Math.max(0,u-1.0/(COMBO_ARROW_ARRIVE-COMBO_ARROW_START));
@@ -662,7 +669,7 @@ public final class CrossReverieSpells {
         }
         if(a.elapsed==MULTIPLEX_BEAM){
             if(!loaded(a.level,well)||!a.level.mayInteract(p,BlockPos.containing(well))){cancelActive(p,a);return;}
-            Vec3 far=loadedEnd(a.level,well,a.pos.add(direction.scale(a.profile.range())));
+            Vec3 far=loadedEnd(a.level,well,well.add(direction.scale(Math.max(well.distanceTo(a.at)+1,a.profile.range()-(distance-comboWellGap(distance))))));
             BlockHitResult obstacle=a.level.clip(new ClipContext(well,far,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p));
             if(obstacle.getType()!=HitResult.Type.MISS)far=obstacle.getLocation();
             double length=well.distanceTo(far);if(length<.10){cancelActive(p,a);return;}
@@ -701,7 +708,7 @@ public final class CrossReverieSpells {
         List<Wound> wounds=ABYSS_WOUNDS.get(p);if(wounds==null)return;
         for(Iterator<Wound> it=wounds.iterator();it.hasNext();){
             Wound wound=it.next();Active cast=wound.cast();long age=now(p)-wound.starts();
-            if(age>60||!available(p,cast.page)||p.serverLevel()!=cast.level){it.remove();continue;}
+            if(age>MULTIPLEX_WOUND_DURATION||!available(p,cast.page)||p.serverLevel()!=cast.level){it.remove();continue;}
             if(age<0)continue;
             if(!(cast.level.getEntity(wound.victim()) instanceof LivingEntity target)||!enemy(p,target)||!loaded(cast.level,middle(target))
                 ||!cast.level.mayInteract(p,target.blockPosition())||target.distanceToSqr(p)>64*64){it.remove();continue;}
@@ -716,8 +723,8 @@ public final class CrossReverieSpells {
             }
             if(accepted&&target.isAlive()){
                 if(stage%2==0){
-                    target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS,30,0),p);
-                    target.addEffect(new MobEffectInstance(io.github.manasmods.tensura.registry.effect.TensuraMobEffects.getReference(io.github.manasmods.tensura.registry.effect.TensuraMobEffects.PARALYSIS),24,4,false,false,false),p);
+                    target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS,50,0),p);
+                    target.addEffect(new MobEffectInstance(io.github.manasmods.tensura.registry.effect.TensuraMobEffects.getReference(io.github.manasmods.tensura.registry.effect.TensuraMobEffects.PARALYSIS),50,4,false,false,false),p);
                 }else point(cast,ParticleTypes.DAMAGE_INDICATOR,middle(target),8,.22,.04);
             }
             if(stage==5||!target.isAlive())it.remove();

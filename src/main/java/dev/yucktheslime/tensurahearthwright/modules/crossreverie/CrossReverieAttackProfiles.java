@@ -70,15 +70,15 @@ public final class CrossReverieAttackProfiles {
     }
     public static final double MAGIC_MINE_TRIGGER=1.35;
     public static final int DARK_ARROW_HOLD=18,DARK_GRAVITY_HOLD=40,DARK_MULTIPLEX_HOLD=80;
-    public static final int MULTIPLEX_END=144,MULTIPLEX_BEAM=100,MULTIPLEX_WOUND_DELAY=20;
+    public static final int MULTIPLEX_END=144,MULTIPLEX_BEAM=100,MULTIPLEX_WOUND_DELAY=42,MULTIPLEX_WOUND_INTERVAL=20,MULTIPLEX_WOUND_DURATION=100;
     public static final int BOW_GATE_TICKS=100,BOW_GATE_MAX=6,WELL_TICKS=72;
     public static final double BOW_GATE_RADIUS=2.8,BOW_FORWARD=-3.2,BOW_VERTICAL=.25,BOW_NORMAL_FORWARD=1,BOW_NORMAL_UP=0;
-    public static final double WELL_BEHIND=3.5,WELL_HIGH=3.5,COMBO_BEAM_RADIUS=2.6;
+    public static final double WELL_BEHIND=3.5,WELL_HIGH=3.5,COMBO_BEAM_RADIUS=2.6,COMBO_ORIGIN_ELEVATION=3.2,COMBO_WELL_ELEVATION=4.6;
     public static final int COMBO_ARROW_START=74,COMBO_ARROW_ARRIVE=96;
     public static double comboWellGap(double distance){return Math.min(6,Math.max(0,distance)*.40);}
     public static double comboArrowOffset(double distance){return Math.min(3,Math.max(0,distance)*.25);}
     public static boolean wellPulse(int age){return age>=18&&age<=WELL_TICKS&&age%18==0;}
-    public static int woundPulse(int age){return age>=0&&age<=60&&age%12==0?age/12:-1;}
+    public static int woundPulse(int age){return age>=0&&age<=MULTIPLEX_WOUND_DURATION&&age%MULTIPLEX_WOUND_INTERVAL==0?age/MULTIPLEX_WOUND_INTERVAL:-1;}
     public static double woundFraction(int stage){return stage>=0&&stage<6?(stage%2==0?.07:.03):0;}
     public static double beamFraction(){return .70;}
     /** Pure directed segment/plane intersection; forward crossing only, finite, bounded disk. */

@@ -49,15 +49,26 @@ public final class DiabloFluidRenderer {
         SCENE.quality=(particles==0?.55:particles==1?.42:.28)*(cam.distanceTo(actor)>80?.75:1);
         SCENE.calm=mc.options.hideLightningFlash().get()||mc.options.screenEffectScale().get()<.35;
         Vec3 flat=direction.multiply(1,0,1);flat=flat.lengthSqr()<1e-5?new Vec3(0,0,1):flat.normalize();
-        SCENE.comboBeamEndpoint=null;
-        if(c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.MULTIPLEX_MAGIC&&c.phase()==CrossReverieCue.DESCENT&&age>=100&&age<112&&mc.level!=null){
+        SCENE.comboBeamEndpoint=null;SCENE.comboEyeHeight=1.62;
+        if(c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.MULTIPLEX_MAGIC&&mc.level!=null){
             var caster=mc.level.getEntity(c.caster());
             if(caster!=null){
-                Vec3 eye=actor.add(0,1.62,0),target=new Vec3(c.x(),c.y(),c.z()),aim=target.subtract(eye);
-                double dist=aim.length();
-                if(dist>.5){aim=aim.normalize();Vec3 well=target.subtract(aim.scale(Math.min(5,dist*.35))),far=eye.add(aim.scale(40));
+                SCENE.comboEyeHeight=caster.getEyeHeight();
+                if(c.phase()==CrossReverieCue.DESCENT&&age>=100&&age<112){
+                    var g=DiabloFluidScenes.comboGeometry(actor.x,actor.y,actor.z,SCENE.comboEyeHeight,flat.x,flat.z,c.x(),c.y(),c.z());
+                    double[] w=g.well(),f=g.end();Vec3 well=new Vec3(w[0],w[1],w[2]),far=new Vec3(f[0],f[1],f[2]);
+                    // Like the server, never draw the opaque beam through an unloaded
+                    // stretch or a physical block, and clip from the raised well.
+                    Vec3 delta=far.subtract(well);int steps=Math.max(1,(int)Math.ceil(delta.length()*2));
+                    for(int i=0;i<=steps;i++){
+                        Vec3 at=well.add(delta.scale(i/(double)steps));
+                        if(!mc.level.hasChunkAt(net.minecraft.core.BlockPos.containing(at))){
+                            far=well.add(delta.scale(Math.max(0,i-1)/(double)steps));break;
+                        }
+                    }
                     var hit=mc.level.clip(new net.minecraft.world.level.ClipContext(well,far,net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,caster));
-                    if(hit.getType()!=net.minecraft.world.phys.HitResult.Type.MISS){Vec3 end=hit.getLocation();SCENE.comboBeamEndpoint=new double[]{end.x,end.y,end.z};}
+                    Vec3 end=hit.getType()==net.minecraft.world.phys.HitResult.Type.MISS?far:hit.getLocation();
+                    SCENE.comboBeamEndpoint=new double[]{end.x,end.y,end.z};
                 }
             }
         }
@@ -100,7 +111,11 @@ public final class DiabloFluidRenderer {
         int particles=mc.options.particles().get().getId();
         HIT_SCENE.quality=(particles==0?.46:particles==1?.32:.18)*(cam.distanceTo(target)>32?.7:1);
         HIT_SCENE.calm=mc.options.hideLightningFlash().get()||mc.options.screenEffectScale().get()<.35;
-        HIT_SCENE.draw(c.page(),c.nonce(),age,target.x,target.y,target.z,c.width(),c.height(),c.survived(),c.coldTicks());
+        // The same cast nonce covers multiple corridor targets; mix a stable UUID
+        // only for Gravity Abyss so each victim has its own reproducible wound.
+        int hitSeed=c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.MULTIPLEX_MAGIC
+            ?c.nonce()^Integer.rotateLeft(c.uuid().hashCode(),11):c.nonce();
+        HIT_SCENE.draw(c.page(),hitSeed,age,target.x,target.y,target.z,c.width(),c.height(),c.survived(),c.coldTicks());
         int total=0;
         var buffers=mc.renderBuffers().bufferSource();
         Matrix4f m=event.getPoseStack().last().pose();

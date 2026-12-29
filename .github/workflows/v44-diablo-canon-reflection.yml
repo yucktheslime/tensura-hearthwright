@@ -97,11 +97,12 @@ jobs:
         run: |
           export JAVA_HOME="$JAVA_HOME_21_X64"
           d=src/main/java/dev/yucktheslime/tensurahearthwright
-          "$JAVA_HOME/bin/javac" -d "$RUNNER_TEMP/diablo-rules" -cp "$RUNNER_TEMP/diablo-rules"             "$d/modules/shadow/Circuit.java" "$d/modules/crossreverie/CrossReverieTerrainOrder.java" "$d/modules/crossreverie/CrossReverieTerrainPattern.java" verification/diablo-combat-v31/DiabloTerrainOrderTest.java "$d/client/shadow/GlowMesh.java" "$d/client/shadow/GlowPieces.java" "$d/client/shadow/DiabloFluidScenes.java" "$d/client/shadow/DiabloHitScenes.java" verification/diablo-combat-v31/DiabloFluidSceneTest.java verification/diablo-combat-v31/DiabloHitSceneTest.java verification/diablo-combat-v31/DarkV48GeometryTest.java
+          "$JAVA_HOME/bin/javac" -d "$RUNNER_TEMP/diablo-rules" -cp "$RUNNER_TEMP/diablo-rules"             "$d/modules/shadow/Circuit.java" "$d/modules/crossreverie/CrossReverieTerrainOrder.java" "$d/modules/crossreverie/CrossReverieTerrainPattern.java" verification/diablo-combat-v31/DiabloTerrainOrderTest.java "$d/client/shadow/GlowMesh.java" "$d/client/shadow/GlowPieces.java" "$d/client/shadow/DiabloFluidScenes.java" "$d/client/shadow/DiabloHitScenes.java" verification/diablo-combat-v31/DiabloFluidSceneTest.java verification/diablo-combat-v31/DiabloHitSceneTest.java verification/diablo-combat-v31/DarkV48GeometryTest.java verification/diablo-combat-v31/AbyssV49GeometryTest.java
           "$JAVA_HOME/bin/java" -cp "$RUNNER_TEMP/diablo-rules" dev.yucktheslime.tensurahearthwright.client.shadow.DiabloFluidSceneTest
           "$JAVA_HOME/bin/java" -cp "$RUNNER_TEMP/diablo-rules" dev.yucktheslime.tensurahearthwright.modules.crossreverie.DiabloTerrainOrderTest
           "$JAVA_HOME/bin/java" -cp "$RUNNER_TEMP/diablo-rules" dev.yucktheslime.tensurahearthwright.client.shadow.DiabloHitSceneTest
           "$JAVA_HOME/bin/java" -cp "$RUNNER_TEMP/diablo-rules" dev.yucktheslime.tensurahearthwright.client.shadow.DarkV48GeometryTest
+          "$JAVA_HOME/bin/java" -cp "$RUNNER_TEMP/diablo-rules" dev.yucktheslime.tensurahearthwright.client.shadow.AbyssV49GeometryTest
       - name: Compile clean candidate without test fixtures
         run: |
           export JAVA_HOME="$JAVA_HOME_21_X64"
@@ -112,7 +113,7 @@ jobs:
           sha256sum candidate/*.jar
       - uses: actions/upload-artifact@v6
         with:
-          name: hearthwright-v48-seeker-development-candidate-NOT-release
+          name: hearthwright-v49-abyss-development-candidate-NOT-release
           path: candidate/*.jar
           retention-days: 3
       - name: Install disposable graphical and native attack fixtures
@@ -276,6 +277,7 @@ jobs:
           native_audio_log_offset=pathlib.Path('client.log').stat().st_size
           native_pages=['DARK_ARC_SEEK','BLACK_HOLE_ARROW','GRAVITY_ABYSS','MULTIPLEX_MAGIC']
           for page in native_pages:
+              woundflag=pathlib.Path('graphics-client/cinematic-wound.flag'); woundflag.unlink(missing_ok=True)
               flag=pathlib.Path('graphics-client/cinematic-observer.flag')
               if page in ('LIGHTNING_BULLET','FREEZE_ZONE','DARK_BULLET','HEAVENS_FALL','DARK_ARC_SEEK','BLACK_HOLE_ARROW','SHINING_LANCE','DARKNESS_LANCE','MAGIC_MINE','SUPER_MINE'): flag.touch()
               else: flag.unlink(missing_ok=True)
@@ -329,6 +331,9 @@ jobs:
                   for step in range(60):
                       status=command('execute as @a at @s run diabloattackfixture status')
                       if 'PASS ' in status or 'FAIL ' in status: break
+                      if page=='MULTIPLEX_MAGIC' and 'stage=ACTIVE' in status:
+                          active_age=imports.search(r'age=(\d+)',status)
+                          if active_age and int(active_age.group(1))>=116: woundflag.touch()
                       time.sleep(.5)
                   results.append(status)
                   time.sleep(7.0 if page=="WHITE_NOVA" else 4.0 if page in ("ANNIHILATION_SPHERE","APOCALYPSE_ABYSS","INFINITY_DETONATION") else 3.0)
@@ -358,6 +363,7 @@ jobs:
                       if not all('passed' in val.lower() for val in (center,magma,source,flow,rim,protected,outside)):raise RuntimeError("Terrain test failed")
                       capture('white-nova-terrain-after')
               finally:
+                  woundflag.unlink(missing_ok=True)
                   if video.poll() is None:
                       video.send_signal(signal.SIGINT)
                       try: video.wait(timeout=10)
@@ -437,7 +443,7 @@ jobs:
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: diablo-v48-seeker-native-footage
+          name: diablo-v49-abyss-native-footage
           path: screenshots/
           retention-days: 3
           if-no-files-found: warn

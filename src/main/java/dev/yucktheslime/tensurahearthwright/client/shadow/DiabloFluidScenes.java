@@ -11,6 +11,7 @@ public final class DiabloFluidScenes extends GlowPieces {
         CRIMSON=0xC31924,FIRE=0xFF7C21,GOLD=0xFFCF68, PALE=0xFFF3BB;
     public DiabloFluidScenes(GlowMesh mesh){super(mesh);}
     double[] comboBeamEndpoint;
+    double comboEyeHeight=1.62;
     private static double safe(double x){return Double.isFinite(x)?Math.max(0,Math.min(1,x)):0;}
     private static double smooth(double x){x=safe(x);return x*x*(3-2*x);}
     private static double out3(double x){x=1-safe(x);return 1-x*x*x;}
@@ -450,6 +451,23 @@ public final class DiabloFluidScenes extends GlowPieces {
         }
         beam(STREAK,start,end,radius*1.36,0x39104D,alpha*.16,alpha*.10);
     }
+    /** Pure shared client geometry: native server uses the same elevation/gap
+     * constants. The arrow proceeds between raised seals; the far aperture's
+     * normal points diagonally down to the actual target, not toward the sky. */
+    record ComboGeometry(double[] rear,double[] heading,double[] arrowSeal,double[] arrowDir,double[] well,double[] beamDir,double[] end){}
+    static ComboGeometry comboGeometry(double ax,double ay,double az,double eyeHeight,double fx,double fz,double x,double y,double z){
+        double[] target=p(x,y,z),origin=p(ax,ay+eyeHeight+CrossReverieAttackProfiles.COMBO_ORIGIN_ELEVATION,az);
+        double horizontal=Math.hypot(x-ax,z-az);
+        double[] heading=horizontal<1e-5?unit(p(fx,0,fz)):p((x-ax)/horizontal,0,(z-az)/horizontal);
+        double gap=CrossReverieAttackProfiles.comboWellGap(horizontal);
+        double[] rear=add(p(origin[0],origin[1]+.25,origin[2]),heading,-3.2);
+        double[] arrowSeal=add(origin,heading,CrossReverieAttackProfiles.comboArrowOffset(horizontal));
+        double[] well=add(p(x,y+CrossReverieAttackProfiles.COMBO_WELL_ELEVATION,z),heading,-gap);
+        double[] arrowDir=unit(sub(well,arrowSeal)),beamDir=unit(sub(target,well));
+        double[] delta=sub(target,well);
+        double beamLength=Math.max(Math.sqrt(delta[0]*delta[0]+delta[1]*delta[1]+delta[2]*delta[2])+1,40-(horizontal-gap));
+        return new ComboGeometry(rear,heading,arrowSeal,arrowDir,well,beamDir,add(well,beamDir,beamLength));
+    }
     private void darkFamilyScene(Page page,int phase,double age,int ticks,double radius,double ax,double ay,double az,double fx,double fz,double x,double y,double z){
         double[] forward=unit(p(fx,0,fz)),eye=p(ax,ay+1.62,az),target=p(x,y,z);
         // During shared held/released dark family selection, only a restrained hand
@@ -491,38 +509,38 @@ public final class DiabloFluidScenes extends GlowPieces {
             return;
         }
         if(page==Page.MULTIPLEX_MAGIC){
-            double[] aim=unit(sub(target,eye));double dist=Math.sqrt(Math.pow(target[0]-eye[0],2)+Math.pow(target[1]-eye[1],2)+Math.pow(target[2]-eye[2],2));
-            double gap=Math.min(5,dist*.35);double[] rear=add(p(eye[0],eye[1]+.25,eye[2]),forward,-3.2);
-            double[] aperture=add(target,aim,-gap),arrowSeal=add(eye,aim,Math.min(2.5,dist*.28)),endpoint=comboBeamEndpoint==null?add(eye,aim,40):comboBeamEndpoint;
+            ComboGeometry combo=comboGeometry(ax,ay,az,comboEyeHeight,fx,fz,x,y,z);
+            double[] rear=combo.rear(),heading=combo.heading(),aperture=combo.well(),arrowSeal=combo.arrowSeal(),
+                arrowDir=combo.arrowDir(),beamDir=combo.beamDir(),endpoint=comboBeamEndpoint==null?combo.end():comboBeamEndpoint;
             if(phase==2){
                 // Three independent discoveries, with negative space between sounds/cues:
                 // rear mirror 0–28, forward arrow seal 30–58, far well 60–88.
                 if(age<103){
                     double open=.24+.76*smooth(age/16),close=1-smooth((age-93)/10);
-                    darkMirror(rear,forward,2.8*open,close);
+                    darkMirror(rear,heading,2.8*open,close);
                 }
                 if(age>=30&&age<100){
                     double open=.22+.78*smooth((age-30)/12),close=1-smooth((age-90)/10);
-                    darkSeal(arrowSeal,aim,2.25*open,close,0x9C43F3);
+                    darkSeal(arrowSeal,arrowDir,2.25*open,close,0x9C43F3);
                 }
                 if(age>=60&&age<116){
                     double open=smooth((age-60)/16),close=1-smooth((age-108)/8);
-                    darkSeal(aperture,aim,4.4*Math.max(.04,open),close,0x8D43F7);
-                    abyssWell(aperture,aim,Math.max(.04,3.55*open*close),age,close);
+                    darkSeal(aperture,beamDir,4.4*Math.max(.04,open),close,0x8D43F7);
+                    abyssWell(aperture,beamDir,Math.max(.04,3.55*open*close),age,close);
                 }
                 // Arrow departs independent seal at 74, physically passes into far well
                 // at 96. Four ticks of anticipation before the actual beam hit at 100.
                 if(age>=74&&age<98){
                     double flight=safe((age-74)/22),load=.55+.45*smooth((age-74)/4);
-                    double[] loadedTip=add(arrowSeal,aim,-.22),tip=add(loadedTip,sub(aperture,loadedTip),flight);
-                    abyssArrow(add(tip,aim,-1.32*1.42),aim,1.42*load,1-smooth((age-96)/2));
+                    double[] loadedTip=add(arrowSeal,arrowDir,-.22),tip=add(loadedTip,sub(aperture,loadedTip),flight);
+                    abyssArrow(add(tip,arrowDir,-1.32*1.42),arrowDir,1.42*load,1-smooth((age-96)/2));
                 }
                 if(age>=100&&age<112){
                     double a=1-smooth((age-106)/6);
-                    abyssBeam(add(aperture,aim,.06),endpoint,3.5*(.65+.35*smooth((age-100)/2)),a);
+                    abyssBeam(add(aperture,beamDir,.06),endpoint,3.5*(.65+.35*smooth((age-100)/2)),a);
                 }
                 // Quiet beat after 116 while actual victim's target-bound hit cue waits
-                // until age20 (server beam hit100, black-and-crimson wound begins120).
+                // for its new shared delay (server beam100, wound delayed).
             }
         }
     }

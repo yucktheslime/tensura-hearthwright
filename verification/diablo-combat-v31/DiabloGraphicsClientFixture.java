@@ -15,13 +15,15 @@ import java.nio.file.Path;
  * It is not part of any distributed game camera and never changes aim or player position. */
 @EventBusSubscriber(modid="tensura_hearthwright",value=Dist.CLIENT)
 public final class DiabloGraphicsClientFixture {
-    private static boolean ready,observer,aftermath,combo,bow,well;
+    private static boolean ready,observer,aftermath,combo,bow,well,wound;
+    private static float woundBlend;
     @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
         var mc=Minecraft.getInstance();
         if(mc.player!=null && mc.level!=null) {
             if(mc.screen!=null) mc.setScreen(null);
             if(!ready){ mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT); ready=true; }
-            observer=Files.exists(Path.of("cinematic-observer.flag"));aftermath=Files.exists(Path.of("novacrater.flag"));combo=Files.exists(Path.of("cinematic-combo.flag"));bow=Files.exists(Path.of("cinematic-bow.flag"));well=Files.exists(Path.of("cinematic-well.flag"));
+            observer=Files.exists(Path.of("cinematic-observer.flag"));aftermath=Files.exists(Path.of("novacrater.flag"));combo=Files.exists(Path.of("cinematic-combo.flag"));bow=Files.exists(Path.of("cinematic-bow.flag"));well=Files.exists(Path.of("cinematic-well.flag"));wound=Files.exists(Path.of("cinematic-wound.flag"));
+            woundBlend=Math.max(0,Math.min(1,woundBlend+(wound?.09f:-.12f)));
         }else {ready=false;observer=false;aftermath=false;}
     }
     public static TalkCamera.View view(float partial){
@@ -34,7 +36,16 @@ public final class DiabloGraphicsClientFixture {
         if(d.lengthSqr()<1e-6)return null;d=d.normalize();
         Vec3 side=new Vec3(-d.z,0,d.x),focus=a.add(d.scale(3.5)).add(0,1.5,0);
         Vec3 camera=focus.add(side.scale(6.4)).add(d.scale(-1.8)).add(0,2.4,0);
-        if(combo){focus=a.add(d.scale(3.6)).add(0,2.0,0);camera=focus.add(side.scale(10.9)).add(d.scale(-3.8)).add(0,3.0,0);}
+        if(combo){
+            focus=a.add(d.scale(3.5)).add(0,3.6,0);
+            camera=focus.add(side.scale(13.2)).add(d.scale(-2.6)).add(0,3.7,0);
+            if(!well&&woundBlend>0){
+                double u=woundBlend*woundBlend*(3-2*woundBlend);
+                Vec3 closeFocus=a.add(d.scale(6.7)).add(0,1.5,0);
+                Vec3 closeCamera=closeFocus.add(side.scale(7.0)).add(d.scale(-1.6)).add(0,2.7,0);
+                focus=focus.lerp(closeFocus,u);camera=camera.lerp(closeCamera,u);
+            }
+        }
         if(well){focus=a.add(d.scale(7.8)).add(0,3.1,0);camera=focus.add(side.scale(7.2)).add(d.scale(-6.2)).add(0,2.6,0);}
         if(bow){d=new Vec3(0,0,1);side=new Vec3(-1,0,0);focus=a.add(d.scale(2.4)).add(0,1.7,0);camera=focus.add(side.scale(11.5)).add(d.scale(-2.2)).add(0,2.4,0);}
         Vec3 aim=focus.subtract(camera);

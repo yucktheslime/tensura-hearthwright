@@ -25,9 +25,9 @@ public final class DarkV48GeometryTest{
   for(int age=0;age<72;age++){draw(dark[2],2,age,72,10,0,5,25);if(age<8)check(m.quads[1]==0&&q()>100,"well before cast seal");else{check(span(2)<1e-6&&Math.abs(min(2)-25)<1e-6,"well not planar or wrong target");check(black()>100,"well nonopaque");}peak=Math.max(peak,q());count++;}
   for(int age=0;age<144;age++){draw(dark[3],2,age,144,12,0,1.62,18);if(age<30)check(max(2)<-3.1,"forward solid before mirror stage complete");if(age>=116)check(q()==0,"quiet beat violated");peak=Math.max(peak,q());count++;}
   draw(dark[3],2,34,144,12,0,1.62,18);check(max(2)<-3.1,"arrow seal opaque or premature well");
-  draw(dark[3],2,70,144,12,0,1.62,18);check(max(2)>12&&max(2)<14,"well must be in front of enemy");
+  draw(dark[3],2,70,144,12,0,1.62,18);var g=DiabloFluidScenes.comboGeometry(0,0,0,1.62,0,1,0,1.62,18);check(g.well()[2]>0&&g.well()[2]<18&&max(2)>g.well()[2]&&max(2)<18,"raised tilted well must remain in front of enemy");
   draw(dark[3],2,86,144,12,0,1.62,18);check(black()>500,"three-stage solid geometry absent");
-  draw(dark[3],2,100,144,12,0,1.62,18);check(max(2)>39&&span(2)>24,"beam corridor incomplete");
+  draw(dark[3],2,100,144,12,0,1.62,18);check(max(2)>=g.end()[2]-.1&&span(2)>24&&g.beamDir()[1]<0,"descending beam corridor incomplete");
   System.out.println("PASS "+count+" samples: neutral charge, upright opaque rear mirror, independent crossing pulse, standalone arrow/well seals, phased combo 0/30/60/74/100, quiet after116. peak "+peak+" quads.");
  }
 }

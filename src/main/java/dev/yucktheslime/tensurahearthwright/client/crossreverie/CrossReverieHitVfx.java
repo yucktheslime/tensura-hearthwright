@@ -30,7 +30,7 @@ public final class CrossReverieHitVfx {
     private static void prune(ClientLevel l,long time){
         if(l!=level||time<previousTime)reset(l);
         previousTime=time;
-        SEEN.entrySet().removeIf(e->time-e.getValue()>160);
+        SEEN.entrySet().removeIf(e->time-e.getValue()>Math.max(160,DiabloHitScenes.life(dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.MULTIPLEX_MAGIC)));
         ACTIVE.entrySet().removeIf(e->time-e.getValue().start>=DiabloHitScenes.life(e.getValue().cue.page(),e.getValue().cue.coldTicks()));
     }
     public static void receive(CrossReverieHitCue cue){
@@ -54,6 +54,10 @@ public final class CrossReverieHitVfx {
         while(it.hasNext()){
             Active a=it.next();
             var e=l.getEntity(a.cue.target());
+            boolean abyss=a.cue.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.MULTIPLEX_MAGIC;
+            // Long wound belongs only to the actual surviving entity. Stop if it dies,
+            // unloads or its network ID was reused; never leave a stationary ghost.
+            if(abyss&&a.cue.survived()&&(!(e instanceof LivingEntity living)||!living.isAlive()||!a.cue.uuid().equals(living.getUUID()))){it.remove();continue;}
             if(e instanceof LivingEntity victim&&a.cue.uuid().equals(victim.getUUID())&&victim.isAlive()){
                 int cold=a.cue.coldTicks();
                 if(cold>0||cold< -1){
@@ -64,7 +68,7 @@ public final class CrossReverieHitVfx {
                     else if(a.sawCold){it.remove();continue;} // native cure/early escape
                 }
                 Vec3 at=victim.getPosition(partial);
-                if(at.distanceToSqr(new Vec3(a.cue.x(),a.cue.y(),a.cue.z()))<32*32)a.last=at;
+                if(abyss||at.distanceToSqr(new Vec3(a.cue.x(),a.cue.y(),a.cue.z()))<32*32)a.last=at;
             }
             if(cam.distanceToSqr(a.last)<96*96)draw.add(a);
         }
@@ -79,3 +83,4 @@ public final class CrossReverieHitVfx {
         }
     }
 }
+

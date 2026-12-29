@@ -85,7 +85,7 @@ public final class AttackProfilesProbe {
         check(chargedPage(Page.DARK_ARC_SEEK,80)==Page.MULTIPLEX_MAGIC&&forCast(Page.DARK_ARC_SEEK,80).motion()==Motion.MULTIPLEX&&Math.abs(castCost(Page.DARK_ARC_SEEK,80,100)-CrossReverieRules.magiculeCost(Page.MULTIPLEX_MAGIC,100))<1e-9,"actual held combo resolution/cost");
         var darkCooldown=new CrossReverieCooldowns();
         check(darkCooldown.commit(Page.MULTIPLEX_MAGIC,100)&&!darkCooldown.ready(Page.DARK_ARC_SEEK,101)&&!darkCooldown.ready(Page.BLACK_HOLE_ARROW,101)&&!darkCooldown.ready(Page.GRAVITY_ABYSS,101)&&darkCooldown.ready(Page.DARK_ARC_SEEK,1100),"persisted family deadline forbids legacy bypass");
-        double comboTotal=beamFraction();int phases=0;for(int tick=0;tick<=61;tick++){int stage=woundPulse(tick);if(stage>=0){check(stage==phases++,"delayed wound pulse order");comboTotal+=woundFraction(stage);}}
+        double comboTotal=beamFraction();int phases=0;for(int tick=0;tick<=MULTIPLEX_WOUND_DURATION+1;tick++){int stage=woundPulse(tick);if(stage>=0){check(stage==phases++,"delayed wound pulse order");comboTotal+=woundFraction(stage);}}
         check(multiplexPulse(MULTIPLEX_BEAM-1)==-1&&multiplexPulse(MULTIPLEX_BEAM)==0&&multiplexPulse(MULTIPLEX_BEAM+1)==-1&&phases==6&&Math.abs(comboTotal-1)<1e-9,"single accepted beam and six alternating delayed wound hits, conserved budget");
         check(of(Page.BLACK_HOLE_ARROW).motion()==Motion.ARROW&&of(Page.BLACK_HOLE_ARROW).delayTicks()==8&&of(Page.BLACK_HOLE_ARROW).speed()==.85&&of(Page.BLACK_HOLE_ARROW).targetBudget()==1,"seal windup then visible direct piercing arrow");
         check(of(Page.SHINING_LANCE).speed()>of(Page.DARKNESS_LANCE).speed(),"light lance distinct speed");
