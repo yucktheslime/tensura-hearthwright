@@ -67,6 +67,7 @@ public final class SuperPatchMixinPlugin implements IMixinConfigPlugin {
         if(mixinClassName.endsWith(".DeathKnightRaceMixin")||mixinClassName.endsWith(".DeathKnightRaceStorageMixin"))
             return FMLLoader.getLoadingModList()!=null && FMLLoader.getLoadingModList().getModFileById("ascension")!=null;
         if (targetClassName.startsWith("stepsword.mahoutsukai.")) return FMLLoader.getLoadingModList()!=null && FMLLoader.getLoadingModList().getModFileById("mahoutsukai")!=null;
+        if (targetClassName.startsWith("com.hollingsworth.arsnouveau.")) return FMLLoader.getLoadingModList()!=null && FMLLoader.getLoadingModList().getModFileById("ars_nouveau")!=null;
         if (targetClassName.startsWith("com.bobmowzie.mowziesmobs.")) return FMLLoader.getLoadingModList()!=null && FMLLoader.getLoadingModList().getModFileById("mowziesmobs")!=null;
         if (targetClassName.startsWith("com.minecolonies.")) return mcaPresent && FMLLoader.getLoadingModList() != null && FMLLoader.getLoadingModList().getModFileById("minecolonies") != null;
         if (targetClassName.startsWith("com.jaden.mcacolonycompat.")) {

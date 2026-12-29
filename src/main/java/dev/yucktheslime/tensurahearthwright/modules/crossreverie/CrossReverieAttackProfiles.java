@@ -18,11 +18,11 @@ public final class CrossReverieAttackProfiles {
         if(page==null||page==Page.FLIGHT)return null;
         return switch(page){
             case DARK_ARC_SEEK -> new Profile(Motion.BOW_GATE,28,3,0,BOW_GATE_TICKS,0,BOW_GATE_MAX,false);
-            case MULTIPLEX_MAGIC -> new Profile(Motion.MULTIPLEX,40,8,0,96,0,1,true);
+            case MULTIPLEX_MAGIC -> new Profile(Motion.MULTIPLEX,40,8,0,96,0,12,true);
             case DARK_BULLET -> new Profile(Motion.STRAIGHT_BULLET,26,0,8,0,0,1,false);
             case HEAVENS_FALL -> new Profile(Motion.STONE_BARRAGE,24,0,8,2,0,1,false);
             case MATOI_IZUNA -> new Profile(Motion.LIGHTNING_RUSH,32,5,0,MATOI_FINAL_TICKS,0,4,true);
-            case BLACK_HOLE_ARROW -> new Profile(Motion.ARROW,28,0,2.35,0,0,1,false);
+            case BLACK_HOLE_ARROW -> new Profile(Motion.ARROW,28,0,.85,8,0,1,false);
             case MAGIC_MINE -> new Profile(Motion.GROUND_WARD,20,3.5,0,90,0,8,false);
             case FREEZE_ZONE -> new Profile(Motion.ICE_SHARD,28,0,2.8,0,0,1,false);
             case ABSOLUTE_ZERO -> new Profile(Motion.ICE_LOCK,3,3,0,3,0,1,true);
@@ -30,7 +30,7 @@ public final class CrossReverieAttackProfiles {
             case LIGHTNING_BULLET -> new Profile(Motion.LIGHT_LANCE,32,0,8,0,0,1,false);
             case AERO_SHREDDER -> new Profile(Motion.FIELD,28,10,0,48,0,16,false);
             case FLARE_BURST -> new Profile(Motion.WAVE,28,7,0,0,8,48,false);
-            case GRAVITY_ABYSS -> new Profile(Motion.FIELD,28,10,0,WELL_TICKS,0,48,false);
+            case GRAVITY_ABYSS -> new Profile(Motion.FIELD,28,10,0,WELL_TICKS,0,48,true);
             case WHITE_NOVA -> new Profile(Motion.WHITE_DESCENT,64,64,0,64,24,128,false);
             case SHINING_LANCE -> new Profile(Motion.LIGHT_LANCE,28,0,8,0,0,1,true);
             case DARKNESS_LANCE -> new Profile(Motion.DARK_LANCE,28,0,3.4,0,0,1,true);
@@ -72,7 +72,11 @@ public final class CrossReverieAttackProfiles {
     public static final int DARK_ARROW_HOLD=18,DARK_GRAVITY_HOLD=40,DARK_MULTIPLEX_HOLD=80;
     public static final int MULTIPLEX_END=96,MULTIPLEX_BEAM=56,MULTIPLEX_WOUND_DELAY=20;
     public static final int BOW_GATE_TICKS=100,BOW_GATE_MAX=6,WELL_TICKS=72;
-    public static final double BOW_GATE_RADIUS=3;
+    public static final double BOW_GATE_RADIUS=3,BOW_FORWARD=1.8,BOW_VERTICAL=3.4,BOW_NORMAL_FORWARD=.64278761,BOW_NORMAL_UP=.76604444;
+    public static final double WELL_BEHIND=3.5,WELL_HIGH=3.5,COMBO_BEAM_RADIUS=2.6;
+    public static final int COMBO_ARROW_START=32,COMBO_ARROW_ARRIVE=52;
+    public static double comboWellGap(double distance){return Math.min(5,Math.max(0,distance)*.35);}
+    public static double comboArrowOffset(double distance){return Math.min(2.5,Math.max(0,distance)*.28);}
     public static boolean wellPulse(int age){return age>=18&&age<=WELL_TICKS&&age%18==0;}
     public static int woundPulse(int age){return age>=0&&age<=60&&age%12==0?age/12:-1;}
     public static double woundFraction(int stage){return stage>=0&&stage<6?(stage%2==0?.07:.03):0;}

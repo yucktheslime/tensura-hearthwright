@@ -65,13 +65,13 @@ public final class CrossReverieSpells {
     private static final Map<ServerPlayer,Charge> CHARGES=new WeakHashMap<>();
     private static final Map<ServerPlayer,Active> ACTIVE=new WeakHashMap<>();
     private static final Map<ServerPlayer,BowGate> BOW_GATES=new WeakHashMap<>();
-    private static final Map<ServerPlayer,Wound> ABYSS_WOUNDS=new WeakHashMap<>();
+    private static final Map<ServerPlayer,List<Wound>> ABYSS_WOUNDS=new WeakHashMap<>();
     private record BowBonus(UUID target,long due,int nonce){}
     private static final class BowGate {
-        final ServerLevel level;final Vec3 at,normal;final double damage;final long opened;final int nonce;
+        final ServerLevel level;final Vec3 at,normal,heading,targetPoint;final UUID target;final double damage;final long opened;final int nonce;
         final Set<UUID> crossed=new HashSet<>(),consumed=new HashSet<>();final List<BowBonus> bonuses=new ArrayList<>();
         int accepted,applied;boolean stopped;
-        BowGate(ServerPlayer p,Vec3 at,double damage,int nonce){level=p.serverLevel();this.at=at;normal=p.getLookAngle().normalize();this.damage=damage;this.nonce=nonce;opened=now(p);}
+        BowGate(ServerPlayer p,Aim aim,double damage,int nonce){level=p.serverLevel();at=aim.center();heading=horizontalForward(p);normal=heading.scale(BOW_NORMAL_FORWARD).add(0,BOW_NORMAL_UP,0).normalize();targetPoint=aim.point();target=aim.target();this.damage=damage;this.nonce=nonce;opened=now(p);}
     }
     private record Wound(Active cast,UUID victim,long starts){}
     private static final ResourceKey<DamageType> BLEED_DAMAGE=ResourceKey.create(Registries.DAMAGE_TYPE,ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID,"cross_reverie_bleed"));
@@ -141,12 +141,14 @@ public final class CrossReverieSpells {
             actual==Page.CROSS_BLIZZARD&&loaded(p.serverLevel(),p.position())?new Aim(p.getEyePosition().add(p.getLookAngle().scale(profile.range())),p.position(),null):
             actual==Page.CROSS_BLIZZARD?null:actual==Page.DARK_ARC_SEEK?bowAim(p):actual==Page.FREEZE_ZONE?ranged:aim(p,profile,actual);
         if(aim==null)return false;
+        if(actual==Page.GRAVITY_ABYSS){aim=wellAim(p,aim);if(aim==null)return false;}
+        if(actual==Page.MULTIPLEX_MAGIC){aim=comboAim(p,aim);if(aim==null)return false;}
         List<Aim> mines=actual==Page.MAGIC_MINE?mineAims(p,profile,aim,held):List.of();
         if(actual==Page.MAGIC_MINE&&mines.size()<(superMine(held)?2:1))return false;
         if(!TensuraBridge.spendMagicules(p,cost)||!data.commitCast(p.getUUID(),actual,time))return false;
         if(actual==Page.DARK_ARC_SEEK){
             cancelBow(p);
-            BowGate gate=new BowGate(p,aim.center(),amount,c.nonce());BOW_GATES.put(p,gate);
+            BowGate gate=new BowGate(p,aim,amount,c.nonce());BOW_GATES.put(p,gate);
             CrossReverieCue.send(p,actual,gate.nonce,CrossReverieCue.DESCENT,gate.at,BOW_GATE_TICKS,(float)BOW_GATE_RADIUS);return true;
         }
         if(actual==Page.MAGIC_MINE){
@@ -161,8 +163,10 @@ public final class CrossReverieSpells {
         Active spell=new Active(p,actual,profile,aim,amount,c.nonce());
         ACTIVE.put(p,spell);
         if(profile.projectile()){
-            spell.begin(Stage.PROJECTILE);
+            if(actual==Page.BLACK_HOLE_ARROW){Vec3 start=spell.pos.add(spell.dir.scale(.8));if(clearLine(p,spell.pos,start)){spell.pos=start;spell.remaining=Math.max(0,spell.remaining-.8);}spell.begin(Stage.RISE);}
+            else spell.begin(Stage.PROJECTILE);
             int visualTicks=Math.max(2,Math.min(profile.flightTicks(),(int)Math.ceil(spell.pos.distanceTo(aim.point())/profile.speed())));
+            if(actual==Page.BLACK_HOLE_ARROW)visualTicks+=profile.delayTicks();
             CrossReverieCue.send(p,actual,spell.nonce,CrossReverieCue.DESCENT,aim.point(),visualTicks,0);
         }else if(profile.motion()==Motion.FIELD){
             spell.begin(Stage.FIELD);
@@ -325,10 +329,31 @@ public final class CrossReverieSpells {
         MineField field=MINES.get(p);
         return field==null?List.of():field.wards.stream().map(ward->ward.at).toList();
     }
+    private static Vec3 horizontalForward(ServerPlayer p){
+        Vec3 flat=p.getLookAngle().multiply(1,0,1);
+        if(flat.lengthSqr()<1e-6){double yaw=Math.toRadians(p.getYRot());return new Vec3(-Math.sin(yaw),0,Math.cos(yaw));}
+        return flat.normalize();
+    }
     private static Aim bowAim(ServerPlayer p){
-        Vec3 eye=p.getEyePosition(),at=eye.add(p.getLookAngle().normalize().scale(2.2));
+        Vec3 eye=p.getEyePosition(),heading=horizontalForward(p),at=eye.add(heading.scale(BOW_FORWARD)).add(0,BOW_VERTICAL,0);
         if(!loaded(p.serverLevel(),at)||!clearLine(p,eye,at)||!p.serverLevel().mayInteract(p,BlockPos.containing(at)))return null;
-        return new Aim(at,at,null);
+        Ray target=trace(p,eye,eye.add(heading.scale(28)),.25,Page.DARK_ARC_SEEK);
+        Vec3 destination=target.victim()!=null?middle(target.victim()):eye.add(heading.scale(28));
+        return new Aim(destination,at,target.victim()!=null?target.victim().getUUID():null);
+    }
+    private static Aim wellAim(ServerPlayer p,Aim raw){
+        if(raw.target()==null||!(p.serverLevel().getEntity(raw.target()) instanceof LivingEntity victim)||!enemy(p,victim))return null;
+        Vec3 behind=victim.position().subtract(p.position()).multiply(1,0,1).normalize();
+        if(behind.lengthSqr()<1e-6)behind=horizontalForward(p);
+        Vec3 center=victim.position().add(behind.scale(WELL_BEHIND)).add(0,WELL_HIGH,0);
+        if(!loaded(p.serverLevel(),center)||!clearLine(p,p.getEyePosition(),center)||!p.serverLevel().mayInteract(p,BlockPos.containing(center)))return null;
+        return new Aim(center,center,raw.target());
+    }
+    private static Aim comboAim(ServerPlayer p,Aim raw){
+        if(raw.target()==null||!(p.serverLevel().getEntity(raw.target()) instanceof LivingEntity victim)||!enemy(p,victim))return null;
+        Vec3 body=middle(victim),origin=p.getEyePosition();
+        if(body.distanceToSqr(origin)>40*40||!clearLine(p,origin,body))return null;
+        return new Aim(body,body,raw.target());
     }
     private static boolean clearLine(ServerPlayer p,Vec3 from,Vec3 to){
         if(!loaded(p.serverLevel(),from)||loadedEnd(p.serverLevel(),from,to).distanceToSqr(to)>1e-6)return false;
@@ -620,46 +645,84 @@ public final class CrossReverieSpells {
     }
     /** One combined cast, fixed center, staged visual opening then four native erosion contacts.
      * The first three individual spells are NOT separately invoked/debited. */
-    /** One focused boss strike: no area fallback. Schedule a delayed sourced wound only
-     * after the native beam actually accepts damage on the original, still-living boss. */
+    private record BeamContact(LivingEntity target,double distance){}
+    /** Server-owned arrow corridor, then a finite forward beam from the planar well.
+     * Native multipart hitboxes map to one parent, and protected/neutral entities never acquire wounds. */
     private static void multiplex(ServerPlayer p,Active a){
-        if(a.at.distanceToSqr(p.getEyePosition())>44*44){cancelActive(p,a);return;}
+        if(a.pos.distanceToSqr(p.getEyePosition())>44*44){cancelActive(p,a);return;}
+        double distance=a.at.distanceTo(a.pos);if(distance<.5){cancelActive(p,a);return;}
+        Vec3 direction=a.at.subtract(a.pos).normalize(),well=a.at.subtract(direction.scale(comboWellGap(distance)));
+        Vec3 arrow=a.pos.add(direction.scale(comboArrowOffset(distance)));
+        if(a.elapsed>=COMBO_ARROW_START&&a.elapsed<=COMBO_ARROW_ARRIVE){
+            double u=(a.elapsed-COMBO_ARROW_START)/(double)(COMBO_ARROW_ARRIVE-COMBO_ARROW_START);
+            double prev=Math.max(0,u-1.0/(COMBO_ARROW_ARRIVE-COMBO_ARROW_START));
+            Vec3 from=arrow.add(well.subtract(arrow).scale(prev)),to=arrow.add(well.subtract(arrow).scale(u));
+            if(a.elapsed==COMBO_ARROW_START&&!clearLine(p,a.pos,arrow)||!loaded(a.level,from)||!loaded(a.level,to)
+                ||from.distanceToSqr(to)>1e-6&&!clearLine(p,from,to)){cancelActive(p,a);return;}
+        }
         if(a.elapsed==MULTIPLEX_BEAM){
-            LivingEntity target=locked(p,a);
-            boolean valid=target!=null&&target.position().distanceToSqr(a.at)<=16
-                &&middle(target).distanceToSqr(p.getEyePosition())<=a.profile.range()*a.profile.range()
-                &&a.level.mayInteract(p,target.blockPosition())&&clearLine(p,p.getEyePosition(),middle(target));
+            if(!loaded(a.level,well)||!a.level.mayInteract(p,BlockPos.containing(well))){cancelActive(p,a);return;}
+            Vec3 far=loadedEnd(a.level,well,a.pos.add(direction.scale(a.profile.range())));
+            BlockHitResult obstacle=a.level.clip(new ClipContext(well,far,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p));
+            if(obstacle.getType()!=HitResult.Type.MISS)far=obstacle.getLocation();
+            double length=well.distanceTo(far);if(length<.10){cancelActive(p,a);return;}
+            Map<UUID,BeamContact> candidates=new HashMap<>();
+            for(Entity part:a.level.getEntities(p,new AABB(well,far).inflate(COMBO_BEAM_RADIUS),candidate->victim(p,candidate,a.page)!=null)){
+                LivingEntity target=victim(p,part,a.page);if(target==null||!enemy(p,target)||!a.level.mayInteract(p,target.blockPosition()))continue;
+                Vec3 body=part.getBoundingBox().getCenter();
+                double projection=body.subtract(well).dot(direction);
+                if(projection<-.25||projection>length+.25||!clearLine(p,well,body))continue;
+                Vec3 axis=well.add(direction.scale(Math.max(0,Math.min(length,projection))));
+                double limit=COMBO_BEAM_RADIUS+Math.max(part.getBbWidth(),part.getBbHeight())*.5;
+                if(body.distanceToSqr(axis)>limit*limit)continue;
+                AABB contactBox=part.getBoundingBox().inflate(COMBO_BEAM_RADIUS);
+                Vec3 contact=contactBox.contains(well)?well:contactBox.clip(well,far).orElse(null);
+                if(contact==null)continue;
+                double d=well.distanceToSqr(contact);
+                candidates.merge(target.getUUID(),new BeamContact(target,d),(old,next)->old.distance()<=next.distance()?old:next);
+            }
+            List<BeamContact> contacts=new ArrayList<>(candidates.values());
+            contacts.sort(Comparator.comparingDouble(BeamContact::distance).thenComparing(c->c.target().getUUID()));
+            List<Wound> wounds=new ArrayList<>();
             a.pulseAttempted.clear();
-            if(valid&&applyAccepted(p,a,target,a.damage*beamFraction(),true)&&target.isAlive())
-                ABYSS_WOUNDS.put(p,new Wound(a,target.getUUID(),now(p)+MULTIPLEX_WOUND_DELAY));
+            for(BeamContact contact:contacts){
+                if(a.attempted.size()>=a.profile.targetBudget())break;
+                LivingEntity target=contact.target();
+                if(applyAccepted(p,a,target,a.damage*beamFraction(),true)&&target.isAlive())
+                    wounds.add(new Wound(a,target.getUUID(),now(p)+MULTIPLEX_WOUND_DELAY));
+            }
+            if(!wounds.isEmpty())ABYSS_WOUNDS.put(p,wounds);
         }
         if(a.elapsed>=MULTIPLEX_END){
             CrossReverieCue.send(p,a.page,a.nonce,CrossReverieCue.IMPACT,a.at,48,(float)a.profile.radius());finish(p,a);
         }
     }
     private static void tickWound(ServerPlayer p){
-        Wound wound=ABYSS_WOUNDS.get(p);if(wound==null)return;
-        Active cast=wound.cast();long age=now(p)-wound.starts();
-        if(age>60||!available(p,cast.page)||p.serverLevel()!=cast.level){ABYSS_WOUNDS.remove(p,wound);return;}
-        if(age<0)return;
-        if(!(cast.level.getEntity(wound.victim()) instanceof LivingEntity target)||!enemy(p,target)||!loaded(cast.level,middle(target))
-            ||!cast.level.mayInteract(p,target.blockPosition())||target.distanceToSqr(p)>64*64){ABYSS_WOUNDS.remove(p,wound);return;}
-        int stage=woundPulse((int)age);if(stage<0)return;
-        cast.pulseAttempted.clear();
-        boolean accepted;
-        if(stage%2==0)accepted=applyAccepted(p,cast,target,cast.damage*woundFraction(stage),false);
-        else{
-            var source=new DamageSource(cast.level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(BLEED_DAMAGE),p,p);
-            float amount=(float)Math.min(Float.MAX_VALUE,cast.damage*woundFraction(stage));
-            accepted=!CrossReverieReflection.nativeSpell(p,target,source,amount,ignored->{})&&target.hurt(source,amount);
+        List<Wound> wounds=ABYSS_WOUNDS.get(p);if(wounds==null)return;
+        for(Iterator<Wound> it=wounds.iterator();it.hasNext();){
+            Wound wound=it.next();Active cast=wound.cast();long age=now(p)-wound.starts();
+            if(age>60||!available(p,cast.page)||p.serverLevel()!=cast.level){it.remove();continue;}
+            if(age<0)continue;
+            if(!(cast.level.getEntity(wound.victim()) instanceof LivingEntity target)||!enemy(p,target)||!loaded(cast.level,middle(target))
+                ||!cast.level.mayInteract(p,target.blockPosition())||target.distanceToSqr(p)>64*64){it.remove();continue;}
+            int stage=woundPulse((int)age);if(stage<0)continue;
+            cast.pulseAttempted.clear();
+            boolean accepted;
+            if(stage%2==0)accepted=applyAccepted(p,cast,target,cast.damage*woundFraction(stage),false);
+            else{
+                var source=new DamageSource(cast.level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(BLEED_DAMAGE),p,p);
+                float amount=(float)Math.min(Float.MAX_VALUE,cast.damage*woundFraction(stage));
+                accepted=!CrossReverieReflection.nativeSpell(p,target,source,amount,ignored->{})&&target.hurt(source,amount);
+            }
+            if(accepted&&target.isAlive()){
+                if(stage%2==0){
+                    target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS,30,0),p);
+                    target.addEffect(new MobEffectInstance(io.github.manasmods.tensura.registry.effect.TensuraMobEffects.getReference(io.github.manasmods.tensura.registry.effect.TensuraMobEffects.PARALYSIS),24,4,false,false,false),p);
+                }else point(cast,ParticleTypes.DAMAGE_INDICATOR,middle(target),8,.22,.04);
+            }
+            if(stage==5||!target.isAlive())it.remove();
         }
-        if(accepted&&target.isAlive()){
-            if(stage%2==0){
-                target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS,30,0),p);
-                target.addEffect(new MobEffectInstance(io.github.manasmods.tensura.registry.effect.TensuraMobEffects.getReference(io.github.manasmods.tensura.registry.effect.TensuraMobEffects.PARALYSIS),24,4,false,false,false),p);
-            }else point(cast,ParticleTypes.DAMAGE_INDICATOR,middle(target),8,.22,.04);
-        }
-        if(stage==5||!target.isAlive())ABYSS_WOUNDS.remove(p,wound);
+        if(wounds.isEmpty())ABYSS_WOUNDS.remove(p,wounds);
     }
     private static void descent(ServerPlayer p,Active a){
         if(a.page==Page.MULTIPLEX_MAGIC){multiplex(p,a);return;}
@@ -897,22 +960,37 @@ public final class CrossReverieSpells {
     }
     private static class IronBow {
         static boolean supported(net.minecraft.world.entity.projectile.Projectile shot){return shot instanceof io.redspace.ironsspellbooks.entity.spells.AbstractMagicProjectile;}
+        static void redirectHoming(net.minecraft.world.entity.projectile.Projectile shot,LivingEntity target){if(shot instanceof io.redspace.ironsspellbooks.entity.spells.AbstractMagicProjectile magic&&(magic.isCursorHoming()||magic.getHomingTarget()!=null))magic.setHomingTarget(target);}
     }
     private static void checkBowCross(net.minecraft.world.entity.projectile.Projectile shot,Vec3 end){
-        if(!(shot.getOwner() instanceof ServerPlayer p)||shot.level()!=p.serverLevel()||!serverThread(p))return;
+        if(!(shot.getOwner() instanceof ServerPlayer p)||shot.level()!=p.serverLevel()||!serverThread(p)||shot.isRemoved())return;
         BowGate gate=BOW_GATES.get(p);if(gate==null||gate.stopped||gate.level!=p.serverLevel()||now(p)-gate.opened>=BOW_GATE_TICKS
             ||!available(p,Page.DARK_ARC_SEEK)||gate.crossed.size()>=BOW_GATE_MAX||gate.crossed.contains(shot.getUUID()))return;
         Vec3 start=shot.getPosition(0);
-        if(start.distanceToSqr(end)>16*16||!supportedBowProjectile(shot))return;
-        if(gateCross(start.x,start.y,start.z,end.x,end.y,end.z,gate.at.x,gate.at.y,gate.at.z,gate.normal.x,gate.normal.y,gate.normal.z,BOW_GATE_RADIUS)
-            &&loaded(gate.level,gate.at))gate.crossed.add(shot.getUUID());
+        if(end.y-start.y<.08||start.distanceToSqr(end)>16*16||!supportedBowProjectile(shot))return;
+        if(!gateCross(start.x,start.y,start.z,end.x,end.y,end.z,gate.at.x,gate.at.y,gate.at.z,gate.normal.x,gate.normal.y,gate.normal.z,BOW_GATE_RADIUS)
+            ||!loaded(gate.level,gate.at)||!loaded(gate.level,end))return;
+        // Redirect the same native projectile, at its real current position. The gate never
+        // teleports, respawns, substitutes an effect, affects physical arrows, or recasts.
+        Vec3 destination=gate.targetPoint;LivingEntity aligned=null;
+        if(gate.target!=null&&gate.level.getEntity(gate.target) instanceof LivingEntity target&&enemy(p,target)
+            &&middle(target).distanceToSqr(gate.targetPoint)<=25&&clearLine(p,end,middle(target))){destination=middle(target);aligned=target;}
+        Vec3 direction=destination.subtract(end).normalize();
+        if(direction.lengthSqr()<1e-6||direction.dot(gate.heading)<.15){direction=gate.heading;aligned=null;}
+        double speed=shot.getDeltaMovement().length();
+        if(!Double.isFinite(speed)||speed<.05||speed>16||!clearLine(p,end,end.add(direction.scale(Math.min(speed,1.5)))))return;
+        // Existing homing projectiles may retain their homing capability, with the aligned
+        // target chosen by the cast (if present); non-homing projectiles remain non-homing.
+        if(shot instanceof io.github.manasmods.tensura.entity.projectile.TensuraFlyingProjectile flying&&aligned!=null&&flying.getHomingTarget()!=null)flying.setHomingTarget(aligned);
+        else if(net.neoforged.fml.ModList.get().isLoaded("irons_spellbooks")&&aligned!=null)IronBow.redirectHoming(shot,aligned);
+        shot.setDeltaMovement(direction.scale(speed));shot.hurtMarked=true;
+        gate.crossed.add(shot.getUUID());
     }
     @SubscribeEvent public static void gateProjectileTick(net.neoforged.neoforge.event.tick.EntityTickEvent.Post event){
         if(event.getEntity() instanceof net.minecraft.world.entity.projectile.Projectile shot)checkBowCross(shot,shot.position());
     }
-    @SubscribeEvent public static void gateProjectileImpact(net.neoforged.neoforge.event.entity.ProjectileImpactEvent event){
-        if(!event.isCanceled())checkBowCross(event.getProjectile(),event.getRayTraceResult().getLocation());
-    }
+    // No pre-impact retarget: a projectile that already collided during its original flight
+    // must finish the real impact rather than fabricate a gate crossing.
     @SubscribeEvent public static void gateAcceptedHit(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post event){
         if(event.getNewDamage()<=0||!(event.getSource().getDirectEntity() instanceof net.minecraft.world.entity.projectile.Projectile shot)
             ||!(shot.getOwner() instanceof ServerPlayer owner)||!serverThread(owner))return;
@@ -925,6 +1003,7 @@ public final class CrossReverieSpells {
         // A twelve-tick delayed supplemental packet follows only a surviving accepted target.
         if(victim.isAlive())gate.bonuses.add(new BowBonus(victim.getUUID(),now(owner)+12,gate.nonce^shot.getUUID().hashCode()));
     }
+    static Vec3 bowGateCenter(ServerPlayer p){BowGate gate=BOW_GATES.get(p);return gate==null?null:gate.at;}
     static int[] bowCounts(ServerPlayer p){BowGate gate=BOW_GATES.get(p);return gate==null?new int[]{0,0,0}:new int[]{gate.crossed.size(),gate.accepted,gate.applied};}
     private static void cancelBow(ServerPlayer p){
         BowGate gate=BOW_GATES.remove(p);if(gate!=null&&!gate.stopped)CrossReverieCue.send(p,Page.DARK_ARC_SEEK,gate.nonce,CrossReverieCue.STOP,gate.at,0,0);

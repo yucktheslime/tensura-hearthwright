@@ -81,42 +81,64 @@ public final class DiabloHitScenes extends GlowPieces {
             case LIGHTNING_BULLET -> {dot(x,cy,z,r*.8,h*.3,0xFFF1FA,a*pulse);fan(x,cy,z,r*1.45,h*.55,a,0xFFD9ED);}
             case AERO_SHREDDER -> {wrap(x,y,z,r*1.4,h,a*.75,0xDDF39B,1);slash(x,y,z,r*1.5,h,a*.8,0xF6FFD7,1);fan(x,cy,z,r*1.5,h,a*.6,0xBDD45C);}
             case MULTIPLEX_MAGIC -> {
-                // The authoritative hit was accepted before this cue. Allow a full quiet
-                // beat before revealing the surviving actual victim's abyssal fracture.
+                // Accepted, survived native target only: deliberate pause before eruption.
                 if(!survived||age<20)break;
-                double tear=ease((age-20)/7),power=tear*(1-ease((age-55)/17));
-                double rad=bound(width*.54,.30,4.6),high=bound(height,.55,12),mid=y+high*.52;
-                // Four jagged opaque body fissures conform to the estimated mob bounds.
-                // No entity model swap: tear is attached to observed victim position.
+                double tear=ease((age-20)/7),power=tear*(1-ease((age-58)/14));
+                double rad=bound(width*.56,.36,5.1),high=bound(height,.70,12),mid=y+high*.58;
+                // Coarse, irregular solid black cracks cling to the body itself.
                 for(int i=0;i<4;i++){
-                    double ang=i*Math.PI/2+.37,dx=Math.cos(ang),dz=Math.sin(ang);
-                    for(int j=0;j<9;j++){
-                        double u=j/9.0,v=(j+1)/9.0,s0=(rnd(i*11+j,19)-.5)*rad*.36,s1=(rnd(i*11+j+1,19)-.5)*rad*.36;
-                        double w=.12*rad*tear*(.26+.74*Math.sin(Math.PI*(u+v)*.5));
-                        double h0=mid+(u-.5)*high*.78*tear,h1=mid+(v-.5)*high*.78*tear;
-                        double bx=x+dx*(rad+.055)-dz*s0,bz=z+dz*(rad+.055)+dx*s0;
-                        double ex=x+dx*(rad+.055)-dz*s1,ez=z+dz*(rad+.055)+dx*s1;
-                        int black=color(0x000000,power),rim=color(0x6F0515,power*.94);
+                    double g=i*Math.PI/2+.31,dx=Math.cos(g),dz=Math.sin(g);
+                    for(int j=0;j<6;j++){
+                        double u=j/6.0,v=(j+1)/6.0,s0=(rnd(i*11+j,19)-.5)*rad*.39,s1=(rnd(i*11+j+1,19)-.5)*rad*.39;
+                        double w=rad*.33*tear*(.36+.64*Math.sin(Math.PI*(u+v)*.5));
+                        double h0=mid+(u-.5)*high*.74*tear,h1=mid+(v-.5)*high*.74*tear;
+                        double bx=x+dx*(rad+.07)-dz*s0,bz=z+dz*(rad+.07)+dx*s0;
+                        double ex=x+dx*(rad+.07)-dz*s1,ez=z+dz*(rad+.07)+dx*s1;
+                        int black=color(0x000000,power);
                         quad(GlowMesh.SOLID,FULL,p(bx-dz*w,h0,bz+dx*w),p(bx+dz*w,h0,bz-dx*w),p(ex+dz*w,h1,ez-dx*w),p(ex-dz*w,h1,ez+dx*w),0,1,black,black,black,black);
-                        beam(LINE,p(bx-dz*w,h0,bz+dx*w),p(ex-dz*w,h1,ez+dx*w),.038*rad,0xB30F28,power*.9,power*.8);
-                        if(j%3==1)beam(LINE,p(bx,h0,bz),p(bx-dz*.34*rad,h0+.12*high,bz+dx*.34*rad),.034*rad,0x72152B,power*.68,0);
+                        beam(STREAK,p(bx,h0,bz),p(ex,h1,ez),.15+.28*rad,0xB40623,power*.62,power*.62);
                     }
                 }
-                // Crimson strands pour OUT of the slit, not from an area portal.
-                int strands=Math.max(4,many(14));
+                // Five fully opaque, volumetric and deliberately coarse black streams
+                // pour out of body fractures. Their irregular section contour is animated
+                // softly, and large red turbulent halos follow—not hairline ribbons.
+                int strands=5,steps=7,sides=4;
                 for(int i=0;i<strands;i++){
-                    double angle=i*2.399963+rnd(i,22)*.25,drop=(age*.055+rnd(i,35))%1;
-                    double originY=mid+(rnd(i,20)-.5)*high*.58*tear;
-                    double[] last=p(x+Math.cos(angle)*rad,originY,z+Math.sin(angle)*rad);
-                    for(int j=1;j<=9;j++){
-                        double q=j/9.0,length=rad*(.13+1.85*q)*tear,turn=angle+q*.9+.24*Math.sin(age*.12+q*7+i);
-                        double sy=originY+high*(.25*Math.sin(q*Math.PI)-.75*q*q)*tear;
-                        double[] next=p(x+Math.cos(turn)*length,sy,z+Math.sin(turn)*length);
-                        double a0=power*Math.sin(Math.PI*(.15+.85*q))*(.48+.52*Math.sin(Math.PI*drop));
-                        beam(STREAK,last,next,.08+.045*rad,0x4C061D,a0*.84,a0*.8);
-                        beam(LINE,last,next,.035+.024*rad,0xD3132F,a0*.85,a0*.70);
-                        last=next;
+                    double angle=i*2.399963+.24*rnd(i,21),origY=mid+(rnd(i,20)-.5)*high*.46;
+                    double reach=Math.max(2.6,rad*(3.2+.80*rnd(i,41)))*tear;
+                    double w0=Math.max(.20,rad*.33),baseRadius=rad*.93;
+                    double[][] prev=null;double[] last=null;
+                    for(int j=0;j<=steps;j++){
+                        double q=j/(double)steps,turn=angle+.45*Math.sin(q*3.2+i*.71)+.11*Math.sin(age*.16+q*7+i);
+                        double dist=baseRadius+reach*q,sy=origY+high*(.37*Math.sin(q*2.1+i*.35)-.18*q)*tear;
+                        double[] center=p(x+Math.cos(turn)*dist,sy,z+Math.sin(turn)*dist);
+                        double w=w0*tear*(1-.64*q)*(.83+.31*rnd(i*13+j,42)+.13*Math.sin(age*.22+j));
+                        double[][] ring=new double[sides][];
+                        for(int k=0;k<sides;k++){
+                            double th=k*Math.PI*2/sides+.35*j;
+                            ring[k]=p(center[0]-Math.sin(turn)*Math.cos(th)*w,center[1]+Math.sin(th)*w,center[2]+Math.cos(turn)*Math.cos(th)*w);
+                        }
+                        if(prev!=null){
+                            int black=color(0x000000,power);
+                            for(int k=0;k<sides;k++){int l=(k+1)%sides;
+                                quad(GlowMesh.SOLID,FULL,prev[k],ring[k],ring[l],prev[l],0,1,black,black,black,black);}
+                            double flare=power*(.75+.25*Math.sin(age*.27+i*1.4+j*.7));
+                            beam(STREAK,last,center,w*3.3,0x9A0518,flare*.84,flare*.78);
+                            beam(LINE,p(center[0],center[1]+w*.8,center[2]),p(last[0],last[1]+w*.8,last[2]),w*.65,0xF61332,flare*.74,flare*.62);
+                            // Lumpy crimson bubbles pulse along jet boundaries.
+                            double bubble=.10+Math.max(.07,w*.72);
+                            dot(center[0],center[1]+w*.92,center[2],bubble,bubble,0xE20C2D,flare*.68);
+                        }
+                        last=center;prev=ring;
                     }
+                }
+                // A large red incandescent envelope and drifting red flecks at origin;
+                // never a perfect ring or detached portal. Budget below 320 quads.
+                for(int i=0;i<18;i++){
+                    double u=(age*.031+rnd(i,71))%1,g=i*2.399963+u*.85,d=rad*(.85+2.1*u)*tear;
+                    double hq=(rnd(i,72)-.5)*high*.82+u*high*.33;
+                    double px=x+Math.cos(g)*d,py=mid+hq,pz=z+Math.sin(g)*d;
+                    dot(px,py,pz,Math.max(.13,rad*.35)*(1-.55*u),Math.max(.13,rad*.32)*(1-.55*u),0xF70B2D,power*.65*Math.sin(Math.PI*u));
                 }
             }
             case MATOI_IZUNA -> {
@@ -266,3 +288,4 @@ public final class DiabloHitScenes extends GlowPieces {
         }
     }
 }
+

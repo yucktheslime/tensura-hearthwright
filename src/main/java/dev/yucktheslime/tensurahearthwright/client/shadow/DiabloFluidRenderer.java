@@ -49,6 +49,18 @@ public final class DiabloFluidRenderer {
         SCENE.quality=(particles==0?.55:particles==1?.42:.28)*(cam.distanceTo(actor)>80?.75:1);
         SCENE.calm=mc.options.hideLightningFlash().get()||mc.options.screenEffectScale().get()<.35;
         Vec3 flat=direction.multiply(1,0,1);flat=flat.lengthSqr()<1e-5?new Vec3(0,0,1):flat.normalize();
+        SCENE.comboBeamEndpoint=null;
+        if(c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.MULTIPLEX_MAGIC&&c.phase()==CrossReverieCue.DESCENT&&age>=55&&age<66&&mc.level!=null){
+            var caster=mc.level.getEntity(c.caster());
+            if(caster!=null){
+                Vec3 eye=actor.add(0,1.62,0),target=new Vec3(c.x(),c.y(),c.z()),aim=target.subtract(eye);
+                double dist=aim.length();
+                if(dist>.5){aim=aim.normalize();Vec3 well=target.subtract(aim.scale(Math.min(5,dist*.35))),far=eye.add(aim.scale(40));
+                    var hit=mc.level.clip(new net.minecraft.world.level.ClipContext(well,far,net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,caster));
+                    if(hit.getType()!=net.minecraft.world.phys.HitResult.Type.MISS){Vec3 end=hit.getLocation();SCENE.comboBeamEndpoint=new double[]{end.x,end.y,end.z};}
+                }
+            }
+        }
         SCENE.draw(c.page(),c.phase(),c.nonce(),age,c.ticks(),c.radius(),actor.x,actor.y,actor.z,flat.x,flat.z,c.x(),c.y(),c.z());
         if(!frost.isEmpty()){
             double front=16*Math.min(1,age/(c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.CROSS_BLIZZARD?20:32)),fade=Math.min(1,Math.max(0,(100-age)/20.0));

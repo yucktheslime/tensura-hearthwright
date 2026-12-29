@@ -124,6 +124,35 @@ public final class CrossReverieReflection {
         }
     }
     static boolean explicitMagicDamage(ServerPlayer holder,LivingEntity caster,DamageSource source,float amount){return returnDamage(holder,caster,source,amount,null,true);}
+    /** Scoped Ars Nouveau Explosion glyph: native constructor caster, actual calculated damage,
+     * and exact native blast vector. No global vanilla explosion classification. */
+    public static boolean arsExplosionDamage(Entity target,Entity originalCaster,DamageSource source,float amount,net.minecraft.world.level.Explosion explosion){
+        if(RETURNING.get()||!(target instanceof ServerPlayer holder)||CrossReverieArsAdapter.returningTo(holder)||!equipped(holder)
+            ||source.is(DRAGON_BREATH)||source.is(RETURNED)||originalCaster==holder)return false;
+        if(originalCaster instanceof LivingEntity caster&&!(caster instanceof net.neoforged.neoforge.common.util.FakePlayer)
+            &&canReturn(holder,caster)&&!caster.ignoreExplosion(explosion)){
+            returnDamage(holder,caster,source,amount,null,true);
+        }
+        // A known native spell with an unavailable caster is absorbed, never sent to a fake entity.
+        return true;
+    }
+    /** Raw native player knockback vector is unmitigated. Return its magnitude and
+     * vertical component, with horizontal travel toward the original caster; apply the
+     * caster's actual explosion-knockback resistance, not the wearer's. */
+    public static void arsExplosionImpulse(ServerPlayer holder,Entity originalCaster,net.minecraft.world.phys.Vec3 raw,
+                                           net.minecraft.world.level.Explosion explosion){
+        if(RETURNING.get()||!(originalCaster instanceof LivingEntity caster)
+            ||caster instanceof net.neoforged.neoforge.common.util.FakePlayer
+            ||!canReturn(holder,caster)||caster.ignoreExplosion(explosion)
+            ||!Double.isFinite(raw.x)||!Double.isFinite(raw.y)||!Double.isFinite(raw.z))return;
+        double resistance=net.minecraft.util.Mth.clamp(caster.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.EXPLOSION_KNOCKBACK_RESISTANCE),0,1);
+        if(resistance>=1)return;
+        var horizontal=caster.position().subtract(holder.position()).multiply(1,0,1).normalize();
+        double magnitude=Math.sqrt(raw.x*raw.x+raw.z*raw.z);
+        var impulse=new net.minecraft.world.phys.Vec3(horizontal.x*magnitude,raw.y,horizontal.z*magnitude).scale(1-resistance);
+        caster.setDeltaMovement(caster.getDeltaMovement().add(impulse));caster.hurtMarked=true;caster.hasImpulse=true;
+        show(holder,caster);
+    }
     /** Exact Sun's Blessing hit paths. Only native Mowzie call-site mixins invoke these:
      * mobProjectile and source-less onFire are never globally classified as magic. */
     public static boolean mowzieSunstrike(Entity target,LivingEntity caster,DamageSource source,float amount,boolean fire){
