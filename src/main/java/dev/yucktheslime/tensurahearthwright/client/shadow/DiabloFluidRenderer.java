@@ -66,6 +66,7 @@ public final class DiabloFluidRenderer {
             SCENE.closeIce=caster!=null&&dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieSealRenderer.closeTarget(caster);
         }
         SCENE.victimRadius=.5;
+        SCENE.chainVictims=c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.MULTIPLEX_MAGIC&&c.phase()!=CrossReverieCue.CHARGE?dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieHitVfx.chainVictims(c.caster(),c.nonce(),event.getPartialTick().getGameTimeDeltaPartialTick(false)):new double[0][];
         if(mc.level!=null&&c.phase()!=CrossReverieCue.CHARGE&&dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.darkFamily(c.page())){
             Vec3 at=new Vec3(c.x(),c.y(),c.z());
             if(c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.GRAVITY_ABYSS){

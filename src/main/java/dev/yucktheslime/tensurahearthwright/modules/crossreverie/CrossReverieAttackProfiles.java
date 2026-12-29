@@ -97,7 +97,7 @@ public final class CrossReverieAttackProfiles {
     /** Solo Dark Arc Seek: if no projectile fed the gate, the sky vortex looses one seeking arc. */
     public static final int ARC_LAUNCH=20,ARC_FLIGHT=10,ARC_CUE=26;
     public static final float ARC_MARK=1.5f;
-    public static final double BOW_GATE_RADIUS=2.8,BOW_FORWARD=-3.2,BOW_VERTICAL=.25,BOW_NORMAL_FORWARD=1,BOW_NORMAL_UP=0;
+    public static final double BOW_GATE_RADIUS=2.8,BOW_FORWARD=0,BOW_VERTICAL=4,BOW_NORMAL_FORWARD=0,BOW_NORMAL_UP=-1;
     public static final double WELL_BEHIND=3.5,WELL_HIGH=3.5,COMBO_BEAM_RADIUS=2.6,COMBO_ORIGIN_ELEVATION=0,COMBO_WELL_ELEVATION=0;
     public static final int COMBO_ARROW_START=42,COMBO_ARROW_ARRIVE=68;
     /** The dark gravity chain, in order: rear gate, Black Hole Arrow into it, dark cube, well, rear blast, pause, effect. */
@@ -106,19 +106,19 @@ public final class CrossReverieAttackProfiles {
     public static int chainStart(ChainStage s){return switch(s){case GATE->0;case ARROW->ABYSS_ARROW;case CUBE->ABYSS_REAR;case WELL->ABYSS_COMET;case BLAST->MULTIPLEX_BEAM;case PAUSE->CHAIN_PAUSE;case EFFECT->CHAIN_EFFECT;};}
     public static ChainStage chainStage(double age){ChainStage at=ChainStage.GATE;for(ChainStage s:ChainStage.values())if(age>=chainStart(s))at=s;return at;}
     /** Eye height shared by the chain's gate and well anchors. */
-    public static final double CHAIN_EYE=1.62, CHAIN_WELL_LIFT=2.6;
-    /** Rear gate of the chain, behind the caster on the line away from the target. */
+    public static final double CHAIN_EYE=1.62, CHAIN_WELL_LIFT=2.6, CHAIN_LAUNCH=3.2;
+    /** Overhead gate of the chain, hovering above the caster and facing down. */
     public static double[] chainGate(double ax,double ay,double az,double tx,double tz){
         double dx=tx-ax,dz=tz-az,d=Math.hypot(dx,dz);double fx=d<1e-4?0:dx/d,fz=d<1e-4?1:dz/d;
         return new double[]{ax+fx*BOW_FORWARD,ay+CHAIN_EYE+BOW_VERTICAL,az+fz*BOW_FORWARD};
     }
-    /** Well anchor of the chain, matching the server beam origin. */
+    /** Well anchor of the chain, level with the target, matching the server beam origin. */
     public static double[] chainWell(double ax,double ay,double az,double tx,double ty,double tz){
-        double ex=ax,ey=ay+CHAIN_EYE,ez=az,dx=tx-ex,dy=ty-ey,dz=tz-ez,d=Math.sqrt(dx*dx+dy*dy+dz*dz);
+        double dx=tx-ax,dz=tz-az,d=Math.hypot(dx,dz);
         if(d<1e-4)return new double[]{tx,ty,tz};
-        double g=comboWellGap(d)/d;return new double[]{tx-dx*g,ty-dy*g,tz-dz*g};
+        double g=comboWellGap(d)/d;return new double[]{tx-dx*g,ty,tz-dz*g};
     }
-    /** A follow-up Black Hole Arrow shot from the front of an open gate through its disk. */
+    /** A follow-up Black Hole Arrow shot upward through the overhead gate. */
     public static boolean chainFeed(double ex,double ey,double ez,double lx,double ly,double lz,double gx,double gy,double gz,double nx,double ny,double nz){
         double l=Math.sqrt(lx*lx+ly*ly+lz*lz);if(!(l>1e-6))return false;
         lx/=l;ly/=l;lz/=l;
@@ -132,6 +132,10 @@ public final class CrossReverieAttackProfiles {
     public static int woundPulse(int age){return age>=0&&age<=MULTIPLEX_WOUND_DURATION&&age%MULTIPLEX_WOUND_INTERVAL==0?age/MULTIPLEX_WOUND_INTERVAL:-1;}
     public static double woundFraction(int stage){return stage>=0&&stage<6?(stage%2==0?.07:.03):0;}
     public static double beamFraction(){return .70;}
+    /** A shot rising from below through the downward-facing overhead gate. */
+    public static boolean overheadCross(double ax,double ay,double az,double bx,double by,double bz,double gx,double gy,double gz){
+        return by-ay>=.08&&gateCross(ax,ay,az,bx,by,bz,gx,gy,gz,0,1,0,BOW_GATE_RADIUS);
+    }
     /** Pure directed segment/plane intersection; forward crossing only, finite, bounded disk. */
     public static boolean gateCross(double ax,double ay,double az,double bx,double by,double bz,double cx,double cy,double cz,double nx,double ny,double nz,double radius){
         double from=(ax-cx)*nx+(ay-cy)*ny+(az-cz)*nz,to=(bx-cx)*nx+(by-cy)*ny+(bz-cz)*nz;

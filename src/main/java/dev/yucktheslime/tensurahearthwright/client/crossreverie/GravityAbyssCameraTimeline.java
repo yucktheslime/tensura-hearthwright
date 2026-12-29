@@ -53,30 +53,30 @@ public final class GravityAbyssCameraTimeline {
         Stage st=stage(age);
         Point cam,look;
         switch(st){
-            case GATE->{ // in front of the caster, the gate opening behind them
+            case GATE->{ // low angle up at the gate opening over the caster
                 double k=ease(age/ARROW);
-                look=gate;
-                cam=actor.plus(f.scale(6-1*k)).plus(s.scale(3.5-.5*k)).plus(0,1.2,0);
+                look=actor.plus(0,1,0).mix(gate,.5);
+                cam=actor.plus(f.scale(10-1*k)).plus(s.scale(7-.5*k)).plus(0,.8,0);
             }
-            case ARROW->{ // side profile of the arrow flying into the gate
+            case ARROW->{ // side view of the raised hand firing straight up
                 double k=ease((age-ARROW)/(REAR-ARROW));
-                look=actor.plus(0,1.7,0).mix(gate,.45+.3*k);
-                cam=actor.plus(f.scale(-1.2-.6*k)).plus(s.scale(6.5)).plus(0,1.8,0);
+                look=actor.plus(0,1.2,0).mix(gate,.45+.1*k);
+                cam=actor.plus(f.scale(2.5)).plus(s.scale(10-.5*k)).plus(0,1.2,0);
             }
             case CUBE->{ // the cube forms in the gate, then the camera tracks it
                 double u=Math.max(0,Math.min(1,(age-FIRE)/(COMET-FIRE)));
-                look=gate.plus(f.scale(1.4)).plus(0,.4,0).mix(well,u*u*.5+u*.5);
-                cam=look.plus(s.scale(8)).plus(f.scale(3.5-2*u)).plus(0,1,0);
+                look=gate.plus(f.scale(CrossReverieAttackProfiles.CHAIN_LAUNCH)).mix(well,u*u*.5+u*.5);
+                cam=look.plus(s.scale(10)).plus(f.scale(4-2*u)).plus(0,-2.5+3*u,0);
             }
             case WELL->{ // slow push in on the opening well
                 double k=ease((age-COMET)/(STAMP-COMET));
                 look=well;
                 cam=well.plus(f.scale(-12+1.5*k)).plus(s.scale(9-1*k)).plus(0,1,0);
             }
-            case BLAST->{ // wide side view of the blast leaving the back of the well
+            case BLAST->{ // wide side view of the beam leaving the back of the well
                 double k=ease((age-STAMP)/(FIZZLE-STAMP));
-                look=well.mix(target.plus(f.scale(3)),.5);
-                cam=look.plus(s.scale(17+1.5*k)).plus(f.scale(-3)).plus(0,2.5,0);
+                look=target.plus(f.scale(4)).plus(0,1.5,0);
+                cam=look.plus(s.scale(22+1.5*k)).plus(f.scale(-2)).plus(0,3,0);
             }
             case FIZZLE->{ // the quiet: nothing happens
                 double k=ease((age-FIZZLE)/(WOUND_START-FIZZLE));

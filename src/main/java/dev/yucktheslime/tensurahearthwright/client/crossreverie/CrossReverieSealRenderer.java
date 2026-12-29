@@ -369,12 +369,11 @@ public final class CrossReverieSealRenderer {
         }
     }
 
-    /** Dark family seals: sky ring for Dark Arc Seek, ground pentagram for Black Hole Arrow,
+    /** Dark family seals: overhead gate for Dark Arc Seek, ground pentagram for Black Hole Arrow,
      * giant rear seal and impact stamp for Gravity Abyss, and the chain's gate, arrow and well seals for Multiplex. */
     private static void dark(RenderLevelStageEvent event,CrossReverieCue c,double age,Vec3 feet,Vec3 f){
         Page page=c.page();
         int AR=CrossReverieAttackProfiles.ABYSS_ARROW,RE=CrossReverieAttackProfiles.ABYSS_REAR,BM=CrossReverieAttackProfiles.MULTIPLEX_BEAM;
-        double SR=CrossReverieAttackProfiles.SKY_VORTEX_RADIUS;
         if(c.phase()==CrossReverieCue.CHARGE){
             Page form=page==Page.DARK_ARC_SEEK?CrossReverieAttackProfiles.darkForm(page,(long)CrossReverieAttackProfiles.cappedHold(page,age,c.radius())):page;
             double start=page!=Page.DARK_ARC_SEEK?0:form==Page.MULTIPLEX_MAGIC?80:form==Page.GRAVITY_ABYSS?40:form==Page.BLACK_HOLE_ARROW?18:0;
@@ -385,13 +384,11 @@ public final class CrossReverieSealRenderer {
         }
         Vec3 t=new Vec3(c.x(),c.y(),c.z());
         Vec3 h=page==Page.GRAVITY_ABYSS||page==Page.MULTIPLEX_MAGIC?flat(t.subtract(feet)):f;
-        double[] sv=DiabloFluidScenes.skyVortex(feet.x,feet.y,feet.z,h.x,h.z);
-        Vec3 sky=new Vec3(sv[0],sv[1]-.2,sv[2]);
         if(c.phase()!=CrossReverieCue.DESCENT)return;
         switch(page){
             case DARK_ARC_SEEK->{
                 double k=ease((age-5)/6)*(1-ease((age-(c.ticks()-10))/10))*(1-.65*ease((age-14)/10));
-                frame(event,page,age,k).ground(sky,SR*1.25*(.3+.7*k),1);
+                frame(event,page,age,k).layer(t.add(0,.15,0),new Vec3(0,-1,0),CrossReverieAttackProfiles.BOW_GATE_RADIUS*1.3*(.3+.7*k),1);
             }
             case BLACK_HOLE_ARROW->{
                 double k=ease((age+1)/4)*(1-ease((age-CrossReverieAttackProfiles.ARROW_DELAY-8)/8));
@@ -406,7 +403,7 @@ public final class CrossReverieSealRenderer {
             case MULTIPLEX_MAGIC->{
                 double[] g0=CrossReverieAttackProfiles.chainGate(feet.x,feet.y,feet.z,t.x,t.z);
                 double s=ease((age+1)/8)*(1-ease((age-CrossReverieAttackProfiles.COMBO_ARROW_START-6)/10));
-                if(s>0)frame(event,Page.DARK_ARC_SEEK,age,s*.7).layer(new Vec3(g0[0],g0[1],g0[2]).add(h.scale(-.2)),h,CrossReverieAttackProfiles.BOW_GATE_RADIUS*1.15*(.4+.6*s),1);
+                if(s>0)frame(event,Page.DARK_ARC_SEEK,age,s*.6).layer(new Vec3(g0[0],g0[1]+.15,g0[2]),new Vec3(0,-1,0),CrossReverieAttackProfiles.BOW_GATE_RADIUS*1.3*(.4+.6*s),1);
                 double g=ease((age-AR+4)/3)*(1-ease((age-RE)/6));
                 if(g>0)frame(event,Page.BLACK_HOLE_ARROW,age,g).ground(feet.add(0,.07,0),2.2*(.3+.7*g),1);
                 int WE=CrossReverieAttackProfiles.ABYSS_COMET;

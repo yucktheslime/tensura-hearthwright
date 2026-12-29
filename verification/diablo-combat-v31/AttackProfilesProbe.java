@@ -92,7 +92,7 @@ public final class AttackProfilesProbe {
         check(of(Page.SHINING_LANCE).speed()>of(Page.DARKNESS_LANCE).speed(),"light lance distinct speed");
         check(of(Page.ABSOLUTE_ZERO).waveTicks()!=of(Page.FLARE_BURST).waveTicks(),"freeze vs fire timing");
         check(of(Page.GRAVITY_ABYSS).motion()==Motion.FIELD&&of(Page.GRAVITY_ABYSS).delayTicks()==72&&wellPulse(18)&&wellPulse(36)&&wellPulse(54)&&wellPulse(72)&&!wellPulse(73),"lingering planar gravity well");
-        check(BOW_VERTICAL<1&&BOW_FORWARD<0&&Math.abs(BOW_NORMAL_FORWARD*BOW_NORMAL_FORWARD+BOW_NORMAL_UP*BOW_NORMAL_UP-1)<1e-6,"rear upright mirror normal");
+        check(BOW_VERTICAL>=3&&BOW_FORWARD==0&&BOW_NORMAL_UP==-1&&Math.abs(BOW_NORMAL_FORWARD*BOW_NORMAL_FORWARD+BOW_NORMAL_UP*BOW_NORMAL_UP-1)<1e-6,"overhead downward gate normal");
         check(comboArrowOffset(7)<7-comboWellGap(7)&&comboWellGap(40)==6&&COMBO_ARROW_START<COMBO_ARROW_ARRIVE&&COMBO_ARROW_ARRIVE<MULTIPLEX_BEAM,"ordered spatial bow/arrow/well/beam");
         check(of(Page.WHITE_NOVA).motion()==Motion.WHITE_DESCENT&&of(Page.WHITE_NOVA).radius()==64&&category(Page.WHITE_NOVA)==UltimateCategory.BIOME_BUSTER,"white nova biome");
         check(of(Page.ANNIHILATION_SPHERE).focused()&&of(Page.ANNIHILATION_SPHERE).targetBudget()==1&&of(Page.ANNIHILATION_SPHERE).radius()==0&&category(Page.ANNIHILATION_SPHERE)==UltimateCategory.BOSS_BUSTER,"single boss strike");

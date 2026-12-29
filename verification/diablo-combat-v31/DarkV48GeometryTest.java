@@ -18,14 +18,14 @@ public final class DarkV48GeometryTest{
   int count=0,peak=0;
   Page[] dark={Page.DARK_ARC_SEEK,Page.BLACK_HOLE_ARROW,Page.GRAVITY_ABYSS,Page.MULTIPLEX_MAGIC};
   for(Page page:dark)for(int age=0;age<100;age++){draw(page,0,age,100,2.8,0,1.87,-3.2);check(m.quads[1]==0,"premature solid during charge");check(q()>5,"missing chant glow");peak=Math.max(peak,q());count++;}
-  for(int age=0;age<100;age++){draw(dark[0],2,age,100,2.8,0,1.87,-3.2);if(age>26&&age<90){check(black()>20,"sky vortex not opaque");check(span(1)<.01&&min(1)>10,"sky vortex not horizontal overhead");}peak=Math.max(peak,q());count++;}
+  for(int age=0;age<100;age++){draw(dark[0],2,age,100,2.8,0,5.62,0);if(age>26&&age<90){check(black()>20,"overhead gate not opaque");check(min(1)>2.5&&span(0)>5&&span(2)>5,"gate not overhead");}peak=Math.max(peak,q());count++;}
   draw(dark[0],3,6,14,2.8,0,1.87,-3.2);check(m.quads[1]==0&&q()>10,"crossing ripple not independent");
   draw(dark[0],3,6,14,0,0,0,0);check(q()==0,"native bonus hit creates fake vortex");
   for(int age=0;age<60;age++){draw(dark[1],2,age,60,0,0,1.62,24);if(age>=30&&age<55)check(black()>20,"arrow core absent");peak=Math.max(peak,q());count++;}
   for(int age=0;age<72;age++){draw(dark[2],2,age,72,10,0,3.5,25);if(age>1&&age<6)check(m.quads[1]==0&&q()>5,"rear seal glow missing");if(age>=6&&age<18)check(black()>20,"individual comet absent");if(age>=28&&age<42)check(q()==0,"individual fizzle violated");if(age>60)check(black()>20,"individual tendrils absent");peak=Math.max(peak,q());count++;}
   for(int age=0;age<44;age++){draw(dark[2],3,age,44,10,0,3.5,25);if(age>12&&age<28)check(black()>20,"individual vortex absent");peak=Math.max(peak,q());count++;}
-  for(int age=0;age<144;age++){draw(dark[3],2,age,144,8,0,1.62,18);if(age>=8&&age<20)check(black()>20&&max(2)<-2.5&&span(2)<.2,"rear gate absent");if(age>=22&&age<34)check(black()>20&&max(2)>-2.5&&span(2)>1,"arrow into gate absent");if(age>=62&&age<68)check(black()>=12&&min(2)>1&&span(0)>2,"fired cube absent");if(age>=80&&age<100)check(black()>=12&&min(2)>8&&max(2)<16&&span(0)>3,"well absent");if(age>=104&&age<108)check(black()>20&&max(2)>25,"forward blast absent");if(age>=117&&age<142)check(q()==0,"fizzle beat violated");peak=Math.max(peak,q());count++;}
+  for(int age=0;age<144;age++){draw(dark[3],2,age,144,8,0,1.62,18);if(age>=8&&age<20)check(black()>20&&min(1)>2.5,"overhead gate absent");if(age>=22&&age<30)check(black()>20&&min(1)<2.5,"arrow up into gate absent");if(age>=62&&age<68)check(black()>=12&&min(2)>1&&span(0)>2,"fired cube absent");if(age>=80&&age<100)check(black()>=12&&min(2)>8&&max(2)<16&&span(0)>3,"well absent");if(age>=104&&age<108)check(black()>20&&max(2)>25,"forward beam absent");if(age>=117&&age<142)check(q()==0,"fizzle beat violated");peak=Math.max(peak,q());count++;}
   for(int age=0;age<130;age++){draw(dark[3],3,age,130,8,0,1.62,18);if(age>30&&age<46)check(black()>50,"tendrils absent");if(age>80&&age<100)check(black()>=12&&span(0)>3.5,"abyss cube absent");peak=Math.max(peak,q());count++;}
-  System.out.println("PASS "+count+" samples: chant glow, horizontal sky vortex, sky-launched arrow, gravity chain gate/arrow/cube/well/blast, fizzle beat, tendrils and abyss vortex. peak "+peak+" quads.");
+  System.out.println("PASS "+count+" samples: chant glow, overhead gate, sky-launched arrow, gravity chain gate/arrow/cube/well/blast, fizzle beat, tendrils and abyss vortex. peak "+peak+" quads.");
  }
 }

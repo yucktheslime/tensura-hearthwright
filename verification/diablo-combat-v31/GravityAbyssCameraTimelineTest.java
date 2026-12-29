@@ -22,9 +22,8 @@ public final class GravityAbyssCameraTimelineTest {
     previous=f;n++;
    }
    check(seen==Stage.values().length,"missing shot");
-   Point fwd=new Point(Math.cos(theta),0,Math.sin(theta));
    Frame gate=frame(15,actor,target);
-   check(gate.stage()==Stage.GATE&&gate.focus().minus(actor).x()*fwd.x()+gate.focus().minus(actor).z()*fwd.z()<-3,"rear gate shot");
+   check(gate.stage()==Stage.GATE&&gate.focus().y()>actor.y()+3&&Math.hypot(gate.focus().x()-actor.x(),gate.focus().z()-actor.z())<1e-6,"overhead gate shot");
    check(frame(ARROW+3,actor,target).stage()==Stage.ARROW&&frame(FIRE+3,actor,target).stage()==Stage.CUBE,"arrow and cube shots");
    check(frame(COMET+3,actor,target).stage()==Stage.WELL&&frame(STAMP+1,actor,target).stage()==Stage.BLAST,"well and blast shots");
    Frame crack=frame(WOUND_START+4,actor,target);check(crack.camera().minus(crack.focus()).length()<3,"crack close-up missing");

@@ -716,8 +716,9 @@ public final class CrossReverieSpells {
     private static void multiplex(ServerPlayer p,Active a){
         if(a.pos.distanceToSqr(p.getEyePosition())>44*44){cancelActive(p,a);return;}
         double distance=a.at.distanceTo(a.pos);if(distance<.5){cancelActive(p,a);return;}
-        Vec3 direction=a.at.subtract(a.pos).normalize(),well=a.at.subtract(direction.scale(comboWellGap(distance)));
-        Vec3 arrow=a.pos.add(direction.scale(comboArrowOffset(distance)));
+        Vec3 flat=a.at.subtract(a.pos).multiply(1,0,1);double across=flat.length();
+        Vec3 direction=across<1e-3?horizontalForward(p):flat.normalize(),well=a.at.subtract(direction.scale(comboWellGap(across)));
+        Vec3 arrow=new Vec3(a.pos.x,a.at.y,a.pos.z).add(direction.scale(comboArrowOffset(across)));
         if(a.elapsed>=COMBO_ARROW_START&&a.elapsed<=COMBO_ARROW_ARRIVE){
             double u=(a.elapsed-COMBO_ARROW_START)/(double)(COMBO_ARROW_ARRIVE-COMBO_ARROW_START);
             double prev=Math.max(0,u-1.0/(COMBO_ARROW_ARRIVE-COMBO_ARROW_START));
@@ -727,7 +728,7 @@ public final class CrossReverieSpells {
         }
         if(a.elapsed==MULTIPLEX_BEAM){
             if(!loaded(a.level,well)||!a.level.mayInteract(p,BlockPos.containing(well))){cancelActive(p,a);return;}
-            Vec3 far=loadedEnd(a.level,well,a.pos.add(direction.scale(a.profile.range())));
+            Vec3 far=loadedEnd(a.level,well,new Vec3(a.pos.x,a.at.y,a.pos.z).add(direction.scale(a.profile.range())));
             BlockHitResult obstacle=a.level.clip(new ClipContext(well,far,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p));
             if(obstacle.getType()!=HitResult.Type.MISS)far=obstacle.getLocation();
             double length=well.distanceTo(far);if(length<.10){cancelActive(p,a);return;}
@@ -1114,9 +1115,10 @@ public final class CrossReverieSpells {
         }
         if(field.wards.isEmpty())MINES.remove(p,field);
     }
-    // A stationary rear mirror only reacts to actual native, already-paid magic.
+    // An overhead gate only reacts to actual native, already-paid magic or a plain arrow.
     // Exact proved classes only: subclasses may have unsaved state or special explosions.
     private static boolean supportedBowProjectile(net.minecraft.world.entity.projectile.Projectile shot){
+        if(shot.getClass()==net.minecraft.world.entity.projectile.Arrow.class)return true;
         if(shot.getClass()==io.github.manasmods.tensura.entity.projectile.magic.FireBoltProjectile.class){
             var instance=((io.github.manasmods.tensura.entity.projectile.magic.FireBoltProjectile)shot).getSkill();
             return instance!=null&&instance.getSkill() instanceof io.github.manasmods.tensura.ability.magic.Magic;
@@ -1148,7 +1150,7 @@ public final class CrossReverieSpells {
         List<MirrorOutput> outputs=new ArrayList<>();
         for(LivingEntity target:candidates){
             for(double offset:new double[]{0,-1.4,1.4,-2.2,2.2}){
-                Vec3 origin=gate.at.add(side.scale(offset)).add(gate.heading.scale(.18));
+                Vec3 origin=gate.at.add(side.scale(offset)).add(gate.heading.scale(1.2)).add(0,.4,0);
                 if(outputs.stream().noneMatch(other->other.origin().distanceToSqr(origin)<.75*.75)&&clearLine(p,end,origin)&&mirrorPath(p,origin,target)){outputs.add(new MirrorOutput(target,origin));break;}
             }
             if(outputs.size()==3)break;
@@ -1180,12 +1182,13 @@ public final class CrossReverieSpells {
         BowGate gate=BOW_GATES.get(p);if(gate==null||gate.stopped||gate.level!=p.serverLevel()||now(p)-gate.opened>=BOW_GATE_TICKS
             ||!available(p,Page.DARK_ARC_SEEK)||gate.crossed.size()>=BOW_GATE_MAX||gate.crossed.contains(shot.getUUID())||gate.outputs.containsKey(shot.getUUID()))return;
         Vec3 start=shot.getPosition(0);
-        if(end.subtract(start).dot(gate.heading)>=-.08||start.distanceToSqr(end)>16*16||!supportedBowProjectile(shot))return;
-        if(!gateCross(start.x,start.y,start.z,end.x,end.y,end.z,gate.at.x,gate.at.y,gate.at.z,-gate.normal.x,-gate.normal.y,-gate.normal.z,BOW_GATE_RADIUS)
+        if(start.distanceToSqr(end)>16*16||!supportedBowProjectile(shot))return;
+        if(!overheadCross(start.x,start.y,start.z,end.x,end.y,end.z,gate.at.x,gate.at.y,gate.at.z)
             ||!loaded(gate.level,gate.at)||!loaded(gate.level,end)||!gate.level.mayInteract(p,BlockPos.containing(gate.at)))return;
         double speed=shot.getDeltaMovement().length();
         if(!Double.isFinite(speed)||speed<.05||speed>16)return;
         List<MirrorOutput> outputs=mirrorTargets(p,gate,end);if(outputs.isEmpty())return;
+        if(shot instanceof net.minecraft.world.entity.projectile.Arrow){outputs=outputs.subList(0,1);shot.setNoGravity(true);}
         gate.crossed.add(shot.getUUID());
         List<net.minecraft.world.entity.projectile.Projectile> copies=new ArrayList<>();
         for(int i=1;i<outputs.size();i++){
@@ -1198,6 +1201,7 @@ public final class CrossReverieSpells {
             if(gate.level.addFreshEntity(copy))gate.copies++;else gate.outputs.remove(copy.getUUID());
         }
         CrossReverieCue.send(p,Page.DARK_ARC_SEEK,gate.nonce^shot.getUUID().hashCode(),CrossReverieCue.IMPACT,gate.at,14,(float)BOW_GATE_RADIUS);
+        for(MirrorOutput o:outputs)CrossReverieCue.send(p,Page.DARK_ARC_SEEK,(gate.nonce^shot.getUUID().hashCode())+(o.target().getId()+1)*31,CrossReverieCue.IMPACT,middle(o.target()),ARC_CUE,ARC_MARK);
     }
     /** Native Iron slerp feeds an unclamped dot to acos; an exactly aligned output can
      * become NaN before its own raycast. Steer the existing projectile before its engine

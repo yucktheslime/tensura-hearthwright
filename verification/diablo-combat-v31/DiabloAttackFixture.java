@@ -496,9 +496,9 @@ public final class DiabloAttackFixture {
             if(damaged(r.hostile,r.hostileHealth)||damaged(r.secondary,r.secondaryHealth)){fail(p,r,"mirror auto-attacked without native projectile");return;}
             if(!net.neoforged.fml.ModList.get().isLoaded("irons_spellbooks")){fail(p,r,"Iron native projectile unavailable in pinned CI");return;}
             Vec3 gate=CrossReverieSpells.bowGateCenter(p);
-            if(gate==null||gate.subtract(p.getEyePosition()).dot(p.getLookAngle())>=-2){fail(p,r,"rear mirror missing");return;}
+            if(gate==null||gate.y-p.getEyeY()<3||gate.subtract(p.getEyePosition()).horizontalDistance()>.5){fail(p,r,"overhead gate missing");return;}
             Vec3 rear=gate.subtract(p.getEyePosition()).normalize();
-            r.bowYaw=p.getYRot();r.bowPitch=p.getXRot();p.connection.teleport(p.getX(),p.getY(),p.getZ(),r.bowYaw+180,0);
+            r.bowYaw=p.getYRot();r.bowPitch=p.getXRot();p.connection.teleport(p.getX(),p.getY(),p.getZ(),r.bowYaw,-90);
             var missile=new io.redspace.ironsspellbooks.entity.spells.magic_missile.MagicMissileProjectile(p.serverLevel(),p);
             missile.setDamage(10);missile.setPos(p.getEyePosition().add(rear.scale(.6)));missile.shoot(rear);
             if(!p.serverLevel().addFreshEntity(missile)){fail(p,r,"native Iron projectile spawn rejected");return;}
@@ -510,8 +510,8 @@ public final class DiabloAttackFixture {
             var spell=io.github.manasmods.tensura.registry.magic.SpiritualMagics.FIRE_BOLT.get();
             var bolt=new io.github.manasmods.tensura.entity.projectile.magic.FireBoltProjectile(p.serverLevel(),p);
             bolt.setSkill(p,spell.createDefaultInstance(),spell,0);bolt.setDamage(10);bolt.setBurnTicks(40);bolt.setSpeed(1.2f);bolt.setNoGravity(true);
-            Vec3 gate=CrossReverieSpells.bowGateCenter(p);if(gate==null){fail(p,r,"rear mirror expired");return;}Vec3 rear=gate.subtract(p.getEyePosition()).normalize();
-            r.bowYaw=p.getYRot();r.bowPitch=p.getXRot();p.connection.teleport(p.getX(),p.getY(),p.getZ(),r.bowYaw+180,0);
+            Vec3 gate=CrossReverieSpells.bowGateCenter(p);if(gate==null){fail(p,r,"overhead gate expired");return;}Vec3 rear=gate.subtract(p.getEyePosition()).normalize();
+            r.bowYaw=p.getYRot();r.bowPitch=p.getXRot();p.connection.teleport(p.getX(),p.getY(),p.getZ(),r.bowYaw,-90);
             bolt.setPos(p.getEyePosition().add(rear.scale(.6)));bolt.shootFromRot(rear);
             if(!p.serverLevel().addFreshEntity(bolt)){fail(p,r,"native Tensura projectile spawn rejected");return;}
             r.bowStage=2;

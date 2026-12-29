@@ -43,6 +43,20 @@ public final class CrossReverieHitVfx {
         SEEN.put(key,now);while(SEEN.size()>MAX_SEEN)SEEN.remove(SEEN.keySet().iterator().next());
         ACTIVE.put(key,new Active(cue,now));while(ACTIVE.size()>MAX_ACTIVE)ACTIVE.remove(ACTIVE.keySet().iterator().next());
     }
+    /** Live body centers of the surviving enemies one gravity-chain beam hit. */
+    public static double[][] chainVictims(int caster,int nonce,float partial){
+        var l=Minecraft.getInstance().level;if(l==null||l!=level)return new double[0][];
+        List<double[]> out=new ArrayList<>();
+        for(Active a:ACTIVE.values()){
+            if(a.cue.caster()!=caster||a.cue.nonce()!=nonce||!a.cue.survived()||a.cue.page()!=dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.MULTIPLEX_MAGIC)continue;
+            var e=l.getEntity(a.cue.target());
+            if(!(e instanceof LivingEntity v)||!v.isAlive()||!a.cue.uuid().equals(v.getUUID()))continue;
+            Vec3 at=v.getPosition(partial);
+            out.add(new double[]{at.x,at.y+v.getBbHeight()*.5,at.z});
+            if(out.size()==6)break;
+        }
+        return out.toArray(new double[0][]);
+    }
     public static void render(RenderLevelStageEvent event){
         if(event.getStage()!=RenderLevelStageEvent.Stage.AFTER_PARTICLES)return;
         var mc=Minecraft.getInstance();var l=mc.level;if(l==null){reset(null);return;}

@@ -251,7 +251,17 @@ public final class CrossReverieCinematics {
         Film r=film;
         Vec3 at,look;
         if(r.token().page()==Page.MULTIPLEX_MAGIC){
-            var shot=GravityAbyssCameraTimeline.frame(r.age(partial),point(r.actor()),point(r.target()),r.body());
+            double age=r.age(partial);Vec3 focus=r.target();
+            if(age>=GravityAbyssCameraTimeline.FIZZLE){
+                double[][] live=CrossReverieHitVfx.chainVictims(r.token().caster(),r.token().nonce(),partial);
+                if(live.length>0){
+                    Vec3 sum=Vec3.ZERO;for(double[] v:live)sum=sum.add(v[0]/live.length,v[1]/live.length,v[2]/live.length);
+                    Vec3 first=new Vec3(live[0][0],live[0][1],live[0][2]);
+                    sum=first.lerp(sum,smooth((age-GravityAbyssCameraTimeline.TENDRILS)/20));
+                    focus=focus.lerp(sum,smooth((age-GravityAbyssCameraTimeline.FIZZLE)/(GravityAbyssCameraTimeline.WOUND_START-GravityAbyssCameraTimeline.FIZZLE)));
+                }
+            }
+            var shot=GravityAbyssCameraTimeline.frame(age,point(r.actor()),point(focus),r.body());
             at=vec(shot.camera());look=vec(shot.focus());
         }else{
             Vec3[] s=filmShot(r,r.age(partial));at=s[0];look=s[1];
@@ -369,11 +379,12 @@ public final class CrossReverieCinematics {
             double[] sv=dev.yucktheslime.tensurahearthwright.client.shadow.DiabloFluidScenes.skyVortex(actor.x,actor.y,actor.z,look.x,look.z);
             Vec3 sky=new Vec3(sv[0],sv[1],sv[2]);
             if(v.cue().page()==Page.DARK_ARC_SEEK){
+                sky=actor.add(0,dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.CHAIN_EYE+dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.BOW_VERTICAL,0);
                 // Only the opening of the gate is filmed; the rest stays playable.
                 e=smooth(age/3)*smooth(((arcTarget!=null?80:50)-age)/8)*allowed;
                 if(e<.01)return null;
                 if(age<6){target=eyes.add(0,.3,0);desired=actor.add(look.scale(2.4)).add(rt.scale(1.2)).add(0,.4,0);}
-                else if(age<20){target=actor.lerp(sky,.45);desired=actor.add(look.scale(-15)).add(rt.scale(5)).add(0,1.5,0);}
+                else if(age<20){target=actor.lerp(sky,.45);desired=actor.add(look.scale(-8)).add(rt.scale(5)).add(0,.8,0);}
                 else if(arcTarget!=null&&arcTarget.distanceToSqr(actor)<40*40){if(age<30){target=sky.lerp(arcTarget,.6);desired=actor.add(look.scale(-10)).add(rt.scale(8)).add(0,3,0);}else{target=arcTarget;desired=arcTarget.add(look.scale(-3)).add(rt.scale(8)).add(0,2,0);}}
                 else{target=sky;desired=actor.add(look.scale(-4)).add(rt.scale(6)).add(0,.5,0);}
             }else{
