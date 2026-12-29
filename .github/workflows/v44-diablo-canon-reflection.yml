@@ -1,11 +1,11 @@
-name: V48 rear seeker mirror multiplication and dark cinematic
+name: V50 production Gravity Abyss cutscene and verified magic reflection
 on:
   push:
-    branches: [rodwave/v49-mahou-native]
+    branches: [rodwave/v50-abyss-cutscene]
 permissions:
   contents: read
 concurrency:
-  group: v49-mahou-native
+  group: v50-abyss-cutscene
   cancel-in-progress: true
 jobs:
   graphical-test:
@@ -72,6 +72,7 @@ jobs:
                       jvmArgument '-Xmx4G'
                       jvmArgument '-Dhearthwright.diablo.audio.debug=true'
                       jvmArgument '-Dhearthwright.diablo.hit.debug=true'
+                      jvmArgument '-Dhearthwright.diablo.cinema.debug=true'
                   }
                   server {
                       gameDirectory = project.file('graphics-server')
@@ -93,8 +94,11 @@ jobs:
             src/main/java/dev/yucktheslime/tensurahearthwright/client/crossreverie/CrossReverieCinematicTimeline.java \
             src/main/java/dev/yucktheslime/tensurahearthwright/client/crossreverie/CrossReverieCinematicStyle.java \
             src/main/java/dev/yucktheslime/tensurahearthwright/client/crossreverie/CrossReveriePoseTimeline.java \
+            src/main/java/dev/yucktheslime/tensurahearthwright/client/crossreverie/GravityAbyssCameraTimeline.java \
+            verification/diablo-combat-v31/GravityAbyssCameraTimelineTest.java \
             verification/diablo-combat-v31/{AttackProfilesProbe,CinematicTimelineTest,DiabloPoseTimelineTest,DiabloExtraPoseTimelineTest,CinematicStyleTest,DiabloPoseRestorationTest,DiabloParityProbe}.java
           for cls in dev.yucktheslime.tensurahearthwright.modules.crossreverie.AttackProfilesProbe CinematicTimelineTest CinematicStyleTest DiabloPoseTimelineTest DiabloExtraPoseTimelineTest dev.yucktheslime.tensurahearthwright.client.crossreverie.DiabloPoseRestorationTest dev.yucktheslime.tensurahearthwright.modules.crossreverie.DiabloParityProbe; do "$JAVA_HOME/bin/java" -cp "$RUNNER_TEMP/diablo-rules" "$cls"; done
+          "$JAVA_HOME/bin/java" -cp "$RUNNER_TEMP/diablo-rules" dev.yucktheslime.tensurahearthwright.client.crossreverie.GravityAbyssCameraTimelineTest
       - name: Test exact fluid geometry mesh and bounded animation
         run: |
           export JAVA_HOME="$JAVA_HOME_21_X64"
@@ -115,7 +119,7 @@ jobs:
           sha256sum candidate/*.jar
       - uses: actions/upload-artifact@v6
         with:
-          name: hearthwright-v49-mahou-development-candidate-NOT-release
+          name: hearthwright-v50-abyss-development-candidate-NOT-release
           path: candidate/*.jar
           retention-days: 3
       - name: Install disposable graphical and native attack fixtures
@@ -173,6 +177,7 @@ jobs:
           gamma:1.0
           chatVisibility:2
           hideLightningFlashes:false
+          screenEffectScale:1.0
           fullscreen:false
           skipMultiplayerWarning:true
           onboardAccessibility:false
@@ -280,14 +285,18 @@ jobs:
           native_audio_log_offset=pathlib.Path('client.log').stat().st_size
           native_pages=['DARK_ARC_SEEK','BLACK_HOLE_ARROW','GRAVITY_ABYSS','MULTIPLEX_MAGIC']
           for page in native_pages:
+              productionflag=pathlib.Path('graphics-client/production-cinema.flag')
+              if page=='MULTIPLEX_MAGIC': productionflag.touch()
+              else: productionflag.unlink(missing_ok=True)
               woundflag=pathlib.Path('graphics-client/cinematic-wound.flag'); woundflag.unlink(missing_ok=True)
               flag=pathlib.Path('graphics-client/cinematic-observer.flag')
               if page in ('LIGHTNING_BULLET','FREEZE_ZONE','DARK_BULLET','HEAVENS_FALL','DARK_ARC_SEEK','BLACK_HOLE_ARROW','SHINING_LANCE','DARKNESS_LANCE','MAGIC_MINE','SUPER_MINE'): flag.touch()
               else: flag.unlink(missing_ok=True)
               combo=pathlib.Path('graphics-client/cinematic-combo.flag')
-              if page in ('GRAVITY_ABYSS','MULTIPLEX_MAGIC'):
+              if page=='GRAVITY_ABYSS':
                   flag.touch(); combo.touch()
               else: combo.unlink(missing_ok=True)
+              if page=='MULTIPLEX_MAGIC': flag.unlink(missing_ok=True)
               bowflag=pathlib.Path('graphics-client/cinematic-bow.flag')
               wellflag=pathlib.Path('graphics-client/cinematic-well.flag')
               if page=='DARK_ARC_SEEK': bowflag.touch();flag.touch()
@@ -334,9 +343,6 @@ jobs:
                   for step in range(60):
                       status=command('execute as @a at @s run diabloattackfixture status')
                       if 'PASS ' in status or 'FAIL ' in status: break
-                      if page=='MULTIPLEX_MAGIC' and 'stage=ACTIVE' in status:
-                          active_age=__import__('re').search(r'age=(\d+)',status)
-                          if active_age and int(active_age.group(1))>=116: woundflag.touch()
                       time.sleep(.5)
                   results.append(status)
                   time.sleep(7.0 if page=="WHITE_NOVA" else 4.0 if page in ("ANNIHILATION_SPHERE","APOCALYPSE_ABYSS","INFINITY_DETONATION") else 3.0)
@@ -388,6 +394,29 @@ jobs:
                       time.sleep(2)
                   command('tick sprint stop')
                   time.sleep(1)
+          # Exercise real local camera cancellation using the actual perspective key.
+          productionflag.unlink(missing_ok=True)
+          time.sleep(.5)
+          productionflag.touch()
+          time.sleep(.5)
+          command('tp @a 0.5 100.1 0.5 facing 0.5 101.7 20')
+          command('time set 13500')
+          time.sleep(1)
+          cancel_start=command('execute as @a at @s run diabloattackfixture MULTIPLEX_MAGIC')
+          if 'STARTED' not in cancel_start: raise RuntimeError('Actual camera cancellation setup: '+cancel_start)
+          canceled=False
+          for step in range(70):
+              cancel_status=command('execute as @a at @s run diabloattackfixture status')
+              if 'PASS ' in cancel_status or 'FAIL ' in cancel_status: break
+              if not canceled and 'stage=ACTIVE' in cancel_status:
+                  match=__import__('re').search(r'age=(\d+)',cancel_status)
+                  if match and int(match.group(1))>=40:
+                      subprocess.run(['xdotool','key','F5'],check=True)
+                      canceled=True
+              time.sleep(.5)
+          if not canceled or 'PASS MULTIPLEX_MAGIC' not in cancel_status: raise RuntimeError('Manual camera cancel interrupted native spell: '+cancel_status)
+          (out/'native-camera-cancel-combat.txt').write_text(cancel_status)
+          productionflag.unlink(missing_ok=True)
           command('tp @a 0.5 100.1 0.5 facing 0.5 101.7 20')
           command('time set 13500')
           time.sleep(3)
@@ -410,6 +439,19 @@ jobs:
           with pathlib.Path('client.log').open('rb') as log:
               log.seek(native_audio_log_offset)
               native_log=log.read().decode(errors='replace')
+          cinema=[line for line in native_log.splitlines() if 'diablo-abyss-camera ' in line]
+          (out/'native-abyss-camera.log').write_text('\n'.join(cinema)+'\n')
+          if sum(' START ' in line for line in cinema)!=2: raise RuntimeError('Expected exactly two local production cutscenes: '+str(cinema))
+          stages=['MIRROR','ARROW_SEAL','GRAVITY_WELL','ARROW_FLIGHT','BEAM','RETURN']
+          full=[]
+          for line in cinema:
+              if ' RETURN reason=returned ' in line: break
+              full.append(line)
+          for stage in stages:
+              if not any(' VIEW '+stage+' ' in line for line in full): raise RuntimeError('Missing actual rendered production camera stage: '+stage+' '+str(cinema))
+          if not any('RETURN reason=returned ' in line and 'restored=FIRST_PERSON' in line for line in cinema): raise RuntimeError('Production camera did not restore first-person view')
+          if not any('RETURN reason=perspective ' in line and 'restored=THIRD_PERSON_FRONT' in line for line in cinema): raise RuntimeError('Manual F5 perspective did not safely cancel production camera')
+          print('PASS production Gravity Abyss storyboard VIEW stages, automatic restore, F5 cancel while native spell completed',flush=True)
           audio_events=[line for line in native_log.splitlines() if 'diablo-audio ' in line]
           hit_events=[line for line in native_log.splitlines() if 'diablo-hit ' in line and ' rendered victim=' in line]
           (out/'native-hit-vfx-log.txt').write_text('\n'.join(hit_events)+'\n')
@@ -446,7 +488,7 @@ jobs:
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: diablo-v49-mahou-native-footage
+          name: diablo-v50-abyss-native-footage
           path: screenshots/
           retention-days: 3
           if-no-files-found: warn

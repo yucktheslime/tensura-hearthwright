@@ -17,12 +17,16 @@ import java.nio.file.Path;
 public final class DiabloGraphicsClientFixture {
     private static boolean ready,observer,aftermath,combo,bow,well,wound;
     private static float woundBlend;
+    private static boolean productionCinema;
     @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
         var mc=Minecraft.getInstance();
         if(mc.player!=null && mc.level!=null) {
             if(mc.screen!=null) mc.setScreen(null);
             if(!ready){ mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT); ready=true; }
-            observer=Files.exists(Path.of("cinematic-observer.flag"));aftermath=Files.exists(Path.of("novacrater.flag"));combo=Files.exists(Path.of("cinematic-combo.flag"));bow=Files.exists(Path.of("cinematic-bow.flag"));well=Files.exists(Path.of("cinematic-well.flag"));wound=Files.exists(Path.of("cinematic-wound.flag"));
+            boolean production=Files.exists(Path.of("production-cinema.flag"));
+            if(production&&!productionCinema)mc.options.setCameraType(CameraType.FIRST_PERSON);
+            productionCinema=production;
+            observer=!production&&Files.exists(Path.of("cinematic-observer.flag"));aftermath=Files.exists(Path.of("novacrater.flag"));combo=Files.exists(Path.of("cinematic-combo.flag"));bow=Files.exists(Path.of("cinematic-bow.flag"));well=Files.exists(Path.of("cinematic-well.flag"));wound=Files.exists(Path.of("cinematic-wound.flag"));
             woundBlend=Math.max(0,Math.min(1,woundBlend+(wound?.09f:-.12f)));
         }else {ready=false;observer=false;aftermath=false;}
     }
