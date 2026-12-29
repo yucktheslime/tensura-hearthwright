@@ -25,13 +25,14 @@ public final class HerSummonVfxClient {
     private static final ResourceLocation SOFT_TEX=ResourceLocation.fromNamespaceAndPath("tensura_hearthwright","textures/vfx/her_summon/soft_flare.png");
     private static final RenderType CORE=make("her_summon_core",false,TEX);
     private static final RenderType GLOW=make("her_summon_light",true,TEX);
+    private static final RenderType LUMEN=make("her_summon_lumen",true,TEX);
     private static final RenderType SOFT=make("her_summon_soft",true,SOFT_TEX);
     private static RenderType make(String name,boolean glow,ResourceLocation texture){
         return RenderType.create(name,DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP,VertexFormat.Mode.QUADS,4096,false,glow,
             RenderType.CompositeState.builder()
              .setShaderState(RenderStateShard.POSITION_COLOR_TEX_LIGHTMAP_SHADER)
              .setTextureState(new RenderStateShard.TextureStateShard(texture,true,false))
-             .setTransparencyState(glow?RenderStateShard.ADDITIVE_TRANSPARENCY:RenderStateShard.NO_TRANSPARENCY)
+             .setTransparencyState(glow?(name.equals("her_summon_light")?RenderStateShard.ADDITIVE_TRANSPARENCY:RenderStateShard.LIGHTNING_TRANSPARENCY):RenderStateShard.NO_TRANSPARENCY)
              .setDepthTestState(RenderStateShard.LEQUAL_DEPTH_TEST)
              .setWriteMaskState(glow?RenderStateShard.COLOR_WRITE:RenderStateShard.COLOR_DEPTH_WRITE)
              .setCullState(RenderStateShard.NO_CULL)
@@ -57,7 +58,8 @@ public final class HerSummonVfxClient {
             Cue c=it.next();HerSummonCastPayload d=c.data;double age=c.age(),t=age/d.length();
             if(t>=1){it.remove();continue;}if(camera.distanceToSqr(d.from())>128*128)continue;
             double envelope=Math.min(1,t*6)*Math.min(1,(1-t)*4);
-            var glow=buffers.getBuffer(GLOW);Vec3 start=d.from(),end=d.to();
+            RenderType energy=d.kind()==dev.yucktheslime.tensurahearthwright.modules.hersummon.HerSummonContract.EarthItem.LASER_POINTER?GLOW:LUMEN;
+            var glow=buffers.getBuffer(energy);Vec3 start=d.from(),end=d.to();
             if(d.phase()==0){
                 var entity=mc.level.getEntity(d.actor());if(entity!=null)start=entity.position().add(0,entity.getBbHeight()*.68,0).add(entity.getLookAngle().scale(.45));
                 int rgb=switch(d.kind()){case LASER_POINTER->0xff4048;case SPRAY->0xffe99f;case BATTERY_MOUSE->0xb8d3ff;case LIGHTER->0xffa044;case BANDAGE,PHARMACY_KIT->0x77dfff;};
@@ -71,6 +73,15 @@ public final class HerSummonVfxClient {
                     buffers.endBatch(SOFT);
                     continue;
                 }
+                if(d.kind()==dev.yucktheslime.tensurahearthwright.modules.hersummon.HerSummonContract.EarthItem.BATTERY_MOUSE){
+                    Vec3 u=orthogonal(dir),w=dir.cross(u);
+                    for(int j=0;j<7;j++){
+                        double a=j*2.399+t*7;Vec3 p=start.add(u.scale(Math.cos(a)*(.7-.35*t))).add(w.scale(Math.sin(a)*(.7-.35*t)));
+                        electric(glow,pose,p,start,0x748dff,(int)(170*envelope),.025,3,j*37+(int)(age/2));
+                    }
+                    var soft=buffers.getBuffer(SOFT);flare(soft,pose,start,camera,.38+.24*t,0x907aff,(int)(95*envelope));
+                    buffers.endBatch(SOFT);continue;
+                }
                 ring(glow,pose,start,dir,.22+.2*t,.025,rgb,(int)(80*envelope),30);
                 ring(glow,pose,start,dir,.55*(1-t)+.10,.02,rgb,(int)(90*envelope),28);
                 continue;
@@ -80,7 +91,7 @@ public final class HerSummonVfxClient {
                     Vec3 dir=end.subtract(start).normalize();if(dir.lengthSqr()<.1)continue;
                     var core=buffers.getBuffer(CORE);
                     tube(core,pose,start,end,.038+.025*envelope,.035,0xffede7,255,14);
-                    buffers.endBatch(CORE);glow=buffers.getBuffer(GLOW);
+                    buffers.endBatch(CORE);glow=buffers.getBuffer(energy);
                     tube(glow,pose,start,end,.11,.075,0xff3012,(int)(170*envelope),14);
                     tube(glow,pose,start,end,.21,.13,0xff5832,(int)(50*envelope),14);
                     ring(glow,pose,end,dir,.20+t*1.0,.035,0xff6a35,(int)(120*(1-t)),32);
@@ -94,14 +105,27 @@ public final class HerSummonVfxClient {
                     double rad=.24+4.1*rise;
                     Vec3 ground=end.add(0,-1.0,0),up=new Vec3(0,1,0);
                     var soft=buffers.getBuffer(SOFT);
-                    flare(soft,pose,end,camera,rad*1.4,0xffc045,(int)(125*decay));
-                    flare(soft,pose,end,camera,rad*.74,0xffffdf,(int)(185*decay));
+                    flare(soft,pose,end,camera,rad*1.4,0xff910f,(int)(86*decay));
+                    flare(soft,pose,end,camera,rad*.74,0xffe4a0,(int)(125*decay));
                     Vec3 u=orthogonal(dir),w=dir.cross(u);
                     for(int i=0;i<12;i++){double a=i*2.399,sz=.50+.28*(i%3);Vec3 center=end.add(u.scale(Math.cos(a)*rad*.54)).add(w.scale(Math.sin(a)*rad*.54)).add(dir.scale((i%3-1)*.3));
-                        flare(soft,pose,center,camera,rad*sz*.55,i%2==0?0xff8d20:0xffde76,(int)(55*decay));}
-                    buffers.endBatch(SOFT);glow=buffers.getBuffer(GLOW);
+                        flare(soft,pose,center,camera,rad*sz*.55,i%2==0?0xff8d20:0xffde76,(int)(38*decay));}
+                    buffers.endBatch(SOFT);glow=buffers.getBuffer(energy);
                     for(int i=0;i<3;i++)ring(glow,pose,ground,up,rad*(1+i*.19),.035+(1-t)*.075,0xffb34a,(int)(95*decay*(1-i*.22)),56);
-                    ring(glow,pose,end,dir,rad*.84,.04,0xfff1b4,(int)(125*decay),48);
+                    ring(glow,pose,end,dir,rad*.84,.055,0xfff1b4,(int)(150*decay),64);
+                    for(int band=0;band<3;band++){
+                        for(int j=0;j<8;j++){
+                            double a=j*Math.PI/4+band*.3+t*(band%2==0?1.2:-1.2);
+                            double rr=rad*(.65+.20*band);
+                            arc(glow,pose,end.add(dir.scale((band-1)*.35)),dir,rr,.035+.025*decay,a,.38+(j%3)*.045,0xffbd4a,(int)(185*decay),8);
+                        }
+                    }
+                    // Release follows the aerosol's direction before the shockfront blooms.
+                    double travel=Math.min(1,t*5);
+                    if(t<.34){Vec3 front=start.lerp(end,travel);for(int j=0;j<9;j++){
+                        double a=j*2.399+t*7;Vec3 of=u.scale(Math.cos(a)*(.05+j*.035)).add(w.scale(Math.sin(a)*(.05+j*.035)));
+                        Vec3 f=front.add(of);tube(glow,pose,f.subtract(dir.scale(.22+j*.065)),f,.024,.006,0xffdc91,(int)(145*(1-t/.34)),5);
+                    }}
                     // Sparse pressure-front streaks, varied radial motion instead of repeated identical tubes.
                     for(int i=0;i<18;i++){double a=i*2.399;Vec3 r=u.scale(Math.cos(a)).add(w.scale(Math.sin(a))).add(dir.scale(.12+((i%4)-1.5)*.13)).normalize();Vec3 p=end.add(r.scale(rad*(.58+i%4*.10)));
                         tube(glow,pose,p,p.add(r.scale(.32+1.3*(1-t))),.025,.008,0xffdc94,(int)(120*decay),5);}
@@ -109,21 +133,30 @@ public final class HerSummonVfxClient {
                 }
                 case BATTERY_MOUSE -> {
                     Vec3 up=new Vec3(0,1,0);Vec3 top=end.add(0,9,0);
-                    var core=buffers.getBuffer(CORE);
-                    for(int branch=0;branch<5;branch++){
-                        Vec3 prev=top.add(Math.sin(branch*2.3)*2,0,Math.cos(branch*2.3)*2);
-                        for(int k=1;k<=10;k++){
-                            double w=k/10d;Vec3 pos=top.lerp(end,w).add(Math.sin(branch*11+k*4.7+t*9)*(1-w)*.75,0,Math.cos(branch*5+k*3.8-t*12)*(1-w)*.85);
-                            tube(core,pose,prev,pos,.065,.035,0xf2f8ff,(int)(255*Math.min(1,envelope*2)),8);prev=pos;
-                        }
+                    int epoch=(int)(age/2.5);
+                    double pulse=.5+.5*Math.abs(Math.sin(age*.56));
+                    // Deep violet sheath and pale branching cores, with individual strokes rather than a flat white disc.
+                    double strike=Math.min(1,t*8)*Math.min(1,(1-t)*5);
+                    electric(glow,pose,top,end,0x794cff,(int)(150*strike),.20+.08*pulse,12,epoch);
+                    electric(glow,pose,top,end,0xc4c6ff,(int)(240*strike),.08+.025*pulse,12,epoch);
+                    for(int branch=0;branch<6;branch++){
+                        double a=branch*2.399+t*.7;
+                        Vec3 from=top.lerp(end,.22+(branch%3)*.17);
+                        Vec3 tip=end.add(Math.cos(a)*(1.2+branch%3*.6),.3+(branch%4)*.65,Math.sin(a)*(1.2+branch%3*.6));
+                        electric(glow,pose,from,tip,0x9274f8,(int)(125*strike),.035,7,epoch+branch*13);
                     }
-                    buffers.endBatch(CORE);glow=buffers.getBuffer(GLOW);
-                    tube(glow,pose,top,end,.17,.09,0x7d9dff,(int)(80*envelope),16);
+                    for(int branch=0;branch<5;branch++){
+                        double a=branch*2.399-t*5;Vec3 from=end.add(Math.cos(a)*1.1,.7,Math.sin(a)*1.1);
+                        Vec3 tip=end.add(Math.cos(a+.85)*(.65+branch*.08),-.65,Math.sin(a+.85)*(.65+branch*.08));
+                        electric(glow,pose,from,tip,0xc4b3ff,(int)(180*envelope),.032,5,epoch+branch*17);
+                    }
                     var soft=buffers.getBuffer(SOFT);
-                    for(int j=1;j<=4;j++)flare(soft,pose,top.lerp(end,j/4d),camera,.70+.55*Math.sin(t*Math.PI),0x8178ff,(int)(70*envelope));
-                    flare(soft,pose,end,camera,2.2*Math.sin(Math.PI*Math.min(.95,t+.1)),0xd1e4ff,(int)(140*envelope));
-                    buffers.endBatch(SOFT);glow=buffers.getBuffer(GLOW);
-                    ring(glow,pose,end,up,.5+3*t,.065,0xbbaaff,(int)(180*envelope),40);
+                    for(int j=1;j<=7;j++)flare(soft,pose,top.lerp(end,j/7d),camera,.36+.25*pulse,0x7460ed,(int)(65*strike));
+                    flare(soft,pose,end,camera,1.55*Math.sin(Math.PI*Math.min(.95,t+.1)),0xb7adff,(int)(85*envelope));
+                    buffers.endBatch(SOFT);glow=buffers.getBuffer(energy);
+                    for(int k=0;k<3;k++){double f=(t+k*.24)%1;
+                        ring(glow,pose,end.add(0,-1.1,0),up,.35+3.7*f,.04,0x8b6cfd,(int)(105*(1-f)*envelope),48);
+                    }
                     sparks(glow,pose,end,up,t,0xb8e8ff,22);
                 }
                 case LIGHTER -> {
@@ -145,7 +178,7 @@ public final class HerSummonVfxClient {
                     var soft=buffers.getBuffer(SOFT);
                     for(int i=0;i<8;i++){double f=(i/8d+t*.5)%1;Vec3 flameCenter=start.lerp(end,f).add(up.scale(.2+.4*f));flare(soft,pose,flameCenter,camera,.25+.7*f,i%2==0?0xff6b18:0xffbc4c,(int)(70*envelope));}
                     flare(soft,pose,end,camera,1.55,0xffa329,(int)(110*envelope));
-                    buffers.endBatch(SOFT);glow=buffers.getBuffer(GLOW);
+                    buffers.endBatch(SOFT);glow=buffers.getBuffer(energy);
                     sparks(glow,pose,end,dir,t,0xffb21f,16);
                 }
                 case BANDAGE,PHARMACY_KIT -> {
@@ -162,7 +195,7 @@ public final class HerSummonVfxClient {
                         var soft=buffers.getBuffer(SOFT);
                         flare(soft,pose,end,camera,1.9,0x69f9d7,(int)(105*envelope));
                         flare(soft,pose,end.add(0,.75,0),camera,.76,0xfff3b9,(int)(90*envelope));
-                        buffers.endBatch(SOFT);glow=buffers.getBuffer(GLOW);
+                        buffers.endBatch(SOFT);glow=buffers.getBuffer(energy);
                         tube(glow,pose,feet,feet.add(0,5.0,0),.66,.34,0x71ddff,(int)(38*envelope),20);
                         tube(glow,pose,feet,feet.add(0,4,0),.22,.11,0xd4fcff,(int)(100*envelope),20);
                         ring(glow,pose,feet.add(0,2.2,0),up,.9,.025,0xa4f6ea,(int)(85*envelope),36);
@@ -171,7 +204,7 @@ public final class HerSummonVfxClient {
                 }
             }
         }
-        buffers.endBatch(SOFT);buffers.endBatch(GLOW);buffers.endBatch(CORE);stack.popPose();
+        buffers.endBatch(SOFT);buffers.endBatch(LUMEN);buffers.endBatch(GLOW);buffers.endBatch(CORE);stack.popPose();
     }
     private static Vec3 orthogonal(Vec3 d){
         Vec3 r=d.cross(Math.abs(d.y)>.88?new Vec3(1,0,0):new Vec3(0,1,0));return r.normalize();
@@ -192,6 +225,27 @@ public final class HerSummonVfxClient {
             double a=2*Math.PI*k/sides,b=2*Math.PI*(k+1)/sides;
             Vec3 q=u.scale(Math.cos(a)).add(w.scale(Math.sin(a))),z=u.scale(Math.cos(b)).add(w.scale(Math.sin(b)));
             quad(v,m,p.add(q.scale(Math.max(0,r-width))),p.add(q.scale(r+width)),p.add(z.scale(r+width)),p.add(z.scale(Math.max(0,r-width))),rgb,alpha);
+        }
+    }
+    private static void electric(VertexConsumer v,Matrix4f m,Vec3 a,Vec3 b,int rgb,int alpha,double width,int steps,int seed){
+        if(alpha<=0||a.distanceToSqr(b)<1e-8)return;
+        Vec3 d=b.subtract(a).normalize(),u=orthogonal(d),w=d.cross(u),previous=a;
+        double amplitude=Math.min(.85,a.distanceTo(b)*.18);
+        for(int i=1;i<=steps;i++){
+            double f=i/(double)steps,env=Math.sin(Math.PI*f);
+            double x=Math.sin(seed*13.213+i*3.47)*amplitude*env;
+            double y=Math.cos(seed*5.618+i*5.29)*amplitude*env;
+            Vec3 p=a.lerp(b,f).add(u.scale(x)).add(w.scale(y));
+            tube(v,m,previous,p,width,width*.86,rgb,alpha,6);previous=p;
+        }
+    }
+    private static void arc(VertexConsumer v,Matrix4f m,Vec3 p,Vec3 normal,double radius,double width,double from,double span,int rgb,int alpha,int sides){
+        if(alpha<=0||radius<=0)return;
+        Vec3 d=normal.normalize(),u=orthogonal(d),w=d.cross(u);
+        for(int k=0;k<sides;k++){
+            double a=from+span*k/sides,b=from+span*(k+1)/sides;
+            Vec3 q=u.scale(Math.cos(a)).add(w.scale(Math.sin(a))),z=u.scale(Math.cos(b)).add(w.scale(Math.sin(b)));
+            quad(v,m,p.add(q.scale(radius-width)),p.add(q.scale(radius+width)),p.add(z.scale(radius+width)),p.add(z.scale(radius-width)),rgb,alpha);
         }
     }
     private static void sparks(VertexConsumer v,Matrix4f m,Vec3 p,Vec3 d,double t,int rgb,int n){

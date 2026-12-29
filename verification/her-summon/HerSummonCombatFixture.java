@@ -32,7 +32,7 @@ public final class HerSummonCombatFixture {
     @SubscribeEvent public static void commands(RegisterCommandsEvent event){
         if(!Boolean.getBoolean("hearthwright.her.summon.fixture"))return;
         var root=Commands.literal("hersummoncombatfixture").requires(s->s.hasPermission(2));
-        for(String name:List.of("start","ranged","mouse","mousecheck","heal","finish","legendary","master")){
+        for(String name:List.of("start","ranged","mouse","mousecheck","lighter","lightercheck","heal","finish","pharmacy","pharmacycheck","legendary","master")){
             root.then(Commands.literal(name).executes(c->{
                 try{String value=action(c.getSource().getPlayerOrException(),name);c.getSource().sendSuccess(()->Component.literal(value),false);return 1;}
                 catch(Throwable t){t.printStackTrace();c.getSource().sendFailure(Component.literal("FAIL Her Summon combat "+t));return 0;}
@@ -95,6 +95,18 @@ public final class HerSummonCombatFixture {
             need(actor.getVillagerBrain().getPersonality()==net.conczin.mca.entity.ai.relationship.Personality.INTROVERTED,"native introverted progression");
             return "PASS Her Summon battery mouse lightning, stage 2 personality";
         }
+        if(step.equals("lighter")){
+            need(target!=null&&target.isAlive(),"native target persists after lightning");
+            State next=new State(s.phase(),s.owner(),s.actor(),s.generation(),List.of(EarthItem.LIGHTER),ORDER.indexOf(EarthItem.LIGHTER)+1,durability(EarthItem.LIGHTER),false,false);
+            data.change(next);HerSummonNative.applyAppearance(actor,next);
+            target.hurt(p.damageSources().playerAttack(p),1);hp=target.getHealth();return "STARTED lighter";
+        }
+        if(step.equals("lightercheck")){
+            need(s.tier()==ORDER.indexOf(EarthItem.LIGHTER)+1&&s.uses()<durability(EarthItem.LIGHTER)&&s.uses()>0,"lighter durability");
+            need(target!=null&&target.getHealth()<hp&&target.isAlive(),"lighter real native damage");
+            need(neutral!=null&&neutral.getHealth()==neutralHp,"lighter neutral bystander spared");
+            return "PASS Her Summon lighter native damage";
+        }
         if(step.equals("heal")){
             if(target!=null)target.discard();
             // Exercise the real native effect at its later tier without waiting for numerous random returns in CI.
@@ -109,6 +121,17 @@ public final class HerSummonCombatFixture {
             for(int i=0;i<actor.getInventory().getContainerSize();i++)gear|=actor.getInventory().getItem(i).is(Items.IRON_SWORD);
             need(gear,"local gear retained via native inventory");
             p.teleportTo(actor.getX()+2.6,actor.getY()+.15,actor.getZ()-3.8);actor.lookAt(p,180,180);p.lookAt(EntityAnchorArgument.Anchor.EYES,actor.position().add(0,1.15,0));return "PASS Her Summon bandage, native durability, local gear intact";
+        }
+        if(step.equals("pharmacy")){
+            State next=new State(s.phase(),s.owner(),s.actor(),s.generation(),List.of(EarthItem.PHARMACY_KIT),ORDER.indexOf(EarthItem.PHARMACY_KIT)+1,durability(EarthItem.PHARMACY_KIT),false,false);
+            data.change(next);HerSummonNative.applyAppearance(actor,next);
+            p.teleportTo(actor.getX()+3.7,actor.getY(),actor.getZ()-3.0);p.lookAt(EntityAnchorArgument.Anchor.EYES,actor.position().add(0,1.15,0));
+            p.setHealth(2);healingStart=p.getHealth();return "STARTED pharmacy";
+        }
+        if(step.equals("pharmacycheck")){
+            need(s.tier()==ORDER.indexOf(EarthItem.PHARMACY_KIT)+1&&s.uses()<durability(EarthItem.PHARMACY_KIT)&&s.uses()>0,"pharmacy durability");
+            need(p.getHealth()>healingStart&&p.isAlive(),"pharmacy native healing");
+            return "PASS Her Summon pharmacy native health";
         }
         if(step.equals("legendary")){
             State next=new State(s.phase(),s.owner(),s.actor(),s.generation(),List.of(),ORDER.size(),0,false,false);
