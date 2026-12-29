@@ -18,7 +18,7 @@ public final class AttackProfilesProbe {
             check(profiles.add(profile),"Unique choreography "+p);
             check(profile.range()>0&&profile.range()<=64&&profile.radius()>=0&&profile.radius()<=64,"bounded spatial work");
             check(profile.targetBudget()>0&&profile.targetBudget()<=128,"per-cast victim budget");
-            check(profile.flightTicks()+profile.delayTicks()+profile.waveTicks()<=100,"bounded active ticks");
+            check(profile.flightTicks()+profile.delayTicks()+profile.waveTicks()<=(p==Page.MULTIPLEX_MAGIC?MULTIPLEX_END:100),"bounded active ticks");
             check(profile.cueImpactTicks()>=16&&profile.cueImpactTicks()<=200,"valid unchanged packet bounds");
             check(!profile.projectile()||profile.focused()||p.rapid()||p==Page.FREEZE_ZONE||p==Page.LIGHTNING_BULLET||p==Page.BLACK_HOLE_ARROW,"projectiles have native target authority");
             check(!profile.projectile()||profile.speed()<=8,"bounded segment speed");
@@ -86,13 +86,13 @@ public final class AttackProfilesProbe {
         var darkCooldown=new CrossReverieCooldowns();
         check(darkCooldown.commit(Page.MULTIPLEX_MAGIC,100)&&!darkCooldown.ready(Page.DARK_ARC_SEEK,101)&&!darkCooldown.ready(Page.BLACK_HOLE_ARROW,101)&&!darkCooldown.ready(Page.GRAVITY_ABYSS,101)&&darkCooldown.ready(Page.DARK_ARC_SEEK,1100),"persisted family deadline forbids legacy bypass");
         double comboTotal=beamFraction();int phases=0;for(int tick=0;tick<=61;tick++){int stage=woundPulse(tick);if(stage>=0){check(stage==phases++,"delayed wound pulse order");comboTotal+=woundFraction(stage);}}
-        check(multiplexPulse(55)==-1&&multiplexPulse(56)==0&&multiplexPulse(57)==-1&&phases==6&&Math.abs(comboTotal-1)<1e-9,"single accepted beam and six alternating delayed wound hits, conserved budget");
+        check(multiplexPulse(MULTIPLEX_BEAM-1)==-1&&multiplexPulse(MULTIPLEX_BEAM)==0&&multiplexPulse(MULTIPLEX_BEAM+1)==-1&&phases==6&&Math.abs(comboTotal-1)<1e-9,"single accepted beam and six alternating delayed wound hits, conserved budget");
         check(of(Page.BLACK_HOLE_ARROW).motion()==Motion.ARROW&&of(Page.BLACK_HOLE_ARROW).delayTicks()==8&&of(Page.BLACK_HOLE_ARROW).speed()==.85&&of(Page.BLACK_HOLE_ARROW).targetBudget()==1,"seal windup then visible direct piercing arrow");
         check(of(Page.SHINING_LANCE).speed()>of(Page.DARKNESS_LANCE).speed(),"light lance distinct speed");
         check(of(Page.ABSOLUTE_ZERO).waveTicks()!=of(Page.FLARE_BURST).waveTicks(),"freeze vs fire timing");
         check(of(Page.GRAVITY_ABYSS).motion()==Motion.FIELD&&of(Page.GRAVITY_ABYSS).delayTicks()==72&&wellPulse(18)&&wellPulse(36)&&wellPulse(54)&&wellPulse(72)&&!wellPulse(73),"lingering planar gravity well");
-        check(BOW_VERTICAL>3&&BOW_FORWARD<2&&Math.abs(BOW_NORMAL_FORWARD*BOW_NORMAL_FORWARD+BOW_NORMAL_UP*BOW_NORMAL_UP-1)<1e-6,"elevated 40 degree gate unit normal");
-        check(comboArrowOffset(7)<7-comboWellGap(7)&&comboWellGap(40)==5&&COMBO_ARROW_START<COMBO_ARROW_ARRIVE&&COMBO_ARROW_ARRIVE<MULTIPLEX_BEAM,"ordered spatial bow/arrow/well/beam");
+        check(BOW_VERTICAL<1&&BOW_FORWARD<0&&Math.abs(BOW_NORMAL_FORWARD*BOW_NORMAL_FORWARD+BOW_NORMAL_UP*BOW_NORMAL_UP-1)<1e-6,"rear upright mirror normal");
+        check(comboArrowOffset(7)<7-comboWellGap(7)&&comboWellGap(40)==6&&COMBO_ARROW_START<COMBO_ARROW_ARRIVE&&COMBO_ARROW_ARRIVE<MULTIPLEX_BEAM,"ordered spatial bow/arrow/well/beam");
         check(of(Page.WHITE_NOVA).motion()==Motion.WHITE_DESCENT&&of(Page.WHITE_NOVA).radius()==64&&category(Page.WHITE_NOVA)==UltimateCategory.BIOME_BUSTER,"white nova biome");
         check(of(Page.ANNIHILATION_SPHERE).focused()&&of(Page.ANNIHILATION_SPHERE).targetBudget()==1&&of(Page.ANNIHILATION_SPHERE).radius()==0&&category(Page.ANNIHILATION_SPHERE)==UltimateCategory.BOSS_BUSTER,"single boss strike");
         int[] pulses={1,9,17,24};

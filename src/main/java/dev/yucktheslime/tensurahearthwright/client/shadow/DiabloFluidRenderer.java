@@ -50,7 +50,7 @@ public final class DiabloFluidRenderer {
         SCENE.calm=mc.options.hideLightningFlash().get()||mc.options.screenEffectScale().get()<.35;
         Vec3 flat=direction.multiply(1,0,1);flat=flat.lengthSqr()<1e-5?new Vec3(0,0,1):flat.normalize();
         SCENE.comboBeamEndpoint=null;
-        if(c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.MULTIPLEX_MAGIC&&c.phase()==CrossReverieCue.DESCENT&&age>=55&&age<66&&mc.level!=null){
+        if(c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.MULTIPLEX_MAGIC&&c.phase()==CrossReverieCue.DESCENT&&age>=100&&age<112&&mc.level!=null){
             var caster=mc.level.getEntity(c.caster());
             if(caster!=null){
                 Vec3 eye=actor.add(0,1.62,0),target=new Vec3(c.x(),c.y(),c.z()),aim=target.subtract(eye);

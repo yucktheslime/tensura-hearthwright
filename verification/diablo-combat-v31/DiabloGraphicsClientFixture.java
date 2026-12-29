@@ -34,9 +34,9 @@ public final class DiabloGraphicsClientFixture {
         if(d.lengthSqr()<1e-6)return null;d=d.normalize();
         Vec3 side=new Vec3(-d.z,0,d.x),focus=a.add(d.scale(3.5)).add(0,1.5,0);
         Vec3 camera=focus.add(side.scale(6.4)).add(d.scale(-1.8)).add(0,2.4,0);
-        if(combo){focus=a.add(d.scale(4.6)).add(0,1.8,0);camera=focus.add(side.scale(6.6)).add(d.scale(-5.7)).add(0,2.8,0);}
+        if(combo){focus=a.add(d.scale(3.6)).add(0,2.0,0);camera=focus.add(side.scale(10.9)).add(d.scale(-3.8)).add(0,3.0,0);}
         if(well){focus=a.add(d.scale(7.8)).add(0,3.1,0);camera=focus.add(side.scale(7.2)).add(d.scale(-6.2)).add(0,2.6,0);}
-        if(bow){focus=a.add(d.scale(3.0)).add(0,3.4,0);camera=focus.add(side.scale(8.3)).add(d.scale(-4.2)).add(0,1.4,0);}
+        if(bow){d=new Vec3(0,0,1);side=new Vec3(-1,0,0);focus=a.add(d.scale(2.4)).add(0,1.7,0);camera=focus.add(side.scale(11.5)).add(d.scale(-2.2)).add(0,2.4,0);}
         Vec3 aim=focus.subtract(camera);
         return new TalkCamera.View(camera,(float)(Math.toDegrees(Math.atan2(aim.z,aim.x))-90),
             (float)(-Math.toDegrees(Math.atan2(aim.y,Math.hypot(aim.x,aim.z)))));

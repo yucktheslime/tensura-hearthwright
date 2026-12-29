@@ -17,8 +17,8 @@ public final class CrossReverieAttackProfiles {
     public static Profile of(Page page){
         if(page==null||page==Page.FLIGHT)return null;
         return switch(page){
-            case DARK_ARC_SEEK -> new Profile(Motion.BOW_GATE,28,3,0,BOW_GATE_TICKS,0,BOW_GATE_MAX,false);
-            case MULTIPLEX_MAGIC -> new Profile(Motion.MULTIPLEX,40,8,0,96,0,12,true);
+            case DARK_ARC_SEEK -> new Profile(Motion.BOW_GATE,28,BOW_GATE_RADIUS,0,BOW_GATE_TICKS,0,BOW_GATE_MAX*3,false);
+            case MULTIPLEX_MAGIC -> new Profile(Motion.MULTIPLEX,40,8,0,MULTIPLEX_END,0,12,true);
             case DARK_BULLET -> new Profile(Motion.STRAIGHT_BULLET,26,0,8,0,0,1,false);
             case HEAVENS_FALL -> new Profile(Motion.STONE_BARRAGE,24,0,8,2,0,1,false);
             case MATOI_IZUNA -> new Profile(Motion.LIGHTNING_RUSH,32,5,0,MATOI_FINAL_TICKS,0,4,true);
@@ -70,13 +70,13 @@ public final class CrossReverieAttackProfiles {
     }
     public static final double MAGIC_MINE_TRIGGER=1.35;
     public static final int DARK_ARROW_HOLD=18,DARK_GRAVITY_HOLD=40,DARK_MULTIPLEX_HOLD=80;
-    public static final int MULTIPLEX_END=96,MULTIPLEX_BEAM=56,MULTIPLEX_WOUND_DELAY=20;
+    public static final int MULTIPLEX_END=144,MULTIPLEX_BEAM=100,MULTIPLEX_WOUND_DELAY=20;
     public static final int BOW_GATE_TICKS=100,BOW_GATE_MAX=6,WELL_TICKS=72;
-    public static final double BOW_GATE_RADIUS=3,BOW_FORWARD=1.8,BOW_VERTICAL=3.4,BOW_NORMAL_FORWARD=.64278761,BOW_NORMAL_UP=.76604444;
+    public static final double BOW_GATE_RADIUS=2.8,BOW_FORWARD=-3.2,BOW_VERTICAL=.25,BOW_NORMAL_FORWARD=1,BOW_NORMAL_UP=0;
     public static final double WELL_BEHIND=3.5,WELL_HIGH=3.5,COMBO_BEAM_RADIUS=2.6;
-    public static final int COMBO_ARROW_START=32,COMBO_ARROW_ARRIVE=52;
-    public static double comboWellGap(double distance){return Math.min(5,Math.max(0,distance)*.35);}
-    public static double comboArrowOffset(double distance){return Math.min(2.5,Math.max(0,distance)*.28);}
+    public static final int COMBO_ARROW_START=74,COMBO_ARROW_ARRIVE=96;
+    public static double comboWellGap(double distance){return Math.min(6,Math.max(0,distance)*.40);}
+    public static double comboArrowOffset(double distance){return Math.min(3,Math.max(0,distance)*.25);}
     public static boolean wellPulse(int age){return age>=18&&age<=WELL_TICKS&&age%18==0;}
     public static int woundPulse(int age){return age>=0&&age<=60&&age%12==0?age/12:-1;}
     public static double woundFraction(int stage){return stage>=0&&stage<6?(stage%2==0?.07:.03):0;}

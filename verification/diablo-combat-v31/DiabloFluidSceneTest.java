@@ -11,7 +11,7 @@ public final class DiabloFluidSceneTest {
      for(double quality:new double[]{.28,.42,.55}){
       s.quality=quality;
       for(int phase:new int[]{0,2,3}){
-       int ticks=phase==0?page.chargeTicks:phase==2?switch(page){case WHITE_NOVA->64;case ANNIHILATION_SPHERE->24;case INFINITY_DETONATION->18;case APOCALYPSE_ABYSS->90;case MATOI_IZUNA->58;case DARK_ARC_SEEK->100;case GRAVITY_ABYSS->72;case MULTIPLEX_MAGIC->96;default->44;}:page==Page.MATOI_IZUNA?46:36;
+       int ticks=phase==0?page.chargeTicks:phase==2?switch(page){case WHITE_NOVA->64;case ANNIHILATION_SPHERE->24;case INFINITY_DETONATION->18;case APOCALYPSE_ABYSS->90;case MATOI_IZUNA->58;case DARK_ARC_SEEK->100;case GRAVITY_ABYSS->72;case MULTIPLEX_MAGIC->144;default->44;}:page==Page.MATOI_IZUNA?46:36;
        int life=DiabloFluidScenes.visualLife(page,phase,ticks);
        for(double t=0;t<=life;t+=.75){
         m.clear();s.draw(page,phase,12345,t,ticks,page==Page.WHITE_NOVA?64:page==Page.INFINITY_DETONATION||page==Page.CROSS_BLIZZARD?16:page==Page.APOCALYPSE_ABYSS?10:page==Page.MATOI_IZUNA?5:page==Page.MAGIC_MINE?3.5:0,0,0,0,0,1,0,0,13);

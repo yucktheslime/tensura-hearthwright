@@ -53,7 +53,7 @@ public final class DiabloAttackFixture {
         }
         int bulletShots;long bulletDeadline;
         int mineCount,coldDuration,coldAmplifier=-1;
-        int bowStage,bleedHits,secondaryBleedHits;boolean woundBlindness,woundParalysis,secondBlindness,secondParalysis;float beamHealth=Float.NaN,secondBeamHealth=Float.NaN,bowPitch=Float.NaN;
+        int bowStage,bleedHits,secondaryBleedHits;boolean woundBlindness,woundParalysis,secondBlindness,secondParalysis,mirrorBurnFirst,mirrorBurnSecond;float beamHealth=Float.NaN,secondBeamHealth=Float.NaN,bowPitch=Float.NaN,bowYaw=Float.NaN;
         Mob offBeam;float offBeamHealth;
         float matoiEarlyHealth=Float.NaN;
         int apocalypseHits,apocalypseLastHit=-1;float apocalypsePrevHealth;
@@ -391,7 +391,7 @@ public final class DiabloAttackFixture {
     private static int minDelay(Page page){
         return switch(page){
             case AERO_SHREDDER -> 7;
-            case MULTIPLEX_MAGIC -> 55;
+            case MULTIPLEX_MAGIC -> CrossReverieAttackProfiles.MULTIPLEX_BEAM-1;
             case MATOI_IZUNA -> CrossReverieAttackProfiles.MATOI_WRAP_TICKS-1;
             case BLACK_HOLE_ARROW -> 8;
             case ABSOLUTE_ZERO,FLARE_BURST -> 3;
@@ -483,36 +483,38 @@ public final class DiabloAttackFixture {
     /** Actual native projectile entities, engine impact and native damage sources; fixture
      * seeds their emission, it does not pretend to test a player's external spell-slot UX. */
     private static void bowTick(ServerPlayer p,Run r,long age){
-        if(damaged(r.neutral,r.neutralHealth)||damaged(r.secondary,r.secondaryHealth)){fail(p,r,"bow harmed unrelated fixture entity");return;}
+        if(damaged(r.neutral,r.neutralHealth)){fail(p,r,"mirror harmed neutral fixture entity");return;}
+        if(Float.isFinite(r.bowYaw)&&(r.bowStage==1&&age>=13||r.bowStage==2&&age>=68)){p.connection.teleport(p.getX(),p.getY(),p.getZ(),r.bowYaw,r.bowPitch);r.bowYaw=Float.NaN;}
         if(damaged(r.hostile,r.hostileHealth)&&r.damageTick<0)r.damageTick=(int)age;
         if(r.bowStage==0&&age>=3){
-            if(damaged(r.hostile,r.hostileHealth)){fail(p,r,"bow auto-attacked without native projectile");return;}
+            if(damaged(r.hostile,r.hostileHealth)||damaged(r.secondary,r.secondaryHealth)){fail(p,r,"mirror auto-attacked without native projectile");return;}
             if(!net.neoforged.fml.ModList.get().isLoaded("irons_spellbooks")){fail(p,r,"Iron native projectile unavailable in pinned CI");return;}
+            Vec3 gate=CrossReverieSpells.bowGateCenter(p);
+            if(gate==null||gate.subtract(p.getEyePosition()).dot(p.getLookAngle())>=-2){fail(p,r,"rear mirror missing");return;}
+            Vec3 rear=gate.subtract(p.getEyePosition()).normalize();
+            r.bowYaw=p.getYRot();r.bowPitch=p.getXRot();p.connection.teleport(p.getX(),p.getY(),p.getZ(),r.bowYaw+180,0);
             var missile=new io.redspace.ironsspellbooks.entity.spells.magic_missile.MagicMissileProjectile(p.serverLevel(),p);
-            Vec3 gate=CrossReverieSpells.bowGateCenter(p);if(gate==null){fail(p,r,"elevated bow gate missing");return;}Vec3 upwards=gate.subtract(p.getEyePosition()).normalize();
-            if(upwards.y<.60){fail(p,r,"bow gate not elevated");return;}r.bowPitch=p.getXRot();p.connection.teleport(p.getX(),p.getY(),p.getZ(),p.getYRot(),(float)-Math.toDegrees(Math.asin(upwards.y)));
-            missile.setDamage(10);missile.setPos(p.getEyePosition().add(upwards.scale(.6)));missile.shoot(upwards);
+            missile.setDamage(10);missile.setPos(p.getEyePosition().add(rear.scale(.6)));missile.shoot(rear);
             if(!p.serverLevel().addFreshEntity(missile)){fail(p,r,"native Iron projectile spawn rejected");return;}
             r.bowStage=1;
         }
-        if(r.bowStage==1&&age==12&&Float.isFinite(r.bowPitch))p.connection.teleport(p.getX(),p.getY(),p.getZ(),p.getYRot(),r.bowPitch);
-        if(r.bowStage==1&&age>=34){
+        if(r.bowStage==1&&age>=58){
             int[] counts=CrossReverieSpells.bowCounts(p);
-            if(counts[0]<1||counts[1]<1||counts[2]<1||!damaged(r.hostile,r.hostileHealth)){fail(p,r,"native Iron gate hit/bonus missing "+Arrays.toString(counts));return;}
+            if(counts[0]!=1||counts[1]!=2||counts[2]<4||counts[3]!=1||!damaged(r.hostile,r.hostileHealth)||!damaged(r.secondary,r.secondaryHealth)){fail(p,r,"one Iron input, two distinct accepted native outputs and sustained void missing "+Arrays.toString(counts));return;}
             var spell=io.github.manasmods.tensura.registry.magic.SpiritualMagics.FIRE_BOLT.get();
             var bolt=new io.github.manasmods.tensura.entity.projectile.magic.FireBoltProjectile(p.serverLevel(),p);
-            bolt.setSkill(p,spell.createDefaultInstance(),spell,0);bolt.setDamage(10);bolt.setBurnTicks(0);bolt.setSpeed(1.2f);bolt.setNoGravity(true);
-            Vec3 gate=CrossReverieSpells.bowGateCenter(p);if(gate==null){fail(p,r,"elevated bow gate expired");return;}Vec3 upwards=gate.subtract(p.getEyePosition()).normalize();
-            p.connection.teleport(p.getX(),p.getY(),p.getZ(),p.getYRot(),(float)-Math.toDegrees(Math.asin(upwards.y)));
-            bolt.setPos(p.getEyePosition().add(upwards.scale(.6)));bolt.shootFromRot(upwards);
+            bolt.setSkill(p,spell.createDefaultInstance(),spell,0);bolt.setDamage(10);bolt.setBurnTicks(40);bolt.setSpeed(1.2f);bolt.setNoGravity(true);
+            Vec3 gate=CrossReverieSpells.bowGateCenter(p);if(gate==null){fail(p,r,"rear mirror expired");return;}Vec3 rear=gate.subtract(p.getEyePosition()).normalize();
+            r.bowYaw=p.getYRot();r.bowPitch=p.getXRot();p.connection.teleport(p.getX(),p.getY(),p.getZ(),r.bowYaw+180,0);
+            bolt.setPos(p.getEyePosition().add(rear.scale(.6)));bolt.shootFromRot(rear);
             if(!p.serverLevel().addFreshEntity(bolt)){fail(p,r,"native Tensura projectile spawn rejected");return;}
             r.bowStage=2;
         }
-        if(r.bowStage==2&&age==43&&Float.isFinite(r.bowPitch))p.connection.teleport(p.getX(),p.getY(),p.getZ(),p.getYRot(),r.bowPitch);
-        if(r.bowStage==2&&age>=68){
+        if(r.bowStage==2){r.mirrorBurnFirst|=r.hostile.isOnFire();r.mirrorBurnSecond|=r.secondary.isOnFire();}
+        if(r.bowStage==2&&age>=120){
             int[] counts=CrossReverieSpells.bowCounts(p);
-            if(counts[0]!=2||counts[1]!=2||counts[2]!=2||!r.hostile.isAlive()){fail(p,r,"bow expected two original accepted hits and exactly two separate void bonuses "+Arrays.toString(counts));return;}
-            finish(p,r,"PASS "+r.label+" nativeDebit="+r.debit+" expected="+r.expected+" firstDamageTick="+r.damageTick+" neutralHealth="+r.neutral.getHealth()+" secondHostileHit=false durableTargetsSurvived=true nativeGateCrossings="+counts[0]+" nativeGateAccepted="+counts[1]+" nativeGateVoid="+counts[2]);return;
+            if(counts[0]!=2||counts[1]!=4||counts[2]<8||counts[3]!=2||!r.hostile.isAlive()||!r.secondary.isAlive()||!r.mirrorBurnFirst||!r.mirrorBurnSecond){fail(p,r,"two native inputs, four native outputs, burn and lingering separate void missing "+Arrays.toString(counts)+" burn="+r.mirrorBurnFirst+"/"+r.mirrorBurnSecond);return;}
+            finish(p,r,"PASS "+r.label+" nativeDebit="+r.debit+" expected="+r.expected+" firstDamageTick="+r.damageTick+" neutralHealth="+r.neutral.getHealth()+" secondHostileHit=true durableTargetsSurvived=true nativeGateCrossings="+counts[0]+" nativeGateAccepted="+counts[1]+" nativeGateVoid="+counts[2]+" nativeMirrorCopies="+counts[3]+" nativeBurnFirst="+r.mirrorBurnFirst+" nativeBurnSecond="+r.mirrorBurnSecond);return;
         }
     }
     @SubscribeEvent public static void tick(PlayerTickEvent.Post event){
@@ -587,12 +589,12 @@ public final class DiabloAttackFixture {
         if(r.page==Page.MATOI_IZUNA&&age>=CrossReverieAttackProfiles.MATOI_WRAP_TICKS+3&&age<CrossReverieAttackProfiles.MATOI_FINAL_TICKS-3&&!Float.isFinite(r.matoiEarlyHealth))r.matoiEarlyHealth=r.hostile.getHealth();
         if(r.page==Page.MULTIPLEX_MAGIC){
             if(r.offBeam==null||damaged(r.offBeam,r.offBeamHealth)){fail(p,r,"off-corridor hostile hit");return;}
-            if(age>=60&&age<76&&!Float.isFinite(r.beamHealth)){r.beamHealth=r.hostile.getHealth();r.secondBeamHealth=r.secondary.getHealth();}
-            if(age>=76){var effect=io.github.manasmods.tensura.registry.effect.TensuraMobEffects.getReference(io.github.manasmods.tensura.registry.effect.TensuraMobEffects.PARALYSIS);
+            if(age>=CrossReverieAttackProfiles.MULTIPLEX_BEAM+4&&age<CrossReverieAttackProfiles.MULTIPLEX_BEAM+CrossReverieAttackProfiles.MULTIPLEX_WOUND_DELAY&&!Float.isFinite(r.beamHealth)){r.beamHealth=r.hostile.getHealth();r.secondBeamHealth=r.secondary.getHealth();}
+            if(age>=CrossReverieAttackProfiles.MULTIPLEX_BEAM+CrossReverieAttackProfiles.MULTIPLEX_WOUND_DELAY){var effect=io.github.manasmods.tensura.registry.effect.TensuraMobEffects.getReference(io.github.manasmods.tensura.registry.effect.TensuraMobEffects.PARALYSIS);
                 r.woundBlindness|=r.hostile.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS);r.woundParalysis|=r.hostile.hasEffect(effect);
                 r.secondBlindness|=r.secondary.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS);r.secondParalysis|=r.secondary.hasEffect(effect);}
         }
-        int end=r.page==Page.MULTIPLEX_MAGIC?146:profile.flightTicks()+profile.delayTicks()+profile.waveTicks()+12;
+        int end=r.page==Page.MULTIPLEX_MAGIC?190:profile.flightTicks()+profile.delayTicks()+profile.waveTicks()+12;
         if(age<end)return;
         if(r.page==Page.MULTIPLEX_MAGIC&&(!Float.isFinite(r.beamHealth)||r.beamHealth>=r.hostileHealth-.01f||r.hostile.getHealth()>=r.beamHealth-.01f||r.bleedHits==0||!r.woundBlindness||!r.woundParalysis||!Float.isFinite(r.secondBeamHealth)||r.secondBeamHealth>=r.secondaryHealth-.01f||r.secondary.getHealth()>=r.secondBeamHealth-.01f||r.secondaryBleedHits==0||!r.secondBlindness||!r.secondParalysis)){fail(p,r,"missing two accepted corridor beam/delayed native bleed/void/blindness/paralysis survivors");return;}
         if(r.page==Page.MATOI_IZUNA&&(!Float.isFinite(r.matoiEarlyHealth)||r.matoiEarlyHealth>=r.hostileHealth-.01f||r.hostile.getHealth()>=r.matoiEarlyHealth-.01f)){fail(p,r,"Matoi missing first electrocution or final pillar damage");return;}
