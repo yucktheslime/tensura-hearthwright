@@ -12,6 +12,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class McaJinkyungSkinValidityMixin {
     @Inject(method="isBodySkin(Ljava/lang/String;)Z",at=@At("HEAD"),cancellable=true,require=1,remap=false)
     private static void hearthwright$jinkyungSkin(String id,CallbackInfoReturnable<Boolean> cir){
-        if(HerSummonModels.SKIN.equals(id))cir.setReturnValue(true);
+        if(HerSummonModels.isJinkyung(id))cir.setReturnValue(true);
     }
 }

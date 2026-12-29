@@ -12,12 +12,15 @@ import net.neoforged.neoforge.registries.DeferredItem;
 public final class HerSummonModels {
     public static final String SKIN="tensura_hearthwright:textures/entity/her_summon/jinkyung.png";
     public static final ResourceLocation SKIN_ID=ResourceLocation.parse(SKIN);
+    public static String skin(int stage){return stage<=1?SKIN:"tensura_hearthwright:textures/entity/her_summon/jinkyung_stage_"+Math.min(6,stage)+".png";}
+    public static int stage(String skin){for(int i=1;i<=6;i++)if(skin(i).equals(skin))return i;return 0;}
+    public static boolean isJinkyung(String skin){return stage(skin)>0;}
     private static final DeferredRegister.Items ITEMS=DeferredRegister.createItems(TensuraHearthwrightMod.MOD_ID);
     private static DeferredItem<Item> model(String id){return ITEMS.register("her_summon_"+id,()->new Item(new Item.Properties().stacksTo(1)));}
-    public static final DeferredItem<Item> LASER=model("laser_pointer"),LIGHTER=model("lighter"),BANDAGE=model("bandage"),KIT=model("pharmacy_kit");
+    public static final DeferredItem<Item> LASER=model("laser_pointer"),LIGHTER=model("lighter"),BANDAGE=model("bandage"),KIT=model("pharmacy_kit"),SPRAY=model("spray");
     public static void register(IEventBus bus){ITEMS.register(bus);}
     public static ItemStack visual(HerSummonContract.EarthItem item){
-        return new ItemStack(switch(item){case LASER_POINTER->LASER.get();case LIGHTER->LIGHTER.get();case BANDAGE->BANDAGE.get();case PHARMACY_KIT->KIT.get();});
+        return new ItemStack(switch(item){case LASER_POINTER->LASER.get();case LIGHTER->LIGHTER.get();case BANDAGE->BANDAGE.get();case PHARMACY_KIT->KIT.get();case SPRAY->SPRAY.get();});
     }
     private HerSummonModels(){}
 }

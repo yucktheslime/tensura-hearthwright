@@ -14,6 +14,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class McaJinkyungStitchedSkinMixin {
     @Inject(method="getOrCreateStitchedSkin(Lnet/minecraft/world/entity/Entity;)Lnet/minecraft/resources/ResourceLocation;",at=@At("HEAD"),cancellable=true,require=1,remap=false)
     private static void hearthwright$jinkyungTexture(Entity e,CallbackInfoReturnable<ResourceLocation> cir){
-        if(e instanceof VillagerEntityMCA v&&HerSummonModels.SKIN.equals(v.getSkin()))cir.setReturnValue(HerSummonModels.SKIN_ID);
+        if(e instanceof VillagerEntityMCA v&&HerSummonModels.isJinkyung(v.getSkin()))cir.setReturnValue(HerSummonModels.SKIN_ID);
     }
 }

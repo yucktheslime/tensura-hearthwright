@@ -58,7 +58,7 @@ public final class HerSummonVfxClient {
             var glow=buffers.getBuffer(GLOW);Vec3 start=d.from(),end=d.to();
             if(d.phase()==0){
                 var entity=mc.level.getEntity(d.actor());if(entity!=null)start=entity.position().add(0,entity.getBbHeight()*.68,0).add(entity.getLookAngle().scale(.45));
-                int rgb=switch(d.kind()){case LASER_POINTER->0xff4048;case LIGHTER->0xffa044;case BANDAGE,PHARMACY_KIT->0x77dfff;};
+                int rgb=switch(d.kind()){case LASER_POINTER->0xff4048;case SPRAY->0xffe99f;case LIGHTER->0xffa044;case BANDAGE,PHARMACY_KIT->0x77dfff;};
                 Vec3 dir=end.subtract(start).normalize();if(dir.lengthSqr()<.1)dir=new Vec3(0,1,0);
                 ring(glow,pose,start,dir,.22+.2*t,.025,rgb,(int)(110*envelope),30);
                 ring(glow,pose,start,dir,.55*(1-t)+.10,.02,rgb,(int)(90*envelope),28);
@@ -75,6 +75,15 @@ public final class HerSummonVfxClient {
                     ring(glow,pose,end,dir,.20+t*1.0,.035,0xff6a35,(int)(120*(1-t)),32);
                     ring(glow,pose,start,dir,.15+t*.55,.025,0xffc282,(int)(110*(1-t)),32);
                     sparks(glow,pose,end,dir,t,0xffb963,12);
+                }
+                case SPRAY -> {
+                    Vec3 dir=end.subtract(start).normalize();if(dir.lengthSqr()<.1)continue;
+                    double radius=.3+5*Math.sin(Math.min(1,t)*Math.PI*.52);
+                    var core=buffers.getBuffer(CORE);
+                    tube(core,pose,start,end,.075,.035,0xfff7e1,(int)(255*Math.min(1,envelope*2)),14);
+                    buffers.endBatch(CORE);glow=buffers.getBuffer(GLOW);
+                    for(int i=0;i<3;i++)ring(glow,pose,end,dir,radius*(.7+i*.15),.10,0xffc640,(int)(170*envelope*(1-i*.24)),48);
+                    sparks(glow,pose,end,dir,t,0xffcf6a,25);
                 }
                 case LIGHTER -> {
                     Vec3 dir=end.subtract(start).normalize();if(dir.lengthSqr()<.1)continue;

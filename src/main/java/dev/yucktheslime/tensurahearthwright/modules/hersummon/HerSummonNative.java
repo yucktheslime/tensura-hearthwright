@@ -11,6 +11,11 @@ import net.conczin.mca.entity.VillagerEntityMCA;
 import net.conczin.mca.entity.ai.Traits;
 import net.conczin.mca.entity.ai.relationship.AgeState;
 import net.conczin.mca.entity.ai.relationship.Gender;
+import net.conczin.mca.entity.ai.relationship.Personality;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.conczin.mca.registry.EntitiesMCA;
 import net.conczin.mca.server.world.data.PlayerSaveData;
 import net.minecraft.commands.Commands;
@@ -40,6 +45,8 @@ public final class HerSummonNative {
     private static final String ROLLED="hearthwright_her_summon_trait_roll", PERSISTED="PlayerPersisted";
     private static final ResourceLocation TRAIT_ID=ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID,"her_summon");
     private static Traits.Trait trait;
+    private static final TagKey<Item> LEGENDARY_SWORDS=TagKey.create(Registries.ITEM,ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID,"her_summon_legendary_swords"));
+    private static final String APPEARANCE="hearthwright_her_summon_appearance";
     private HerSummonNative(){}
     public static boolean enabled(){return ModCompat.isMcaLoaded()&&ModCompat.isTensuraLoaded();}
     /** Zero native randomization/inheritance: our eligibility-gated one-time roll is authoritative. */
@@ -113,7 +120,7 @@ public final class HerSummonNative {
         if(returning){
             CompoundTag snapshot=data.dormant();
             if(!snapshot.hasUUID("UUID")||!before.actor().equals(snapshot.getUUID("UUID")))return true;
-            actor.load(snapshot);
+            actor.load(snapshot);if(before.uses()==0||actor.getHealth()<=1)actor.setHealth(Math.max(actor.getHealth(),actor.getMaxHealth()*.5f));
         }else{
             actor.setPos(position.x,position.y,position.z);
             actor.finalizeSpawn(level,level.getCurrentDifficultyAt(BlockPos.containing(position)),MobSpawnType.TRIGGERED,null);
@@ -123,7 +130,7 @@ public final class HerSummonNative {
             HerSummonCombat.initialize(actor);
         }
         if(!safeStanding(level,actor,position))return true;
-        actor.setSkin(HerSummonModels.SKIN);actor.setSkinDye(0xffffffff);actor.setClothingLocked(true);
+        actor.setSkin(HerSummonModels.skin(before.appearance()));actor.setSkinDye(0xffffffff);actor.setClothingLocked(true);
         actor.getPersistentData().putBoolean(ACTOR,true);actor.getPersistentData().putUUID(OWNER,caster.getUUID());
         actor.getPersistentData().putLong(GENERATION,before.generation()+1);
         actor.setNoAi(true);actor.noPhysics=true;
@@ -158,8 +165,9 @@ public final class HerSummonNative {
         if(e instanceof VillagerEntityMCA actor&&tagged(actor,s)&&!actor.isNoAi()&&actor.isAlive()){
             if(data.change(commit(s,caster.getUUID(),actorId,new Random(caster.getRandom().nextLong())))){
                 data.forgetArchive();
+                applyAppearance(actor,data.state());
                 burst(level,actor.position());
-                message(caster,"The Her Summon bond is complete.");
+                message(caster,"Her Summon: tier "+data.state().tier()+", utility "+data.state().supplies()+", uses "+data.state().uses());
             }
         }
     }
@@ -181,7 +189,7 @@ public final class HerSummonNative {
     public static boolean dismiss(LivingEntity caster){
         if(!enabled()||!(caster.level() instanceof ServerLevel level))return false;
         HerSummonSavedData data=HerSummonSavedData.get(level);State s=data.state();
-        if(s.phase()!=Phase.MANIFESTED||!s.owns(caster.getUUID()))return false;
+        if(s.phase()!=Phase.MANIFESTED||!s.owns(caster.getUUID())||s.permanent())return false;
         Entity e=loaded(level.getServer(),s.actor());
         if(!(e instanceof VillagerEntityMCA actor)||!actor.isAlive()||!tagged(actor,s))return false;
         return dismissActor(data,s,actor);
@@ -193,6 +201,36 @@ public final class HerSummonNative {
         data.archive(snapshot);
         if(!data.change(HerSummonContract.dismiss(s,s.owner(),s.actor())))return false;
         burst(level,actor.position());actor.discard();return true;
+    }
+    static void applyAppearance(VillagerEntityMCA actor,State state){
+        int stage=state.appearance();
+        actor.setSkin(HerSummonModels.skin(stage));actor.setSkinDye(0xffffffff);actor.setClothingLocked(true);
+        // Set native personality on a progression transition only; never overwrite later player edits every tick.
+        if(actor.getPersistentData().getInt(APPEARANCE)!=stage){
+            actor.getVillagerBrain().setPersonality(switch(stage){case 1->Personality.GLOOMY;case 2->Personality.INTROVERTED;case 3,4->Personality.FRIENDLY;default->Personality.UPBEAT;});
+            actor.getPersistentData().putInt(APPEARANCE,stage);
+        }
+    }
+    private static boolean hasLegendary(VillagerEntityMCA actor){
+        if(actor.getMainHandItem().is(LEGENDARY_SWORDS)||actor.getOffhandItem().is(LEGENDARY_SWORDS))return true;
+        var inv=actor.getInventory();
+        for(int i=0;i<inv.getContainerSize();i++)if(inv.getItem(i).is(LEGENDARY_SWORDS))return true;
+        return false;
+    }
+    @SubscribeEvent public static void progressionTick(EntityTickEvent.Post ev){
+        if(!enabled()||!(ev.getEntity() instanceof VillagerEntityMCA actor)||!(actor.level() instanceof ServerLevel level)||actor.tickCount%100!=0||actor.isNoAi()||!actor.isAlive()||!actor.getPersistentData().getBoolean(ACTOR))return;
+        HerSummonSavedData data=HerSummonSavedData.get(level);State s=data.state();
+        if(s.phase()!=Phase.MANIFESTED||!tagged(actor,s))return;
+        if(!s.legendary()&&hasLegendary(actor)){
+            data.change(grantLegendary(s,actor.getUUID()));s=data.state();
+            applyAppearance(actor,s);
+            var owner=level.getServer().getPlayerList().getPlayer(s.owner());if(owner!=null)message(owner,s.mastered()?"Jinkyung mastered his Earth utilities. /hersummon stay lets him remain permanently.":"Legendary sword recognized. Continue mastering Earth utilities.");
+        }
+        // Never roll during a draft cast or unloaded identity; exhausted utility is the sole random-return gate.
+        var owner=level.getServer().getPlayerList().getPlayer(s.owner());
+        if(owner!=null&&owner.level()==level&&HerSummonContract.randomReturn(s,new Random(actor.getRandom().nextLong()))){
+            if(dismissActor(data,s,actor))message(owner,"Jinkyung has unexpectedly returned to Earth.");
+        }
     }
     /** Fail closed on unexpected actor load; never use a fresh actor for an already manifested record. */
     @SubscribeEvent public static void onJoin(EntityJoinLevelEvent e){
@@ -211,7 +249,7 @@ public final class HerSummonNative {
     public static boolean wantsDismiss(LivingEntity caster){
         if(!enabled()||!(caster.level() instanceof ServerLevel level)||!caster.isShiftKeyDown()||!eligible(caster))return false;
         State s=HerSummonSavedData.get(level).state();
-        return s.owns(caster.getUUID())&&(s.phase()==Phase.MANIFESTED||s.phase()==Phase.DISMISSED);
+        return s.owns(caster.getUUID())&&!s.permanent()&&(s.phase()==Phase.MANIFESTED||s.phase()==Phase.DISMISSED);
     }
     @SubscribeEvent public static void commands(RegisterCommandsEvent e){
         if(!enabled())return;
@@ -219,9 +257,13 @@ public final class HerSummonNative {
             ServerPlayer p=ctx.getSource().getPlayerOrException();
             if(!dismiss(p)){ctx.getSource().sendFailure(Component.literal("No loaded Jinkyung bound to you."));return 0;}
             ctx.getSource().sendSuccess(()->Component.literal("Jinkyung returned to Earth."),false);return Command.SINGLE_SUCCESS;
+        })).then(Commands.literal("stay").executes(ctx->{
+            ServerPlayer p=ctx.getSource().getPlayerOrException();HerSummonSavedData d=HerSummonSavedData.get(p.serverLevel());
+            if(!d.change(stay(d.state(),p.getUUID()))){ctx.getSource().sendFailure(Component.literal("Only the bound summoner can choose permanent stay after mastery."));return 0;}
+            ctx.getSource().sendSuccess(()->Component.literal("Jinkyung has chosen to remain in this world."),false);return Command.SINGLE_SUCCESS;
         })).then(Commands.literal("status").executes(ctx->{
             ServerPlayer p=ctx.getSource().getPlayerOrException();State s=HerSummonSavedData.get(p.serverLevel()).state();
-            ctx.getSource().sendSuccess(()->Component.literal(s.owns(p.getUUID())?"Her Summon: "+s.phase()+", supplies "+s.supplies():(eligible(p)?"Eligible for the rare Her Summon magic tome.":"Not eligible: finalize female MCA character setup.")),false);return Command.SINGLE_SUCCESS;
+            ctx.getSource().sendSuccess(()->Component.literal(s.owns(p.getUUID())?"Her Summon: "+s.phase()+", tier "+s.tier()+", utilities "+s.supplies()+", durability "+(s.mastered()?"unlimited":s.uses())+", permanent "+s.permanent():(eligible(p)?"Eligible for the rare Her Summon magic tome.":"Not eligible: finalize female MCA character setup.")),false);return Command.SINGLE_SUCCESS;
         })));
     }
 }

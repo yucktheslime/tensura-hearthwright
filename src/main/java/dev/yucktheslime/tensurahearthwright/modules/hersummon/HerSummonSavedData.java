@@ -35,7 +35,16 @@ public final class HerSummonSavedData extends SavedData {
             Phase phase=Phase.valueOf(tag.getString("Phase"));
             ListTag list=tag.getList("Supplies",8);List<EarthItem> items=new ArrayList<>();
             for(int i=0;i<list.size();i++)items.add(EarthItem.valueOf(list.getString(i)));
-            d.state=new State(phase,owner,actor,tag.getLong("Generation"),items);
+            if(tag.contains("Tier")){
+                d.state=new State(phase,owner,actor,tag.getLong("Generation"),items,tag.getInt("Tier"),tag.getInt("Uses"),tag.getBoolean("Legendary"),tag.getBoolean("Permanent"));
+            } else if(phase==Phase.UNBOUND) d.state=State.empty();
+            else if(phase==Phase.LOCKED) d.state=State.locked(owner,actor);
+            else if(phase==Phase.PREPARING_FIRST) d.state=new State(phase,owner,actor,0,List.of(),0,0,false,false);
+            else {
+                // Migration from pre-progression candidates: retain identity and one finite legacy utility.
+                EarthItem item=items.isEmpty()?EarthItem.SPRAY:items.getFirst();
+                d.state=new State(phase,owner,actor,tag.getLong("Generation"),items.isEmpty()?List.of():List.of(item),ORDER.indexOf(item)+1,items.isEmpty()?0:durability(item),false,false);
+            }
             d.dormant=tag.getCompound("Dormant").copy();
             if((phase==Phase.DISMISSED||phase==Phase.PREPARING_RETURN)&&(!d.dormant.hasUUID("UUID")||!actor.equals(d.dormant.getUUID("UUID"))))throw new IllegalArgumentException("invalid dormant identity");
         }catch(RuntimeException ex){d.state=State.locked(owner,actor);d.dormant=new CompoundTag();}
@@ -45,7 +54,7 @@ public final class HerSummonSavedData extends SavedData {
         tag.putString("Phase",state.phase().name());
         if(state.owner()!=null)tag.putUUID("Owner",state.owner());
         if(state.actor()!=null)tag.putUUID("Actor",state.actor());
-        tag.putLong("Generation",state.generation());
+        tag.putLong("Generation",state.generation());tag.putInt("Tier",state.tier());tag.putInt("Uses",state.uses());tag.putBoolean("Legendary",state.legendary());tag.putBoolean("Permanent",state.permanent());
         ListTag items=new ListTag();state.supplies().forEach(i->items.add(StringTag.valueOf(i.name())));tag.put("Supplies",items);
         if(!dormant.isEmpty())tag.put("Dormant",dormant.copy());
         return tag;

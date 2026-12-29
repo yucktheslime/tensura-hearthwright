@@ -18,6 +18,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class McaJinkyungItemLayerMixin {
     @Inject(method="render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/world/entity/LivingEntity;FFFFFF)V",at=@At("HEAD"),cancellable=true,require=1)
     private void hearthwright$virtualProp(PoseStack pose,MultiBufferSource buffer,int light,LivingEntity e,float limb,float amount,float partial,float age,float yaw,float pitch,CallbackInfo ci){
-        if(e instanceof VillagerEntityMCA actor&&HerSummonModels.SKIN.equals(actor.getSkin())&&JinkyungModelLayer.ready()&&HerSummonVfxClient.current(actor.getId())!=null)ci.cancel();
+        if(e instanceof VillagerEntityMCA actor&&HerSummonModels.isJinkyung(actor.getSkin())&&JinkyungModelLayer.ready()&&HerSummonVfxClient.current(actor.getId())!=null)ci.cancel();
     }
 }
