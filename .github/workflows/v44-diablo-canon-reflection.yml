@@ -1,11 +1,11 @@
-name: V46 corrected Diablo spell family verification
+name: V46 dark family alternate-angle gameplay capture
 on:
   push:
-    branches: [rodwave/v46-correction]
+    branches: [rodwave/v46-dark-cinematic-recapture]
 permissions:
   contents: read
 concurrency:
-  group: v46-correction
+  group: v46-dark-cinematic-recapture
   cancel-in-progress: true
 jobs:
   graphical-test:
@@ -272,11 +272,15 @@ jobs:
           command('gamemode survival @a')
           results=[]
           native_audio_log_offset=pathlib.Path('client.log').stat().st_size
-          native_pages=['MAGIC_MINE','SUPER_MINE','FREEZE_ZONE','FREEZE_CLOSE','FREEZIA','CROSS_BLIZZARD','LIGHTNING_BULLET','CHARGED_LIGHTNING','DARK_BULLET','HEAVENS_FALL','FLARE_BURST','AERO_SHREDDER','DARK_ARC_SEEK','BLACK_HOLE_ARROW','GRAVITY_ABYSS','MULTIPLEX_MAGIC','DARK_PRESS','GREATER_DARK_PRESS','NARAKU','SHINING_LANCE','DARKNESS_LANCE','ANNIHILATION_SPHERE','INFINITY_DETONATION','APOCALYPSE_ABYSS','WHITE_NOVA']
+          native_pages=['DARK_ARC_SEEK','BLACK_HOLE_ARROW','GRAVITY_ABYSS','MULTIPLEX_MAGIC','FREEZE_ZONE','LIGHTNING_BULLET','DARK_BULLET']
           for page in native_pages:
               flag=pathlib.Path('graphics-client/cinematic-observer.flag')
               if page in ('LIGHTNING_BULLET','FREEZE_ZONE','DARK_BULLET','HEAVENS_FALL','DARK_ARC_SEEK','BLACK_HOLE_ARROW','SHINING_LANCE','DARKNESS_LANCE','MAGIC_MINE','SUPER_MINE'): flag.touch()
               else: flag.unlink(missing_ok=True)
+              combo=pathlib.Path('graphics-client/cinematic-combo.flag')
+              if page in ('GRAVITY_ABYSS','MULTIPLEX_MAGIC'):
+                  flag.touch(); combo.touch()
+              else: combo.unlink(missing_ok=True)
               command('gamemode survival @a')
               command('time set 13500') # prevent sunlight damage on undead fixture targets
               if page=='WHITE_NOVA':
@@ -305,7 +309,7 @@ jobs:
                   command('fill 3 105 2 7 106 6 minecraft:air replace minecraft:oak_leaves')
                   command('fill 5 100 4 5 105 4 minecraft:air replace minecraft:oak_log')
               time.sleep(6.0)
-              video=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-thread_queue_size','512','-video_size','1280x720','-framerate','24','-f','x11grab','-i',':99','-thread_queue_size','512','-f','pulse','-i','hearthwright.monitor','-c:v','libx264','-threads','3','-pix_fmt','yuv420p','-preset','veryfast','-crf','24','-c:a','aac','-b:a','160k','-ar','48000',str(out/('native-'+page.lower()+'.mp4'))])
+              video=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-thread_queue_size','512','-video_size','1280x720','-framerate','30','-f','x11grab','-i',':99','-thread_queue_size','512','-f','pulse','-i','hearthwright.monitor','-c:v','libx264','-threads','3','-pix_fmt','yuv420p','-preset','veryfast','-crf','20','-c:a','aac','-b:a','160k','-ar','48000',str(out/('native-'+page.lower()+'.mp4'))])
               try:
                   start=command('execute as @a at @s run diabloattackfixture '+page)
                   if 'STARTED' not in start:
