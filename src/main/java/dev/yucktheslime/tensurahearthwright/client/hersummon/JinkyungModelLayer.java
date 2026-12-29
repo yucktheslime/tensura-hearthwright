@@ -1,0 +1,74 @@
+package dev.yucktheslime.tensurahearthwright.client.hersummon;
+
+import com.google.gson.*;
+import com.mojang.blaze3d.vertex.PoseStack;
+import dev.yucktheslime.tensurahearthwright.modules.hersummon.HerSummonModels;
+import net.conczin.mca.client.model.VillagerEntityModelMCA;
+import net.conczin.mca.entity.VillagerEntityMCA;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.*;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.entity.RenderLayerParent;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.resources.ResourceLocation;
+
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+
+/** Only Jinkyung's appearance is replaced; the actor remains a real MCA villager with its
+ * normal native pose driver, held-item/armor layers, marriage, inventory and family tree.
+ * Static sculpted hair has separate authored cuboids, not simulation or entity replacement. */
+public final class JinkyungModelLayer extends RenderLayer<VillagerEntityMCA,VillagerEntityModelMCA<VillagerEntityMCA>> {
+    private static final List<String> BONES=List.of("head","body","rightArm","leftArm","rightLeg","leftLeg");
+    private static final ResourceLocation TEXTURE=ResourceLocation.fromNamespaceAndPath("tensura_hearthwright","textures/entity/her_summon/jinkyung_geometry.png");
+    private static volatile boolean ready;
+    private final ModelPart authored;
+    private static final java.util.Set<java.util.UUID> RENDERED=new java.util.HashSet<>();
+    public JinkyungModelLayer(RenderLayerParent<VillagerEntityMCA,VillagerEntityModelMCA<VillagerEntityMCA>> parent){
+        super(parent);authored=bake();ready=authored!=null;
+    }
+    public static boolean ready(){return ready;}
+    private static float[] vec(JsonObject o,String key){
+        JsonArray a=o.getAsJsonArray(key);return new float[]{a.get(0).getAsFloat(),a.get(1).getAsFloat(),a.get(2).getAsFloat()};
+    }
+    private static ModelPart bake(){
+        try(var stream=JinkyungModelLayer.class.getResourceAsStream("/assets/tensura_hearthwright/models/entity/jinkyung.json")){
+            if(stream==null)throw new IllegalStateException("missing authored mesh");
+            JsonObject source=JsonParser.parseReader(new InputStreamReader(stream,StandardCharsets.UTF_8)).getAsJsonObject();
+            MeshDefinition mesh=new MeshDefinition();PartDefinition root=mesh.getRoot();
+            for(String name:BONES)root.addOrReplaceChild(name,CubeListBuilder.create(),PartPose.ZERO);
+            int count=0;
+            for(JsonElement element:source.getAsJsonArray("parts")){
+                JsonObject p=element.getAsJsonObject();String bone=p.get("bone").getAsString(),name=p.get("name").getAsString();
+                if(!BONES.contains(bone))throw new IllegalArgumentException("Unknown bone "+bone);
+                float[] origin=vec(p,"origin"),size=vec(p,"size"),pivot=vec(p,"pivot"),rot=vec(p,"rotation");
+                JsonArray uv=p.getAsJsonArray("uv");
+                root.getChild(bone).addOrReplaceChild(name,CubeListBuilder.create().texOffs(uv.get(0).getAsInt(),uv.get(1).getAsInt())
+                    .addBox(origin[0]-pivot[0],origin[1]-pivot[1],origin[2]-pivot[2],size[0],size[1],size[2]),
+                    PartPose.offsetAndRotation(pivot[0],pivot[1],pivot[2],(float)Math.toRadians(rot[0]),(float)Math.toRadians(rot[1]),(float)Math.toRadians(rot[2])));
+                count++;
+            }
+            if(count<30||count>80)throw new IllegalArgumentException("Unexpected mesh cuboids "+count);
+            dev.yucktheslime.tensurahearthwright.TensuraHearthwrightMod.LOGGER.info("HER_SUMMON model baked {} custom articulated cuboids",count);
+            return LayerDefinition.create(mesh,source.get("texture_width").getAsInt(),source.get("texture_height").getAsInt()).bakeRoot();
+        }catch(Exception ex){
+            dev.yucktheslime.tensurahearthwright.TensuraHearthwrightMod.LOGGER.error("HER_SUMMON custom model unavailable; retaining original skin",ex);return null;
+        }
+    }
+    @Override public void render(PoseStack pose,MultiBufferSource buffer,int light,VillagerEntityMCA actor,float limb,float limbAmount,float delta,float age,float yaw,float pitch){
+        if(authored==null||!HerSummonModels.SKIN.equals(actor.getSkin())||actor.isInvisible())return;
+        if(RENDERED.add(actor.getUUID())) dev.yucktheslime.tensurahearthwright.TensuraHearthwrightMod.LOGGER.info("HER_SUMMON custom model rendered actor={}",actor.getUUID());
+        var model=getParentModel();var consumer=buffer.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));
+        int overlay=LivingEntityRenderer.getOverlayCoords(actor,0);
+        for(String bone:BONES){
+            ModelPart nativeBone=switch(bone){case "head"->model.head;case "body"->model.body;case "rightArm"->model.rightArm;case "leftArm"->model.leftArm;case "rightLeg"->model.rightLeg;default->model.leftLeg;};
+            if(!nativeBone.visible)continue;
+            pose.pushPose();nativeBone.translateAndRotate(pose);
+            authored.getChild(bone).render(pose,consumer,light,overlay,0xffffffff);pose.popPose();
+        }
+    }
+}

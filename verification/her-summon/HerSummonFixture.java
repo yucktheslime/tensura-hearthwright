@@ -114,7 +114,8 @@ public final class HerSummonFixture {
         need(again.supplies().size()>=3&&again.supplies().size()<=5,"genuine return randomized supplies");
         need(HerSummonModels.SKIN.equals(restored.getSkin()),"native skin marker unchanged");
         restored.setNoAi(true);restored.setItemSlot(EquipmentSlot.MAINHAND,HerSummonModels.visual(HerSummonContract.EarthItem.LASER_POINTER));
-        restored.lookAt(p,180,180);p.lookAt(EntityAnchorArgument.Anchor.EYES,restored.getEyePosition());
+        p.teleportTo(restored.getX()+1.9,restored.getY(),restored.getZ()-2.8);
+        restored.lookAt(p,180,180);p.lookAt(EntityAnchorArgument.Anchor.EYES,restored.position().add(0,0.95,0));
         return "PASS Her Summon native Summoning tag, wizard tower tome, female finalized MCA setup, charged ritual, same UUID recall, gear family and skin marker";
     }
 }
