@@ -224,7 +224,7 @@ public final class CrossReverieCinematics {
             forcedThird=false;priorCamera=null;skipLocal();return; // user manually changed view
         }
         double va=v==null?0:v.age(mc.level.getGameTime(),0);
-        boolean frostCam=v!=null&&staged(v.cue())&&(v.cue().page()!=Page.DARK_ARC_SEEK||va<50)&&(v.cue().page()!=Page.ABSOLUTE_ZERO||va<70)&&(v.cue().page()!=Page.FREEZE_ZONE||va<24);
+        boolean frostCam=v!=null&&staged(v.cue())&&(v.cue().page()!=Page.DARK_ARC_SEEK||va<(arcTarget!=null?80:50))&&(v.cue().page()!=Page.ABSOLUTE_ZERO||va<70)&&(v.cue().page()!=Page.FREEZE_ZONE||va<24);
         boolean dark=v!=null&&dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.darkFamily(v.cue().page());
         if(v==null||dark&&!frostCam||v.cue().page()==Page.ABYSSAL_THRONE&&v.cue().phase()!=CrossReverieCue.CHARGE||(!v.cue().page().grand&&!frostCam)||mc.options.hideLightningFlash().get()||mc.options.screenEffectScale().get()<.08)restoreCamera(mc);
         else if(!forcedThird&&mc.options.getCameraType()==CameraType.FIRST_PERSON) {
@@ -293,10 +293,10 @@ public final class CrossReverieCinematics {
             if(age>=r.ticks()){look=actor.add(f.scale(10)).add(0,4,0);at=actor.add(f.scale(-8)).add(side.scale(5)).add(0,3,0);}
             else if(T<24){look=eyes.add(0,1,0);at=actor.add(f.scale(6)).add(side.scale(3)).add(0,.8,0);}
             else if(T<36){look=actor.add(f.scale(D*.6)).add(0,D*.4,0);at=actor.add(f.scale(-4)).add(side.scale(3)).add(0,2,0);}
-            else if(T<56){look=actor.add(f.scale(-D*.55)).add(0,D*.42,0);at=actor.add(f.scale(D*.45)).add(side.scale(D*.05)).add(0,D*.12,0);}
+            else if(T<56){look=actor.add(f.scale(-D*.5)).add(0,D*.42,0);at=actor.add(f.scale(D*.62)).add(side.scale(D*.05)).add(0,D*.2,0);}
             else if(T<100){double u=smooth((T-66)/34);look=actor.add(f.scale(8)).add(0,1+12*u,0);at=actor.add(f.scale(14)).add(side.scale(10)).add(0,3+6*u,0);}
             else if(T<176&&dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.throne(dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.THRONE_SPACE)){at=new Vec3(actor.x,Math.max(actor.y+120,400),actor.z);look=at.add(f.scale(10));}
-            else{look=actor.add(f.scale(-D*.55)).add(0,D*.42,0);at=actor.add(f.scale(D*.45)).add(side.scale(-D*.15)).add(0,D*.1,0);}
+            else{look=actor.add(f.scale(-D*.5)).add(0,D*.42,0);at=actor.add(f.scale(D*.62)).add(side.scale(-D*.12)).add(0,D*.2,0);}
             return new Vec3[]{at,look};
         }
         if(r.token().page()==Page.GRAVITY_ABYSS){
@@ -370,11 +370,11 @@ public final class CrossReverieCinematics {
             Vec3 sky=new Vec3(sv[0],sv[1],sv[2]);
             if(v.cue().page()==Page.DARK_ARC_SEEK){
                 // Only the opening of the gate is filmed; the rest stays playable.
-                e=smooth(age/3)*smooth((50-age)/8)*allowed;
+                e=smooth(age/3)*smooth(((arcTarget!=null?80:50)-age)/8)*allowed;
                 if(e<.01)return null;
                 if(age<6){target=eyes.add(0,.3,0);desired=actor.add(look.scale(2.4)).add(rt.scale(1.2)).add(0,.4,0);}
                 else if(age<20){target=actor.lerp(sky,.45);desired=actor.add(look.scale(-15)).add(rt.scale(5)).add(0,1.5,0);}
-                else if(arcTarget!=null&&arcTarget.distanceToSqr(actor)<40*40){target=sky.lerp(arcTarget,.55);desired=actor.add(look.scale(-12)).add(rt.scale(9)).add(0,3,0);}
+                else if(arcTarget!=null&&arcTarget.distanceToSqr(actor)<40*40){if(age<30){target=sky.lerp(arcTarget,.6);desired=actor.add(look.scale(-10)).add(rt.scale(8)).add(0,3,0);}else{target=arcTarget;desired=arcTarget.add(look.scale(-3)).add(rt.scale(8)).add(0,2,0);}}
                 else{target=sky;desired=actor.add(look.scale(-4)).add(rt.scale(6)).add(0,.5,0);}
             }else{
                 e=smooth(age/3)*smooth((v.cue().ticks()-age)/4)*allowed;

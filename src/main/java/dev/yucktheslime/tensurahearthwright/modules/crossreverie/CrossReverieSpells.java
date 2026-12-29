@@ -1239,8 +1239,8 @@ public final class CrossReverieSpells {
                 Active hit=new Active(p,Page.DARK_ARC_SEEK,of(Page.DARK_ARC_SEEK),new Aim(middle(victim),victim.position(),victim.getUUID()),gate.damage,gate.nonce^0x5A17);
                 if(applyAccepted(p,hit,victim,gate.damage,true)&&victim.isAlive()){
                     Vec3 pull=p.position().subtract(victim.position()).multiply(1,0,1);
-                    if(pull.lengthSqr()>4){pull=pull.normalize();victim.push(pull.x*.5,.25,pull.z*.5);victim.hurtMarked=true;}
-                    victim.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,40,1));
+                    if(pull.lengthSqr()>4){pull=pull.normalize();victim.setDeltaMovement(pull.x*.9,.3,pull.z*.9);victim.hurtMarked=true;}
+                    victim.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,60,2));
                 }
             }
             gate.arc=null;

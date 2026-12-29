@@ -1098,6 +1098,45 @@ public final class DiabloFluidScenes extends GlowPieces {
             dot(x+Math.cos(g)*d,y+height*q,z+Math.sin(g)*d,s,s*.8,i%3==0?bright:rgb,a*.32*Math.sin(Math.PI*q));
         }
     }
+    /** Swirling elemental wind: a tapered funnel of translucent spiraling bands and drifting motes. */
+    private void funnel(double x,double y,double z,double r,double height,double a,int rgb,int dark,int bright,double dir){
+        if(r<.1||height<.2||a<.01)return;
+        java.util.function.DoubleBinaryOperator rad=(q,g)->r*(.12+.88*Math.pow(q,1.6))*(1+.08*Math.sin(g*3+q*8));
+        java.util.function.DoubleFunction<double[]> axis=q->p(x+Math.sin(q*4+clock*.08)*r*.18*q,y+height*q,z+Math.cos(q*3+clock*.07)*r*.18*q);
+        int bands=Math.max(7,many(18)),steps=Math.max(16,many(44));
+        for(int b=0;b<bands;b++){
+            double start=b*Math.PI*2/bands+clock*.28*dir;
+            double[] prev=null,prevUp=null;
+            for(int j=0;j<=steps;j++){
+                double q=j/(double)steps,g=start+q*9*dir,d=rad.applyAsDouble(q,g);
+                double[] c=axis.apply(q);
+                double[] pt=p(c[0]+Math.cos(g)*d,c[1],c[2]+Math.sin(g)*d);
+                double w=height*(.02+.045*q);
+                double[] up=p(pt[0],pt[1]+w,pt[2]);
+                if(prev!=null){
+                    double f=a*Math.sin(Math.PI*Math.min(1,.08+q*.9));
+                    int col=b%3==0?dark:rgb;
+                    int c0=color(col,f*.7),c1=color(col,f*.25);
+                    quad(GlowMesh.SOLID,FULL,prev,pt,up,prevUp,0,1,c0,c0,c1,c1);
+                    beam(LINE,prev,pt,Math.max(.05,w*.5),b%2==0?bright:rgb,f*.6,f*.6);
+                }
+                prev=pt;prevUp=up;
+            }
+        }
+        int motes=many(90);
+        for(int i=0;i<motes;i++){
+            double q=(rnd(i,51)+clock*.018)%1,g=rnd(i,52)*6.283+clock*.35*dir+q*9*dir;
+            double d=rad.applyAsDouble(q,g)*(.7+.5*rnd(i,53));
+            double[] c=axis.apply(q);
+            double s=r*(.05+.08*q);
+            dot(c[0]+Math.cos(g)*d,c[1],c[2]+Math.sin(g)*d,s,s,i%3==0?bright:rgb,a*.7*Math.sin(Math.PI*q));
+        }
+        for(int i=0;i<8;i++){
+            double q=(i+.5)/8;double[] c=axis.apply(q);double d=rad.applyAsDouble(q,0);
+            dot(c[0],c[1],c[2],d*.9,height/10,rgb,a*.18);
+        }
+        ring(x,y+.05,z,r*.45,.08,rgb,a*.5);
+    }
     /** Soft round blot built from a fading fan, usable on either mesh. */
     private void blot(int list,double x,double y,double z,double s,int rgb,double a,boolean floor){
         if(s<.05||a<.01)return;
@@ -1213,13 +1252,8 @@ public final class DiabloFluidScenes extends GlowPieces {
                 if(twin<=.02)continue;
                 double side=i==0?1:-1,off=r*.5*twin;
                 double[] across=unit(p(rx,0,rz));
-                double ox=across[0]*off*side,oz=across[2]*off*side,rr=r*.28*(.4+.6*grow),th=height*(.5+.45*grow),ta=a*grow*twin;
-                for(int j=0;j<10;j++)for(int s2=0;s2<12;s2++){
-                    double v0=j/10.0,v1=(j+1)/10.0,g0=s2*Math.PI/6+clock*.2*side+v0*3,g1=g0+Math.PI/6;
-                    double d0=rr*(.25+.75*v0),d1=rr*(.25+.75*v1);
-                    int c=color(s2%4==0?brights[i]:s2%2==0?colors[i]:darks[i],ta*.7);
-                    quad(GlowMesh.SOLID,FULL,p(x+ox+Math.cos(g0)*d0,y+th*v0,z+oz+Math.sin(g0)*d0),p(x+ox+Math.cos(g1)*d0,y+th*v0,z+oz+Math.sin(g1)*d0),p(x+ox+Math.cos(g1+.3)*d1,y+th*v1,z+oz+Math.sin(g1+.3)*d1),p(x+ox+Math.cos(g0+.3)*d1,y+th*v1,z+oz+Math.sin(g0+.3)*d1),0,1,c,c,c,c);
-                }
+                double ox=across[0]*off*side,oz=across[2]*off*side,rr=r*.36*(.4+.6*grow),th=height*(.5+.45*grow),ta=a*grow*twin;
+                funnel(x+ox,y+.1,z+oz,rr,th,ta,colors[i],darks[i],brights[i],side);
                 if(i==0&&T<start+20)for(int j=0;j<many(10);j++){
                     double g=j*2.4,d=rr*(.5+.6*rnd(j,9));
                     beam(LINE,p(x+ox+Math.cos(g)*d,y+.1,z+oz+Math.sin(g)*d),p(x+ox+Math.cos(g)*d*1.2,y+1.5+2*rnd(j,8)*grow,z+oz+Math.sin(g)*d*1.2),.18,0xBFF0FF,a*grow*.8,a*grow*.3);
@@ -1703,7 +1737,7 @@ public final class DiabloFluidScenes extends GlowPieces {
     /** Abyssal Throne visual toggles and nearby enemies, filled by the live renderer. */
     boolean throneSpace=false,throneSky=true,throneChasm=true,throneMeteors=true,throneShadow=true,throneChains=true,throneShatter=true;
     double[][] throneVictims=new double[0][];
-    public static double throneSkyHeight(double r){return r*.5;}
+    public static double throneSkyHeight(double r){return r*.6;}
     private static final double[] FLAT={60,188,8};
     private void solid(double[] a,double[] b,double[] c,double[] d,int rgb,double al){int k=color(rgb,al);quad(GlowMesh.SOLID,FULL,a,b,c,d,0,1,k,k,k,k);}
     private double[] domeAt(double x,double y,double z,double r,double lat,double lon){return p(x+Math.cos(lon)*Math.cos(lat)*r,y+Math.sin(lat)*r,z+Math.sin(lon)*Math.cos(lat)*r);}
@@ -1799,7 +1833,7 @@ public final class DiabloFluidScenes extends GlowPieces {
         }
         if(throneShadow){
             double rise=smooth((T-CrossReverieAttackProfiles.THRONE_SHADOW)/25);
-            if(rise>0)demonShadow(add(p(x,y,z),H,-r*.42),R,U,r*.42,rise);
+            if(rise>0)demonShadow(add(p(x,y,z),H,-r*.5),R,U,r*.33,rise);
         }
         if(throneMeteors&&T>40){
             double a=k*smooth((T-40)/15);

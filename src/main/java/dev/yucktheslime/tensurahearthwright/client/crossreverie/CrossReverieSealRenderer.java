@@ -238,8 +238,8 @@ public final class CrossReverieSealRenderer {
             double s=ease((T-CrossReverieAttackProfiles.THRONE_SEAL)/20);
             if(s>0){
                 // Tilted toward the caster's front so the whole crown-and-throne seal reads.
-                Vec3 f=flat(heading),seal=at.add(f.scale(-r*.55)).add(0,DiabloFluidScenes.throneSkyHeight(r),0);
-                frame(event,page,age*.3,s).layer(seal,f.add(0,-.25,0),r*.3*s,1);
+                Vec3 f=flat(heading),seal=at.add(f.scale(-r*.5)).add(0,DiabloFluidScenes.throneSkyHeight(r),0);
+                frame(event,page,age*.3,s).layer(seal,f,r*.21*s,1);
             }
             double l=ease((T-CrossReverieAttackProfiles.THRONE_LOCK)/10)*(1-ease((T-CrossReverieAttackProfiles.THRONE_VERDICT+4)/4));
             if(l>0){

@@ -81,7 +81,16 @@ public final class DiabloFluidRenderer {
             SCENE.throneSpace=dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.throne(dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.THRONE_SPACE)&&dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieCinematics.throneFilm(c.caster(),c.nonce());
             SCENE.throneVictims=c.phase()==CrossReverieCue.DESCENT&&mc.level!=null?throneVictims(mc.level,c,event.getPartialTick().getGameTimeDeltaPartialTick(false)):new double[0][];
         }
-        SCENE.draw(c.page(),c.phase(),c.nonce(),age,c.ticks(),c.radius(),actor.x,actor.y,actor.z,flat.x,flat.z,c.x(),c.y(),c.z());
+        Vec3 aimAt=new Vec3(c.x(),c.y(),c.z());
+        if(c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.DARK_ARC_SEEK&&c.phase()==CrossReverieCue.IMPACT&&c.radius()>0&&c.radius()<2&&mc.level!=null){
+            double best=36;Vec3 fixed=aimAt;
+            for(var e:mc.level.entitiesForRendering()){
+                if(!(e instanceof net.minecraft.world.entity.monster.Enemy)||!e.isAlive())continue;
+                Vec3 mid=e.getPosition(event.getPartialTick().getGameTimeDeltaPartialTick(false)).add(0,e.getBbHeight()*.5,0);
+                double d=mid.distanceToSqr(fixed);if(d<best){best=d;aimAt=mid;}
+            }
+        }
+        SCENE.draw(c.page(),c.phase(),c.nonce(),age,c.ticks(),c.radius(),actor.x,actor.y,actor.z,flat.x,flat.z,aimAt.x,aimAt.y,aimAt.z);
         SIGIL_MESH.clear();
         SIGILS.camX=cam.x;SIGILS.camY=cam.y;SIGILS.camZ=cam.z;
         SIGILS.rx=SCENE.rx;SIGILS.ry=SCENE.ry;SIGILS.rz=SCENE.rz;SIGILS.ux=SCENE.ux;SIGILS.uy=SCENE.uy;SIGILS.uz=SCENE.uz;
