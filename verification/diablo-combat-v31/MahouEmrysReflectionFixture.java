@@ -377,10 +377,23 @@ final class MahouEmrysReflectionFixture {
                 }finally{NeoForge.EVENT_BUS.unregister(observer);p.removeEffect(effect);payer.removeEffect(effect);bystander.removeEffect(effect);storage.forgetSkill(instance.getSkillId(),null);}
             }
             payer.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
-            ring(p,true);p.removeEffect(darkness);
-            // Same status outside the known magical native call sites is not automatically classified.
-            if(!p.addEffect(new MobEffectInstance(darkness,30,0),bystander)||!p.hasEffect(darkness))return "FAIL Tensura pure status hook widened to unrelated direct vanilla effects";
-            p.removeEffect(darkness);
+            // The earlier Mahou focused caster is already in RECENT for this same synchronous tick.
+            // Use a genuinely new native source that has never cast, hit or reflected anything.
+            Mob nonMagic=EntityType.ZOMBIE.create(p.serverLevel());
+            if(nonMagic==null)return "FAIL unrelated vanilla status source creation";
+            nonMagic.moveTo(p.getX()+3,p.getY(),p.getZ()+3,0,0);
+            nonMagic.setNoAi(true);nonMagic.setNoGravity(true);nonMagic.setSilent(true);
+            if(!p.serverLevel().addFreshEntity(nonMagic))return "FAIL unrelated vanilla status source not added";
+            try{
+                for(boolean ward:new boolean[]{false,true}){
+                    ring(p,ward);p.removeEffect(darkness);nonMagic.removeEffect(darkness);
+                    boolean accepted=p.addEffect(new MobEffectInstance(darkness,30,0),nonMagic);
+                    var actual=p.getEffect(darkness);
+                    System.out.println("DIABLO_REFLECTION Tensura unrelated direct vanilla status ring="+ward+" accepted="+accepted+" wearer="+actual+" source="+nonMagic.getEffect(darkness));
+                    if(!accepted||actual==null||actual.getDuration()!=30||actual.getAmplifier()!=0||nonMagic.hasEffect(darkness))
+                        return "FAIL Tensura unrelated direct vanilla status changed ring="+ward;
+                }
+            }finally{p.removeEffect(darkness);nonMagic.discard();}
             return "PASS Tensura exact Darkness/Hypnos native pure-status casts return source/amplifier/duration, native immunity and single debit preserved";
         }finally{
             payer.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);capacity.setBaseValue(oldBase);existence.setMagicule(oldPool);existence.markDirty();
