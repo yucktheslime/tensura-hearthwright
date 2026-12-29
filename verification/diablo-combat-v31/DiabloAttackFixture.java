@@ -52,6 +52,8 @@ public final class DiabloAttackFixture {
             stageTick=tick;
         }
         int bulletShots;long bulletDeadline;
+        int oldPreset=-1; io.github.manasmods.tensura.storage.ability.AbilitySlot oldSlot;
+        boolean nativeHold;
         void cleanup(){hostile.discard();secondary.discard();neutral.discard();}
     }
     @SubscribeEvent public static void register(RegisterCommandsEvent event){
@@ -60,6 +62,14 @@ public final class DiabloAttackFixture {
             .then(Commands.literal("terrain_on").executes(ctx->{
                 dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.CROSS_REVERIE_TERRAIN.set(true);
                 ctx.getSource().sendSuccess(()->Component.literal("White Nova terrain mode: "+dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.CROSS_REVERIE_TERRAIN.get()),false);return 1;
+            }))
+            .then(Commands.literal("gorgon").executes(ctx->{
+                ServerPlayer p=ctx.getSource().getPlayerOrException();
+                var old=p.getOffhandItem().copy();
+                String result;
+                try{p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND,new net.minecraft.world.item.ItemStack(dev.yucktheslime.tensurahearthwright.registry.ModItems.DEMON_LORDS_RING.get()));result=IafGorgonImmunityFixture.verify(p);}
+                finally{p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND,old);}
+                ctx.getSource().sendSuccess(()->Component.literal(result),false);return result.startsWith("PASS")?1:0;
             }))
             .then(Commands.literal("reflection_and_return").executes(ctx->{
                 ServerPlayer p=ctx.getSource().getPlayerOrException();
@@ -83,6 +93,19 @@ public final class DiabloAttackFixture {
                 ctx.getSource().sendSuccess(()->Component.literal("STARTED "+label+"; poll diabloattackfixture status"),false);return 1;
             })));
     }
+    private static boolean reflectionTrace;
+    @SubscribeEvent(priority=net.neoforged.bus.api.EventPriority.LOWEST,receiveCanceled=true)
+    public static void reflectionIncomingTrace(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent event){
+        if(reflectionTrace)System.out.println("DIABLO_REFLECTION trace incoming target="+event.getEntity().getUUID()+" type="+event.getSource().typeHolder().unwrapKey()+" amount="+event.getAmount()+" canceled="+event.isCanceled());
+    }
+    @SubscribeEvent(priority=net.neoforged.bus.api.EventPriority.LOWEST)
+    public static void reflectionPreTrace(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Pre event){
+        if(reflectionTrace)System.out.println("DIABLO_REFLECTION trace pre target="+event.getEntity().getUUID()+" amount="+event.getNewDamage());
+    }
+    @SubscribeEvent(priority=net.neoforged.bus.api.EventPriority.LOWEST)
+    public static void reflectionPostTrace(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post event){
+        if(reflectionTrace)System.out.println("DIABLO_REFLECTION trace post target="+event.getEntity().getUUID()+" amount="+event.getNewDamage());
+    }
     private static String verifyReflectionAndReturn(ServerPlayer p){
         String pools=prepareNativePools(p);if(pools!=null)return pools;
         var oldMain=p.getMainHandItem().copy();var oldOff=p.getOffhandItem().copy();
@@ -99,9 +122,16 @@ public final class DiabloAttackFixture {
                 var source=new DamageSource(registry.getHolderOrThrow(key),caster,caster);
                 if(!CrossReverieReflection.magic(source))return "FAIL native magic tag "+id;
                 float before=p.getHealth(),enemy=caster.getHealth();p.invulnerableTime=0;caster.invulnerableTime=0;
-                p.hurt(source,20);
+                var playerData=TensuraStorages.getPlayerDataFrom(p);
+                int nativeDodge=playerData==null?-1:playerData.getDodgeInvulnerability();
+                if(playerData!=null){playerData.setDodgeInvulnerability(0);playerData.markDirty();}
+                boolean hurt; reflectionTrace=true; try{hurt=p.hurt(source,20);} finally{reflectionTrace=false;if(playerData!=null&&nativeDodge>0){playerData.setDodgeInvulnerability(nativeDodge);playerData.markDirty();}}
+                System.out.println("DIABLO_REFLECTION fixture id="+id+" playerHurt="+hurt+" player="+before+"->"+p.getHealth()+" caster="+enemy+"->"+caster.getHealth()+" priorDodge="+nativeDodge+" playerInvul="+p.isInvulnerable()+" playerAbilityInvul="+p.getAbilities().invulnerable+" casterInvul="+caster.isInvulnerable()+" casterAbsorption="+caster.getAbsorptionAmount()+" casterMagicResist="+caster.getAttributeValue(TensuraAttributes.MAGIC_RESISTANCE)+" casterMagicInterference="+caster.getAttributeValue(TensuraAttributes.MAGIC_INTERFERENCE));
                 if(p.getHealth()!=before||caster.getHealth()>=enemy)return "FAIL damage not returned "+id+" player="+p.getHealth()+" caster="+caster.getHealth();
             }
+            float wearerHp=p.getHealth(),casterHp=caster.getHealth();p.invulnerableTime=0;
+            p.hurt(new DamageSource(registry.getHolderOrThrow(net.minecraft.world.damagesource.DamageTypes.MAGIC)),5);
+            if(p.getHealth()!=wearerHp||caster.getHealth()!=casterHp)return "FAIL sourceless magic ward";
             var physical=new DamageSource(registry.getHolderOrThrow(net.minecraft.world.damagesource.DamageTypes.MOB_ATTACK),caster,caster);
             if(CrossReverieReflection.magic(physical))return "FAIL physical attack misclassified";
             for(String id:List.of("minecraft:dragon_breath","tensura:flame_breath","tensura:ice_breath","tensura_hearthwright:true_dragon","tensura_hearthwright:chaos_dragon")){
@@ -265,6 +295,13 @@ public final class DiabloAttackFixture {
         LAST.remove(p.getUUID());return null;
     }
     private static void finish(ServerPlayer p,Run r,String result){
+        if(r.page.rapid()&&r.oldSlot!=null){
+            var storage=io.github.manasmods.manascore.skill.api.SkillAPI.getSkillsFrom(p);
+            var learned=storage.getSkill(ResourceLocation.fromNamespaceAndPath("tensura_hearthwright","sovereigns_facade")).orElse(null);
+            if(r.nativeHold&&learned!=null){storage.handleSkillRelease(learned,0,r.page.ordinal()+1,false);r.nativeHold=false;}
+            var ability=TensuraStorages.getAbilityFrom(p);
+            if(ability!=null){ability.setAbilitySlot(r.oldPreset,0,r.oldSlot);ability.markDirty();}r.oldSlot=null;
+        }
         RUNS.remove(p.getUUID(),r);LAST.put(p.getUUID(),result);
         if(result.startsWith("PASS "))AFTERMATH.put(p.getUUID(),new Aftermath(r,now(p)+120));else r.cleanup();
         System.out.println("DIABLO_ATTACK_TEST "+result);
@@ -298,7 +335,12 @@ public final class DiabloAttackFixture {
             if(age<3)return;
             double before=TensuraBridge.getMagicules(p).orElse(Double.NaN);
             double cost=magiculeCost(r.page,TensuraBridge.getMaxMagicules(p).orElse(Double.NaN));
-            if(!storage.startHoldSkill(id,key,mode)){fail(p,r,"native bullet press rejected");return;}
+            var learned=storage.getSkill(id).orElse(null);var ability=TensuraStorages.getAbilityFrom(p);
+            if(learned==null||ability==null||ability.getAbilitySlots().isEmpty()){fail(p,r,"native skill/active preset unavailable");return;}
+            r.oldPreset=ability.getActivePreset();r.oldSlot=ability.getAbilitySlot(key);
+            ability.setAbilitySlot(key,learned.getSkill(),mode);ability.markDirty();
+            if(!ability.isAbilityInActivePreset(key,learned.getSkill(),mode)){fail(p,r,"native slot match failed");return;}
+            if(!storage.startHoldSkill(id,key,mode)){fail(p,r,"native bullet press rejected; mastery="+learned.getMastery()+" cooldown="+learned.onCoolDown(mode)+" nativeAvailable="+learned.canActivateSkill(p,mode));return;}r.nativeHold=true;
             double after=TensuraBridge.getMagicules(p).orElse(Double.NaN);
             if(!near(before-after,cost,Math.max(.0001,cost*1e-8))){fail(p,r,"first bullet must debit exactly once");return;}
             long remaining=data.remaining(p.getUUID(),r.page,time);
@@ -324,7 +366,7 @@ public final class DiabloAttackFixture {
             var instance=storage.getSkill(id).orElse(null);
             if(instance==null){fail(p,r,"native bullet skill vanished");return;}
             double before=TensuraBridge.getMagicules(p).orElse(Double.NaN);
-            storage.handleSkillRelease(instance,key,mode,false);
+            storage.handleSkillRelease(instance,key,mode,false);r.nativeHold=false;
             if(!near(before,TensuraBridge.getMagicules(p).orElse(Double.NaN),.0001)
                 ||CrossReverieSpells.held(p,r.page)){fail(p,r,"native bullet release did not stop fire");return;}
             r.stageTick=time;r.release=true;return;
@@ -404,4 +446,5 @@ public final class DiabloAttackFixture {
             +" neutralHealth="+r.neutral.getHealth()+" secondHostileHit="+damaged(r.secondary,r.secondaryHealth)
             +" secondMinDistance="+r.minSecondDistance+" durableTargetsSurvived=true hostileHealth="+r.hostile.getHealth()+"/"+r.hostile.getMaxHealth());
     }
+    @SubscribeEvent public static void logout(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event){if(!enabled()||!(event.getEntity() instanceof ServerPlayer p))return;Run r=RUNS.get(p.getUUID());if(r!=null)fail(p,r,"fixture actor disconnected");var after=AFTERMATH.remove(p.getUUID());if(after!=null)after.run.cleanup();}
 }

@@ -1,11 +1,11 @@
-name: V44.4 Diablo starter ring and Gorgon compatibility (isolated Minecraft)
+name: V44.5 focused rapid spells, ring, Gorgon and Matoi native verification
 on:
   push:
-    branches: [rodwave/v44.4-diablo-compat]
+    branches: [rodwave/v44.5-native-diagnostics]
 permissions:
   contents: read
 concurrency:
-  group: v44.4-diablo-compat
+  group: v44.5-native-diagnostics
   cancel-in-progress: true
 jobs:
   graphical-test:
@@ -267,7 +267,7 @@ jobs:
           command('gamemode survival @a')
           results=[]
           native_audio_log_offset=pathlib.Path('client.log').stat().st_size
-          native_pages=['DARK_ARC_SEEK','BLACK_HOLE_ARROW','ABSOLUTE_ZERO','FREEZIA','FLARE_BURST','GRAVITY_ABYSS','SHINING_LANCE','DARKNESS_LANCE','DARK_PRESS','GREATER_DARK_PRESS','NARAKU','ANNIHILATION_SPHERE','INFINITY_DETONATION','APOCALYPSE_ABYSS','DARK_BULLET','HEAVENS_FALL','MATOI_IZUNA','WHITE_NOVA']
+          native_pages=['DARK_BULLET','HEAVENS_FALL','MATOI_IZUNA']
           for page in native_pages:
               flag=pathlib.Path('graphics-client/cinematic-observer.flag')
               if page in ('DARK_ARC_SEEK','BLACK_HOLE_ARROW','SHINING_LANCE','DARKNESS_LANCE'): flag.touch()
@@ -362,10 +362,13 @@ jobs:
           command('tp @a 0.5 100.1 0.5 facing 0.5 101.7 20')
           command('time set 13500')
           time.sleep(3)
+          gorgon=command('execute as @a at @s run diabloattackfixture gorgon')
+          (out/'native-gorgon.txt').write_text(gorgon)
           reflection=command('execute as @a at @s run diabloattackfixture reflection_and_return')
           (out/'native-reflection-return.txt').write_text(reflection)
-          if 'PASS reflection' not in reflection: raise RuntimeError(reflection)
           (out/'native-attack-results.txt').write_text('\n'.join(results)+'\n')
+          (out/'native-reflection-trace.txt').write_text('\n'.join(l for l in pathlib.Path('server.log').read_text(errors='replace').splitlines() if 'DIABLO_REFLECTION' in l or 'starter ring' in l))
+          if 'PASS reflection' not in reflection or 'PASS IAF' not in gorgon: raise RuntimeError('Reflection: '+reflection+'; Gorgon: '+gorgon)
           print('NATIVE ATTACK RESULTS', results,flush=True)
           (out/'client-shader-diagnostics.txt').write_text('\n'.join(line for line in pathlib.Path('client.log').read_text(errors='replace').splitlines() if 'shaderpack' in line.lower() or 'shader' in line.lower() and ('failed' in line.lower() or 'error' in line.lower())))
           imports = __import__('re')

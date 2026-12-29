@@ -52,8 +52,9 @@ public final class CrossReverieReflection {
     }
     public static boolean magic(DamageSource s){
         if(s.is(DRAGON_BREATH)||s.is(RETURNED)||s.is(PHYSICAL))return false;
+        if(s instanceof TensuraDamageSource ts&&ts.tensura$isPhysicalConverted())return false;
         if(s.is(MAGIC))return true;
-        if(s instanceof TensuraDamageSource ts&&ts.tensura$getMagicType()!=null&&!ts.tensura$isPhysicalConverted())return true;
+        if(s instanceof TensuraDamageSource ts&&ts.tensura$getMagicType()!=null)return true;
         return ModList.get().isLoaded("irons_spellbooks")&&IronAdapter.isSpell(s);
     }
     private static LivingEntity originalCaster(Entity source){
@@ -85,7 +86,9 @@ public final class CrossReverieReflection {
         try {
             // Preserve spell element, damage type tags and native defenses. The holder is now the attacker.
             var returned=returnedSource(source,holder);
-            if(caster.hurt(returned,amount)&&caster.isAlive()){
+            float before=caster.getHealth(); boolean accepted=caster.hurt(returned,amount);
+            if(Boolean.getBoolean("hearthwright.diablo.attack.fixture")) System.out.println("DIABLO_REFLECTION return type="+returned.typeHolder().unwrapKey()+" amount="+amount+" source="+holder.getUUID()+" caster="+caster.getUUID()+" accepted="+accepted+" health="+before+"->"+caster.getHealth()+" invul="+caster.isInvulnerable()+" absorption="+caster.getAbsorptionAmount()+" hurtTime="+caster.invulnerableTime);
+            if(accepted&&caster.isAlive()){
                 if(onAccepted!=null)onAccepted.accept(caster);
                 if(ModList.get().isLoaded("irons_spellbooks"))IronAdapter.status(source,caster);
             }
@@ -157,13 +160,17 @@ public final class CrossReverieReflection {
     static boolean nativeSpell(ServerPlayer caster,LivingEntity target,DamageSource source,float amount,java.util.function.Consumer<LivingEntity> onAccepted){
         return target instanceof ServerPlayer holder&&returnDamage(holder,caster,source,amount,onAccepted);
     }
-    @SubscribeEvent(priority=EventPriority.LOWEST)
+    @SubscribeEvent(priority=EventPriority.HIGHEST)
     public static void onMagicDamage(LivingIncomingDamageEvent event){
         if(event.isCanceled()||!(event.getEntity() instanceof ServerPlayer holder)||RETURNING.get())return;
         var source=event.getSource();
+        if(!equipped(holder)||!magic(source)||!Float.isFinite(event.getAmount())||event.getAmount()<=0)return;
         LivingEntity caster=originalCaster(source.getEntity());
         if(caster==null)caster=originalCaster(source.getDirectEntity());
-        if(returnDamage(holder,caster,source,event.getAmount(),null))event.setCanceled(true);
+        boolean valid=canReturn(holder,caster);
+        if(Boolean.getBoolean("hearthwright.diablo.attack.fixture")) System.out.println("DIABLO_REFLECTION incoming type="+source.typeHolder().unwrapKey()+" amount="+event.getAmount()+" holder="+holder.getUUID()+" caster="+(caster==null?"none":caster.getUUID())+" validCaster="+valid+" hp="+holder.getHealth());
+        event.setCanceled(true);
+        if(valid)returnDamage(holder,caster,source,event.getAmount(),null);
     }
     /** Reflect source-attributed harmful spell effects. Do not guess the source of potions,
      * food, environmental or unrelated physical-effect applications. Pure magic mods must
@@ -176,16 +183,18 @@ public final class CrossReverieReflection {
         Entity origin=event.getEffectSource();LivingEntity caster=originalCaster(origin);
         boolean nativeMagic=false;
         if(event.getEffectInstance() instanceof io.github.manasmods.tensura.effect.template.TensuraMobEffectInstance ts
-            &&ts.tensura$getSource()!=null&&ts.tensura$getSourceAbility()!=null
+            &&ts.tensura$getSourceAbility()!=null
             &&ts.tensura$getSourceAbility().getSkill() instanceof io.github.manasmods.tensura.ability.magic.Magic){
-            if(holder.serverLevel().getEntity(ts.tensura$getSource()) instanceof LivingEntity l){caster=l;nativeMagic=true;}
+            nativeMagic=true;
+            if(ts.tensura$getSource()!=null&&holder.serverLevel().getEntity(ts.tensura$getSource()) instanceof LivingEntity l)caster=l;
         }
-        if(!canReturn(holder,caster))return;
+        if(!equipped(holder))return;
         boolean attributed=nativeMagic||origin instanceof ThrownPotion||origin instanceof AreaEffectCloud
             ||origin instanceof Projectile&&Set.of("irons_spellbooks","ars_nouveau").contains(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(origin.getType()).getNamespace())
-            ||RECENT.getOrDefault(holder,Map.of()).getOrDefault(caster.getUUID(),-1L)>=holder.level().getGameTime();
+            ||caster!=null&&RECENT.getOrDefault(holder,Map.of()).getOrDefault(caster.getUUID(),-1L)>=holder.level().getGameTime();
         if(!attributed)return;
         event.setResult(MobEffectEvent.Applicable.Result.DO_NOT_APPLY);
+        if(!canReturn(holder,caster))return;
         RETURNING.set(true);
         try{caster.addEffect(new MobEffectInstance(event.getEffectInstance()),holder);show(holder,caster);}
         finally{RETURNING.remove();}
