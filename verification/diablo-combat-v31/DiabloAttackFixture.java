@@ -491,36 +491,33 @@ public final class DiabloAttackFixture {
      * seeds their emission, it does not pretend to test a player's external spell-slot UX. */
     private static void bowTick(ServerPlayer p,Run r,long age){
         if(damaged(r.neutral,r.neutralHealth)){fail(p,r,"mirror harmed neutral fixture entity");return;}
-        if(Float.isFinite(r.bowYaw)&&(r.bowStage==1&&age>=13||r.bowStage==2&&age>=68)){p.connection.teleport(p.getX(),p.getY(),p.getZ(),r.bowYaw,r.bowPitch);r.bowYaw=Float.NaN;}
         if(damaged(r.hostile,r.hostileHealth)&&r.damageTick<0)r.damageTick=(int)age;
-        if(r.bowStage==0&&age>=3){
+        if(r.bowStage==0&&age>=CrossReverieAttackProfiles.ARC_LAUNCH+CrossReverieAttackProfiles.ARC_FLIGHT+2){
             if(damaged(r.hostile,r.hostileHealth)||damaged(r.secondary,r.secondaryHealth)){fail(p,r,"mirror auto-attacked without native projectile");return;}
             if(!net.neoforged.fml.ModList.get().isLoaded("irons_spellbooks")){fail(p,r,"Iron native projectile unavailable in pinned CI");return;}
             Vec3 gate=CrossReverieSpells.bowGateCenter(p);
-            if(gate==null||gate.y-p.getEyeY()<3||gate.subtract(p.getEyePosition()).horizontalDistance()>.5){fail(p,r,"overhead gate missing");return;}
+            if(gate==null||Math.abs(gate.y-p.getEyeY())>.5||gate.subtract(p.getEyePosition()).horizontalDistance()<2){fail(p,r,"forward gate missing");return;}
             Vec3 rear=gate.subtract(p.getEyePosition()).normalize();
-            r.bowYaw=p.getYRot();r.bowPitch=p.getXRot();p.connection.teleport(p.getX(),p.getY(),p.getZ(),r.bowYaw,-90);
             var missile=new io.redspace.ironsspellbooks.entity.spells.magic_missile.MagicMissileProjectile(p.serverLevel(),p);
             missile.setDamage(10);missile.setPos(p.getEyePosition().add(rear.scale(.6)));missile.shoot(rear);
             if(!p.serverLevel().addFreshEntity(missile)){fail(p,r,"native Iron projectile spawn rejected");return;}
             r.bowStage=1;
         }
-        if(r.bowStage==1&&age>=58){
+        if(r.bowStage==1&&age>=80){
             int[] counts=CrossReverieSpells.bowCounts(p);
-            if(counts[0]!=1||counts[1]!=2||counts[2]<4||counts[3]!=1||!damaged(r.hostile,r.hostileHealth)||!damaged(r.secondary,r.secondaryHealth)){fail(p,r,"one Iron input, two distinct accepted native outputs and sustained void missing "+Arrays.toString(counts)+" health="+r.hostile.getHealth()+"/"+r.secondary.getHealth());return;}
+            if(counts[0]!=1||counts[1]!=2||counts[2]<4||counts[3]!=2||!damaged(r.hostile,r.hostileHealth)||!damaged(r.secondary,r.secondaryHealth)){fail(p,r,"one Iron input, two distinct accepted native outputs and sustained void missing "+Arrays.toString(counts)+" health="+r.hostile.getHealth()+"/"+r.secondary.getHealth());return;}
             var spell=io.github.manasmods.tensura.registry.magic.SpiritualMagics.FIRE_BOLT.get();
             var bolt=new io.github.manasmods.tensura.entity.projectile.magic.FireBoltProjectile(p.serverLevel(),p);
             bolt.setSkill(p,spell.createDefaultInstance(),spell,0);bolt.setDamage(10);bolt.setBurnTicks(40);bolt.setSpeed(1.2f);bolt.setNoGravity(true);
-            Vec3 gate=CrossReverieSpells.bowGateCenter(p);if(gate==null){fail(p,r,"overhead gate expired");return;}Vec3 rear=gate.subtract(p.getEyePosition()).normalize();
-            r.bowYaw=p.getYRot();r.bowPitch=p.getXRot();p.connection.teleport(p.getX(),p.getY(),p.getZ(),r.bowYaw,-90);
+            Vec3 gate=CrossReverieSpells.bowGateCenter(p);if(gate==null){fail(p,r,"forward gate expired");return;}Vec3 rear=gate.subtract(p.getEyePosition()).normalize();
             bolt.setPos(p.getEyePosition().add(rear.scale(.6)));bolt.shootFromRot(rear);
             if(!p.serverLevel().addFreshEntity(bolt)){fail(p,r,"native Tensura projectile spawn rejected");return;}
             r.bowStage=2;
         }
         if(r.bowStage==2){r.mirrorBurnFirst|=r.hostile.isOnFire();r.mirrorBurnSecond|=r.secondary.isOnFire();}
-        if(r.bowStage==2&&age>=120){
+        if(r.bowStage==2&&age>=130){
             int[] counts=CrossReverieSpells.bowCounts(p);
-            if(counts[0]!=2||counts[1]!=4||counts[2]<8||counts[3]!=2||!r.hostile.isAlive()||!r.secondary.isAlive()||!r.mirrorBurnFirst||!r.mirrorBurnSecond){fail(p,r,"two native inputs, four native outputs, burn and lingering separate void missing "+Arrays.toString(counts)+" burn="+r.mirrorBurnFirst+"/"+r.mirrorBurnSecond);return;}
+            if(counts[0]!=2||counts[1]!=4||counts[2]<8||counts[3]!=4||!r.hostile.isAlive()||!r.secondary.isAlive()||!r.mirrorBurnFirst||!r.mirrorBurnSecond){fail(p,r,"two native inputs, four native outputs, burn and lingering separate void missing "+Arrays.toString(counts)+" burn="+r.mirrorBurnFirst+"/"+r.mirrorBurnSecond);return;}
             finish(p,r,"PASS "+r.label+" nativeDebit="+r.debit+" expected="+r.expected+" firstDamageTick="+r.damageTick+" neutralHealth="+r.neutral.getHealth()+" secondHostileHit=true durableTargetsSurvived=true nativeGateCrossings="+counts[0]+" nativeGateAccepted="+counts[1]+" nativeGateVoid="+counts[2]+" nativeMirrorCopies="+counts[3]+" nativeBurnFirst="+r.mirrorBurnFirst+" nativeBurnSecond="+r.mirrorBurnSecond);return;
         }
     }

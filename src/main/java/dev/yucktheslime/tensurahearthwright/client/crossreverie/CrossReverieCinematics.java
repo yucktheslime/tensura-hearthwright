@@ -421,7 +421,7 @@ public final class CrossReverieCinematics {
             double[] sv=dev.yucktheslime.tensurahearthwright.client.shadow.DiabloFluidScenes.skyVortex(actor.x,actor.y,actor.z,look.x,look.z);
             Vec3 sky=new Vec3(sv[0],sv[1],sv[2]);
             if(v.cue().page()==Page.DARK_ARC_SEEK){
-                sky=actor.add(0,dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.CHAIN_EYE+dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.BOW_VERTICAL,0);
+                sky=aim;
                 // Only the opening of the gate is filmed; the rest stays playable.
                 e=smooth(age/3)*smooth(((arcTarget!=null?80:50)-age)/8)*allowed;
                 if(e<.01)return null;

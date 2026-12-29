@@ -18,7 +18,7 @@ public final class DarkV48GeometryTest{
   int count=0,peak=0;
   Page[] dark={Page.DARK_ARC_SEEK,Page.BLACK_HOLE_ARROW,Page.BLACK_WELL,Page.GRAVITY_ABYSS,Page.MULTIPLEX_MAGIC};
   for(Page page:dark)for(int age=0;age<100;age++){draw(page,0,age,100,2.8,0,1.87,-3.2);check(m.quads[1]==0,"premature solid during charge");check(q()>5,"missing chant glow");peak=Math.max(peak,q());count++;}
-  for(int age=0;age<100;age++){draw(dark[0],2,age,100,2.8,0,5.62,0);if(age>26&&age<90){check(black()>20,"overhead gate not opaque");check(min(1)>2.5&&span(0)>5&&span(2)>5,"gate not overhead");}peak=Math.max(peak,q());count++;}
+  for(int age=0;age<100;age++){draw(dark[0],2,age,100,2.8,0,1.62,4);if(age>26&&age<90){check(black()>20,"forward gate not opaque");check(min(2)>1.5&&span(2)<4&&span(0)>5&&span(1)>5,"gate not upright in front");}peak=Math.max(peak,q());count++;}
   draw(dark[0],3,6,14,2.8,0,1.87,-3.2);check(m.quads[1]==0&&q()>10,"crossing ripple not independent");
   draw(dark[0],3,6,14,0,0,0,0);check(q()==0,"native bonus hit creates fake vortex");
   for(int age=0;age<60;age++){draw(dark[1],2,age,60,0,0,1.62,24);if(age>=30&&age<55)check(black()>20,"arrow core absent");peak=Math.max(peak,q());count++;}

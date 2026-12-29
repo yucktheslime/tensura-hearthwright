@@ -503,9 +503,9 @@ public final class DiabloFluidScenes extends GlowPieces {
         }
     }
     /** Demonic overhead gate: a black disc facing down, ringed with fangs and crimson runes. */
-    private void chainGate(double[] G,double[] H,double open,double a,double feed){
+    private void chainGate(double[] G,double[] H,double open,double a,double feed){chainGate(G,H,open,a,feed,p(1,0,0),p(0,0,1),p(0,1,0));}
+    private void chainGate(double[] G,double[] H,double open,double a,double feed,double[] U,double[] V,double[] up){
         if(a<.01||open<.02)return;
-        double[] U=p(1,0,0),V=p(0,0,1),up=p(0,1,0);
         double r=CrossReverieAttackProfiles.BOW_GATE_RADIUS*1.25*open,glow=(calm?.5:1)*a;
         disc(G,U,V,r*.95,0x000000,a,Math.max(20,many(48)));
         int n=Math.max(24,many(64));
@@ -922,9 +922,10 @@ public final class DiabloFluidScenes extends GlowPieces {
         double SR=CrossReverieAttackProfiles.SKY_VORTEX_RADIUS;
         if(page==Page.DARK_ARC_SEEK){
             double[] gate=phase==2?target:CrossReverieAttackProfiles.chainGate(ax,ay,az,ax+forward[0],az+forward[2]);
+            double[] N=Math.hypot(x-ax,z-az)<1e-3?forward:unit(p(x-ax,0,z-az)),R=p(-N[2],0,N[0]),V=p(0,1,0);
             if(phase==2){
                 double ga=1-smooth((age-(ticks-10))/10);
-                chainGate(gate,forward,out3((age+1)/10),ga,0);
+                chainGate(gate,N,out3((age+1)/10),ga,0,R,V,N);
             }
             else if(phase==3&&radius>0&&radius<2){
                 int F0=CrossReverieAttackProfiles.ARC_FLIGHT;
@@ -946,7 +947,7 @@ public final class DiabloFluidScenes extends GlowPieces {
                     lightning(p(x,y+2.5,z),target,91,.1,scale*fade);
                 }
             }
-            else if(phase==3&&radius>=2){double a=1-smooth(age/Math.max(1,ticks));ring(x,y,z,CrossReverieAttackProfiles.BOW_GATE_RADIUS*(.8+.8*(1-a)),.3,0xFF60F0,scale*a);}
+            else if(phase==3&&radius>=2){double a=1-smooth(age/Math.max(1,ticks));hoop(target,R,V,CrossReverieAttackProfiles.BOW_GATE_RADIUS*(.8+.8*(1-a)),.3,0xFF60F0,scale*a);}
             return;
         }
         if(page==Page.BLACK_HOLE_ARROW){

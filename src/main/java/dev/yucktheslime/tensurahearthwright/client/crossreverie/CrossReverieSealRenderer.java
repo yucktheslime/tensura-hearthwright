@@ -383,7 +383,8 @@ public final class CrossReverieSealRenderer {
         switch(page){
             case DARK_ARC_SEEK->{
                 double k=ease((age-5)/6)*(1-ease((age-(c.ticks()-10))/10))*(1-.65*ease((age-14)/10));
-                frame(event,page,age,k).layer(t.add(0,.15,0),new Vec3(0,-1,0),CrossReverieAttackProfiles.BOW_GATE_RADIUS*1.3*(.3+.7*k),1);
+                Vec3 n=t.subtract(feet).multiply(1,0,1);n=n.lengthSqr()<1e-6?f:n.normalize();
+                frame(event,page,age,k).layer(t.add(n.scale(.15)),n.scale(-1),CrossReverieAttackProfiles.BOW_GATE_RADIUS*1.3*(.3+.7*k),1);
             }
             case BLACK_HOLE_ARROW->{
                 double k=ease((age+1)/4)*(1-ease((age-CrossReverieAttackProfiles.ARROW_DELAY-8)/8));

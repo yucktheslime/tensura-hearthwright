@@ -99,6 +99,12 @@ public final class CrossReverieAttackProfiles {
     public static final int ARC_LAUNCH=20,ARC_FLIGHT=10,ARC_CUE=26;
     public static final float ARC_MARK=1.5f;
     public static final double BOW_GATE_RADIUS=2.8,BOW_FORWARD=0,BOW_VERTICAL=4,BOW_NORMAL_FORWARD=0,BOW_NORMAL_UP=-1;
+    /** Standalone Dark Arc Seek: the same gate stood upright in front of the caster. */
+    public static final double FORWARD_GATE_DISTANCE=4;
+    public static final int FORWARD_GATE_COPIES=5;
+    public static boolean forwardGateCross(double ax,double ay,double az,double bx,double by,double bz,double gx,double gy,double gz,double nx,double nz){
+        return gateCross(ax,ay,az,bx,by,bz,gx,gy,gz,nx,0,nz,BOW_GATE_RADIUS);
+    }
     public static final double WELL_BEHIND=3.5,WELL_HIGH=3.5,COMBO_BEAM_RADIUS=2.6,COMBO_ORIGIN_ELEVATION=0,COMBO_WELL_ELEVATION=0;
     public static final int COMBO_ARROW_START=42,COMBO_ARROW_ARRIVE=68;
     /** The dark gravity chain, in order: overhead gate, Black Hole Arrow up into it, dark orb, Black Well, beam, pause, effect. */
