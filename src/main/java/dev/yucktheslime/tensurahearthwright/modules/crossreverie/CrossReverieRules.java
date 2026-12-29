@@ -105,6 +105,24 @@ public final class CrossReverieRules {
     public static boolean nativeStartReady(Origin origin,boolean verifiedDaemonPhysicalOverworld) {
         return origin==Origin.HUMAN || origin==Origin.LESSER_DAEMON && verifiedDaemonPhysicalOverworld;
     }
+    /** Native Tensura dimensions where a spiritual-form entity stays visible (SkillUtils.inSpiritualWorld). */
+    public static boolean spiritualWorld(String dimensionId){
+        return "tensura:hell".equals(dimensionId)||"tensura:labyrinth".equals(dimensionId)||"tensura:boss_area".equals(dimensionId);
+    }
+    /** Read-only proof for a Lesser Daemon: physically embodied (native spiritual form off, so Tensura
+     * draws the body instead of hiding it) and standing in the Overworld. Unknown native state fails closed. */
+    public static boolean verifiedDaemonPhysicalOverworld(Origin origin,boolean overworld,Boolean spiritualForm){
+        return origin==Origin.LESSER_DAEMON&&overworld&&spiritualForm!=null&&!spiritualForm;
+    }
+    /** A Lesser Daemon whose genuine first start finished outside the Overworld (Hell start) or whose
+     * native body state cannot be read yet keeps its single roll for later instead of burning it. */
+    public static boolean deferDaemonStart(Origin origin,boolean daemonPathEnabled,boolean overworld,Boolean spiritualForm){
+        return origin==Origin.LESSER_DAEMON&&daemonPathEnabled&&(!overworld||spiritualForm==null);
+    }
+    /** Only the Lesser Daemon holder gets a stable physical body; ordinary Daemons keep native rules. */
+    public static boolean daemonOwnerNeedsBody(Origin origin,boolean daemonPathEnabled,boolean spiritualWorld,Boolean spiritualForm){
+        return origin==Origin.LESSER_DAEMON&&daemonPathEnabled&&!spiritualWorld&&Boolean.TRUE.equals(spiritualForm);
+    }
     public static boolean canClaim(Origin origin,boolean overworld,boolean genuineFirstStart,boolean creative,boolean spectator){
         return origin!=null&&overworld&&genuineFirstStart&&!creative&&!spectator;
     }

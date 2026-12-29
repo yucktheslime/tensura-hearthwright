@@ -87,6 +87,9 @@ public final class TensuraBridge {
     private static Method existenceIsTrueHero;
     private static Method existenceIsHeroEgg;
     private static Method existenceGetAura;
+    private static Method existenceIsSpiritualForm;
+    private static Method existenceSetSpiritualForm;
+    private static Method existenceMarkDirty;
     private static Method energyGetMaxMagicule;
     private static Method energySetMaxMagicule;
     private static Method energyGetMaxEp;
@@ -135,6 +138,12 @@ public final class TensuraBridge {
             existenceIsTrueHero = existenceCls.getMethod("isTrueHero");
             existenceIsHeroEgg = existenceCls.getMethod("isHeroEgg");
             existenceGetAura = existenceCls.getMethod("getAura");
+            // Spiritual form (Tensura spawn_as_spiritual races such as Lesser Daemon). Optional bind.
+            try {
+                existenceIsSpiritualForm = existenceCls.getMethod("isSpiritualForm");
+                existenceSetSpiritualForm = existenceCls.getMethod("setSpiritualForm", boolean.class);
+                existenceMarkDirty = existenceCls.getMethod("markDirty");
+            } catch (Throwable ignored) {}
             try {
                 Class<?> energyCls = Class.forName("io.github.manasmods.tensura.util.EnergyHelper");
                 energyGetMaxMagicule = energyCls.getMethod("getMaxMagicule", LivingEntity.class);
@@ -714,6 +723,34 @@ public final class TensuraBridge {
         try {
             Object ex = getExistenceFrom.invoke(null, entity);
             return ex != null && (boolean) existenceIsHeroEgg.invoke(ex);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** Tensura native spiritual-form flag. Empty when Tensura or the hook is unavailable. */
+    public static Optional<Boolean> isSpiritualForm(LivingEntity entity) {
+        ensureInit();
+        if (!available || entity == null || existenceIsSpiritualForm == null) return Optional.empty();
+        try {
+            Object ex = getExistenceFrom.invoke(null, entity);
+            if (ex == null) return Optional.empty();
+            return Optional.of((boolean) existenceIsSpiritualForm.invoke(ex));
+        } catch (Throwable t) {
+            return Optional.empty();
+        }
+    }
+
+    /** Sets only this entity's native spiritual-form flag and syncs it. Never changes the race. */
+    public static boolean setSpiritualForm(LivingEntity entity, boolean spiritual) {
+        ensureInit();
+        if (!available || entity == null || existenceSetSpiritualForm == null) return false;
+        try {
+            Object ex = getExistenceFrom.invoke(null, entity);
+            if (ex == null) return false;
+            existenceSetSpiritualForm.invoke(ex, spiritual);
+            if (existenceMarkDirty != null) existenceMarkDirty.invoke(ex);
+            return true;
         } catch (Throwable t) {
             return false;
         }

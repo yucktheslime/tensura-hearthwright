@@ -82,8 +82,13 @@ public final class NativeCrossReverie {
             CrossReverieSavedData.get(p).update(p.getUUID(),s->s.measureBareEp(ep));
         }
         reconcile(p);
+        // Deliberately not maintained every tick: a Lesser Daemon owner may still use native
+        // Possession, which leaves the body in spiritual form on purpose.
+    }
+    @SubscribeEvent public static void respawn(PlayerEvent.PlayerRespawnEvent event){
+        if(event.getEntity() instanceof ServerPlayer p)CrossReverieAuthority.maintainDaemonOwnerBody(p);
     }
     @SubscribeEvent public static void login(PlayerEvent.PlayerLoggedInEvent event){
-        if(event.getEntity() instanceof ServerPlayer p)reconcile(p);
+        if(event.getEntity() instanceof ServerPlayer p){reconcile(p);CrossReverieAuthority.maintainDaemonOwnerBody(p);}
     }
 }

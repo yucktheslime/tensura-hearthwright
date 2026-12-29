@@ -102,14 +102,29 @@ public final class McaSlimeEntry {
         // consumed. Commit the mark first, so editor reopening/relog cannot repeat the roll.
         var entry=record(p);
         if(entry.getBoolean("cross_reverie_first_start")&&!entry.getBoolean("cross_reverie_checked")){
-            entry.putBoolean("cross_reverie_checked",true);save(p,entry);
-            dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAuthority.finalizedFirstStart(p,true);
+            // A Lesser Daemon still in Hell (or whose native body state is unreadable) keeps its
+            // single roll pending; tick retries once it is genuinely in the Overworld.
+            var outcome=dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAuthority.finalizedFirstStartOutcome(p,true);
+            if(outcome.deferred()){entry.putBoolean("cross_reverie_daemon_pending",true);save(p,entry);}
+            else {entry.putBoolean("cross_reverie_checked",true);save(p,entry);}
         }
         if(!TensuraBridge.isSlimeRace(p)||ShadowSlime.of(p).color()>=0)return;
         if(seedCommitted(p))return;
         // Vanilla/Player/unavailable stable hair: existing picker after native screen. Its pick
         // immediately enters slime form; until then no invented color or stats are applied.
         ShadowSlime.askColor(p);
+    }
+    /** Deferred Lesser Daemon first start: consume the pending genuine-start proof only when the
+     * authority no longer defers it. Never creates a new first-start proof. */
+    private static void retryPendingDaemonStart(ServerPlayer p){
+        var entry=record(p);
+        if(!entry.getBoolean("cross_reverie_daemon_pending")||entry.getBoolean("cross_reverie_checked")
+            ||!entry.getBoolean("cross_reverie_first_start")||!ready(p))return;
+        var outcome=dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAuthority.finalizedFirstStartOutcome(p,true);
+        if(outcome.deferred())return;
+        entry=record(p);
+        entry.putBoolean("cross_reverie_daemon_pending",false);
+        entry.putBoolean("cross_reverie_checked",true);save(p,entry);
     }
     /** If Great Sage finalized MCA while a provisional Human was selected, consume the one
      * committed hair snapshot only after native Slime race selection completes. No later edits
@@ -132,6 +147,7 @@ public final class McaSlimeEntry {
         if(!(event.getEntity() instanceof ServerPlayer p)||!available()||p.tickCount%5!=0)return;
         int at=stage(p);
         if(at==COMMITTED){finish(p);return;}
+        if(at==DONE)retryPendingDaemonStart(p);
         // Resume interrupted native first-join on reconnect even if interim MCA model saves set
         // entityDataSet. The weak per-connection set avoids launching again while Destiny is open.
         if((at==DEFERRED||at==EDITING&&!ACTIVE.contains(p))&&ready(p))ServerInteractionManager.launchDestiny(p);

@@ -937,6 +937,8 @@ public final class SuperPatchConfig {
         THRONE_FLASH=b.comment("End the climax in a blinding white flash.").define("whiteFlash",true);
         THRONE_SHATTER=b.comment("Shatter the domain like glass when it ends.").define("shatter",true);
         b.pop();
+        CROSS_REVERIE_LESSER_DAEMON=b.comment("Let Lesser Daemon players roll for Totally Not a Fraud once their genuine first start is finished in the Overworld. A spiritual Lesser Daemon is given its own physical body (native Tensura spiritual form off) for the roll; if it does not win, the native spiritual form is restored. A Hell start keeps its roll until it reaches the Overworld. Same rarity and one-owner ledger as Humans.").define("lesserDaemonPath",true);
+        CROSS_REVERIE_DAEMON_BODY=b.comment("Keep a Lesser Daemon Cross Reverie owner physically embodied (visible) in the Overworld, including after death, when Tensura resets Lesser Daemons to spiritual form. Only that owner is changed; other Daemons keep native rules.").define("lesserDaemonOwnerPhysicalBody",true);
         b.pop();
         SPEC = b.build();
     }
@@ -944,7 +946,7 @@ public final class SuperPatchConfig {
     // The Shadow Slime
     /** What the Atomics may break. */
     public enum ShadowDestruction { OFF, LAND, EVERYTHING }
-    public static ModConfigSpec.BooleanValue CROSS_REVERIE_TERRAIN, CROSS_REVERIE_TRUE_DAMAGE;
+    public static ModConfigSpec.BooleanValue CROSS_REVERIE_TERRAIN, CROSS_REVERIE_TRUE_DAMAGE, CROSS_REVERIE_LESSER_DAEMON, CROSS_REVERIE_DAEMON_BODY;
     public static ModConfigSpec.DoubleValue CROSS_REVERIE_TRUE_DAMAGE_CAP;
     public static ModConfigSpec.BooleanValue THRONE_ENABLED,THRONE_INSTANT_KILL,THRONE_BOSS_TRUE,THRONE_PROTECT_PLAYERS,THRONE_BIND,THRONE_CUTSCENE,THRONE_SKY,THRONE_CHASM,THRONE_METEORS,THRONE_SHADOW,THRONE_SEALS,THRONE_CHAINS,THRONE_SHATTER,THRONE_SPACE,THRONE_FLASH;
     public static ModConfigSpec.IntValue THRONE_RADIUS,THRONE_COOLDOWN;
