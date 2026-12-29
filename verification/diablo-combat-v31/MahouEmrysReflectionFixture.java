@@ -1,0 +1,373 @@
+package dev.yucktheslime.tensurahearthwright.modules.crossreverie;
+
+import com.mojang.authlib.GameProfile;
+import dev.yucktheslime.tensurahearthwright.registry.ModItems;
+import io.netty.channel.embedded.EmbeddedChannel;
+import net.minecraft.core.Holder;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.network.registration.NetworkRegistry;
+
+import java.lang.reflect.Field;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import java.util.function.Consumer;
+
+/** Native Mahou Tsukai 1.36.32 spell proof; disposable server only.
+ * No production hook is called directly by this fixture and no payer is fabricated in a source map. */
+final class MahouEmrysReflectionFixture {
+    private static final String MAHOU="stepsword.mahoutsukai.";
+    private MahouEmrysReflectionFixture(){}
+
+    @SuppressWarnings("unchecked")
+    static String verify(ServerPlayer p){
+        if(!net.neoforged.fml.ModList.get().isLoaded("mahoutsukai"))return "FAIL Mahou fixture requires installed Mahou";
+        var oldMain=p.getMainHandItem().copy();var oldOff=p.getOffhandItem().copy();
+        float original=p.getHealth();Mob intermediary=null;
+        Holder<MobEffect> cooldown=null;MobEffectInstance prior=null;
+        try{
+            cooldown=(Holder<MobEffect>)Class.forName(MAHOU+"potion.ModEffects").getField("ZAP_COOLDOWN").get(null);
+            var existing=p.getEffect(cooldown);prior=existing==null?null:new MobEffectInstance(existing);
+            if(!p.isAlive()||p.isCreative()||p.isSpectator()||p.getAbilities().invulnerable||!CrossReverieReflection.equipped(p))
+                return "FAIL Mahou authorized susceptible ring holder";
+            intermediary=EntityType.ZOMBIE.create(p.serverLevel());
+            if(intermediary==null)return "FAIL Mahou intermediary spawn";
+            intermediary.moveTo(p.getX()+2,p.getY(),p.getZ(),0,0);
+            intermediary.setNoAi(true);intermediary.setNoGravity(true);intermediary.setSilent(true);
+            if(!p.serverLevel().addFreshEntity(intermediary))return "FAIL Mahou intermediary not added";
+            var data=io.github.manasmods.tensura.storage.TensuraStorages.getPlayerDataFrom(p);
+            int dodge=data==null?-1:data.getDodgeInvulnerability();
+            if(data!=null){data.setDodgeInvulnerability(0);data.markDirty();}
+            try{
+                String focus=focusedControl(p,intermediary,original);
+                if(!focus.startsWith("PASS "))return focus;
+                System.out.println("DIABLO_REFLECTION "+focus);
+                String unknown=unknownZapControl(p,intermediary,cooldown,original);
+                if(!unknown.startsWith("PASS "))return unknown;
+                System.out.println("DIABLO_REFLECTION "+unknown);
+                // Official NeoForge test framework's mock connection pattern. Actual ServerPlayer,
+                // normal native player login/mana data and native StaffEmrys.zap payer argument.
+                try(MockPayer mock=MockPayer.create(p)){
+                    String chain=chainControl(p,mock.player,intermediary,cooldown,original);
+                    if(!chain.startsWith("PASS "))return chain;
+                    System.out.println("DIABLO_REFLECTION "+chain);
+                    String drain=drainLifeControl(p,mock.player,intermediary,original);
+                    if(!drain.startsWith("PASS "))return drain;
+                    System.out.println("DIABLO_REFLECTION "+drain);
+                }
+                return "PASS Mahou native Emrys focus returned native source/defense, unknown Zap absorbed, paid chain damage+cooldown returned; Drain Life boundary reflection";
+            }finally{
+                if(data!=null&&dodge>0){data.setDodgeInvulnerability(dodge);data.markDirty();}
+            }
+        }catch(ReflectiveOperationException|RuntimeException ex){
+            return "FAIL native Mahou Emrys fixture "+ex+" cause="+ex.getCause();
+        }finally{
+            if(intermediary!=null)intermediary.discard();
+            if(p.isAlive())p.setHealth(original);
+            if(cooldown!=null){p.removeEffect(cooldown);if(prior!=null)p.addEffect(prior);}
+            p.setItemSlot(EquipmentSlot.MAINHAND,oldMain);p.setItemSlot(EquipmentSlot.OFFHAND,oldOff);
+        }
+    }
+
+    private static void ring(ServerPlayer p,boolean equipped){
+        p.setItemSlot(EquipmentSlot.MAINHAND,ItemStack.EMPTY);
+        p.setItemSlot(EquipmentSlot.OFFHAND,equipped?new ItemStack(ModItems.DEMON_LORDS_RING.get()):ItemStack.EMPTY);
+        if(CrossReverieReflection.equipped(p)!=equipped)throw new IllegalStateException("actual Mahou test ring state "+equipped);
+    }
+    private static void clean(ServerPlayer p,LivingEntity other,float hp){
+        p.setHealth(hp);other.setHealth(other.getMaxHealth());p.invulnerableTime=0;other.invulnerableTime=0;
+    }
+
+    private static String focusedControl(ServerPlayer p,Mob caster,float hp)throws ReflectiveOperationException{
+        Object deferred=Class.forName(MAHOU+"item.ModItems").getField("emrysStaff").get(null);
+        Item staff=(Item)deferred.getClass().getMethod("get").invoke(deferred);
+        caster.setItemSlot(EquipmentSlot.MAINHAND,new ItemStack(staff));caster.startUsingItem(InteractionHand.MAIN_HAND);
+        if(!caster.getUseItem().is(staff))return "FAIL native Mahou focus caster is not channeling Emrys";
+        Class<?> handler=Class.forName(MAHOU+"handlers.ServerHandler");
+        Field clock=handler.getField("tickCounter");long beforeTick=clock.getLong(null);
+        int[] returned={0};
+        Consumer<LivingIncomingDamageEvent> observer=e->{
+            if(e.getEntity()==caster&&e.getSource().getEntity()==p&&e.getSource().is(DamageTypes.LIGHTNING_BOLT)
+                &&e.getAmount()>0)returned[0]++;
+        };
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST,false,LivingIncomingDamageEvent.class,observer);
+        try{
+            clock.setLong(null,beforeTick-beforeTick%20);
+            ring(p,false);clean(p,caster,hp);float enemy=caster.getHealth();
+            impactNew(p,caster,false);
+            if(p.getHealth()>=hp||caster.getHealth()!=enemy||returned[0]!=0)
+                return "FAIL native Mahou ringless focus susceptible holder";
+            ring(p,true);clean(p,caster,hp);enemy=caster.getHealth();
+            impactNew(p,caster,false);
+            // Emrys itself grants native lightning immunity to its holder. The return must
+            // reach the actual native caster's hurt event and respect that native defense.
+            if(p.getHealth()!=hp||returned[0]!=1||caster.getHealth()!=enemy)
+                return "FAIL native Mahou focus actual returned lightning/source or caster native immunity";
+            return "PASS Mahou focus real native direct caster hurt event; staff lightning immunity preserved";
+        }finally{
+            NeoForge.EVENT_BUS.unregister(observer);clock.setLong(null,beforeTick);
+            caster.stopUsingItem();caster.setItemSlot(EquipmentSlot.MAINHAND,ItemStack.EMPTY);
+        }
+    }
+
+    private static String unknownZapControl(ServerPlayer p,Mob intermediary,Holder<MobEffect> cooldown,float hp)throws ReflectiveOperationException{
+        // Deliberately construct a native true-Zap WITHOUT its real StaffEmrys paying-caster spawn.
+        // Native ringless behavior still hits, but a ring must absorb it rather than blame intermediary.
+        for(boolean enabled:new boolean[]{false,true}){
+            ring(p,enabled);clean(p,intermediary,hp);
+            p.removeEffect(cooldown);intermediary.removeEffect(cooldown);float enemy=intermediary.getHealth();
+            impactNew(p,intermediary,true);
+            if(!enabled&&(p.getHealth()>=hp||!p.hasEffect(cooldown)||intermediary.getHealth()!=enemy))
+                return "FAIL Mahou unknown Zap ringless native damage/cooldown";
+            if(enabled&&(p.getHealth()!=hp||p.hasEffect(cooldown)||intermediary.getHealth()!=enemy||intermediary.hasEffect(cooldown)))
+                return "FAIL Mahou unknown source leaked wearer effect or harmed intermediary";
+        }
+        return "PASS Mahou untracked true native Zap absorbed without phantom return or cooldown";
+    }
+
+    private static String chainControl(ServerPlayer p,ServerPlayer payer,Mob intermediary,Holder<MobEffect> cooldown,float hp)throws ReflectiveOperationException{
+        if(payer==p||payer.level()!=p.level()||payer.isCreative()||payer.isSpectator()||payer.getAbilities().invulnerable)
+            return "FAIL Mahou real susceptible paying-caster fixture";
+        Class<?> utils=Class.forName(MAHOU+"util.Utils");
+        Class<?> mahouType=Class.forName(MAHOU+"dataattachments.mahou.IMahou");
+        Object data=utils.getMethod("getPlayerMahou",Player.class).invoke(null,payer);
+        if(data==null)return "FAIL payer Mahou native attachment";
+        Class<?> staff=Class.forName(MAHOU+"item.emrys.StaffEmrys");
+        Class<?> lightning=Class.forName(MAHOU+"entity.LightningEntity");
+        var zap=staff.getMethod("zap",LivingEntity.class,boolean.class,Player.class);
+        var targetId=lightning.getMethod("getTargetId");
+        var casterId=lightning.getField("caster");
+        var isZap=lightning.getMethod("getZap");
+        // New login can have native Tensura dodge initialization; remove it on this
+        // disposable mock only, exactly as for the existing primary fixture player.
+        var payerData=io.github.manasmods.tensura.storage.TensuraStorages.getPlayerDataFrom(payer);
+        int priorDodge=payerData==null?-1:payerData.getDodgeInvulnerability();
+        if(payerData!=null){payerData.setDodgeInvulnerability(0);payerData.markDirty();}
+        float nativeAmount=((Number)Class.forName("stepsword.mahoutsukai.config.MTConfig").getField("EMRYS_DAMAGE_ZAP").get(null)).floatValue();
+        int[] returnedHigh={0},returnedLow={0};
+        Consumer<LivingIncomingDamageEvent> incomingHigh=e->{
+            if(e.getEntity()==payer&&e.getSource().getEntity()==p&&e.getSource().is(DamageTypes.MAGIC)){
+                returnedHigh[0]++;
+                System.out.println("DIABLO_REFLECTION Mahou payer HIGHEST amount="+e.getAmount()+" canceled="+e.isCanceled());
+            }
+        };
+        Consumer<LivingIncomingDamageEvent> incomingLow=e->{
+            if(e.getEntity()==payer&&e.getSource().getEntity()==p&&e.getSource().is(DamageTypes.MAGIC)){
+                returnedLow[0]++;
+                System.out.println("DIABLO_REFLECTION Mahou payer LOWEST amount="+e.getAmount()+" canceled="+e.isCanceled());
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST,true,LivingIncomingDamageEvent.class,incomingHigh);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST,true,LivingIncomingDamageEvent.class,incomingLow);
+        try{
+        // Same native damage holder, exact native configured amount and exact attribution
+        // as explicitMagicDamage, with NO ring. Prove payer really can receive that hit.
+        ring(p,false);clean(p,intermediary,hp);
+        payer.setHealth(payer.getMaxHealth());payer.invulnerableTime=0;
+        float baseline=payer.getHealth();
+        var source=payer.damageSources().magic();
+        boolean accepted=payer.hurt(new DamageSource(source.typeHolder(),p,p),nativeAmount);
+        float baselineAfter=payer.getHealth();
+        System.out.println("DIABLO_REFLECTION Mahou payer baseline accepted="+accepted+" amount="+nativeAmount
+            +" hp="+baseline+"->"+baselineAfter+" high="+returnedHigh[0]+" low="+returnedLow[0]
+            +" priorDodge="+priorDodge+" invul="+payer.isInvulnerable()+" abilityInvul="+payer.getAbilities().invulnerable
+            +" absorption="+payer.getAbsorptionAmount()+" magicResist="+payer.getAttributeValue(io.github.manasmods.tensura.registry.attribute.TensuraAttributes.MAGIC_RESISTANCE));
+        boolean susceptible=baselineAfter<baseline&&returnedHigh[0]==1;
+        if(!susceptible){
+            payer.setHealth(payer.getMaxHealth());payer.invulnerableTime=0;
+            if(payerData!=null){payerData.setDodgeInvulnerability(0);payerData.markDirty();}
+            boolean nativeAccepted=payer.hurt(source,nativeAmount);
+            System.out.println("DIABLO_REFLECTION Mahou payer native sourceless baseline accepted="+nativeAccepted+" hp="+payer.getHealth()+" / "+payer.getMaxHealth());
+            return "FAIL Mahou paid payer is not susceptible to same attributed native magic: inspect baseline or native PvP/defense";
+        }
+        for(boolean enabled:new boolean[]{false,true}){
+            returnedHigh[0]=0;returnedLow[0]=0;
+            ring(p,enabled);clean(p,intermediary,hp);
+            payer.setHealth(payer.getMaxHealth());payer.invulnerableTime=0;
+            if(payerData!=null){payerData.setDodgeInvulnerability(0);payerData.markDirty();}
+            p.removeEffect(cooldown);payer.removeEffect(cooldown);intermediary.removeEffect(cooldown);
+            mahouType.getMethod("setMaxMana",int.class).invoke(data,10000);
+            mahouType.getMethod("setStoredMana",int.class).invoke(data,10000);
+            int manaBefore=((Number)mahouType.getMethod("getStoredMana").invoke(data)).intValue();
+            var bounds=new AABB(intermediary.blockPosition()).inflate(8);
+            List<Entity> before=p.serverLevel().getEntities((Entity)null,bounds,lightning::isInstance);
+            List<Entity> generated=new ArrayList<>();
+            try{
+                // Actual native chain call chooses nearby targets, drains actual Mahou mana
+                // from payer and constructs true LightningEntity with intermediary as visual caster.
+                zap.invoke(null,intermediary,false,payer);
+                int manaAfter=((Number)mahouType.getMethod("getStoredMana").invoke(data)).intValue();
+                if(manaAfter>=manaBefore)return "FAIL Mahou chain did not debit actual payer mana";
+                for(Entity e:p.serverLevel().getEntities((Entity)null,bounds,lightning::isInstance))if(!before.contains(e))generated.add(e);
+                List<Entity> toHolder=new ArrayList<>();
+                for(Entity e:generated)if(((Number)targetId.invoke(e)).intValue()==p.getId())toHolder.add(e);
+                if(toHolder.size()!=1)return "FAIL Mahou native paid chain wearer target count "+toHolder.size();
+                Entity actual=toHolder.get(0);
+                if(!Boolean.TRUE.equals(isZap.invoke(actual))||casterId.get(actual)!=intermediary)
+                    return "FAIL Mahou true Zap native intermediary provenance";
+                float enemy=payer.getHealth(),middle=intermediary.getHealth();
+                payer.invulnerableTime=0;p.invulnerableTime=0;
+                actual.tickCount=9;actual.tick();
+                int manaEnd=((Number)mahouType.getMethod("getStoredMana").invoke(data)).intValue();
+                var reflectedCooldown=payer.getEffect(cooldown);
+                System.out.println("DIABLO_REFLECTION Mahou paid trueZap ring="+enabled+" wearer="+hp+"->"+p.getHealth()
+                    +" payer="+enemy+"->"+payer.getHealth()+" middle="+middle+"->"+intermediary.getHealth()
+                    +" mana="+manaBefore+"->"+manaAfter+"->"+manaEnd
+                    +" wearerCooldown="+p.hasEffect(cooldown)+" payerCooldown="+(reflectedCooldown==null?0:reflectedCooldown.getDuration())
+                    +" returnedHigh="+returnedHigh[0]+" returnedLow="+returnedLow[0]);
+                if(manaEnd!=manaAfter||intermediary.getHealth()!=middle||intermediary.hasEffect(cooldown))
+                    return "FAIL Mahou paid chain double debit or intermediary affected";
+                if(!enabled&&(p.getHealth()>=hp||!p.hasEffect(cooldown)||payer.getHealth()!=enemy||reflectedCooldown!=null||returnedHigh[0]!=0))
+                    return "FAIL Mahou paid native chain ringless susceptibility";
+                if(enabled&&(p.getHealth()!=hp||p.hasEffect(cooldown)||payer.getHealth()>=enemy||returnedHigh[0]!=1
+                    ||reflectedCooldown==null||reflectedCooldown.getDuration()!=60))
+                    return "FAIL Mahou paid chain missing actual caster damage/exact cooldown return";
+            }finally{
+                for(Entity e:p.serverLevel().getEntities((Entity)null,bounds,lightning::isInstance))
+                    if(!before.contains(e))e.discard();
+            }
+        }
+        return "PASS Mahou actual paid native chain returns damage+60t cooldown to original payer, not intermediary, no second mana debit";
+        }finally{
+            NeoForge.EVENT_BUS.unregister(incomingHigh);NeoForge.EVENT_BUS.unregister(incomingLow);
+            if(payerData!=null){payerData.setDodgeInvulnerability(Math.max(0,priorDodge));payerData.markDirty();}
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static String drainLifeControl(ServerPlayer p,ServerPlayer payer,Mob intermediary,float hp)throws ReflectiveOperationException{
+        Class<?> type=Class.forName(MAHOU+"tile.boundary.DrainLifeBoundaryMahoujinTileEntity");
+        var block=net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mahoutsukai","mahoujin_drain_life_barrier"));
+        if(block==net.minecraft.world.level.block.Blocks.AIR)return "FAIL native Drain Life block registry";
+        var pos=p.blockPosition().above(8);
+        if(!p.serverLevel().isEmptyBlock(pos))return "FAIL native Drain Life fixture air position";
+        p.serverLevel().setBlockAndUpdate(pos,block.defaultBlockState());
+        var tile=p.serverLevel().getBlockEntity(pos);
+        if(!type.isInstance(tile)){p.serverLevel().removeBlock(pos,false);return "FAIL native Drain Life tile";}
+        var casterSet=type.getMethod("setCasterUUID",UUID.class);
+        var casterGet=type.getMethod("getCaster");
+        var barrier=type.getMethod("doBarrier",List.class);
+        var data=io.github.manasmods.tensura.storage.TensuraStorages.getPlayerDataFrom(payer);
+        int priorDodge=data==null?-1:data.getDodgeInvulnerability();
+        // Native Utils.schedule enqueues TickTask; run only this spell's new callback.
+        Field pending=net.minecraft.util.thread.BlockableEventLoop.class.getDeclaredField("pendingRunnables");
+        pending.setAccessible(true);
+        var queue=(java.util.Queue<Runnable>)pending.get(p.serverLevel().getServer());
+        boolean oldInvul=payer.isInvulnerable();
+        int[] returned={0};
+        Consumer<LivingIncomingDamageEvent> observer=e->{
+            if(e.getEntity()==payer&&e.getSource().getEntity()==p&&e.getSource().is(DamageTypes.MAGIC)&&e.getAmount()>0)returned[0]++;
+        };
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST,false,LivingIncomingDamageEvent.class,observer);
+        try{
+            casterSet.invoke(tile,payer.getUUID());
+            if(casterGet.invoke(tile)!=payer)return "FAIL native Drain Life actual tile payer";
+            for(int mode=0;mode<4;mode++){
+                boolean ward=mode!=0,protectedCaster=mode==2,unknown=mode==3;
+                ring(p,ward);clean(p,intermediary,hp);payer.setHealth(payer.getMaxHealth()-4);payer.invulnerableTime=0;
+                payer.setInvulnerable(protectedCaster);
+                if(data!=null){data.setDodgeInvulnerability(0);data.markDirty();}
+                if(unknown){casterSet.invoke(tile,UUID.randomUUID());if(casterGet.invoke(tile)!=null)return "FAIL Drain Life absent caster control";}
+                returned[0]=0;float payerHp=payer.getHealth(),other=intermediary.getHealth();
+                var before=new ArrayList<Runnable>(queue);
+                barrier.invoke(tile,List.of(p));
+                var tasks=new ArrayList<Runnable>(queue);tasks.removeAll(before);
+                float wearerDirect=p.getHealth();
+                for(Runnable task:tasks){if(!queue.remove(task))return "FAIL Drain Life callback not in native queue";task.run();}
+                System.out.println("DIABLO_REFLECTION Mahou Drain Life mode="+mode+" wearer="+hp+"->"+wearerDirect+"->"+p.getHealth()
+                    +" payer="+payerHp+"->"+payer.getHealth()+" queued="+tasks.size()+" returned="+returned[0]);
+                if(intermediary.getHealth()!=other)return "FAIL Drain Life harmed innocent intermediary";
+                if(!ward&&(wearerDirect>=hp||tasks.size()!=1||payer.getHealth()<=payerHp||returned[0]!=0))return "FAIL native Drain Life ringless damage/reward queued control";
+                if(ward&&(p.getHealth()!=hp||!tasks.isEmpty()))return "FAIL Drain Life ward allowed damage or generic reward/punishment callback";
+                if(mode==1&&(payer.getHealth()>=payerHp||returned[0]!=1))return "FAIL Drain Life not actually returned to payer";
+                if(mode>=2&&payer.getHealth()!=payerHp)return "FAIL Drain Life ignored native caster protection or invented source";
+                if(unknown&&returned[0]!=0)return "FAIL Drain Life returned to absent caster";
+            }
+            ring(p,true);clean(p,intermediary,hp);
+            if(!p.hurt(p.damageSources().mobAttack(intermediary),4)||p.getHealth()>=hp)return "FAIL Drain Life altered physical vulnerability";
+            return "PASS Mahou actual Drain Life boundary returns native magic to payer, blocks delayed generic punishment/reward, preserves protected/unknown caster and physical controls";
+        }finally{
+            NeoForge.EVENT_BUS.unregister(observer);payer.setInvulnerable(oldInvul);
+            if(data!=null){data.setDodgeInvulnerability(Math.max(0,priorDodge));data.markDirty();}
+            p.serverLevel().removeBlock(pos,false);
+        }
+    }
+
+    private static void impactNew(ServerPlayer p,LivingEntity caster,boolean zap)throws ReflectiveOperationException{
+        Class<?> c=Class.forName(MAHOU+"entity.LightningEntity");
+        Entity spell=(Entity)c.getConstructor(Level.class,LivingEntity.class,LivingEntity.class,
+            float.class,float.class,float.class,float.class,float.class,boolean.class)
+            .newInstance(p.serverLevel(),caster,p,1f,1f,1f,1f,.01f,zap);
+        if(!p.serverLevel().addFreshEntity(spell))throw new IllegalStateException("native Mahou lightning not added");
+        try{spell.tickCount=9;spell.tick();}finally{spell.discard();}
+    }
+
+    /** Derived from official NeoForge 1.21.1 ExtendedGameTestHelper mock-connection pattern.
+     * Uses actual ServerPlayer and native login, not FakePlayer, not a fabricated source map entry. */
+    private static final class MockPayer implements AutoCloseable{
+        final ServerPlayer player;final Connection connection;final EmbeddedChannel channel;
+        private MockPayer(ServerPlayer p,Connection c,EmbeddedChannel ch){player=p;connection=c;channel=ch;}
+        static MockPayer create(ServerPlayer holder)throws ReflectiveOperationException{
+            var server=holder.serverLevel().getServer();
+            CommonListenerCookie cookie=CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(),"MahouFixture"),false);
+            ServerPlayer player=new ServerPlayer(server,holder.serverLevel(),cookie.gameProfile(),cookie.clientInformation());
+            Connection connection=new Connection(PacketFlow.SERVERBOUND){
+                @Override public boolean isMemoryConnection(){return true;}
+            };
+            EmbeddedChannel channel=new EmbeddedChannel(connection);
+            boolean success=false;
+            try{
+                NetworkRegistry.configureMockConnection(connection);
+                server.getPlayerList().placeNewPlayer(connection,player,cookie);
+                server.getConnection().getConnections().add(connection);
+                player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+                player.connection.teleport(holder.getX()+8,holder.getY(),holder.getZ(),0,0);
+                // Fixture-only newly joined player cooldown, not a production protection change.
+                Field spawn=ServerPlayer.class.getDeclaredField("spawnInvulnerableTime");
+                spawn.setAccessible(true);spawn.setInt(player,0);
+                player.invulnerableTime=0;
+                // Native login can initialize Entity.invulnerable independently of
+                // spawnInvulnerableTime and survival abilities (observed true in CI).
+                player.setInvulnerable(false);
+                if(player.isInvulnerable()||player.getAbilities().invulnerable)
+                    throw new IllegalStateException("mock payer still invulnerable after disposable login initialization");
+                player.connection.chunkSender.sendNextChunks(player);
+                player.connection.chunkSender.onChunkBatchReceivedByClient(64f);
+                success=true;
+                return new MockPayer(player,connection,channel);
+            }finally{
+                if(!success){
+                    if(server.getPlayerList().getPlayer(player.getUUID())==player)server.getPlayerList().remove(player);
+                    server.getConnection().getConnections().remove(connection);channel.finishAndReleaseAll();
+                }
+            }
+        }
+        @Override public void close(){
+            var server=player.serverLevel().getServer();
+            try{server.getPlayerList().remove(player);}
+            finally{server.getConnection().getConnections().remove(connection);channel.finishAndReleaseAll();}
+        }
+    }
+}
