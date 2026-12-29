@@ -91,4 +91,11 @@ public final class NativeCrossReverie {
     @SubscribeEvent public static void login(PlayerEvent.PlayerLoggedInEvent event){
         if(event.getEntity() instanceof ServerPlayer p){reconcile(p);CrossReverieAuthority.maintainDaemonOwnerBody(p);}
     }
+    /** A Lesser Daemon respawns in Hell, a spiritual world, so the respawn hook cannot embody the owner.
+     * Restore the owner's physical body when they later travel out of a spiritual world. */
+    @SubscribeEvent public static void travel(PlayerEvent.PlayerChangedDimensionEvent event){
+        if(event.getEntity() instanceof ServerPlayer p){
+            CrossReverieAuthority.maintainDaemonOwnerBody(p);
+        }
+    }
 }
