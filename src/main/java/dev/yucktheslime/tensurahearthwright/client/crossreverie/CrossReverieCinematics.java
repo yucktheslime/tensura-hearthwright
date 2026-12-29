@@ -68,7 +68,7 @@ public final class CrossReverieCinematics {
     private static CameraType priorCamera;
     private static boolean forcedThird;
     /** The one Gravity Abyss film this player is watching, run like the Atomic cinema. */
-    private record Film(Token token,long start,ClientLevel level,Vec3 actor,Vec3 target,double body) {
+    private record Film(Token token,long start,ClientLevel level,Vec3 actor,Vec3 target,double body,int ticks,int end) {
         double age(float partial){return level.getGameTime()-start+partial;}
     }
     private static Film film;
@@ -165,11 +165,11 @@ public final class CrossReverieCinematics {
         ACTIVE.put(cue.caster(),new Visual(cue,time));
         if(cue.caster()==local){
             if(film!=null&&!film.token().equals(token))cutFilm();
-            if(cue.page()==Page.MULTIPLEX_MAGIC&&cue.phase()==CrossReverieCue.DESCENT&&enabled&&!SKIPPED.containsKey(token)
+            if(filmEnd(cue)>0&&cue.phase()==CrossReverieCue.DESCENT&&enabled&&!SKIPPED.containsKey(token)
                 &&mc.getCameraEntity()==mc.player&&!ShadowStage.filming()&&!mc.options.hideLightningFlash().get()&&mc.options.screenEffectScale().get()>=.08){
                 cutFilm();restoreCamera(mc);
                 Vec3 hit=new Vec3(cue.x(),cue.y(),cue.z());
-                film=new Film(token,time,mc.level,mc.player.position(),hit,dev.yucktheslime.tensurahearthwright.client.shadow.DiabloFluidRenderer.victimRadius(mc.level,hit,cue.caster()));
+                film=new Film(token,time,mc.level,mc.player.position(),hit,dev.yucktheslime.tensurahearthwright.client.shadow.DiabloFluidRenderer.victimRadius(mc.level,hit,cue.caster()),cue.ticks(),filmEnd(cue));
                 before=mc.options.getCameraType();
                 forcedThirdPerson=before==CameraType.FIRST_PERSON;
                 if(forcedThirdPerson)mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
@@ -200,7 +200,7 @@ public final class CrossReverieCinematics {
         if(film!=null){
             boolean sneaks=mc.options.keyShift.isDown();
             double age=film.age(0);
-            if(film.level()!=mc.level||age<0||age>=GravityAbyssCameraTimeline.END||mc.getCameraEntity()!=mc.player||ShadowStage.filming()||!enabled||sneaks&&!sneaked){
+            if(film.level()!=mc.level||age<0||age>=film.end()||mc.getCameraEntity()!=mc.player||ShadowStage.filming()||!enabled||sneaks&&!sneaked){
                 remember(SKIPPED,film.token(),mc.level.getGameTime()+400,32);cutFilm();
             }
             sneaked=sneaks;previousSneak=sneaks;
@@ -243,8 +243,13 @@ public final class CrossReverieCinematics {
     private static Vec3 vec(GravityAbyssCameraTimeline.Point p){return new Vec3(p.x(),p.y(),p.z());}
     private static TalkCamera.View filmView(Minecraft mc,float partial){
         Film r=film;
-        var shot=GravityAbyssCameraTimeline.frame(r.age(partial),point(r.actor()),point(r.target()),r.body());
-        Vec3 at=vec(shot.camera()),look=vec(shot.focus());
+        Vec3 at,look;
+        if(r.token().page()==Page.MULTIPLEX_MAGIC){
+            var shot=GravityAbyssCameraTimeline.frame(r.age(partial),point(r.actor()),point(r.target()),r.body());
+            at=vec(shot.camera());look=vec(shot.focus());
+        }else{
+            Vec3[] s=filmShot(r,r.age(partial));at=s[0];look=s[1];
+        }
         double reach=Math.max(48,mc.options.getEffectiveRenderDistance()*16-20);
         Vec3 off=at.subtract(r.actor());double out=Math.hypot(off.x,off.z);
         if(out>reach)at=r.actor().add(off.x*reach/out,off.y,off.z*reach/out);
@@ -257,10 +262,44 @@ public final class CrossReverieCinematics {
     /** Shares the established camera mixin: Shadow Slime and dialogue retain priority.
      * Only a local grand cast can frame the actor, then travel around the true target.
      * Blend back to normal view at every cue boundary and clip against blocking walls. */
+    private static int filmEnd(CrossReverieCue c){
+        return switch(c.page()){
+            case MULTIPLEX_MAGIC->(int)GravityAbyssCameraTimeline.END;
+            case ANNIHILATION_SPHERE->c.ticks()+56;
+            default->0;
+        };
+    }
+    /** Cutscene framing for the other full films: {camera, focus}. */
+    private static Vec3[] filmShot(Film r,double age){
+        Vec3 actor=r.actor(),aim=r.target(),eyes=actor.add(0,1.25,0);
+        Vec3 f=aim.subtract(actor).multiply(1,0,1);f=f.lengthSqr()<.5?Z:f.normalize();
+        Vec3 side=new Vec3(-f.z,0,f.x);
+        Vec3 at,look;
+        double T=age*80/Math.max(1,r.ticks()),span=Math.max(4,actor.distanceTo(aim));
+        Vec3 chest=aim.add(0,1.2,0);
+        if(age>=r.ticks()){
+            double k=smooth((age-r.ticks())/56);
+            look=aim.add(0,2.6,0);at=look.add(side.scale(-(14+6*k))).add(f.scale(-6-3*k)).add(0,3+2*k,0);
+        }else if(T<12){
+            look=eyes.add(f.scale(1.2));at=look.add(f.scale(3.2)).add(side.scale(-3.6)).add(0,.6,0);
+        }else if(T<20){
+            look=eyes.lerp(chest,.5);at=look.add(side.scale(-(span*.6+5))).add(0,1.5,0);
+        }else if(T<30){
+            look=chest;at=look.add(f.scale(-4)).add(side.scale(-4.5)).add(0,1,0);
+        }else if(T<42){
+            look=actor.add(f.scale(1.6)).add(0,1.05,0);at=look.add(f.scale(3.4)).add(side.scale(-1.8)).add(0,.3,0);
+        }else{
+            double g=smooth((T-42)/38);
+            look=aim.add(0,1.5+1.2*g,0);at=look.add(side.scale(-(7+6*g))).add(f.scale(-(3+3*g))).add(0,1.5+1.5*g,0);
+        }
+        if(at.y<actor.y+.3)at=new Vec3(at.x,actor.y+.3,at.z);
+        return new Vec3[]{at,look};
+    }
     /** Non-grand spells with their own short authored camera. */
     private static boolean staged(CrossReverieCue c){
         if(c.page()==Page.CROSS_BLIZZARD)return c.phase()!=CrossReverieCue.CHARGE;
         if(c.page()==Page.ABSOLUTE_ZERO||c.page()==Page.FREEZE_ZONE)return c.phase()==CrossReverieCue.IMPACT;
+        if(c.page()==Page.SHINING_LANCE||c.page()==Page.DARKNESS_LANCE)return c.phase()!=CrossReverieCue.CHARGE;
         if(c.page()==Page.GRAVITY_ABYSS)return c.phase()!=CrossReverieCue.CHARGE;
         return (c.page()==Page.DARK_ARC_SEEK||c.page()==Page.BLACK_HOLE_ARROW)&&c.phase()==CrossReverieCue.DESCENT;
     }
@@ -268,12 +307,12 @@ public final class CrossReverieCinematics {
         Minecraft mc=Minecraft.getInstance();
         if(film!=null&&mc.level==film.level()&&mc.player!=null)return filmView(mc,partial);
         Visual v=local(mc,partial);
-        if(v==null||v.cue().page()==Page.MULTIPLEX_MAGIC||!(v.cue().page().grand||staged(v.cue()))||mc.options.hideLightningFlash().get())return null;
+        if(v==null||v.cue().page()==Page.MULTIPLEX_MAGIC||v.cue().page()==Page.ANNIHILATION_SPHERE&&v.cue().phase()!=CrossReverieCue.CHARGE||!(v.cue().page().grand||staged(v.cue()))||mc.options.hideLightningFlash().get())return null;
         double allowed=clamp(mc.options.screenEffectScale().get());
         if(allowed<.08)return null;
         double age=v.age(mc.level.getGameTime(),partial),t=progress(age,v.cue().ticks());
         double e=envelope(age,v.cue().ticks(),7,9)*allowed;
-        if(e<.01&&v.cue().page()!=Page.ABSOLUTE_ZERO)return null;
+        if(e<.01&&v.cue().page()!=Page.ABSOLUTE_ZERO&&v.cue().page()!=Page.SHINING_LANCE&&v.cue().page()!=Page.DARKNESS_LANCE)return null;
         Vec3 actor=mc.player.getPosition(partial), eyes=actor.add(0,1.25,0);
         Vec3 aim=v.target();Vec3 facing=mc.player.getLookAngle().multiply(1,0,1);
         if(facing.lengthSqr()<1e-6)facing=Z;else facing=facing.normalize();
@@ -336,6 +375,14 @@ public final class CrossReverieCinematics {
             if(wide){target=aim.add(0,3,0);desired=aim.add(side.scale(16)).add(facing.scale(-8)).add(0,11,0);}
             else if(close){target=aim.add(0,1.8,0);desired=aim.add(facing.scale(-6)).add(side.scale(-5)).add(0,2.4,0);}
             else{target=eyes.lerp(aim.add(0,1,0),.6);desired=target.add(side.scale(-7)).add(0,1.5,0);}
+        }else if(v.cue().page()==Page.SHINING_LANCE||v.cue().page()==Page.DARKNESS_LANCE){
+            boolean impact=phase==CrossReverieCue.IMPACT;
+            double hand=v.cue().page()==Page.SHINING_LANCE?-1:1;
+            e=(impact?smooth((v.cue().ticks()-age)/6):smooth((age+1)/2))*allowed;
+            if(e<.01)return null;
+            double span=Math.max(4,actor.distanceTo(aim));
+            target=eyes.lerp(aim,.45);
+            desired=target.add(side.scale(hand*(span*.55+4))).add(facing.scale(-2)).add(0,1,0);
         }else if(v.cue().page()==Page.CROSS_BLIZZARD){
             boolean impact=phase==CrossReverieCue.IMPACT;
             e=(impact?smooth((v.cue().ticks()-age)/10):smooth(age/2))*allowed;
@@ -519,7 +566,7 @@ public final class CrossReverieCinematics {
         Minecraft mc=Minecraft.getInstance();
         var g=event.getGuiGraphics();int w=g.guiWidth(),h=g.guiHeight();
         double age=film.age(event.getPartialTick().getGameTimeDeltaPartialTick(false));
-        float bar=(float)(h*GravityAbyssCameraTimeline.bars(age));
+        float bar=(float)(h*(film.token().page()==Page.MULTIPLEX_MAGIC?GravityAbyssCameraTimeline.bars(age):.095*smooth(age/9)*(1-smooth((age-(film.end()-12))/12))));
         if(bar>.1f){
             g.pose().pushPose();
             try{

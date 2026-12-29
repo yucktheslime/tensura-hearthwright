@@ -37,8 +37,11 @@ public final class CrossReverieSealRenderer {
             case MULTIPLEX_MAGIC->"gravity_abyss";
             case CROSS_BLIZZARD->"cross_blizzard";
             case ABSOLUTE_ZERO->"absolute_zero_clean";
-            case WHITE_NOVA,GRAVITY_ABYSS,ANNIHILATION_SPHERE,APOCALYPSE_ABYSS,INFINITY_DETONATION,SHINING_LANCE,
-                 NARAKU,BLACK_HOLE_ARROW,DARKNESS_LANCE,FLARE_BURST,DARK_ARC_SEEK->p.id();
+            case SHINING_LANCE->"shining_lance_v2";
+            case DARKNESS_LANCE->"darkness_lance_v2";
+            case ANNIHILATION_SPHERE->"annihilation_hexagram";
+            case WHITE_NOVA,GRAVITY_ABYSS,APOCALYPSE_ABYSS,INFINITY_DETONATION,
+                 NARAKU,BLACK_HOLE_ARROW,FLARE_BURST,DARK_ARC_SEEK->p.id();
             default->null;
         };
     }
@@ -333,7 +336,7 @@ public final class CrossReverieSealRenderer {
                 double flash=ease((T-s0)/2)*(1-ease((T-s0-10)/6));
                 if(flash<=0)return;
                 Vec3 h=flat(target.subtract(feet));
-                // Stand-in for the white hexagram seal, about caster height.
+                // White hexagram seal, about caster height.
                 frame(event,page,age,flash).layer(feet.add(h.scale(1.6)).add(0,1.05,0),h,1.05*(.6+.4*flash),1);
             }
             case INFINITY_DETONATION->f.ground(target.add(0,.1,0),(phase==CrossReverieCue.DESCENT?5:8)*k,1);
