@@ -33,7 +33,7 @@ public final class HerSummonCombatFixture {
     @SubscribeEvent public static void commands(RegisterCommandsEvent event){
         if(!Boolean.getBoolean("hearthwright.her.summon.fixture"))return;
         var root=Commands.literal("hersummoncombatfixture").requires(s->s.hasPermission(2));
-        for(String name:List.of("melee","meleecheck","start","ranged","mouse","mousecheck","lighter","lightercheck","heal","finish","pharmacy","pharmacycheck","coil","coilcheck","tonic","toniccheck","legendary","master","blade","bladecheck","mana","manacheck")){
+        for(String name:List.of("bladetrigger","manatrigger","melee","meleecheck","start","ranged","mouse","mousecheck","lighter","lightercheck","heal","finish","pharmacy","pharmacycheck","coil","coilcheck","tonic","toniccheck","legendary","master","blade","bladecheck","mana","manacheck")){
             root.then(Commands.literal(name).executes(c->{
                 try{String value=action(c.getSource().getPlayerOrException(),name);c.getSource().sendSuccess(()->Component.literal(value),false);return 1;}
                 catch(Throwable t){t.printStackTrace();c.getSource().sendFailure(Component.literal("FAIL Her Summon combat "+t));return 0;}
@@ -244,7 +244,11 @@ public final class HerSummonCombatFixture {
             need(s.mastered(),"learned move mastery");
             boolean blade=step.equals("blade");
             if(target!=null)target.discard();
-            if(!blade){
+            if(blade){
+                boolean found=actor.getMainHandItem().is(HerSummonNative.LEGENDARY_SWORDS)||actor.getOffhandItem().is(HerSummonNative.LEGENDARY_SWORDS);
+                for(int i=0;i<actor.getInventory().getContainerSize();i++)found|=actor.getInventory().getItem(i).is(HerSummonNative.LEGENDARY_SWORDS);
+                need(found,"actual gifted legendary sword remains available before cast");
+            }else{
                 need(actor.getMainHandItem().is(HerSummonNative.LEGENDARY_SWORDS),"actual gifted sword equipped");
                 heldLegend=actor.getMainHandItem();actor.setItemSlot(EquipmentSlot.MAINHAND,ItemStack.EMPTY);
             }
@@ -253,16 +257,22 @@ public final class HerSummonCombatFixture {
             p.setHealth(p.getMaxHealth());actor.setHealth(actor.getMaxHealth());
             Vec3 a=actor.position();Zombie next=EntityType.HUSK.create(level);need(next!=null,"learned native target");
             next.setPos(a.x,a.y,a.z+(blade?7:3));next.setNoAi(true);next.setPersistenceRequired();
-            next.getAttribute(Attributes.MAX_HEALTH).setBaseValue(4000);next.setHealth(next.getMaxHealth());
+            next.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100000);next.setHealth(next.getMaxHealth());
             need(level.addFreshEntity(next),"learned target spawn");targetId=next.getUUID();
             frame(p,actor,next,blade?8.4:5.8);
-            alert(p,actor,next);hp=next.getHealth();
+            return blade?"READY Magical Blade":"READY direct mana strike";
+        }
+        if(step.equals("bladetrigger")||step.equals("manatrigger")){
+            boolean blade=step.equals("bladetrigger");
+            need(target!=null&&target.isAlive()&&actor.getSensing().hasLineOfSight(target),"learned target loaded and visible");
+            // Wait for the real native entity positions to settle before notifying defender AI.
+            alert(p,actor,target);hp=target.getHealth();
             mana=TensuraStorages.getExistenceFrom(actor).getMagicule();
             return blade?"STARTED Magical Blade":"STARTED direct mana strike";
         }
         if(step.equals("bladecheck")||step.equals("manacheck")){
             boolean blade=step.equals("bladecheck");
-            need(target!=null&&target.isAlive()&&target.getHealth()<hp,"actual learned native damage");
+            need(target!=null&&target.isAlive()&&target.getHealth()<hp,"actual learned native damage target="+(target==null?"missing":target.getHealth())+" before="+hp+" weapon="+actor.getMainHandItem()+" threat="+hasThreat(actor));
             need(TensuraStorages.getExistenceFrom(actor).getMagicule()<mana,"native learned mana cost");
             need(s.mastered()&&s.supplies().equals(ORDER)&&s.uses()==0,"learned moves preserve mastered Earth items");
             need(neutral!=null&&neutral.getHealth()==neutralHp,"neutral untouched by learned ability");

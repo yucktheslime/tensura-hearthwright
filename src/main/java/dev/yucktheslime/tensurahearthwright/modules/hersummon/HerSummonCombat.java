@@ -133,7 +133,9 @@ public final class HerSummonCombat {
         if(state.mastered()){
             if(heal!=null&&energy(actor,cost(EarthItem.PHARMACY_KIT)))item=EarthItem.PHARMACY_KIT;
             else if(enemy!=null){
-                int rotation=Math.floorMod(c.cursor++,7);
+                // Only advance for a committed attack: a target briefly out of sight
+                // must not silently consume the learned-attack turn.
+                int rotation=Math.floorMod(c.cursor,7);
                 if(rotation==0&&energy(actor,3500)&&actor.getSensing().hasLineOfSight(enemy)){
                     LearnedMove move=null;
                     if(actor.distanceToSqr(enemy)<=24*24&&equipLegendary(actor))move=LearnedMove.MAGICAL_BLADE;
@@ -142,7 +144,7 @@ public final class HerSummonCombat {
                         McaBridge.clearAttackTargetIfMatches(actor,enemy.getUUID());
                         actor.getNavigation().stop();actor.getLookControl().setLookAt(enemy,30,30);
                         int charge=move==LearnedMove.MAGICAL_BLADE?34:20;
-                        c.cast=new Cast(null,move,enemy.getUUID(),now+charge,now+charge+5,state.generation());
+                        c.cast=new Cast(null,move,enemy.getUUID(),now+charge,now+charge+5,state.generation());c.cursor++;
                         HerSummonLearnedPayload.send(level,actor,move,0,charge,actor.getEyePosition(),enemy.getEyePosition());
                         level.playSound(null,actor.blockPosition(),SoundEvents.AMETHYST_BLOCK_CHIME,SoundSource.NEUTRAL,.85f,.55f);
                         return;
@@ -159,6 +161,7 @@ public final class HerSummonCombat {
             actor.getNavigation().stop();actor.getLookControl().setLookAt(intended,30,30);
             int charge=switch(item){case LASER_POINTER->24;case SPRAY->30;case BATTERY_MOUSE->34;case LIGHTER->28;case BANDAGE->16;case PHARMACY_KIT->36;case MOSQUITO_COIL->34;case ENERGY_TONIC->25;};
             c.cast=new Cast(item,null,intended.getUUID(),now+charge,now+charge+5,state.generation());
+            if(state.mastered()&&intended==enemy)c.cursor++;
             HerSummonCastPayload.send(level,actor,item,0,charge,actor.getEyePosition(),intended.getEyePosition());
             level.playSound(null,actor.blockPosition(),SoundEvents.AMETHYST_BLOCK_CHIME,SoundSource.NEUTRAL,.7f,.8f);
             return;
