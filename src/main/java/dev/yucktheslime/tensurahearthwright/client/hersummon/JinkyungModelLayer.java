@@ -29,15 +29,18 @@ public final class JinkyungModelLayer extends RenderLayer<VillagerEntityMCA,Vill
     private static final List<String> BONES=List.of("head","body","rightArm","leftArm","rightLeg","leftLeg");
     private static final ResourceLocation TEXTURE=ResourceLocation.fromNamespaceAndPath("tensura_hearthwright","textures/entity/her_summon/jinkyung_geometry.png");
     private static volatile boolean ready;
+    private static volatile int styleMask;
     private static final ResourceLocation HD_TEX=ResourceLocation.fromNamespaceAndPath("tensura_hearthwright","textures/vfx/her_summon/white.png");
     private static final java.util.Set<String> HD_RENDERED=new java.util.HashSet<>();
     private final JinkyungStyleMesh[] styles=new JinkyungStyleMesh[dev.yucktheslime.tensurahearthwright.modules.hersummon.HerSummonContract.MAX_TIER];
     private final ModelPart authored;
     private static final java.util.Set<java.util.UUID> RENDERED=new java.util.HashSet<>();
     public JinkyungModelLayer(RenderLayerParent<VillagerEntityMCA,VillagerEntityModelMCA<VillagerEntityMCA>> parent){
-        super(parent);authored=bake();for(int i=0;i<styles.length;i++)styles[i]=JinkyungStyleMesh.load(i+1);ready=authored!=null||styles[0]!=null;
+        super(parent);authored=bake();int loaded=0;for(int i=0;i<styles.length;i++){styles[i]=JinkyungStyleMesh.load(i+1);if(styles[i]!=null)loaded|=1<<i;}styleMask=loaded;ready=authored!=null||styles[0]!=null;
     }
     public static boolean ready(){return ready;}
+    public static boolean hasStyle(int stage){return stage>0&&stage<=stylesCount()&&(styleMask&(1<<(stage-1)))!=0;}
+    private static int stylesCount(){return dev.yucktheslime.tensurahearthwright.modules.hersummon.HerSummonContract.MAX_TIER;}
     private static float[] vec(JsonObject o,String key){
         JsonArray a=o.getAsJsonArray(key);return new float[]{a.get(0).getAsFloat(),a.get(1).getAsFloat(),a.get(2).getAsFloat()};
     }
@@ -73,15 +76,17 @@ public final class JinkyungModelLayer extends RenderLayer<VillagerEntityMCA,Vill
         var consumer=buffer.getBuffer(RenderType.entityCutoutNoCull(style!=null?ResourceLocation.fromNamespaceAndPath("tensura_hearthwright","textures/entity/her_summon/jinkyung_style_"+stage+".png"):TEXTURE));
         int overlay=LivingEntityRenderer.getOverlayCoords(actor,0);
         HerSummonVfxClient.Cue cue=HerSummonVfxClient.current(actor.getId());
+        // Claude owns the laser's existing gesture/VFX; other skills use native pre-layer choreography.
+        boolean laser=cue!=null&&cue.data().kind()==dev.yucktheslime.tensurahearthwright.modules.hersummon.HerSummonContract.EarthItem.LASER_POINTER;
         float lift=0;
-        if(cue!=null){double t=Math.min(1,cue.age()/cue.data().length());double f=cue.data().phase()==0?Math.min(1,t*2.4):Math.min(1,(1-t)*3);lift=(float)(f*f*(3-2*f));}
+        if(laser){double t=Math.min(1,cue.age()/cue.data().length());double f=cue.data().phase()==0?Math.min(1,t*2.4):Math.min(1,(1-t)*3);lift=(float)(f*f*(3-2*f));}
         for(String bone:BONES){
             ModelPart nativeBone=switch(bone){case "head"->model.head;case "body"->model.body;case "rightArm"->model.rightArm;case "leftArm"->model.leftArm;case "rightLeg"->model.rightLeg;default->model.leftLeg;};
             if(!nativeBone.visible)continue;
             pose.pushPose();
-            if(style!=null)switch(bone){case "head"->pose.translate(0,-2.3/16,0);case "rightArm"->pose.translate(-.2/16,-2.6/16,0);case "leftArm"->pose.translate(.2/16,-2.6/16,0);case "rightLeg"->pose.translate(-.1/16,-4.75/16,0);case "leftLeg"->pose.translate(.1/16,-4.75/16,0);default->{}}
+            if(style!=null)switch(bone){case "head"->pose.translate(0,-2.3/16,0);case "rightLeg"->pose.translate(-.1/16,-4.75/16,0);case "leftLeg"->pose.translate(.1/16,-4.75/16,0);default->{}}
             nativeBone.translateAndRotate(pose);
-            if(cue!=null){
+            if(laser){
                 if(bone.equals("rightArm"))pose.mulPose(Axis.XP.rotationDegrees(-72*lift));
                 if(bone.equals("leftArm"))pose.mulPose(Axis.XP.rotationDegrees(-18*lift));
                 if(bone.equals("body"))pose.mulPose(Axis.YP.rotationDegrees(-9*lift));
@@ -89,8 +94,8 @@ public final class JinkyungModelLayer extends RenderLayer<VillagerEntityMCA,Vill
             if(style!=null)style.render(bone,pose.last(),consumer,light,overlay);else authored.getChild(bone).render(pose,consumer,light,overlay,0xffffffff);
             pose.popPose();
         }
-        if(cue!=null){
-            pose.pushPose();model.rightArm.translateAndRotate(pose);pose.mulPose(Axis.XP.rotationDegrees(-72*lift));
+        if(JinkyungCombatAnimator.showProp(cue)){
+            pose.pushPose();model.rightArm.translateAndRotate(pose);if(laser)pose.mulPose(Axis.XP.rotationDegrees(-72*lift));
             pose.translate(.01,.65,-.04);pose.mulPose(Axis.XP.rotationDegrees(-90));pose.mulPose(Axis.YP.rotationDegrees(180));
             Minecraft.getInstance().getItemRenderer().renderStatic(HerSummonModels.visual(cue.data().kind()),ItemDisplayContext.THIRD_PERSON_RIGHT_HAND,light,overlay,pose,buffer,actor.level(),actor.getId());
             pose.popPose();

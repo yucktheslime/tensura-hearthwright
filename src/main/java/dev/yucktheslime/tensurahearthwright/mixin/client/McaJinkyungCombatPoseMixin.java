@@ -1,6 +1,10 @@
 package dev.yucktheslime.tensurahearthwright.mixin.client;
 
 import dev.yucktheslime.tensurahearthwright.modules.hersummon.HerSummonModels;
+import dev.yucktheslime.tensurahearthwright.client.hersummon.JinkyungCombatAnimator;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import net.conczin.mca.client.model.VillagerEntityBaseModelMCA;
 import net.conczin.mca.entity.VillagerEntityMCA;
 import net.conczin.mca.entity.ai.brain.VillagerBrain;
@@ -14,6 +18,26 @@ import org.spongepowered.asm.mixin.injection.Redirect;
  * Do not touch the brain, pathfinding, panic tracker, or ordinary villagers. */
 @Mixin(value=VillagerEntityBaseModelMCA.class,remap=false)
 public abstract class McaJinkyungCombatPoseMixin {
+    @Unique private JinkyungCombatAnimator.BasePose hearthwright$basePose;
+    @Inject(method="setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V",
+        at=@At("HEAD"),require=1,remap=false)
+    private void hearthwright$restoreNativePose(LivingEntity entity,float limbAngle,float limbDistance,
+            float animationProgress,float headYaw,float headPitch,CallbackInfo ci){
+        if(hearthwright$basePose!=null){
+            hearthwright$basePose.restore((VillagerEntityBaseModelMCA<?>)(Object)this);
+            hearthwright$basePose=null;
+        }
+    }
+    @Inject(method="setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V",
+        at=@At("TAIL"),require=1,remap=false)
+    private void hearthwright$authoredCombatMotion(LivingEntity entity,float limbAngle,float limbDistance,
+            float animationProgress,float headYaw,float headPitch,CallbackInfo ci){
+        if(entity instanceof VillagerEntityMCA actor){
+            int stage=HerSummonModels.stage(actor.getSkin());
+            if(stage>0)hearthwright$basePose=JinkyungCombatAnimator.apply(
+                (VillagerEntityBaseModelMCA<?>)(Object)this,actor,stage,limbDistance);
+        }
+    }
     @Redirect(method="setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V",
         at=@At(value="INVOKE",target="Lnet/conczin/mca/entity/ai/brain/VillagerBrain;isPanicking()Z",remap=false),
         require=1,remap=false)

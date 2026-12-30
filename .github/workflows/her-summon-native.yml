@@ -22,6 +22,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/her-rules"
           "$JAVA_HOME/bin/javac" -d "$RUNNER_TEMP/her-rules" src/main/java/dev/yucktheslime/tensurahearthwright/modules/hersummon/HerSummonContract.java verification/her-summon/ContractProbe.java
           "$JAVA_HOME/bin/java" -cp "$RUNNER_TEMP/her-rules" ContractProbe
+          "$JAVA_HOME/bin/javac" -cp "$RUNNER_TEMP/her-rules" -d "$RUNNER_TEMP/her-rules" src/main/java/dev/yucktheslime/tensurahearthwright/client/hersummon/JinkyungCombatChoreography.java verification/her-summon/CombatChoreographyProbe.java
+          "$JAVA_HOME/bin/java" -cp "$RUNNER_TEMP/her-rules" CombatChoreographyProbe
       - name: Set up graphical display
         run: |
           sudo apt-get update -qq
@@ -135,10 +137,22 @@ jobs:
           cmd('gamerule doMobSpawning false')
           cmd('gamerule naturalRegeneration false')
           cmd('gamerule doDaylightCycle false')
-          cmd('time set 12900')
+          cmd('time set 6200')
+          cmd('weather clear 1000000')
           cmd('forceload add -16 -16 16 16')
           time.sleep(3)
-          cmd('fill -12 98 -8 12 99 12 minecraft:stone')
+          cmd('fill -26 98 -18 26 99 24 minecraft:deepslate_tiles')
+          cmd('fill -15 99 -11 15 99 17 minecraft:polished_andesite')
+          cmd('fill -13 99 -9 13 99 15 minecraft:smooth_stone')
+          cmd('fill -13 99 -9 -13 99 15 minecraft:polished_deepslate')
+          cmd('fill 13 99 -9 13 99 15 minecraft:polished_deepslate')
+          cmd('fill -13 99 -9 13 99 -9 minecraft:polished_deepslate')
+          cmd('fill -13 99 15 13 99 15 minecraft:polished_deepslate')
+          cmd('fill -11 100 17 11 101 17 minecraft:stone_bricks')
+          for x in (-12,-6,0,6,12):
+              cmd(f'fill {x} 100 18 {x} 105 18 minecraft:polished_deepslate')
+              cmd(f'setblock {x} 106 18 minecraft:sea_lantern')
+          cmd('fill -12 107 18 12 107 18 minecraft:deepslate_tile_slab')
           cmd('tp @a 0.5 100 0.5 facing 0.5 100 4.5')
           result=cmd('execute as @a at @s run hersummonfixture')
           assert 'PASS Her Summon native Summoning tag' in result,result
@@ -147,8 +161,13 @@ jobs:
           subprocess.run(['import','-window','root','screenshots/her-summon-native.png'],check=True,timeout=20)
           assert 'HER_SUMMON style mesh rendered actor=' in pathlib.Path('client.log').read_text(errors='replace'),'Missing actual tall style mesh render event'
           assert 'PASS HER_SUMMON native combat arm pose' in pathlib.Path('client.log').read_text(errors='replace'),'Native MCA combat pose regression failed'
+          assert 'PASS HER_SUMMON authored sword timeline' in pathlib.Path('client.log').read_text(errors='replace'),'Authored native combat timeline regression failed'
           v=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-video_size','1280x720','-framerate','30','-f','x11grab','-i',':99','-c:v','libx264','-threads','3','-pix_fmt','yuv420p','-preset','veryfast','-crf','22','screenshots/her-summon-combat.mp4'])
           try:
+              assert 'STARTED Her Summon native melee' in cmd('execute as @a at @s run hersummoncombatfixture melee')
+              time.sleep(3.6)
+              assert 'PASS Her Summon native melee' in cmd('execute as @a at @s run hersummoncombatfixture meleecheck')
+              time.sleep(.5)
               assert 'STARTED Her Summon' in cmd('execute as @a at @s run hersummoncombatfixture start')
               time.sleep(6)
               assert 'PASS Her Summon spray' in cmd('execute as @a at @s run hersummoncombatfixture ranged')
