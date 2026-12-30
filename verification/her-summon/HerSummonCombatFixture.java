@@ -45,6 +45,24 @@ public final class HerSummonCombatFixture {
         try{var f=HerSummonCombat.class.getDeclaredField("ACTIVE");f.setAccessible(true);((Map<?,?>)f.get(null)).remove(actor);}
         catch(ReflectiveOperationException e){throw new AssertionError(e);}
     }
+    private static boolean hasThreat(VillagerEntityMCA actor){
+        try{
+            var f=HerSummonCombat.class.getDeclaredField("ACTIVE");f.setAccessible(true);
+            Object c=((Map<?,?>)f.get(null)).get(actor);if(c==null)return false;
+            var threat=c.getClass().getDeclaredField("threat");threat.setAccessible(true);return threat.get(c)!=null;
+        }catch(ReflectiveOperationException e){throw new AssertionError(e);}
+    }
+    private static void alert(ServerPlayer p,VillagerEntityMCA actor,LivingEntity enemy){
+        // Prior spell may leave native i-frames. Reset only the disposable target's
+        // damage timer, then exercise a real owner attack event or incoming hostile hit.
+        enemy.invulnerableTime=0;enemy.hurt(p.damageSources().playerAttack(p),1);
+        if(!hasThreat(actor)){
+            actor.invulnerableTime=0;
+            actor.hurt(enemy.damageSources().mobAttack(enemy),20);
+            actor.setHealth(actor.getMaxHealth());actor.invulnerableTime=0;
+        }
+        need(hasThreat(actor),"real native combat event failed to establish threat actor="+actor.position()+" target="+enemy.position()+" owner="+p.position()+" lineOfSight="+actor.getSensing().hasLineOfSight(enemy));
+    }
     private static void centerActor(VillagerEntityMCA actor){
         actor.getNavigation().stop();actor.setDeltaMovement(Vec3.ZERO);actor.teleportTo(.5,100,.5);
     }
@@ -80,7 +98,7 @@ public final class HerSummonCombatFixture {
             targetId=enemy.getUUID();generation=s.generation();
             actor.lookAt(enemy,180,180);
             frame(p,actor,enemy,4.6);
-            enemy.hurt(p.damageSources().playerAttack(p),1);hp=enemy.getHealth();
+            alert(p,actor,enemy);hp=enemy.getHealth();
             return "STARTED Her Summon native melee";
         }
         if(step.equals("meleecheck")){
@@ -121,7 +139,7 @@ public final class HerSummonCombatFixture {
 
             var neutral=EntityType.COW.create(level);need(neutral!=null,"neutral cow");neutral.setPos(a.x+.8,a.y,a.z+4);neutral.setNoAi(true);need(level.addFreshEntity(neutral),"neutral add");neutralId=neutral.getUUID();neutralHp=neutral.getHealth();
             frame(p,actor,target,8.4);
-            target.hurt(p.damageSources().playerAttack(p),1);hp=target.getHealth();
+            alert(p,actor,target);hp=target.getHealth();
             return "STARTED Her Summon spray real combat";
         }
         var target=(Zombie)level.getEntity(targetId);var neutral=(LivingEntity)level.getEntity(neutralId);
@@ -136,10 +154,10 @@ public final class HerSummonCombatFixture {
             need(target!=null&&target.isAlive(),"native target persists");
             State next=new State(s.phase(),s.owner(),s.actor(),s.generation(),List.of(EarthItem.BATTERY_MOUSE),2,durability(EarthItem.BATTERY_MOUSE),false,false);
             data.change(next);HerSummonNative.applyAppearance(actor,next);
-            resetTransientCombat(actor);centerPair(actor,target,7);frame(p,actor,target,8.4);target.hurt(p.damageSources().playerAttack(p),1);hp=target.getHealth();return "STARTED battery mouse";
+            resetTransientCombat(actor);centerPair(actor,target,7);frame(p,actor,target,8.4);alert(p,actor,target);hp=target.getHealth();return "STARTED battery mouse";
         }
         if(step.equals("mousecheck")){
-            need(s.tier()==2&&s.uses()<durability(EarthItem.BATTERY_MOUSE)&&s.uses()>0,"battery mouse durability");
+            need(s.tier()==2&&s.uses()<durability(EarthItem.BATTERY_MOUSE)&&s.uses()>0,"battery mouse durability stage="+s.tier()+" uses="+s.uses()+" validThreat="+hasThreat(actor)+" distance="+actor.distanceTo(target)+" los="+actor.getSensing().hasLineOfSight(target)+" mana="+TensuraStorages.getExistenceFrom(actor).getMagicule());
             need(target!=null&&target.getHealth()<hp&&target.isAlive(),"battery mouse real native damage");
             need(neutral!=null&&neutral.getHealth()==neutralHp,"battery mouse neutral bystander spared");
             need(actor.getVillagerBrain().getPersonality()==net.conczin.mca.entity.ai.relationship.Personality.INTROVERTED,"native introverted progression");
@@ -149,7 +167,7 @@ public final class HerSummonCombatFixture {
             need(target!=null&&target.isAlive(),"native target persists after lightning");
             State next=new State(s.phase(),s.owner(),s.actor(),s.generation(),List.of(EarthItem.LIGHTER),ORDER.indexOf(EarthItem.LIGHTER)+1,durability(EarthItem.LIGHTER),false,false);
             data.change(next);HerSummonNative.applyAppearance(actor,next);
-            resetTransientCombat(actor);centerPair(actor,target,7);frame(p,actor,target,8.4);target.hurt(p.damageSources().playerAttack(p),1);hp=target.getHealth();return "STARTED lighter";
+            resetTransientCombat(actor);centerPair(actor,target,7);frame(p,actor,target,8.4);alert(p,actor,target);hp=target.getHealth();return "STARTED lighter";
         }
         if(step.equals("lightercheck")){
             need(s.tier()==ORDER.indexOf(EarthItem.LIGHTER)+1&&s.uses()<durability(EarthItem.LIGHTER)&&s.uses()>0,"lighter durability");
@@ -196,7 +214,7 @@ public final class HerSummonCombatFixture {
             nextTarget.getAttribute(Attributes.MAX_HEALTH).setBaseValue(4000);nextTarget.setHealth(nextTarget.getMaxHealth());
             need(level.addFreshEntity(nextTarget),"canon utility target spawn");targetId=nextTarget.getUUID();
             frame(p,actor,nextTarget,7.5);
-            nextTarget.hurt(p.damageSources().playerAttack(p),1);hp=nextTarget.getHealth();mana=TensuraStorages.getExistenceFrom(actor).getMagicule();
+            alert(p,actor,nextTarget);hp=nextTarget.getHealth();mana=TensuraStorages.getExistenceFrom(actor).getMagicule();
             return coil?"STARTED mosquito coil":"STARTED energy tonic";
         }
         if(step.equals("coilcheck")||step.equals("toniccheck")){
@@ -238,7 +256,7 @@ public final class HerSummonCombatFixture {
             next.getAttribute(Attributes.MAX_HEALTH).setBaseValue(4000);next.setHealth(next.getMaxHealth());
             need(level.addFreshEntity(next),"learned target spawn");targetId=next.getUUID();
             frame(p,actor,next,blade?8.4:5.8);
-            next.hurt(p.damageSources().playerAttack(p),1);hp=next.getHealth();
+            alert(p,actor,next);hp=next.getHealth();
             mana=TensuraStorages.getExistenceFrom(actor).getMagicule();
             return blade?"STARTED Magical Blade":"STARTED direct mana strike";
         }
