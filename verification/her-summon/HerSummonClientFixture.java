@@ -118,7 +118,9 @@ public final class HerSummonClientFixture {
                     }
                 }
                 mc.options.setCameraType(CameraType.FIRST_PERSON);
-                mc.options.fov().set(55);mc.options.hideGui=true;trackShowcase(mc);
+                mc.options.fov().set(55);mc.options.hideGui=true;
+                // Suppress the camera operator’s own potion overlay, not target or caster effects.
+                mc.player.removeAllEffects();trackShowcase(mc);
             }
         }
     }

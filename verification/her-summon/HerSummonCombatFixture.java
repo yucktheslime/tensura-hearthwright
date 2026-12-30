@@ -45,6 +45,13 @@ public final class HerSummonCombatFixture {
         try{var f=HerSummonCombat.class.getDeclaredField("ACTIVE");f.setAccessible(true);((Map<?,?>)f.get(null)).remove(actor);}
         catch(ReflectiveOperationException e){throw new AssertionError(e);}
     }
+    private static void centerActor(VillagerEntityMCA actor){
+        actor.getNavigation().stop();actor.setDeltaMovement(Vec3.ZERO);actor.teleportTo(.5,100,.5);
+    }
+    private static void centerPair(VillagerEntityMCA actor,LivingEntity enemy,double gap){
+        centerActor(actor);enemy.setDeltaMovement(Vec3.ZERO);enemy.teleportTo(.5,100,.5+gap);
+        actor.lookAt(enemy,180,180);
+    }
     private static void frame(ServerPlayer p,VillagerEntityMCA actor,LivingEntity target,double distance){
         Vec3 a=actor.position(),b=target.position();Vec3 center=a.add(b).scale(.5);
         Vec3 along=b.subtract(a).multiply(1,0,1).normalize();
@@ -61,7 +68,7 @@ public final class HerSummonCombatFixture {
         if(step.equals("melee")){
             // Exhausted single utility makes the real production AI choose normal melee.
             // Keep the disposable test inside the first 100 ticks, before random return polling.
-            actor.tickCount=1;actor.setNoAi(false);
+            actor.tickCount=1;actor.setNoAi(false);centerActor(actor);
             data.change(new State(s.phase(),s.owner(),s.actor(),s.generation(),List.of(),1,0,false,false));
             actor.setItemSlot(EquipmentSlot.MAINHAND,new ItemStack(Items.IRON_SWORD));
             Vec3 a=actor.position();Zombie enemy=EntityType.HUSK.create(level);
@@ -88,7 +95,7 @@ public final class HerSummonCombatFixture {
             return "PASS Her Summon native melee";
         }
         if(step.equals("start")){
-            actor.setNoAi(false);actor.getInventory().setItem(0,new ItemStack(Items.IRON_SWORD));actor.setItemSlot(EquipmentSlot.MAINHAND,ItemStack.EMPTY);
+            centerActor(actor);resetTransientCombat(actor);actor.setNoAi(false);actor.getInventory().setItem(0,new ItemStack(Items.IRON_SWORD));actor.setItemSlot(EquipmentSlot.MAINHAND,ItemStack.EMPTY);
             // Deterministic four kinds in the disposable CI world; real production tick performs each native action.
             data.change(new State(s.phase(),s.owner(),s.actor(),s.generation(),List.of(EarthItem.SPRAY),1,durability(EarthItem.SPRAY),false,false));
             generation=s.generation();var ex=TensuraStorages.getExistenceFrom(actor);need(ex!=null&&ex.getMagicule()>=3000,"native magicules");
@@ -129,7 +136,7 @@ public final class HerSummonCombatFixture {
             need(target!=null&&target.isAlive(),"native target persists");
             State next=new State(s.phase(),s.owner(),s.actor(),s.generation(),List.of(EarthItem.BATTERY_MOUSE),2,durability(EarthItem.BATTERY_MOUSE),false,false);
             data.change(next);HerSummonNative.applyAppearance(actor,next);
-            frame(p,actor,target,8.4);target.hurt(p.damageSources().playerAttack(p),1);hp=target.getHealth();return "STARTED battery mouse";
+            resetTransientCombat(actor);centerPair(actor,target,7);frame(p,actor,target,8.4);target.hurt(p.damageSources().playerAttack(p),1);hp=target.getHealth();return "STARTED battery mouse";
         }
         if(step.equals("mousecheck")){
             need(s.tier()==2&&s.uses()<durability(EarthItem.BATTERY_MOUSE)&&s.uses()>0,"battery mouse durability");
@@ -142,7 +149,7 @@ public final class HerSummonCombatFixture {
             need(target!=null&&target.isAlive(),"native target persists after lightning");
             State next=new State(s.phase(),s.owner(),s.actor(),s.generation(),List.of(EarthItem.LIGHTER),ORDER.indexOf(EarthItem.LIGHTER)+1,durability(EarthItem.LIGHTER),false,false);
             data.change(next);HerSummonNative.applyAppearance(actor,next);
-            frame(p,actor,target,8.4);target.hurt(p.damageSources().playerAttack(p),1);hp=target.getHealth();return "STARTED lighter";
+            resetTransientCombat(actor);centerPair(actor,target,7);frame(p,actor,target,8.4);target.hurt(p.damageSources().playerAttack(p),1);hp=target.getHealth();return "STARTED lighter";
         }
         if(step.equals("lightercheck")){
             need(s.tier()==ORDER.indexOf(EarthItem.LIGHTER)+1&&s.uses()<durability(EarthItem.LIGHTER)&&s.uses()>0,"lighter durability");
@@ -152,6 +159,7 @@ public final class HerSummonCombatFixture {
         }
         if(step.equals("heal")){
             if(target!=null)target.discard();
+            resetTransientCombat(actor);centerActor(actor);
             // Exercise the real native effect at its later tier without waiting for numerous random returns in CI.
             State next=new State(s.phase(),s.owner(),s.actor(),s.generation(),List.of(EarthItem.BANDAGE),ORDER.indexOf(EarthItem.BANDAGE)+1,durability(EarthItem.BANDAGE),false,false);data.change(next);HerSummonNative.applyAppearance(actor,next);
             p.teleportTo(actor.getX()+2.0,actor.getY(),actor.getZ()-2.0);p.lookAt(EntityAnchorArgument.Anchor.EYES,actor.getEyePosition());
@@ -166,6 +174,7 @@ public final class HerSummonCombatFixture {
             p.teleportTo(actor.getX()+2.6,actor.getY()+.15,actor.getZ()-3.8);actor.lookAt(p,180,180);p.lookAt(EntityAnchorArgument.Anchor.EYES,actor.position().add(0,1.15,0));return "PASS Her Summon bandage, native durability, local gear intact";
         }
         if(step.equals("pharmacy")){
+            resetTransientCombat(actor);centerActor(actor);
             State next=new State(s.phase(),s.owner(),s.actor(),s.generation(),List.of(EarthItem.PHARMACY_KIT),ORDER.indexOf(EarthItem.PHARMACY_KIT)+1,durability(EarthItem.PHARMACY_KIT),false,false);
             data.change(next);HerSummonNative.applyAppearance(actor,next);
             p.teleportTo(actor.getX()+3.7,actor.getY(),actor.getZ()-3.0);p.lookAt(EntityAnchorArgument.Anchor.EYES,actor.position().add(0,1.15,0));
@@ -178,6 +187,7 @@ public final class HerSummonCombatFixture {
         }
         if(step.equals("coil")||step.equals("tonic")){
             boolean coil=step.equals("coil");if(target!=null)target.discard();
+            resetTransientCombat(actor);centerActor(actor);
             EarthItem utility=coil?EarthItem.MOSQUITO_COIL:EarthItem.ENERGY_TONIC;
             State next=new State(s.phase(),s.owner(),s.actor(),s.generation(),List.of(utility),ORDER.indexOf(utility)+1,durability(utility),false,false);
             data.change(next);HerSummonNative.applyAppearance(actor,next);
@@ -191,7 +201,7 @@ public final class HerSummonCombatFixture {
         }
         if(step.equals("coilcheck")||step.equals("toniccheck")){
             boolean coil=step.equals("coilcheck");EarthItem item=coil?EarthItem.MOSQUITO_COIL:EarthItem.ENERGY_TONIC;
-            need(s.tier()==ORDER.indexOf(item)+1&&s.uses()<durability(item)&&s.uses()>0,"new utility finite durability");
+            need(s.tier()==ORDER.indexOf(item)+1&&s.uses()<durability(item)&&s.uses()>0,"new utility finite durability stage="+s.tier()+" uses="+s.uses()+" expected="+durability(item));
             need(target!=null&&target.isAlive()&&target.getHealth()<hp,"actual new utility damage");
             need(TensuraStorages.getExistenceFrom(actor).getMagicule()<mana,"new utility magicule cost");
             need(neutral!=null&&neutral.getHealth()==neutralHp,"neutral preserved");
@@ -221,7 +231,7 @@ public final class HerSummonCombatFixture {
                 heldLegend=actor.getMainHandItem();actor.setItemSlot(EquipmentSlot.MAINHAND,ItemStack.EMPTY);
             }
             // Recreate the transient combat cache as a native actor reload would; no production test seam.
-            resetTransientCombat(actor);
+            resetTransientCombat(actor);centerActor(actor);
             p.setHealth(p.getMaxHealth());actor.setHealth(actor.getMaxHealth());
             Vec3 a=actor.position();Zombie next=EntityType.HUSK.create(level);need(next!=null,"learned native target");
             next.setPos(a.x,a.y,a.z+(blade?7:3));next.setNoAi(true);next.setPersistenceRequired();
