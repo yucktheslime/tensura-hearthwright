@@ -61,7 +61,7 @@ public final class HerSummonVfxClient {
     public static void accept(HerSummonCastPayload p){
         if(p.length()<1||p.length()>80)return;
         if(ACTIVE.size()>48)ACTIVE.remove(ACTIVE.keySet().iterator().next());
-        LEARNED.remove(p.actor());ACTIVE.put(p.actor(),new Cue(p,System.nanoTime()));
+        LEARNED.remove(p.actor());ACTIVE.put(p.actor(),new Cue(p,System.nanoTime()));EarthItemRenderer.accept(p);
     }
     public static Cue current(int actor){Cue c=ACTIVE.get(actor);return c!=null&&c.age()<c.data.length()?c:null;}
     public static LearnedCue currentLearned(int actor){LearnedCue c=LEARNED.get(actor);return c!=null&&c.age()<c.data.length()?c:null;}
@@ -71,6 +71,8 @@ public final class HerSummonVfxClient {
     @SubscribeEvent public static void render(RenderLevelStageEvent e){
         if(e.getStage()!=RenderLevelStageEvent.Stage.AFTER_PARTICLES)return;
         var mc=Minecraft.getInstance();if(mc.level==null){ACTIVE.clear();LEARNED.clear();return;}
+        EarthItemRenderer.render(e);
+        for(Cue c:ACTIVE.values())if(c.data.phase()==0&&EarthItemRenderer.draws(c.data)&&c.age()<c.data.length()&&e.getCamera().getPosition().distanceToSqr(c.data.from())<128*128)EarthItemRenderer.ready(mc,e,c.data,c.age()/c.data.length());
         if(ACTIVE.isEmpty()&&LEARNED.isEmpty())return;
         Vec3 camera=e.getCamera().getPosition();PoseStack stack=e.getPoseStack();var buffers=mc.renderBuffers().bufferSource();
         stack.pushPose();stack.translate(-camera.x,-camera.y,-camera.z);
@@ -80,7 +82,7 @@ public final class HerSummonVfxClient {
             while(it.hasNext()){
                 Cue c=it.next();HerSummonCastPayload d=c.data;double age=c.age(),t=age/d.length();
                 if(t>=1){it.remove();continue;}if(camera.distanceToSqr(d.from())>128*128)continue;
-                if(d.kind()==EarthItem.LASER_POINTER){laser(mc,buffers,pose,camera,d,t);continue;}
+                if(EarthItemRenderer.draws(d))continue;
                 Vec3 start=d.from(),end=d.to();
                 if(d.phase()==0){
                     var entity=mc.level.getEntity(d.actor());
@@ -95,7 +97,7 @@ public final class HerSummonVfxClient {
                         case PHARMACY_KIT -> pharmacy(buffers,pose,camera,end,t);
                         case MOSQUITO_COIL -> coil(buffers,pose,camera,end,age,t);
                         case ENERGY_TONIC -> tonic(mc,buffers,pose,camera,d,start,end,age,t);
-                        case LASER_POINTER -> {} // Handled without change above.
+                        case LASER_POINTER -> {} // EarthItemRenderer
                     }
                 }
             }
@@ -115,28 +117,6 @@ public final class HerSummonVfxClient {
             buffers.endBatch(INK);buffers.endBatch(VAPOR);buffers.endBatch(FLAME);
             buffers.endBatch(SOFT);buffers.endBatch(LUMEN);buffers.endBatch(GLOW);buffers.endBatch(CORE);stack.popPose();
         }
-    }
-
-    /** Preserve the existing placeholder completely; Claude owns the actual laser. */
-    private static void laser(Minecraft mc,MultiBufferSource.BufferSource buffers,Matrix4f pose,Vec3 camera,HerSummonCastPayload d,double t){
-        double envelope=Math.min(1,t*6)*Math.min(1,(1-t)*4);
-        var glow=buffers.getBuffer(GLOW);Vec3 start=d.from(),end=d.to();
-        if(d.phase()==0){
-            var entity=mc.level.getEntity(d.actor());if(entity!=null)start=entity.position().add(0,entity.getBbHeight()*.68,0).add(entity.getLookAngle().scale(.45));
-            Vec3 dir=end.subtract(start).normalize();if(dir.lengthSqr()<.1)dir=UP;
-            ring(glow,pose,start,dir,.22+.2*t,.025,0xff4048,(int)(80*envelope),30);
-            ring(glow,pose,start,dir,.55*(1-t)+.10,.02,0xff4048,(int)(90*envelope),28);
-            return;
-        }
-        Vec3 dir=end.subtract(start).normalize();if(dir.lengthSqr()<.1)return;
-        var core=buffers.getBuffer(CORE);
-        tube(core,pose,start,end,.038+.025*envelope,.035,0xffede7,255,14);
-        buffers.endBatch(CORE);glow=buffers.getBuffer(GLOW);
-        tube(glow,pose,start,end,.11,.075,0xff3012,(int)(170*envelope),14);
-        tube(glow,pose,start,end,.21,.13,0xff5832,(int)(50*envelope),14);
-        ring(glow,pose,end,dir,.20+t*1.0,.035,0xff6a35,(int)(120*(1-t)),32);
-        ring(glow,pose,start,dir,.15+t*.55,.025,0xffc282,(int)(110*(1-t)),32);
-        sparks(glow,pose,end,dir,t,0xffb963,12);
     }
 
     /* Non-laser cinematics use a short release, longer residual motion, and a

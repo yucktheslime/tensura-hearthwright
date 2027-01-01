@@ -215,13 +215,13 @@ public final class HerSummonCombat {
         Vec3 from=actor.getEyePosition().add(actor.getLookAngle().scale(.35)),to=target.getEyePosition();
         if(healing){
             target.heal(item==EarthItem.BANDAGE?Math.min(14,target.getMaxHealth()*.3f):Math.min(70,target.getMaxHealth()*.75f));
-            level.playSound(null,target.blockPosition(),SoundEvents.AMETHYST_BLOCK_CHIME,SoundSource.NEUTRAL,1f,.9f);
+            sound(level,target.position(),item==EarthItem.BANDAGE?"bandage":"pharmacy",item==EarthItem.BANDAGE?1.5f:6);
         }else if(item==EarthItem.SPRAY){
             // Story-inspired aerosol flash and blast; no terrain edits. Distinct from Claude's laser work.
             Vec3 center=target.getBoundingBox().getCenter();
             for(LivingEntity hit:level.getEntitiesOfClass(LivingEntity.class,target.getBoundingBox().inflate(5),e->safeHostile(actor,owner,e)&&e.distanceToSqr(target)<25&&actor.getSensing().hasLineOfSight(e)))
                 nativeHit(level,actor,hit,TensuraDamageTypes.LIGHT_ELEMENTAL,power(actor,350));
-            level.playSound(null,target.blockPosition(),SoundEvents.GENERIC_EXPLODE.value(),SoundSource.NEUTRAL,1.0f,.7f);
+            sound(level,target.position(),"spray",8);
         }else if(item==EarthItem.BATTERY_MOUSE){
             // Ch5–6: the wireless mouse/battery serves as the Earth lightning conduit. No terrain edits.
             for(LivingEntity hit:level.getEntitiesOfClass(LivingEntity.class,target.getBoundingBox().inflate(4),e->safeHostile(actor,owner,e)&&e.distanceToSqr(target)<16&&actor.getSensing().hasLineOfSight(e)))
@@ -245,8 +245,13 @@ public final class HerSummonCombat {
                 nativeHit(level,actor,hit,TensuraDamageTypes.MAGIC_GENERIC,power(actor,345));
             level.playSound(null,actor.blockPosition(),SoundEvents.PLAYER_ATTACK_SWEEP,SoundSource.NEUTRAL,1.2f,.7f);
         }else if(item==EarthItem.LASER_POINTER){
-            nativeHit(level,actor,target,TensuraDamageTypes.LIGHT_ELEMENTAL,90);
-            level.playSound(null,actor.blockPosition(),SoundEvents.BEACON_ACTIVATE,SoundSource.NEUTRAL,1.2f,1.5f);
+            // One thin line that goes through everybody who stands in it. The land only looks melted, no block is ever touched.
+            Vec3 dir=to.subtract(from).normalize();double reach=from.distanceTo(to)+16;
+            for(LivingEntity enemy:level.getEntitiesOfClass(LivingEntity.class,actor.getBoundingBox().inflate(reach),e->e==target||safeHostile(actor,owner,e)&&actor.getSensing().hasLineOfSight(e))){
+                Vec3 dv=enemy.getBoundingBox().getCenter().subtract(from);double along=dv.dot(dir);
+                if(enemy==target||along>0&&along<reach&&dv.subtract(dir.scale(along)).length()<=.6+enemy.getBbWidth()*.5)nativeHit(level,actor,enemy,TensuraDamageTypes.LIGHT_ELEMENTAL,power(actor,enemy==target?420:260));
+            }
+            sound(level,actor.position(),"laser",10);
         }else{
             // Narrow directional sweep, no fire block placements, and only the selected threat plus hostile enemies actually in its corridor.
             Vec3 dir=to.subtract(from).normalize();
@@ -258,9 +263,14 @@ public final class HerSummonCombat {
                     if(nativeHit(level,actor,enemy,TensuraDamageTypes.FIRE_ELEMENTAL,power(actor,220)))enemy.igniteForSeconds(3);
                 }
             }
-            level.playSound(null,actor.blockPosition(),SoundEvents.BLAZE_SHOOT,SoundSource.NEUTRAL,1.3f,.55f);
+            sound(level,actor.position(),"lighter",3);
         }
-        HerSummonCastPayload.send(level,actor,item,1,switch(item){case LASER_POINTER->20;case SPRAY->42;case BATTERY_MOUSE->55;case LIGHTER->35;case BANDAGE->24;case PHARMACY_KIT->60;case MOSQUITO_COIL->80;case ENERGY_TONIC->70;},from,to);
+        HerSummonCastPayload.send(level,actor,item,1,switch(item){case LASER_POINTER->80;case SPRAY->64;case BATTERY_MOUSE->55;case LIGHTER->40;case BANDAGE->40;case PHARMACY_KIT->80;case MOSQUITO_COIL->80;case ENERGY_TONIC->70;},from,to);
+    }
+    /** Our own sound, heard about sixteen blocks away for each point of volume; the files themselves are no louder for it. */
+    private static void sound(ServerLevel level,Vec3 at,String name,float volume){
+        var event=net.minecraft.sounds.SoundEvent.createVariableRangeEvent(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("tensura_hearthwright","her_summon."+name));
+        level.playSound(null,at.x,at.y+1,at.z,net.minecraft.core.Holder.direct(event),SoundSource.NEUTRAL,volume,1f);
     }
     private static void coilPulse(ServerLevel level,VillagerEntityMCA actor,ServerPlayer owner,Vec3 center){
         var box=new net.minecraft.world.phys.AABB(center.x-8,center.y-2,center.z-8,center.x+8,center.y+7,center.z+8);

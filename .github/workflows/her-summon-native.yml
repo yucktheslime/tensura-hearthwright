@@ -1,11 +1,11 @@
 name: Her Summon native contract
 on:
   push:
-    branches: [rodwave/her-summon-native]
+    branches: [rodwave/her-summon-native, claude/her-summon]
 permissions:
   contents: read
 concurrency:
-  group: her-summon-native
+  group: her-summon-native-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   contract:
