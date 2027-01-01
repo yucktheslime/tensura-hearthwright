@@ -173,7 +173,7 @@ public final class HerSummonCombat {
                 for(int j=0;j<inv.getContainerSize();j++){
                     var stack=inv.getItem(j);
                     if(stack.getItem() instanceof net.minecraft.world.item.SwordItem||stack.getItem() instanceof net.minecraft.world.item.AxeItem){
-                        actor.setItemSlot(EquipmentSlot.MAINHAND,inv.removeItem(j,1));break;
+                        actor.setItemSlot(EquipmentSlot.MAINHAND,stack);break; // stays in the bag, see equipLegendary
                     }
                 }
             }
@@ -278,22 +278,24 @@ public final class HerSummonCombat {
             nativeHit(level,actor,hit,TensuraDamageTypes.FIRE_ELEMENTAL,power(actor,78));
         }
     }
-    /** Move the actual gifted sword, never manufacture a duplicate or overwrite held gear. */
+    /** MCA empties a villager's hands after a fight, so what he fights with stays in his bag and his hand only holds that same stack.
+     * Taking it out of the bag would lose it for good. */
     private static boolean equipLegendary(VillagerEntityMCA actor){
-        if(actor.getMainHandItem().is(HerSummonNative.LEGENDARY_SWORDS))return true;
-        if(actor.getOffhandItem().is(HerSummonNative.LEGENDARY_SWORDS)){
-            var old=actor.getMainHandItem();var sword=actor.getOffhandItem();
-            actor.setItemSlot(EquipmentSlot.OFFHAND,old);actor.setItemSlot(EquipmentSlot.MAINHAND,sword);return true;
-        }
         var inv=actor.getInventory();
-        for(int i=0;i<inv.getContainerSize();i++){
-            var stack=inv.getItem(i);
-            if(stack.is(HerSummonNative.LEGENDARY_SWORDS)&&stack.getCount()==1){
-                var sword=inv.removeItem(i,1);var old=actor.getMainHandItem();
-                inv.setItem(i,old);actor.setItemSlot(EquipmentSlot.MAINHAND,sword);return true;
-            }
+        for(EquipmentSlot slot:new EquipmentSlot[]{EquipmentSlot.MAINHAND,EquipmentSlot.OFFHAND})if(!keep(actor,slot))return actor.getMainHandItem().is(HerSummonNative.LEGENDARY_SWORDS);
+        for(int i=0;i<inv.getContainerSize();i++)if(inv.getItem(i).is(HerSummonNative.LEGENDARY_SWORDS)){
+            if(actor.getOffhandItem()==inv.getItem(i))actor.setItemSlot(EquipmentSlot.OFFHAND,net.minecraft.world.item.ItemStack.EMPTY);
+            if(actor.getMainHandItem()!=inv.getItem(i))actor.setItemSlot(EquipmentSlot.MAINHAND,inv.getItem(i));
+            return true;
         }
         return false;
+    }
+    /** What is only in his hand goes into the bag as well. False if there is no room for it. */
+    private static boolean keep(VillagerEntityMCA actor,EquipmentSlot slot){
+        var held=actor.getItemBySlot(slot);if(held.isEmpty())return true;var inv=actor.getInventory();int free=-1;
+        for(int i=0;i<inv.getContainerSize();i++){var in=inv.getItem(i);if(in==held||net.minecraft.world.item.ItemStack.matches(in,held))return true;if(in.isEmpty()&&free<0)free=i;}
+        if(free<0)return false;
+        inv.setItem(free,held);return true;
     }
     private static void releaseLearned(ServerLevel level,State s,VillagerEntityMCA actor,ServerPlayer owner,LivingEntity target,LearnedMove move){
         boolean blade=move==LearnedMove.MAGICAL_BLADE;
