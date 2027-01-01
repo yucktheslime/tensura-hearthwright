@@ -116,6 +116,7 @@ public final class Pictures {
             }); view(mc, net.minecraft.client.CameraType.FIRST_PERSON); mc.options.hideGui = false; next(); }
             case 6 -> { if (t < 60) return; film(mc, CASTS.get(cast).name, 4); next(); }
             case 7 -> { Cast c = CASTS.get(cast); if (t == 4) cue(mc, c, 0, c.charge + 40); if (t == 4 + c.charge) { cue(mc, c, 1, 0); cue(mc, c, 2, c.fly); } if (t == 4 + c.charge + c.fly) { cue(mc, c, 3, c.stay); if (c.page == Page.WHITE_NOVA) server(mc, p -> { commands(p, "gamemode survival"); scar(p, new net.minecraft.world.phys.Vec3(x, top(p, x, z + c.far), z + c.far), (int) c.wide); }); }
+                if (c.page == Page.WHITE_NOVA && t == 4 + c.charge + c.fly + 12) server(mc, p -> commands(p, "kill @e[type=!player]")); // the real spell deals at least 247 damage at the rim
                 if (c.page == Page.ABYSSAL_THRONE && t == 4 + c.charge + 176) server(mc, p -> commands(p, "kill @e[type=!player]")); // what the spell does to them at this moment
                 if (t > 10 + c.charge + c.fly + c.stay) { film(mc, null, 0); say(c.name + " camera is " + mc.options.getCameraType() + ", " + filmed + " pictures"); next(); } }
             case 8 -> { if (t < 60) return; if (++cast < CASTS.size()) { phase = 5; at = ticks; return; } say("FINISHED"); Runtime.getRuntime().halt(0); }
