@@ -128,7 +128,7 @@ public final class HerSummonCombat {
         if(!safeHostile(actor,owner,enemy)){
             if(c.threat!=null)McaBridge.clearAttackTargetIfMatches(actor,c.threat.target());c.threat=null;enemy=null;
         }
-        LivingEntity heal=owner.getHealth()<owner.getMaxHealth()-1?owner:actor.getHealth()<actor.getMaxHealth()-1?actor:null;
+        LivingEntity heal=owner.getHealth()<owner.getMaxHealth()-1?owner:actor.getHealth()<actor.getMaxHealth()-1?actor:hurtFriend(level,actor,owner);
         EarthItem item=state.supplies().isEmpty()?null:state.supplies().getFirst();
         if(state.mastered()){
             if(heal!=null&&energy(actor,cost(EarthItem.PHARMACY_KIT)))item=EarthItem.PHARMACY_KIT;
@@ -149,7 +149,6 @@ public final class HerSummonCombat {
                         int charge=move==LearnedMove.MAGICAL_BLADE?34:20;
                         c.cast=new Cast(null,move,enemy.getUUID(),now+charge,now+charge+5,state.generation());c.cursor++;
                         HerSummonLearnedPayload.send(level,actor,move,0,charge,actor.getEyePosition(),enemy.getEyePosition());
-                        level.playSound(null,actor.blockPosition(),SoundEvents.AMETHYST_BLOCK_CHIME,SoundSource.NEUTRAL,.85f,.55f);
                         return;
                     }
                 }
@@ -166,7 +165,6 @@ public final class HerSummonCombat {
             c.cast=new Cast(item,null,intended.getUUID(),now+charge,now+charge+5,state.generation());
             if(state.mastered()&&intended==enemy)c.cursor++;
             HerSummonCastPayload.send(level,actor,item,0,charge,actor.getEyePosition(),intended.getEyePosition());
-            level.playSound(null,actor.blockPosition(),SoundEvents.AMETHYST_BLOCK_CHIME,SoundSource.NEUTRAL,.7f,.8f);
             return;
         }
         if(enemy!=null){
@@ -198,8 +196,17 @@ public final class HerSummonCombat {
         @Override public boolean canUse(){return valid()&&super.canUse();}
         @Override public boolean canContinueToUse(){return valid()&&super.canContinueToUse();}
     }
-    private static double range(EarthItem item){return switch(item){case LASER_POINTER->28;case SPRAY->20;case BATTERY_MOUSE->24;case LIGHTER->14;case BANDAGE->3.5;case PHARMACY_KIT->8;case MOSQUITO_COIL->10;case ENERGY_TONIC->18;};}
+    private static double range(EarthItem item){return switch(item){case LASER_POINTER->28;case SPRAY->20;case BATTERY_MOUSE->24;case LIGHTER->14;case BANDAGE->10;case PHARMACY_KIT->10;case MOSQUITO_COIL->10;case ENERGY_TONIC->18;};}
     private static double cost(EarthItem item){return switch(item){case LASER_POINTER->1200;case SPRAY->1400;case BATTERY_MOUSE->1700;case LIGHTER->1600;case BANDAGE->250;case PHARMACY_KIT->1800;case MOSQUITO_COIL->2400;case ENERGY_TONIC->2200;};}
+    /** Another player close by who has not just attacked his summoner or him. */
+    private static boolean friend(VillagerEntityMCA actor,ServerPlayer owner,LivingEntity who){
+        return who instanceof ServerPlayer p&&p!=owner&&p.isAlive()&&!p.isSpectator()&&!p.isCreative()&&p.level()==actor.level()&&actor.distanceToSqr(p)<=10*10
+            &&owner.getLastHurtByMob()!=p&&actor.getLastHurtByMob()!=p;
+    }
+    private static LivingEntity hurtFriend(ServerLevel level,VillagerEntityMCA actor,ServerPlayer owner){
+        ServerPlayer worst=null;for(ServerPlayer p:level.players())if(friend(actor,owner,p)&&p.getHealth()<p.getMaxHealth()-1&&(worst==null||p.getHealth()/p.getMaxHealth()<worst.getHealth()/worst.getMaxHealth()))worst=p;
+        return worst;
+    }
     private static boolean energy(VillagerEntityMCA actor,double cost){
         var e=TensuraStorages.getExistenceFrom(actor);
         return e!=null&&Double.isFinite(e.getMagicule())&&e.getMagicule()>=cost;
@@ -208,7 +215,7 @@ public final class HerSummonCombat {
         if(!actorMatches(actor,s)||s.supplies().isEmpty()||!s.supplies().contains(item)||!energy(actor,cost(item))||actor.distanceToSqr(target)>range(item)*range(item))return;
         boolean healing=item==EarthItem.BANDAGE||item==EarthItem.PHARMACY_KIT;
         if(healing){
-            if((target!=owner&&target!=actor)||!target.isAlive()||target.getHealth()>=target.getMaxHealth()||actor.distanceToSqr(target)>RANGE*RANGE)return;
+            if((target!=owner&&target!=actor&&!friend(actor,owner,target))||!target.isAlive()||target.getHealth()>=target.getMaxHealth()||actor.distanceToSqr(target)>RANGE*RANGE)return;
         }else if(!safeHostile(actor,owner,target))return;
         if(target!=actor&&!actor.getSensing().hasLineOfSight(target))return;
         // Break once when the actual spell is released. A resisted native hit is still expenditure.
@@ -249,10 +256,10 @@ public final class HerSummonCombat {
             level.playSound(null,actor.blockPosition(),SoundEvents.PLAYER_ATTACK_SWEEP,SoundSource.NEUTRAL,1.2f,.7f);
         }else if(item==EarthItem.LASER_POINTER){
             // One thin line that goes through everybody who stands in it. The land only looks melted, no block is ever touched.
-            Vec3 dir=to.subtract(from).normalize();double reach=from.distanceTo(to)+16;
+            Vec3 dir=to.subtract(from).normalize();double reach=from.distanceTo(to)+24;
             for(LivingEntity enemy:level.getEntitiesOfClass(LivingEntity.class,actor.getBoundingBox().inflate(reach),e->e==target||safeHostile(actor,owner,e)&&actor.getSensing().hasLineOfSight(e))){
                 Vec3 dv=enemy.getBoundingBox().getCenter().subtract(from);double along=dv.dot(dir);
-                if(enemy==target||along>0&&along<reach&&dv.subtract(dir.scale(along)).length()<=.6+enemy.getBbWidth()*.5)nativeHit(level,actor,enemy,TensuraDamageTypes.LIGHT_ELEMENTAL,power(actor,enemy==target?420:260));
+                if(enemy==target||along>0&&along<reach&&dv.subtract(dir.scale(along)).length()<=1.6+enemy.getBbWidth()*.5)nativeHit(level,actor,enemy,TensuraDamageTypes.LIGHT_ELEMENTAL,power(actor,enemy==target?700:450));
             }
             sound(level,actor.position(),"laser",10);
         }else{
@@ -268,7 +275,7 @@ public final class HerSummonCombat {
             }
             sound(level,actor.position(),"lighter",3);
         }
-        HerSummonCastPayload.send(level,actor,item,1,switch(item){case LASER_POINTER->80;case SPRAY->64;case BATTERY_MOUSE->55;case LIGHTER->40;case BANDAGE->40;case PHARMACY_KIT->80;case MOSQUITO_COIL->80;case ENERGY_TONIC->70;},from,to);
+        HerSummonCastPayload.send(level,actor,item,1,switch(item){case LASER_POINTER->80;case SPRAY->64;case BATTERY_MOUSE->55;case LIGHTER->64;case BANDAGE->44;case PHARMACY_KIT->80;case MOSQUITO_COIL->80;case ENERGY_TONIC->70;},from,to);
     }
     /** Our own sound, heard about sixteen blocks away for each point of volume; the files themselves are no louder for it. */
     private static void sound(ServerLevel level,Vec3 at,String name,float volume){

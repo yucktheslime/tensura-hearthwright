@@ -32,7 +32,7 @@ final class EarthItemRenderer {
     private static final GlowMesh MESH = new GlowMesh();
     private static final EarthItemScenes SCENE = new EarthItemScenes(MESH);
     /** floor: the ground below the target. scar: where the laser touches the land. Both are looked up once. */
-    private record Live(HerSummonCastPayload cast, long start, Level level, double floor, double[][] scar) { double age() { return (System.nanoTime() - start) / 50_000_000d; } }
+    private record Live(HerSummonCastPayload cast, long start, Level level, double floor, double[][] scar, int healed) { double age() { return (System.nanoTime() - start) / 50_000_000d; } }
     private static final List<Live> LIVE = new ArrayList<>();
 
     private static final class Types extends RenderStateShard {
@@ -53,7 +53,11 @@ final class EarthItemRenderer {
         Level level = Minecraft.getInstance().level;
         if (level == null || p.phase() != 1 || !draws(p)) return;
         if (LIVE.size() > 23) LIVE.remove(0);
-        LIVE.add(new Live(p, System.nanoTime(), level, floor(level, p.to()), p.kind() == EarthItem.LASER_POINTER ? scar(level, p.from(), p.to()) : null));
+        LIVE.add(new Live(p, System.nanoTime(), level, floor(level, p.to()), p.kind() == EarthItem.LASER_POINTER ? scar(level, p.from(), p.to()) : null, p.kind() == EarthItem.BANDAGE || p.kind() == EarthItem.PHARMACY_KIT ? healed(level, p.to()) : -1));
+    }
+    /** Whoever stands where the healing goes, player or villager. */
+    private static int healed(Level level, Vec3 eyes) {
+        int id = -1; double best = 4; for (var e : level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, new net.minecraft.world.phys.AABB(eyes, eyes).inflate(2.5))) { double d = e.getEyePosition().distanceToSqr(eyes); if (d < best) { best = d; id = e.getId(); } } return id;
     }
     private static double floor(Level level, Vec3 at) {
         HitResult hit = level.clip(new ClipContext(at, at.add(0, -6, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, net.minecraft.world.phys.shapes.CollisionContext.empty()));
@@ -80,8 +84,8 @@ final class EarthItemRenderer {
         Matrix4f pose = event.getPoseStack().last().pose();
         for (Live l : LIVE) {
             HerSummonCastPayload d = l.cast; if (cam.distanceToSqr(d.from()) > 160 * 160) continue; SCENE.dims = cam.distanceToSqr(d.from()) < 48 * 48; MESH.clear();
-            double[] hand = {d.from().x, d.from().y, d.from().z}, to = {d.to().x, d.to().y, d.to().z}, feet = {to[0], l.floor, to[2]}; double age = l.age(); int seed = d.actor() * 31 + d.kind().ordinal();
-            switch (d.kind()) { case LASER_POINTER -> SCENE.laser(age, hand, to, l.scar, seed); case SPRAY -> SCENE.spray(age, hand, to, l.floor, seed); case LIGHTER -> SCENE.lighter(age, hand, to, l.floor, seed); case BANDAGE -> SCENE.bandage(age, feet, seed); case PHARMACY_KIT -> SCENE.pharmacy(age, feet, seed); default -> {} }
+            double[] hand = {d.from().x, d.from().y, d.from().z}, to = {d.to().x, d.to().y, d.to().z}, feet = {to[0], l.floor, to[2]}; if (l.healed >= 0) { var who = mc.level.getEntity(l.healed); if (who != null) { Vec3 at = who.getPosition(event.getPartialTick().getGameTimeDeltaPartialTick(false)); feet = new double[] {at.x, at.y, at.z}; } } double age = l.age(); int seed = d.actor() * 31 + d.kind().ordinal();
+            switch (d.kind()) { case LASER_POINTER -> SCENE.laser(age, hand, to, l.scar, seed); case SPRAY -> SCENE.spray(age, hand, to, l.floor, seed); case LIGHTER -> SCENE.lighter(age, hand, to, l.floor, seed); case BANDAGE -> SCENE.bandage(age, hand, feet, seed); case PHARMACY_KIT -> SCENE.pharmacy(age, feet, seed); default -> {} }
             submit(mc, pose);
         }
     }
