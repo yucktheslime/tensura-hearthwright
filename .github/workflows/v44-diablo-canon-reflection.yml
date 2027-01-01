@@ -1,7 +1,7 @@
 name: Tensura Darkness and Hypnos native reflection
 on:
   push:
-    branches: [rodwave/v50-tensura-status-native, cursor/diablo-visual-rework-9732]
+    branches: [rodwave/v50-tensura-status-native, cursor/diablo-visual-rework-9732, claude/diablo-cutscenes]
   pull_request:
     branches: [main]
 permissions:
@@ -105,6 +105,8 @@ jobs:
           d=src/main/java/dev/yucktheslime/tensurahearthwright
           "$JAVA_HOME/bin/javac" -d "$RUNNER_TEMP/diablo-rules" -cp "$RUNNER_TEMP/diablo-rules"             "$d/modules/shadow/Circuit.java" "$d/modules/crossreverie/CrossReverieTerrainOrder.java" "$d/modules/crossreverie/CrossReverieTerrainPattern.java" verification/diablo-combat-v31/DiabloTerrainOrderTest.java "$d/client/shadow/GlowMesh.java" "$d/client/shadow/GlowPieces.java" "$d/client/shadow/DiabloFluidScenes.java" "$d/client/shadow/DiabloHitScenes.java" "$d/client/shadow/DiabloSigilScenes.java" verification/diablo-combat-v31/DiabloFluidSceneTest.java verification/diablo-combat-v31/DiabloHitSceneTest.java verification/diablo-combat-v31/DiabloSigilSceneTest.java verification/diablo-combat-v31/DarkV48GeometryTest.java verification/diablo-combat-v31/AbyssV49GeometryTest.java
           "$JAVA_HOME/bin/java" -cp "$RUNNER_TEMP/diablo-rules" dev.yucktheslime.tensurahearthwright.client.shadow.DiabloFluidSceneTest
+          "$JAVA_HOME/bin/javac" -d "$RUNNER_TEMP/diablo-rules" -cp "$RUNNER_TEMP/diablo-rules" "$d/client/shadow/BusterCamera.java" "$d/client/shadow/BusterScenes.java" verification/diablo-combat-v31/BusterFilmTest.java
+          "$JAVA_HOME/bin/java" -cp "$RUNNER_TEMP/diablo-rules" dev.yucktheslime.tensurahearthwright.client.shadow.BusterFilmTest
           "$JAVA_HOME/bin/java" -cp "$RUNNER_TEMP/diablo-rules" dev.yucktheslime.tensurahearthwright.modules.crossreverie.DiabloTerrainOrderTest
           "$JAVA_HOME/bin/java" -cp "$RUNNER_TEMP/diablo-rules" dev.yucktheslime.tensurahearthwright.client.shadow.DiabloHitSceneTest
           "$JAVA_HOME/bin/java" -cp "$RUNNER_TEMP/diablo-rules" dev.yucktheslime.tensurahearthwright.client.shadow.DiabloSigilSceneTest

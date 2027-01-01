@@ -57,6 +57,46 @@ public final class CrossReverieCombatVfx {
         Map.entry(Page.FLIGHT,            new Profile(1.3f,1.3f, 0f,0f,false)),
         Map.entry(Page.ABYSSAL_THRONE,    new Profile(3.0f,12f,   .5f,.5f,true))
     );
+    private static final class GateArrows{final Vec3 from;final List<Integer> ids=new ArrayList<>();final List<Vec3> last=new ArrayList<>();GateArrows(Vec3 from){this.from=from;}}
+    private static final Map<Key,GateArrows> GATE_ARROWS=new LinkedHashMap<>();
+    public static boolean isGateArrow(CrossReverieCue c){return c.page()==Page.DARK_ARC_SEEK&&c.phase()==CrossReverieCue.IMPACT&&c.radius()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.GATE_ARROW_COPY;}
+    /** Visual-only flight of the Black Hole Arrow copies made by the Dark Arc Seek gate. */
+    public static boolean gateArrow(CrossReverieCue cue){
+        if(!isGateArrow(cue))return false;
+        ClientLevel level=Minecraft.getInstance().level;if(level==null)return true;
+        Key key=new Key(cue.caster(),cue.nonce());
+        var e=level.getEntity((int)cue.x());if(e==null)return true;
+        Active current=ACTIVE.get(key);
+        GateArrows arrows=GATE_ARROWS.get(key);
+        if(arrows==null||current==null||!isGateArrow(current.cue())){
+            Vec3 from=null;
+            for(Active a:ACTIVE.values())if(a.level()==level&&a.cue().caster()==cue.caster()&&a.cue().page()==Page.DARK_ARC_SEEK&&a.cue().phase()==CrossReverieCue.DESCENT)from=new Vec3(a.cue().x(),a.cue().y(),a.cue().z());
+            var actor=level.getEntity(cue.caster());
+            if(from==null&&actor!=null)from=actor.getEyePosition().add(actor.getLookAngle().multiply(1,0,1).normalize().scale(4));
+            if(from==null)return true;
+            arrows=new GateArrows(from);GATE_ARROWS.put(key,arrows);
+            Vec3 origin=actor==null?from:actor.position().add(0,actor.getBbHeight()*.72,0);
+            ACTIVE.put(key,new Active(cue,level,level.getGameTime(),origin,actor==null?new Vec3(0,0,1):actor.getLookAngle(),List.of()));
+            while(GATE_ARROWS.size()>16)GATE_ARROWS.remove(GATE_ARROWS.keySet().iterator().next());
+            while(ACTIVE.size()>24)ACTIVE.remove(ACTIVE.keySet().iterator().next());
+        }
+        if(arrows.ids.size()<5){arrows.ids.add(e.getId());arrows.last.add(e.position().add(0,e.getBbHeight()*.5,0));}
+        return true;
+    }
+    /** Start point, then one current end point per Black Hole Arrow copy. */
+    public static double[][] gateArrows(CrossReverieCue cue,float partial){
+        if(!isGateArrow(cue))return null;
+        GateArrows arrows=GATE_ARROWS.get(new Key(cue.caster(),cue.nonce()));ClientLevel level=Minecraft.getInstance().level;
+        if(arrows==null||level==null)return null;
+        double[][] out=new double[arrows.ids.size()+1][];
+        out[0]=new double[]{arrows.from.x,arrows.from.y,arrows.from.z};
+        for(int i=0;i<arrows.ids.size();i++){
+            var e=level.getEntity(arrows.ids.get(i));
+            if(e!=null)arrows.last.set(i,e.getPosition(partial).add(0,e.getBbHeight()*.5,0));
+            Vec3 v=arrows.last.get(i);out[i+1]=new double[]{v.x,v.y,v.z};
+        }
+        return out;
+    }
     private record Stone(CrossReverieCue cue,ClientLevel level,long first,long last){}
     private static final Map<Integer,Stone> STONES=new LinkedHashMap<>();
     private static final Map<Key,Long> LADDER=new LinkedHashMap<>();
@@ -210,6 +250,11 @@ public final class CrossReverieCombatVfx {
             {
                 var actor=mc.level.getEntity(c.caster());
                 if(actor==null||!actor.isAlive()){it.remove();continue;}
+                if(isGateArrow(c)){
+                    Vec3 feet=active.origin().subtract(0,actor.getBbHeight()*.72,0);
+                    DiabloFluidRenderer.draw(event,c,age,feet,active.direction(),active.frost());
+                    continue;
+                }
                 if(grandDraws<6){
                     Vec3 feet=c.phase()==CrossReverieCue.CHARGE?actor.getPosition(partial):active.origin().subtract(0,actor.getBbHeight()*.72,0);
                     DiabloFluidRenderer.draw(event,c,age,feet,active.direction(),active.frost());

@@ -102,6 +102,9 @@ public final class CrossReverieAttackProfiles {
     /** Standalone Dark Arc Seek: the same gate stood upright in front of the caster. */
     public static final double FORWARD_GATE_DISTANCE=4;
     public static final int FORWARD_GATE_COPIES=5;
+    public static final float GATE_ARROW_COPY=.25f;
+    /** Keeps the bottom of the whole visible disc 0.3 blocks above the ground. */
+    public static double forwardGateY(double eyeY,double groundY){return Math.max(eyeY,groundY+BOW_GATE_RADIUS*1.25+.3);}
     public static boolean forwardGateCross(double ax,double ay,double az,double bx,double by,double bz,double gx,double gy,double gz,double nx,double nz){
         return gateCross(ax,ay,az,bx,by,bz,gx,gy,gz,nx,0,nz,BOW_GATE_RADIUS);
     }

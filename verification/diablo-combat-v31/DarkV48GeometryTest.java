@@ -31,6 +31,11 @@ public final class DarkV48GeometryTest{
   draw(dark[0],0,80,180,3,0,0,0);check(q()<prev,"capped ladder shows locked sigil");
   draw(dark[3],2,2,144,8,0,1.62,18);int solo=q();
   scene.ladderRelease=true;draw(dark[3],2,2,144,8,0,1.62,18);check(q()>solo+100,"ladder release did not fire every sigil");scene.ladderRelease=false;
+  double raised=dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.forwardGateY(1.62,0);
+  for(int age=12;age<90;age++){draw(dark[0],2,age,100,2.8,0,raised,4);check(black()>20,"raised gate missing");}
+  check(dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.forwardGateCross(0,1.62,0,0,1.62,8,0,raised,4,0,1),"forward shot misses raised gate");
+  for(int age=0;age<26;age++){scene.gateArrows=new double[][]{{0,raised,4},{-6,1,19},{-3,1,17},{0,1,16},{3,1,17},{6,1,19}};draw(dark[0],3,age,26,.25,0,1,16);check(black()>20,"gate arrow copies missing");peak=Math.max(peak,q());count++;}
+  scene.gateArrows=null;
   double[][] five=new double[8][];for(int i=0;i<8;i++)five[i]=new double[]{(i-3.5)*3,1,18};
   scene.copies=five;
   for(int age=0;age<120;age++){draw(Page.MULTIPLEX_MAGIC,2,age,120,8.5,0,1,18);if(age>12)check(m.quads[1]>20&&max(2)<6,"portal missing");peak=Math.max(peak,q());count++;}

@@ -496,7 +496,7 @@ public final class DiabloAttackFixture {
             if(damaged(r.hostile,r.hostileHealth)||damaged(r.secondary,r.secondaryHealth)){fail(p,r,"mirror auto-attacked without native projectile");return;}
             if(!net.neoforged.fml.ModList.get().isLoaded("irons_spellbooks")){fail(p,r,"Iron native projectile unavailable in pinned CI");return;}
             Vec3 gate=CrossReverieSpells.bowGateCenter(p);
-            if(gate==null||Math.abs(gate.y-p.getEyeY())>.5||gate.subtract(p.getEyePosition()).horizontalDistance()<2){fail(p,r,"forward gate missing");return;}
+            if(gate==null||gate.y-CrossReverieAttackProfiles.BOW_GATE_RADIUS*1.25<p.getY()+.29||!CrossReverieAttackProfiles.forwardGateCross(p.getEyePosition().x,p.getEyeY(),p.getEyePosition().z,p.getEyePosition().x+p.getLookAngle().x*8,p.getEyeY(),p.getEyePosition().z+p.getLookAngle().z*8,gate.x,gate.y,gate.z,-Math.sin(Math.toRadians(p.getYRot())),Math.cos(Math.toRadians(p.getYRot())))||gate.subtract(p.getEyePosition()).horizontalDistance()<2){fail(p,r,"forward gate missing");return;}
             Vec3 rear=gate.subtract(p.getEyePosition()).normalize();
             var missile=new io.redspace.ironsspellbooks.entity.spells.magic_missile.MagicMissileProjectile(p.serverLevel(),p);
             missile.setDamage(10);missile.setPos(p.getEyePosition().add(rear.scale(.6)));missile.shoot(rear);
