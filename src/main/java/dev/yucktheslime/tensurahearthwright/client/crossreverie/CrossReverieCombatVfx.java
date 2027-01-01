@@ -202,6 +202,8 @@ public final class CrossReverieCombatVfx {
         if(actor!=null)CrossReverieSealRenderer.receive(cue,level,actor,actor.position(),direction);
         while(ACTIVE.size()>24)ACTIVE.remove(ACTIVE.keySet().iterator().next());
     }
+    /** The domain keeps its last picture this long while the server's end signal is on its way; the next phase replaces it. */
+    private static int hold(CrossReverieCue c){return c.page()==Page.ABYSSAL_THRONE&&c.phase()==CrossReverieCue.DESCENT?10:0;}
     public static void render(RenderLevelStageEvent event){
         if(event.getStage()==RenderLevelStageEvent.Stage.AFTER_WEATHER){
             // Drawn after the clouds so the domain sky covers them.
@@ -213,7 +215,8 @@ public final class CrossReverieCombatVfx {
                 if(c.page()!=Page.ABYSSAL_THRONE||active.level()!=mc.level)continue;
                 float age=mc.level.getGameTime()-active.start()+partial;
                 var actor=mc.level.getEntity(c.caster());
-                if(actor==null||age<0||age>=DiabloFluidScenes.visualLife(c.page(),c.phase(),c.ticks()))continue;
+                if(actor==null||age<0||age>=DiabloFluidScenes.visualLife(c.page(),c.phase(),c.ticks())+hold(c))continue;
+                if(hold(c)>0)age=Math.min(age,c.ticks()-.01f);
                 Vec3 feet=c.phase()==CrossReverieCue.CHARGE?actor.getPosition(partial):active.origin().subtract(0,actor.getBbHeight()*.72,0);
                 DiabloFluidRenderer.draw(event,c,age,feet,active.direction(),active.frost());
                 CrossReverieSealRenderer.draw(event,c,age,actor,feet,active.direction());
@@ -244,7 +247,7 @@ public final class CrossReverieCombatVfx {
             Active active=it.next().getValue();
             CrossReverieCue c=active.cue();
             float age=mc.level.getGameTime()-active.start()+partial;
-            int visualLife=DiabloFluidScenes.visualLife(c.page(),c.phase(),c.ticks());
+            int visualLife=DiabloFluidScenes.visualLife(c.page(),c.phase(),c.ticks())+hold(c);
             if(active.level()!=mc.level||age<0||age>=visualLife){it.remove();continue;}
             if(c.page()==Page.ABYSSAL_THRONE)continue;
             {
