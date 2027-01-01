@@ -34,9 +34,10 @@ public final class JinkyungModelLayer extends RenderLayer<VillagerEntityMCA,Vill
     private static final java.util.Set<String> HD_RENDERED=new java.util.HashSet<>();
     private final JinkyungStyleMesh[] styles=new JinkyungStyleMesh[dev.yucktheslime.tensurahearthwright.modules.hersummon.HerSummonContract.MAX_TIER];
     private final ModelPart authored;
+    private final JinkyungStage1Model stage1;
     private static final java.util.Set<java.util.UUID> RENDERED=new java.util.HashSet<>();
     public JinkyungModelLayer(RenderLayerParent<VillagerEntityMCA,VillagerEntityModelMCA<VillagerEntityMCA>> parent){
-        super(parent);authored=bake();int loaded=0;for(int i=0;i<styles.length;i++){styles[i]=JinkyungStyleMesh.load(i+1);if(styles[i]!=null)loaded|=1<<i;}styleMask=loaded;ready=authored!=null||styles[0]!=null;
+        super(parent);authored=bake();stage1=JinkyungStage1Model.create();int loaded=0;for(int i=0;i<styles.length;i++){styles[i]=JinkyungStyleMesh.load(i+1);if(styles[i]!=null)loaded|=1<<i;}if(stage1!=null)loaded|=1;styleMask=loaded;ready=authored!=null||stage1!=null||styles[0]!=null;
     }
     public static boolean ready(){return ready;}
     public static boolean hasStyle(int stage){return stage>0&&stage<=stylesCount()&&(styleMask&(1<<(stage-1)))!=0;}
@@ -69,11 +70,12 @@ public final class JinkyungModelLayer extends RenderLayer<VillagerEntityMCA,Vill
         }
     }
     @Override public void render(PoseStack pose,MultiBufferSource buffer,int light,VillagerEntityMCA actor,float limb,float limbAmount,float delta,float age,float yaw,float pitch){
-        int stage=HerSummonModels.stage(actor.getSkin());if(stage==0||actor.isInvisible())return;JinkyungStyleMesh style=styles[stage-1];if(style==null&&authored==null)return;
+        int stage=HerSummonModels.stage(actor.getSkin());if(stage==0||actor.isInvisible())return;boolean useStage1=stage==1&&stage1!=null;JinkyungStyleMesh style=useStage1?null:styles[stage-1];if(!useStage1&&style==null&&authored==null)return;
         if(RENDERED.add(actor.getUUID())) dev.yucktheslime.tensurahearthwright.TensuraHearthwrightMod.LOGGER.info("HER_SUMMON custom model rendered actor={}",actor.getUUID());
         var model=getParentModel();
-        if(style!=null&&HD_RENDERED.add(actor.getUUID()+":"+stage))dev.yucktheslime.tensurahearthwright.TensuraHearthwrightMod.LOGGER.info("HER_SUMMON style mesh rendered actor={} stage={}",actor.getUUID(),stage);
-        var consumer=buffer.getBuffer(RenderType.entityCutoutNoCull(style!=null?ResourceLocation.fromNamespaceAndPath("tensura_hearthwright","textures/entity/her_summon/jinkyung_style_"+stage+".png"):TEXTURE));
+        if(useStage1)stage1.animateHair(age,limb,limbAmount);
+        if((useStage1||style!=null)&&HD_RENDERED.add(actor.getUUID()+":"+stage))dev.yucktheslime.tensurahearthwright.TensuraHearthwrightMod.LOGGER.info("HER_SUMMON style mesh rendered actor={} stage={}",actor.getUUID(),stage);
+        var consumer=buffer.getBuffer(RenderType.entityCutoutNoCull(useStage1?JinkyungStage1Model.TEXTURE:(style!=null?ResourceLocation.fromNamespaceAndPath("tensura_hearthwright","textures/entity/her_summon/jinkyung_style_"+stage+".png"):TEXTURE)));
         int overlay=LivingEntityRenderer.getOverlayCoords(actor,0);
         HerSummonVfxClient.Cue cue=HerSummonVfxClient.current(actor.getId());
         // Claude owns the laser's existing gesture/VFX; other skills use native pre-layer choreography.
@@ -84,14 +86,14 @@ public final class JinkyungModelLayer extends RenderLayer<VillagerEntityMCA,Vill
             ModelPart nativeBone=switch(bone){case "head"->model.head;case "body"->model.body;case "rightArm"->model.rightArm;case "leftArm"->model.leftArm;case "rightLeg"->model.rightLeg;default->model.leftLeg;};
             if(!nativeBone.visible)continue;
             pose.pushPose();
-            if(style!=null)switch(bone){case "head"->pose.translate(0,-2.3/16,0);case "rightLeg"->pose.translate(-.1/16,-4.75/16,0);case "leftLeg"->pose.translate(.1/16,-4.75/16,0);default->{}}
+            if(useStage1||style!=null)switch(bone){case "head"->pose.translate(0,-2.3/16,0);case "rightLeg"->pose.translate(-.1/16,-4.75/16,0);case "leftLeg"->pose.translate(.1/16,-4.75/16,0);default->{}}
             nativeBone.translateAndRotate(pose);
             if(laser){
                 if(bone.equals("rightArm"))pose.mulPose(Axis.XP.rotationDegrees(-72*lift));
                 if(bone.equals("leftArm"))pose.mulPose(Axis.XP.rotationDegrees(-18*lift));
                 if(bone.equals("body"))pose.mulPose(Axis.YP.rotationDegrees(-9*lift));
             }
-            if(style!=null)style.render(bone,pose.last(),consumer,light,overlay);else authored.getChild(bone).render(pose,consumer,light,overlay,0xffffffff);
+            if(useStage1){ModelPart part=stage1.bone(bone);if(part!=null)part.render(pose,consumer,light,overlay,0xffffffff);}else if(style!=null)style.render(bone,pose.last(),consumer,light,overlay);else authored.getChild(bone).render(pose,consumer,light,overlay,0xffffffff);
             pose.popPose();
         }
         if(JinkyungCombatAnimator.showProp(cue)){

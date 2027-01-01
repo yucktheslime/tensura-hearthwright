@@ -37,6 +37,7 @@ public final class RaceTraitRenderLayer<T extends LivingEntity, M extends Humano
                        float limbSwing, float limbSwingAmount, float partialTick,
                        float ageInTicks, float netHeadYaw, float headPitch) {
         if (!RaceVisualHooks.isVisualsEnabled() || entity.isInvisible()) return;
+        if (entity instanceof net.conczin.mca.entity.VillagerEntityMCA v && dev.yucktheslime.tensurahearthwright.modules.hersummon.HerSummonModels.isJinkyung(v.getSkin())) return;
 
         RaceVisualState state;
         if (entity instanceof Player player) {
