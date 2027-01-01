@@ -148,7 +148,7 @@ public final class HerSummonCombat {
                     if(move!=null){
                         McaBridge.clearAttackTargetIfMatches(actor,enemy.getUUID());
                         actor.getNavigation().stop();actor.getLookControl().setLookAt(enemy,30,30);
-                        int charge=move==LearnedMove.MAGICAL_BLADE?34:20;
+                        int charge=move==LearnedMove.MAGICAL_BLADE?34:20;if(move==LearnedMove.MAGICAL_BLADE)c.drawn=now+charge+10;
                         c.cast=new Cast(null,move,enemy.getUUID(),now+charge,now+charge+5,state.generation());c.cursor++;
                         HerSummonLearnedPayload.send(level,actor,move,0,charge,actor.getEyePosition(),enemy.getEyePosition());
                         return;
@@ -314,7 +314,7 @@ public final class HerSummonCombat {
         double range=blade?24:6;
         if(!s.mastered()||!actorMatches(actor,s)||!energy(actor,3500)||!safeHostile(actor,owner,target)
             ||actor.distanceToSqr(target)>range*range||!actor.getSensing().hasLineOfSight(target)
-            ||blade&&!actor.getMainHandItem().is(HerSummonNative.LEGENDARY_SWORDS))return;
+            ||blade&&!equipLegendary(actor))return;
         var ex=TensuraStorages.getExistenceFrom(actor);ex.setMagicule(Math.max(0,ex.getMagicule()-3500));ex.markDirty();
         actor.swing(InteractionHand.MAIN_HAND,true);
         Vec3 from=actor.getEyePosition().add(actor.getLookAngle().scale(.35)),to=target.getBoundingBox().getCenter();
