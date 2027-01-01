@@ -81,10 +81,16 @@ public final class Pictures {
 
     /** One cast: how long it charges, flies and stays, where it goes and how wide it is. */
     private record Cast(String name, Page page, int charge, int fly, int stay, double far, float wide) {}
-    private static final List<Cast> CASTS = List.of(new Cast("annihilation", Page.ANNIHILATION_SPHERE, 30, 80, 60, 15, 0), new Cast("nova", Page.WHITE_NOVA, 50, 64, 90, 20, 64), new Cast("throne", Page.ABYSSAL_THRONE, 40, 200, 84, 0, 48));
+    private static final List<Cast> CASTS = List.of(new Cast("annihilation", Page.ANNIHILATION_SPHERE, 30, 80, 60, 15, 0), new Cast("throne", Page.ABYSSAL_THRONE, 40, 200, 84, 0, 48), new Cast("nova", Page.WHITE_NOVA, 50, 64, 96, 20, 64));
     private int cast;
 
-    private void cue(Minecraft mc, Cast c, int phase, int ticks) { server(mc, p -> PacketDistributor.sendToPlayer(p, new CrossReverieCue(p.getId(), 700 + cast, c.page, phase, x, y, z + c.far, ticks, c.wide))); }
+    private void cue(Minecraft mc, Cast c, int phase, int ticks) { server(mc, p -> PacketDistributor.sendToPlayer(p, new CrossReverieCue(p.getId(), 700 + cast, c.page, phase, x, top(p, x, z + c.far), z + c.far, ticks, c.wide))); }
+
+    /** The land White Nova leaves, made by the mod's own code. */
+    private static void scar(ServerPlayer p, net.minecraft.world.phys.Vec3 at, int wide) {
+        try { var m = Class.forName("dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieTerrain").getDeclaredMethod("start", ServerPlayer.class, net.minecraft.world.phys.Vec3.class, int.class); m.setAccessible(true); m.invoke(null, p, at, wide); say("scar started in " + p.gameMode.getGameModeForPlayer()); }
+        catch (ReflectiveOperationException e) { say("WRONG scar " + e); }
+    }
 
     private void step(Minecraft mc) {
         int t = ticks - at; roll(mc);
@@ -99,12 +105,18 @@ public final class Pictures {
             case 3 -> { if (t < 60) return; if (mc.screen != null) mc.setScreen(null); server(mc, p -> {
                 commands(p, "gamemode creative", "time set 13000", "weather clear", "gamerule doDaylightCycle false", "gamerule doMobSpawning false", "gamerule sendCommandFeedback false", "kill @e[type=!player]"); x = p.getX() + 300; z = p.getZ(); y = top(p, x, z); p.getAbilities().flying = false; p.onUpdateAbilities(); p.teleportTo(p.serverLevel(), x, y, z, 0, 8);
             }); next(); }
-            case 4 -> { if (t < 300) return; server(mc, p -> { y = top(p, x, z); p.teleportTo(p.serverLevel(), x, y, z, 0, 8); for (int i = 0; i < 26; i++) { double g = i * 2.4, d = 24 + i * 3; commands(p, String.format(java.util.Locale.ROOT, "place feature minecraft:%s %d %d %d", i % 3 == 0 ? "birch" : "oak", (int) (x + Math.cos(g) * d), (int) y, (int) (z + Math.sin(g) * d))); } }); next(); }
-            case 5 -> { if (t < 120) return; Cast c = CASTS.get(cast); server(mc, p -> { commands(p, "kill @e[type=!player]"); p.removeAllEffects(); p.getAbilities().flying = false; p.onUpdateAbilities(); p.teleportTo(p.serverLevel(), x, y, z, 0, 4);
+            case 4 -> { if (t < 300) return; server(mc, p -> { // hills of real earth, the flat world is only three blocks deep
+                var l = p.serverLevel(); int cx = (int) x, cz = (int) z + 10, low = (int) top(p, x, z); var at = new net.minecraft.core.BlockPos.MutableBlockPos(); long count = 0;
+                for (int i = -128; i <= 128; i++) for (int j = -128; j <= 128; j++) { double d = Math.hypot(i, j) / 128; if (d >= 1) continue; double edge = Math.min(1, (1 - d) * 3.2), high = (11 + 2.2 * Math.sin(i * .05) * Math.cos(j * .043) + 3.5 * Math.max(0, Math.hypot(i, j) - 45) / 60 * (1 + Math.sin(i * .09 + j * .07))) * edge * edge * (3 - 2 * edge); int n = (int) Math.round(high);
+                    for (int k = 0; k < n; k++) { l.setBlock(at.set(cx + i, low + k, cz + j), (k == n - 1 ? net.minecraft.world.level.block.Blocks.GRASS_BLOCK : k > n - 4 ? net.minecraft.world.level.block.Blocks.DIRT : net.minecraft.world.level.block.Blocks.STONE).defaultBlockState(), 2 | 16); count++; } }
+                y = top(p, x, z); p.teleportTo(p.serverLevel(), x, y, z, 0, 8); say("hills " + count);
+                for (int i = 0; i < 70; i++) { double g = i * 2.4, d = 20 + i * 1.35, tx = x + Math.cos(g) * d, tz = z + 10 + Math.sin(g) * d; commands(p, String.format(java.util.Locale.ROOT, "place feature minecraft:%s %d %d %d", i % 3 == 0 ? "birch" : "oak", (int) Math.floor(tx), (int) top(p, tx, tz), (int) Math.floor(tz))); } }); next(); }
+            case 5 -> { if (t < 400) return; Cast c = CASTS.get(cast); server(mc, p -> { commands(p, "gamemode creative", "kill @e[type=!player]"); p.removeAllEffects(); p.getAbilities().flying = false; p.onUpdateAbilities(); p.teleportTo(p.serverLevel(), x, y, z, 0, 4);
                 if (c.far > 0) { stands(p, "minecraft:iron_golem", x, z + c.far, 180); for (int i = 0; i < 6; i++) stands(p, i % 2 == 0 ? "minecraft:husk" : "minecraft:skeleton", x + Math.cos(i) * (7 + i), z + c.far + Math.abs(Math.sin(i)) * (7 + i), 180); } else for (int i = 0; i < 7; i++) stands(p, i % 2 == 0 ? "minecraft:husk" : "minecraft:skeleton", x + (i - 3) * 2.4, z + 9 + 2.4 * (i % 3), 180);
             }); view(mc, net.minecraft.client.CameraType.FIRST_PERSON); mc.options.hideGui = false; next(); }
             case 6 -> { if (t < 60) return; film(mc, CASTS.get(cast).name, 4); next(); }
-            case 7 -> { Cast c = CASTS.get(cast); if (t == 4) cue(mc, c, 0, c.charge + 40); if (t == 4 + c.charge) { cue(mc, c, 1, 0); cue(mc, c, 2, c.fly); } if (t == 4 + c.charge + c.fly) cue(mc, c, 3, c.stay);
+            case 7 -> { Cast c = CASTS.get(cast); if (t == 4) cue(mc, c, 0, c.charge + 40); if (t == 4 + c.charge) { cue(mc, c, 1, 0); cue(mc, c, 2, c.fly); } if (t == 4 + c.charge + c.fly) { cue(mc, c, 3, c.stay); if (c.page == Page.WHITE_NOVA) server(mc, p -> { commands(p, "gamemode survival"); scar(p, new net.minecraft.world.phys.Vec3(x, top(p, x, z + c.far), z + c.far), (int) c.wide); }); }
+                if (c.page == Page.ABYSSAL_THRONE && t == 4 + c.charge + 176) server(mc, p -> commands(p, "kill @e[type=!player]")); // what the spell does to them at this moment
                 if (t > 10 + c.charge + c.fly + c.stay) { film(mc, null, 0); say(c.name + " camera is " + mc.options.getCameraType() + ", " + filmed + " pictures"); next(); } }
             case 8 -> { if (t < 60) return; if (++cast < CASTS.size()) { phase = 5; at = ticks; return; } say("FINISHED"); Runtime.getRuntime().halt(0); }
             default -> { }

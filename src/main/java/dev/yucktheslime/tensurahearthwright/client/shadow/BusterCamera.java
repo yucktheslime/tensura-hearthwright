@@ -64,7 +64,7 @@ public final class BusterCamera {
         }
         double hit = age - ticks, back = o(hit, 0, 34);
         if (hit < 2.5) return at(b, fx, fz, -3.4, 4.9, .40, b, 0, 0, .5, 34, 0, .85 * k(hit, 1.2, 2.4), 0); // it touches the ground. then it is white
-        return at(b, fx, fz, -l(r * .8, r * 1.72, back), l(r * .25, r * .62, back), l(4, r * .44, back) + 3 * k(hit, 34, 84), b, 0, 0, r * .30 * back + 1, 64 - 10 * k(hit, 30, 84), 2 * (1 - back), .92 * (1 - k(hit, 5, 15)), 0);
+        double in = k(hit, 46, 84); return at(b, fx, fz, -l(r * .8, l(r * 1.72, r * 1.18, in), back), l(r * .25, l(r * .62, r * .42, in), back), l(4, l(r * .44, r * .62, in), back), b, 0, 0, l(r * .30, 0, in) * back + 1, 64 - 10 * k(hit, 30, 84), 2 * (1 - back), .92 * (1 - k(hit, 5, 15)), 0);
     }
 
     private static Shot throne(double t, double hit, double[] a, double fx, double fz, double r) {

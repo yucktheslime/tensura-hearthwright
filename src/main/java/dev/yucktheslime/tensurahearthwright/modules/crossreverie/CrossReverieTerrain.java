@@ -15,13 +15,15 @@ import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.EventHooks;
 import java.util.*;
 
-/** White Nova's separate, default-OFF terrain mode. Conservative natural ground only;
+/** White Nova's separate, terrain mode with its own switch. Conservative natural ground only;
  * never direct section-palette writes, containers, chunk generation, unsafe async callbacks.
  */
 final class CrossReverieTerrain {
     private CrossReverieTerrain(){}
     private static final Map<ServerPlayer,Job> JOBS=new WeakHashMap<>();
-    private static final int COLUMN_BUDGET=24,HOME=9;
+    private static final int COLUMN_BUDGET=24,MOST_COLUMNS=420,HOME=9;
+    /** The whole scar has to be there when the light draws back, about two seconds after the impact, without the server losing a tick over it. */
+    private static final long TIME_BUDGET=9_000_000L;
     private static final Set<Block> EARTH=Set.of(Blocks.GRASS_BLOCK,Blocks.DIRT,Blocks.COARSE_DIRT,Blocks.GRAVEL,Blocks.SAND,Blocks.RED_SAND,Blocks.STONE,Blocks.ANDESITE,Blocks.GRANITE,Blocks.DIORITE,Blocks.TUFF);
     private static final class Job {
         final ServerLevel level;final BlockPos center;final int radius;final int[] ordered;int cursor;
@@ -59,8 +61,9 @@ final class CrossReverieTerrain {
         Job j=JOBS.get(p);
         if(j==null)return;
         if(!SuperPatchConfig.CROSS_REVERIE_TERRAIN.get()||!p.isAlive()||p.isCreative()||p.isSpectator()||p.serverLevel()!=j.level){clear(p);return;}
-        int budget=COLUMN_BUDGET;
-        while(j.cursor<j.ordered.length&&budget-->0){
+        int done=0;long began=System.nanoTime();
+        while(j.cursor<j.ordered.length&&(done<COLUMN_BUDGET||done<MOST_COLUMNS&&!j.rubble&&System.nanoTime()-began<TIME_BUDGET)){
+            done++;
             int n=j.ordered[j.cursor++],dx=CrossReverieTerrainOrder.x(n,j.radius),dz=CrossReverieTerrainOrder.z(n,j.radius);
             double far=Math.hypot(dx,dz)/j.radius;if(far>1)continue;
             convert(p,j,j.center.getX()+dx,j.center.getZ()+dz,far);
@@ -70,6 +73,20 @@ final class CrossReverieTerrain {
             finishLavaBasin(p,j);
         }
         if(j.cursor>=j.ordered.length)clear(p);
+    }
+    /** The ground below grass, flowers, snow and wild trees. Anything else on top, such as a roof or a fence, counts as the surface and stops it. */
+    private static int ground(ServerLevel l,int x,int top,int z){
+        boolean tree=false;int y=top;
+        for(int k=0;k<40;k++,y--){
+            BlockState s=l.getBlockState(new BlockPos(x,y,z));
+            if(s.isAir())continue;
+            if(!s.getFluidState().isEmpty()||s.hasBlockEntity())return y;
+            if(s.is(net.minecraft.tags.BlockTags.LEAVES)){if(s.getOptionalValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT).orElse(false))return y;tree=true;continue;}
+            if(tree&&s.is(net.minecraft.tags.BlockTags.LOGS))continue;
+            if(s.canBeReplaced()||s.is(net.minecraft.tags.BlockTags.FLOWERS)||s.is(net.minecraft.tags.BlockTags.SAPLINGS)||s.is(Blocks.BROWN_MUSHROOM)||s.is(Blocks.RED_MUSHROOM))continue;
+            return y;
+        }
+        return y;
     }
     private static boolean protectedColumn(ServerLevel level,int x,int y,int z,LevelChunk chunk){
         if(chunk==null||!chunk.getAllReferences().isEmpty()||level.isCloseToVillage(new BlockPos(x,y,z),2))return true;
@@ -87,7 +104,7 @@ final class CrossReverieTerrain {
         ServerLevel l=j.level;
         LevelChunk chunk=l.getChunkSource().getChunkNow(x>>4,z>>4);
         if(chunk==null)return;
-        int y=chunk.getHeight(Heightmap.Types.WORLD_SURFACE,x&15,z&15);
+        int top=chunk.getHeight(Heightmap.Types.WORLD_SURFACE,x&15,z&15),y=j.rubble?top:ground(l,x,top,z);
         if(y<l.getMinBuildHeight()+5||Math.abs(y-j.center.getY())>18||protectedColumn(l,x,y,z,chunk))return;
         int dx=x-j.center.getX(),dz=z-j.center.getZ();
         int depth=j.rubble?(int)Math.floor(3*(1-far*far)):(int)Math.floor(4*(1-far)*(1-far)); // shallow outer ring, deeper but bounded center
@@ -115,6 +132,7 @@ final class CrossReverieTerrain {
             else if(far<.2&&Math.floorMod(x*31+z*17,11)==0)to=Blocks.OBSIDIAN.defaultBlockState();
             else to=Blocks.BLACKSTONE.defaultBlockState();
             if(!l.setBlock(at,to,3))return;
+            if(i==0)for(int k=top;k>y;k--)l.setBlock(new BlockPos(x,k,z),Blocks.AIR.defaultBlockState(),2|16); // what grew there
             if(i==depth&&Math.max(Math.abs(dx),Math.abs(dz))<=2)j.basinFloors.put(at,to);
         }
     }
