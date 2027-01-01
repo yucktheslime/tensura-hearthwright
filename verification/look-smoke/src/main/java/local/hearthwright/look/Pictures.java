@@ -81,7 +81,7 @@ public final class Pictures {
 
     /** One cast: how long it charges, flies and stays, where it goes and how wide it is. */
     private record Cast(String name, Page page, int charge, int fly, int stay, double far, float wide) {}
-    private static final List<Cast> CASTS = List.of(new Cast("annihilation", Page.ANNIHILATION_SPHERE, 30, 80, 60, 15, 0), new Cast("throne", Page.ABYSSAL_THRONE, 40, 200, 84, 0, 48), new Cast("nova", Page.WHITE_NOVA, 50, 64, 96, 20, 64));
+    private static final List<Cast> CASTS = List.of(new Cast("annihilation", Page.ANNIHILATION_SPHERE, 30, 80, 60, 15, 0), new Cast("throne", Page.ABYSSAL_THRONE, 40, 200, 84, 0, 48), new Cast("nova", Page.WHITE_NOVA, 50, 64, 96, 20, 64), new Cast("gravity", Page.GRAVITY_ABYSS, 65, 144, 130, 16, 8));
     private int cast;
 
     private void cue(Minecraft mc, Cast c, int phase, int ticks) { server(mc, p -> PacketDistributor.sendToPlayer(p, new CrossReverieCue(p.getId(), 700 + cast, c.page, phase, x, top(p, x, z + c.far), z + c.far, ticks, c.wide))); }
@@ -113,9 +113,10 @@ public final class Pictures {
                 for (int i = 0; i < 70; i++) { double g = i * 2.4, d = 20 + i * 1.35, tx = x + Math.cos(g) * d, tz = z + 10 + Math.sin(g) * d; commands(p, String.format(java.util.Locale.ROOT, "place feature minecraft:%s %d %d %d", i % 3 == 0 ? "birch" : "oak", (int) Math.floor(tx), (int) top(p, tx, tz), (int) Math.floor(tz))); } }); next(); }
             case 5 -> { if (t < 400) return; Cast c = CASTS.get(cast); server(mc, p -> { commands(p, "gamemode creative", "kill @e[type=!player]"); p.removeAllEffects(); p.getAbilities().flying = false; p.onUpdateAbilities(); p.teleportTo(p.serverLevel(), x, y, z, 0, 4);
                 if (c.far > 0) { stands(p, "minecraft:iron_golem", x, z + c.far, 180); for (int i = 0; i < 6; i++) stands(p, i % 2 == 0 ? "minecraft:husk" : "minecraft:skeleton", x + Math.cos(i) * (7 + i), z + c.far + Math.abs(Math.sin(i)) * (7 + i), 180); } else for (int i = 0; i < 7; i++) stands(p, i % 2 == 0 ? "minecraft:husk" : "minecraft:skeleton", x + (i - 3) * 2.4, z + 9 + 2.4 * (i % 3), 180);
-            }); view(mc, net.minecraft.client.CameraType.FIRST_PERSON); mc.options.hideGui = false; next(); }
+            }); view(mc, CASTS.get(cast).page == Page.GRAVITY_ABYSS ? net.minecraft.client.CameraType.THIRD_PERSON_BACK : net.minecraft.client.CameraType.FIRST_PERSON); mc.options.hideGui = CASTS.get(cast).page == Page.GRAVITY_ABYSS; next(); }
             case 6 -> { if (t < 60) return; film(mc, CASTS.get(cast).name, 4); next(); }
             case 7 -> { Cast c = CASTS.get(cast); if (t == 4) cue(mc, c, 0, c.charge + 40); if (t == 4 + c.charge) { cue(mc, c, 1, 0); cue(mc, c, 2, c.fly); } if (t == 4 + c.charge + c.fly) { cue(mc, c, 3, c.stay); if (c.page == Page.WHITE_NOVA) server(mc, p -> { commands(p, "gamemode survival"); scar(p, new net.minecraft.world.phys.Vec3(x, top(p, x, z + c.far), z + c.far), (int) c.wide); }); }
+                if (c.page == Page.GRAVITY_ABYSS && t == 4 + c.charge + 100) server(mc, p -> { int n = 0; for (var e : p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, p.getBoundingBox().inflate(40), v -> v != p)) if (Math.abs(e.getX() - x) < 2.6 && n++ < 6) PacketDistributor.sendToPlayer(p, new dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieHitCue(p.getId(), 700 + cast, c.page, e.getId(), e.getUUID(), e.getX(), e.getY(), e.getZ(), e.getBbWidth(), e.getBbHeight(), true, 0)); });
                 if (c.page == Page.WHITE_NOVA && t == 4 + c.charge + c.fly + 12) server(mc, p -> commands(p, "kill @e[type=!player]")); // the real spell deals at least 247 damage at the rim
                 if (c.page == Page.ABYSSAL_THRONE && t == 4 + c.charge + 176) server(mc, p -> commands(p, "kill @e[type=!player]")); // what the spell does to them at this moment
                 if (t > 10 + c.charge + c.fly + c.stay) { film(mc, null, 0); say(c.name + " camera is " + mc.options.getCameraType() + ", " + filmed + " pictures"); next(); } }
