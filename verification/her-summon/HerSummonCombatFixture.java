@@ -29,6 +29,7 @@ public final class HerSummonCombatFixture {
     private static double mana;
     private static long generation;
     private static ItemStack heldLegend=ItemStack.EMPTY;
+    private static int heldSlot=-1;
     private static void need(boolean b,String m){if(!b)throw new AssertionError(m);}
     @SubscribeEvent public static void commands(RegisterCommandsEvent event){
         if(!Boolean.getBoolean("hearthwright.her.summon.fixture"))return;
@@ -249,8 +250,10 @@ public final class HerSummonCombatFixture {
                 for(int i=0;i<actor.getInventory().getContainerSize();i++)found|=actor.getInventory().getItem(i).is(HerSummonNative.LEGENDARY_SWORDS);
                 need(found,"actual gifted legendary sword remains available before cast");
             }else{
-                need(actor.getMainHandItem().is(HerSummonNative.LEGENDARY_SWORDS),"actual gifted sword equipped");
-                heldLegend=actor.getMainHandItem();actor.setItemSlot(EquipmentSlot.MAINHAND,ItemStack.EMPTY);
+                // The sword lives in his bag and the hand only shows it, so "without the sword" means out of both.
+                heldSlot=-1;for(int i=0;i<actor.getInventory().getContainerSize();i++)if(actor.getInventory().getItem(i).is(HerSummonNative.LEGENDARY_SWORDS))heldSlot=i;
+                need(heldSlot>=0,"actual gifted sword still in his inventory after the cast");
+                heldLegend=actor.getInventory().getItem(heldSlot);actor.getInventory().setItem(heldSlot,ItemStack.EMPTY);actor.setItemSlot(EquipmentSlot.MAINHAND,ItemStack.EMPTY);
             }
             // Recreate the transient combat cache as a native actor reload would; no production test seam.
             resetTransientCombat(actor);centerActor(actor);
@@ -278,7 +281,7 @@ public final class HerSummonCombatFixture {
             need(neutral!=null&&neutral.getHealth()==neutralHp,"neutral untouched by learned ability");
             if(blade)need(actor.getMainHandItem().is(HerSummonNative.LEGENDARY_SWORDS),"gifted sword used in real cast");
             else {
-                if(!heldLegend.isEmpty()){var old=actor.getMainHandItem();need(old.isEmpty(),"native mana cast did not manufacture gear");actor.setItemSlot(EquipmentSlot.MAINHAND,heldLegend);heldLegend=ItemStack.EMPTY;}
+                if(!heldLegend.isEmpty()){var old=actor.getMainHandItem();need(old.isEmpty(),"native mana cast did not manufacture gear");actor.getInventory().setItem(heldSlot,heldLegend);actor.setItemSlot(EquipmentSlot.MAINHAND,heldLegend);heldLegend=ItemStack.EMPTY;}
             }
             return blade?"PASS Her Summon Magical Blade":"PASS Her Summon direct mana strike";
         }
