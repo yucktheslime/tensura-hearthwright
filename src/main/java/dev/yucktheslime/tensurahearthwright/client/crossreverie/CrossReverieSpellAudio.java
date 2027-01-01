@@ -129,6 +129,7 @@ public final class CrossReverieSpellAudio {
         private final Vec3 from,to;
         private final long began;
         private final int lifetime, travel;
+        private final boolean filmed;
         private boolean loggedActive;
         Clip(ClientLevel level,Token token,CrossReverieCue cue,String phase,boolean follows){
             super(SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID,"diablo_"+token.page().id()+"_"+phase)),SoundSource.PLAYERS,RandomSource.create());
@@ -145,16 +146,19 @@ public final class CrossReverieSpellAudio {
             travel=(projectile||falling)?Math.max(1,cue.ticks()):1;
             lifetime=switch(phase){
                 case "charge"->Math.max(1,cue.ticks());
-                case "release"->Math.max(1,Math.min(cue.ticks(),token.page()==Page.APOCALYPSE_ABYSS||token.page()==Page.ABYSSAL_THRONE?160:token.page()==Page.ANNIHILATION_SPHERE?80:token.page()==Page.MATOI_IZUNA?58:42));
+                case "release"->Math.max(1,Math.min(cue.ticks(),token.page()==Page.ABYSSAL_THRONE?200:token.page()==Page.WHITE_NOVA?64:token.page()==Page.APOCALYPSE_ABYSS?160:token.page()==Page.ANNIHILATION_SPHERE?80:token.page()==Page.MATOI_IZUNA?58:42));
                 default->token.page().rapid()?8:85;
             };
             Vec3 start=phase.equals("impact")||phase.equals("release")&&travel<=1?to:from;
             x=start.x;y=start.y;z=start.z;
             relative=false;attenuation=SoundInstance.Attenuation.LINEAR;
+            // In his film the camera flies far away, even into space, and the sound has to stay with the picture.
+            filmed=!phase.equals("charge")&&CrossReverieCinematics.filming(token.caster(),token.nonce());
+            if(filmed){relative=true;attenuation=SoundInstance.Attenuation.NONE;x=y=z=0;}
             looping=false;delay=0;pitch=token.page()==Page.HEAVENS_FALL?.70f:token.page()==Page.DARK_BULLET?1.35f:token.page()==Page.MATOI_IZUNA?.78f:1f;
             volume=switch(phase){
                 case "charge"->token.page().grand?.78f:.68f;
-                case "release"->token.page()==Page.HEAVENS_FALL?.62f:token.page()==Page.DARK_BULLET?.42f:token.page()==Page.WHITE_NOVA?.22f:(token.page()==Page.MULTIPLEX_MAGIC||token.page()==Page.GRAVITY_ABYSS)?.90f:token.page().grand?.95f:.86f;
+                case "release"->token.page()==Page.HEAVENS_FALL?.62f:token.page()==Page.DARK_BULLET?.42f:token.page()==Page.WHITE_NOVA?.9f:(token.page()==Page.MULTIPLEX_MAGIC||token.page()==Page.GRAVITY_ABYSS)?.90f:token.page().grand?.95f:.86f;
                 default->token.page()==Page.HEAVENS_FALL?.88f:token.page()==Page.DARK_BULLET?.58f:token.page()==Page.MATOI_IZUNA?1.15f:token.page()==Page.WHITE_NOVA?1.18f:(token.page()==Page.MULTIPLEX_MAGIC||token.page()==Page.GRAVITY_ABYSS)?1.16f:token.page().grand?1.08f:.96f;
             };
         }
@@ -166,6 +170,7 @@ public final class CrossReverieSpellAudio {
             if(DEBUG&&!loggedActive&&mc.getSoundManager().isActive(this)){
                 loggedActive=true;debug(token,"active "+phase);
             }
+            if(filmed)return;
             if(follows){
                 var entity=level.getEntity(token.caster());
                 if(entity==null||!entity.isAlive()){stop();return;}
