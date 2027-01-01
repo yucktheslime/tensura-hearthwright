@@ -937,7 +937,7 @@ public final class SuperPatchConfig {
         THRONE_CHAINS=b.comment("Draw the chains of black light.").define("chains",true);
         THRONE_SPACE=b.comment("Show the space backdrop and planets during the cutscene climax.").define("spaceClimax",true);
         THRONE_FLASH=b.comment("End the climax in a blinding white flash.").define("whiteFlash",true);
-        THRONE_SHATTER=b.comment("Shatter the domain like glass when it ends.").define("shatter",true);
+        THRONE_SHATTER=b.comment("The sky of the domain cracks and falls apart when it ends.").define("shatter",true);
         b.pop();
         b.pop();
         SPEC = b.build();

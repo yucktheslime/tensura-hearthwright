@@ -45,7 +45,7 @@ public final class CrossReverieAttackProfiles {
         };
     }
     /** Abyssal Throne domain beats, in ticks after release. */
-    public static final int THRONE_DURATION=200, THRONE_CLOSED=24, THRONE_SEAL=26, THRONE_SHADOW=34, THRONE_LOCK=56, THRONE_CHAINS=66, THRONE_SPACE=100, THRONE_VERDICT=176, THRONE_SHATTER=50;
+    public static final int THRONE_DURATION=200, THRONE_CLOSED=24, THRONE_SEAL=26, THRONE_SHADOW=34, THRONE_LOCK=56, THRONE_CHAINS=66, THRONE_SPACE=100, THRONE_VERDICT=176, THRONE_SHATTER=76;
     /** Capped true damage for bosses and unprotected players inside the domain. */
     public static double throneTrueDamage(double amount,double maxHealth,boolean player,double cap){
         if(!Double.isFinite(amount)||amount<=0||!Double.isFinite(maxHealth)||maxHealth<=0||!Double.isFinite(cap)||cap<=0)return 0;

@@ -68,12 +68,12 @@ public final class BusterCamera {
     }
 
     private static Shot throne(double t, double hit, double[] a, double fx, double fz, double r) {
-        if (hit >= 0) { double q = c(hit / 50); return at(a, fx, fz, l(5.5, 9, e(q)), l(2.4, 3.4, q), l(.7, 1.4, q), a, -1.5, 0, l(2.6, 1.9, q), 62, 0, .9 * (1 - k(hit, 0, 6)), 0); } // the sky falls behind him, and he just stands there
+        if (hit >= 0) { double q = c(hit / 76); return at(a, fx, fz, l(8, 12.5, e(q)), l(2.6, 3.8, q), l(.6, 1.7, q), a, -3, 0, l(6.4, 2.6, e(q * 1.15 - .15)), l(80, 66, q), 0, 0, 0); } // the sky falls behind him, and he just stands there
         if (t < 24) { double q = t / 24; return at(a, fx, fz, 2.6 - .5 * q, -.7, .28 + .5 * q, a, 0, 0, 1.2 + .45 * q, 56 - 12 * q, 7 * (1 - q), 0, 0); } // one step, and the ground breaks
         if (t < CrossReverieAttackProfiles.THRONE_LOCK) { double q = e((t - 24) / (CrossReverieAttackProfiles.THRONE_LOCK - 24.0)); return at(a, fx, fz, l(5, r * .52, q), l(-2, -r * .12, q), l(.9, 2.2, q), a, -r * .12 * q, 0, l(2.4, r * .27, q), l(58, 72, q), -4 * (1 - q), 0, 0); } // back, and back, until the throne fits into the picture
         if (t < 86) { double q = (t - CrossReverieAttackProfiles.THRONE_LOCK) / (86.0 - CrossReverieAttackProfiles.THRONE_LOCK); return at(a, fx, fz, l(-3, -1, q), l(7, 4, q), l(9, 6.5, q), a, 11, 0, 1.2, 60 - 8 * q, 5, 0, 0); } // over his shoulder, down on those in chains
         if (t < CrossReverieAttackProfiles.THRONE_SPACE) { double q = (t - 86) / (CrossReverieAttackProfiles.THRONE_SPACE - 86.0); return at(a, fx, fz, l(3.6, 1.15, e(q)), l(-.5, -.1, e(q)), 1.66, a, 0, 0, 1.66, 44 - 12 * q, 0, 0, k(t, 97, 99.8)); } // his eyes
         if (t < CrossReverieAttackProfiles.THRONE_VERDICT) return at(a, fx, fz, 0, 0, 400, a, 10, 0, 400, 66, 0, k(t, 172, 175.6), 1 - k(t, 100, 104));
-        double q = c((t - CrossReverieAttackProfiles.THRONE_VERDICT) / 24.0); return at(a, fx, fz, r * .70 - 4 * q, r * .10, r * .16, a, -r * .1, 0, r * .18, 74, 0, Math.max(1 - k(t, 176, 184), .9 * k(t, 196, 200)), 0);
+        double q = c((t - CrossReverieAttackProfiles.THRONE_VERDICT) / 24.0); return at(a, fx, fz, r * .70 - 4 * q, r * .10, r * .16, a, -r * .1, 0, r * .18, 74, 0, 1 - k(t, 176, 184), 0);
     }
 }

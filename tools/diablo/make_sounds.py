@@ -36,11 +36,15 @@ def throne_release():
     inhale = norm(sweep(noise(.7), glide(.7, (0, 500), (.7, 3800)), 1.)) * curve(.7, (0, 0), (.66, 1), (.7, 0))
     void = (tone(np.full(int(3.8 * SR), 41.)) + .5 * tone(np.full(int(3.8 * SR), 61.7)) + .25 * tone(np.full(int(3.8 * SR), 43.))) * curve(3.8, (0, 0), (.6, .6), (2.2, 1), (2.6, .15), (3.7, .9), (3.8, 0))
     arms = norm(sweep(noise(2.), glide(2., (0, 300), (1., 1400), (2., 220)), 2.2)) * curve(2., (0, 0), (1., 1), (2., 0)) * (.7 + .3 * np.sin(2 * np.pi * 9 * T(2.)))
-    ice = sparkle(1.1, 90, 900, 4200, (0, .1), (1.1, 1)); verdict = mix(1.3, (0, 1.2, fall(1.3, 120, 26, .6)), (0, .7, roar(1.3, glide(1.3, (0, 2600), (1.3, 300)), (0, 0), (.02, 1), (1.3, .15))))
-    return mix(10., (.12, .9, norm(step)), (.3, .35, norm(close)), (1.1, .5, norm(low)), (1.25, .55, rise), (2.62, .7, norm(fall(.9, 110, 30, .3))), (2.8, .4, norm(iron)), (3.3, .5, beat()), (4.05, .6, beat(1.1)), (4.28, .5, inhale), (5.02, .55, norm(void)), (5.4, .22, arms), (7.62, .75, norm(growl(1.1, 62, 38)) * curve(1.1, (0, 0), (.15, 1), (1.1, 0))), (8.35, .5, norm(inhale)), (8.80, .95, norm(drive(norm(verdict), 1.8))), (8.9, .35, norm(ice)))
+    ice = splits(1.1, [0, .22, .40, .54, .65, .74, .82, .89, .95, 1.0]); verdict = mix(1.3, (0, 1.2, fall(1.3, 120, 26, .6)), (0, .7, roar(1.3, glide(1.3, (0, 2600), (1.3, 300)), (0, 0), (.02, 1), (1.3, .15))))
+    return mix(10., (.12, .9, norm(step)), (.3, .35, norm(close)), (1.1, .5, norm(low)), (1.25, .55, rise), (2.62, .7, norm(fall(.9, 110, 30, .3))), (2.8, .4, norm(iron)), (3.3, .5, beat()), (4.05, .6, beat(1.1)), (4.28, .5, inhale), (5.02, .55, norm(void)), (5.4, .22, arms), (7.62, .75, norm(growl(1.1, 62, 38)) * curve(1.1, (0, 0), (.15, 1), (1.1, 0))), (8.35, .5, norm(inhale)), (8.80, .95, norm(drive(norm(verdict), 1.8))), (8.9, .75, norm(ice)))
+def splits(sec, when):
+    """Something huge that cracks: dry snaps with a deep knock under each, no glass in it."""
+    r = np.random.default_rng(12); return mix(sec + .6, *[(t, .5 + .5 * r.random(), mix(.6, (0, 1, drive(band(noise(.10), 500, 5200) * hit(.10, .0006, .016), 2.5)), (.012 + .03 * r.random(), .6, band(noise(.07), 900, 7000) * hit(.07, .0005, .010)), (0, .9, fall(.5, 190 + 90 * r.random(), 52, .07)))) for t in when])
 def throne_impact():
-    r = np.random.default_rng(5); pane = sum(k * band(noise(.5), lo, None) * hit(.5, .0005, d) for lo, d, k in ((1500, .05, 1), (4000, .12, .6))); big = mix(4.2, (0, 1, norm(pane)), *[(r.random() * .5, .25 + .5 * r.random(), norm(metal(700 + 2600 * r.random(), .9, decay=.12))) for _ in range(26)], (0, .9, norm(sparkle(4., 260, 1300, 8000, (0, 1), (1., .7), (4., .05)))))
-    wind = band(noise(4.2), 120, 900) * curve(4.2, (0, 0), (1.6, .5), (2.8, .4), (4.2, 0)); return fade(mix(4.2, (0, .9, norm(room(big, 1.6, 6000, .25, tail=False))), (0, .8, fall(1.2, 140, 36, .3)), (0, .10, norm(wind))), .001, .5)
+    r = np.random.default_rng(5); first = splits(1.2, [0, .07, .16, .30, .41, .55, .72, .85, 1.0]); falls = [(.55 + 2.2 * (i / 15) ** .8, .45 + .55 * r.random(), mix(1.1, (0, 1, fall(1., 95 + 50 * r.random(), 30, .22)), (0, .55, norm(crunch(1., [1800, 700, 120], 60, 2600, .045))))) for i in range(16)]
+    groan = norm(sweep(tone(glide(2.2, (0, 74), (2.2, 41)), shape='saw') + .6 * noise(2.2), glide(2.2, (0, 210), (1., 420), (2.2, 130)), 2.2)) * curve(2.2, (0, 0), (.3, 1), (2.2, 0)); wind = band(noise(4.2), 120, 900) * curve(4.2, (0, 0), (2.4, .5), (3.3, .4), (4.2, 0))
+    return fade(mix(4.2, (0, .8, norm(first)), (.1, .5, groan), (.5, 1, norm(drive(norm(mix(3.7, *[(a - .5, k, x) for a, k, x in falls])), 1.6))), (0, .12, norm(wind))), .001, .5)
 
 if __name__ == '__main__':
     out = pathlib.Path(__file__).resolve().parents[2] / 'src/main/resources/assets/tensura_hearthwright/sounds/cross_reverie'

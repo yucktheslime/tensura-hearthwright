@@ -81,7 +81,7 @@ public final class Pictures {
 
     /** One cast: how long it charges, flies and stays, where it goes and how wide it is. */
     private record Cast(String name, Page page, int charge, int fly, int stay, double far, float wide) {}
-    private static final List<Cast> CASTS = List.of(new Cast("annihilation", Page.ANNIHILATION_SPHERE, 30, 80, 60, 15, 0), new Cast("nova", Page.WHITE_NOVA, 50, 64, 90, 20, 64), new Cast("throne", Page.ABYSSAL_THRONE, 40, 200, 56, 0, 48), new Cast("well", Page.BLACK_WELL, 30, 72, 24, 12, 9));
+    private static final List<Cast> CASTS = List.of(new Cast("annihilation", Page.ANNIHILATION_SPHERE, 30, 80, 60, 15, 0), new Cast("nova", Page.WHITE_NOVA, 50, 64, 90, 20, 64), new Cast("throne", Page.ABYSSAL_THRONE, 40, 200, 84, 0, 48));
     private int cast;
 
     private void cue(Minecraft mc, Cast c, int phase, int ticks) { server(mc, p -> PacketDistributor.sendToPlayer(p, new CrossReverieCue(p.getId(), 700 + cast, c.page, phase, x, y, z + c.far, ticks, c.wide))); }
