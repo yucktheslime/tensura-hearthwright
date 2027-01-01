@@ -23,6 +23,8 @@ public final class DiabloFluidRenderer {
     private DiabloFluidRenderer(){}
     private static final GlowMesh MESH=new GlowMesh();
     private static final DiabloFluidScenes SCENE=new DiabloFluidScenes(MESH);
+    /** The three spells with a cutscene. */
+    private static final BusterScenes BUSTER=new BusterScenes(MESH);
     private static final GlowMesh SIGIL_MESH=new GlowMesh();
     private static final DiabloSigilScenes SIGILS=new DiabloSigilScenes(SIGIL_MESH);
     private static final GlowMesh HIT_MESH=new GlowMesh();
@@ -34,6 +36,10 @@ public final class DiabloFluidRenderer {
         static final RenderType SOLID=RenderType.entityTranslucentEmissive(ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID,"textures/vfx/glow.png"));
         static final RenderType MATERIAL=RenderType.entityTranslucent(ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID,"textures/vfx/glow.png"));
         static final RenderType LIGHT=make("hearthwright_diablo_plasma",true);
+        static final RenderType DARK=RenderType.create("hearthwright_diablo_dark",DefaultVertexFormat.POSITION_TEX_COLOR,VertexFormat.Mode.QUADS,1536,false,false,RenderType.CompositeState.builder()
+            .setShaderState(new ShaderStateShard(GameRenderer::getPositionTexColorShader))
+            .setTextureState(new TextureStateShard(ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID,"textures/vfx/glow.png"),true,false))
+            .setTransparencyState(TRANSLUCENT_TRANSPARENCY).setDepthTestState(NO_DEPTH_TEST).setWriteMaskState(COLOR_WRITE).setCullState(NO_CULL).createCompositeState(false));
         static final RenderType THRONE_SKY=RenderType.create("hearthwright_throne_sky",DefaultVertexFormat.POSITION_TEX_COLOR,
             VertexFormat.Mode.QUADS,65536,false,false,RenderType.CompositeState.builder()
             .setShaderState(new ShaderStateShard(GameRenderer::getPositionTexColorShader))
@@ -49,7 +55,7 @@ public final class DiabloFluidRenderer {
     }
     public static void draw(RenderLevelStageEvent event,CrossReverieCue c,double age,Vec3 actor,Vec3 direction,java.util.List<FreeziaFrostSurface.Face> frost){
         Minecraft mc=Minecraft.getInstance();Vec3 cam=event.getCamera().getPosition();
-        if(cam.distanceTo(new Vec3(c.x(),c.y(),c.z()))>160+c.radius()&&cam.distanceTo(actor)>64&&!dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieCinematics.throneFilm(c.caster(),c.nonce()))return;
+        if(cam.distanceTo(new Vec3(c.x(),c.y(),c.z()))>160+c.radius()&&cam.distanceTo(actor)>64&&!dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieCinematics.filming(c.caster(),c.nonce()))return;
         var left=event.getCamera().getLeftVector();var up=event.getCamera().getUpVector();
         MESH.clear();SCENE.camX=cam.x;SCENE.camY=cam.y;SCENE.camZ=cam.z;
         SCENE.rx=-left.x();SCENE.ry=-left.y();SCENE.rz=-left.z();SCENE.ux=up.x();SCENE.uy=up.y();SCENE.uz=up.z();
@@ -92,7 +98,14 @@ public final class DiabloFluidRenderer {
         SCENE.virtualCopies=dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieCombatVfx.virtualCopies(c.caster(),c.nonce());
         SCENE.liveCopies=c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.MULTIPLEX_MAGIC&&c.phase()!=CrossReverieCue.CHARGE?dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieCombatVfx.liveCopies(c.caster(),c.nonce(),event.getPartialTick().getGameTimeDeltaPartialTick(false)):new double[0][][];
         SCENE.ladderRelease=c.phase()==CrossReverieCue.DESCENT&&dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieCombatVfx.ladderRelease(c.caster(),c.nonce());
-        SCENE.draw(c.page(),c.phase(),c.nonce(),age,c.ticks(),c.radius(),actor.x,actor.y,actor.z,flat.x,flat.z,aimAt.x,aimAt.y,aimAt.z);
+        boolean buster=BusterScenes.draws(c.page(),c.phase());
+        if(buster){
+            BUSTER.camX=cam.x;BUSTER.camY=cam.y;BUSTER.camZ=cam.z;BUSTER.rx=SCENE.rx;BUSTER.ry=SCENE.ry;BUSTER.rz=SCENE.rz;BUSTER.ux=SCENE.ux;BUSTER.uy=SCENE.uy;BUSTER.uz=SCENE.uz;
+            BUSTER.dims=dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieCinematics.filming(c.caster(),c.nonce());
+            BUSTER.quality=(particles==0?1:particles==1?.7:.4)*(!BUSTER.dims&&cam.distanceTo(actor)>80?.6:1);BUSTER.calm=SCENE.calm;
+            if(c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.ABYSSAL_THRONE){BUSTER.sky=SCENE.throneSky;BUSTER.chasm=SCENE.throneChasm;BUSTER.meteors=SCENE.throneMeteors;BUSTER.shadow=SCENE.throneShadow;BUSTER.chains=SCENE.throneChains;BUSTER.shatter=SCENE.throneShatter;BUSTER.space=SCENE.throneSpace;BUSTER.victims=SCENE.throneVictims;}
+            BUSTER.draw(c.page(),c.phase(),c.nonce(),age,c.ticks(),c.radius(),actor.x,actor.y,actor.z,flat.x,flat.z,aimAt.x,aimAt.y,aimAt.z);
+        }else SCENE.draw(c.page(),c.phase(),c.nonce(),age,c.ticks(),c.radius(),actor.x,actor.y,actor.z,flat.x,flat.z,aimAt.x,aimAt.y,aimAt.z);
         SIGIL_MESH.clear();
         SIGILS.camX=cam.x;SIGILS.camY=cam.y;SIGILS.camZ=cam.z;
         SIGILS.rx=SCENE.rx;SIGILS.ry=SCENE.ry;SIGILS.rz=SCENE.rz;SIGILS.ux=SCENE.ux;SIGILS.uy=SCENE.uy;SIGILS.uz=SCENE.uz;
@@ -182,11 +195,16 @@ public final class DiabloFluidRenderer {
         return Math.min(r,4);
     }
     private static void submit(net.minecraft.client.renderer.MultiBufferSource.BufferSource buffers,Matrix4f m,GlowMesh mesh,CrossReverieCue c,boolean calm){
+        boolean buster=mesh==MESH&&BusterScenes.draws(c.page(),c.phase());
+        if(buster&&mesh.quads[GlowMesh.DARK]>0){
+            VertexConsumer out=buffers.getBuffer(Types.DARK);float[] data=mesh.at[GlowMesh.DARK];int[] argb=mesh.argb[GlowMesh.DARK];
+            try{for(int i=0,v=0;v<mesh.quads[GlowMesh.DARK]*4;v++,i+=5)out.addVertex(m,data[i],data[i+1],data[i+2]).setUv(data[i+3],data[i+4]).setColor(argb[v]);}finally{buffers.endBatch(Types.DARK);}
+        }
         for(int list: new int[]{GlowMesh.SOLID,GlowMesh.LIGHT}){
-            int count=Math.min(mesh.quads[list],list==GlowMesh.SOLID?2200:5200)*4;
+            int count=Math.min(mesh.quads[list],buster?list==GlowMesh.SOLID?5000:12000:list==GlowMesh.SOLID?2200:5200)*4;
             if(count<=0)continue;
             boolean additive=list==GlowMesh.LIGHT;
-            boolean emissive=c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.ABYSSAL_THRONE||c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.WHITE_NOVA||c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.APOCALYPSE_ABYSS||c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.ANNIHILATION_SPHERE||c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.CROSS_BLIZZARD||c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.MATOI_IZUNA||c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.MAGIC_MINE||c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.ABSOLUTE_ZERO&&c.radius()<16;
+            boolean emissive=buster||c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.ABYSSAL_THRONE||c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.WHITE_NOVA||c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.APOCALYPSE_ABYSS||c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.ANNIHILATION_SPHERE||c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.CROSS_BLIZZARD||c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.MATOI_IZUNA||c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.MAGIC_MINE||c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.ABSOLUTE_ZERO&&c.radius()<16;
             var type=additive?Types.LIGHT:emissive?Types.SOLID:Types.MATERIAL;
             VertexConsumer out=buffers.getBuffer(type);float[] data=mesh.at[list];int[] argb=mesh.argb[list];
             try{

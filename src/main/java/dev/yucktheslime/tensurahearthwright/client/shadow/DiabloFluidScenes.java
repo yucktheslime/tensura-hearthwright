@@ -2302,7 +2302,7 @@ public final class DiabloFluidScenes extends GlowPieces {
         if(verdict>0)ring(x,y+.3,z,r*safe((T-CrossReverieAttackProfiles.THRONE_VERDICT+2)/14),1.2,0xFF2040,k*verdict);
     }
     /** kind 0 home world, 1 banded gas giant, 2 ringed giant, 3 rocky, 4 ice. */
-    private void planet(double[] C,double r,int rgb,double dark,int n,int rows,int kind){
+    void planet(double[] C,double r,int rgb,double dark,int n,int rows,int kind){
         double[] Rr=p(rx,ry,rz),Uu=p(ux,uy,uz),Fw=unit(cross3(Uu,Rr));
         double[] L=unit(add(add(add(p(0,0,0),Rr,-.6),Uu,.5),Fw,-.6));
         double tilt=kind==2?.35:.18,ct=Math.cos(tilt),st=Math.sin(tilt);
@@ -2390,7 +2390,7 @@ public final class DiabloFluidScenes extends GlowPieces {
         if(white>0){double[] W=add(E,Fw,4);dot(W[0],W[1],W[2],8*white,8*white,0xFFFFFF,k*white);}
     }
     /** Giant horned, winged demon lord silhouette. */
-    private void demonShadow(double[] O,double[] R,double[] U,double s,double rise){
+    void demonShadow(double[] O,double[] R,double[] U,double s,double rise){
         double[] B=add(O,U,-s*(1-rise)*.8);
         java.util.function.BiFunction<Double,Double,double[]> P=(u,v)->add(add(B,R,u*s),U,v*s);
         int c=0x060003;double al=.92*rise;

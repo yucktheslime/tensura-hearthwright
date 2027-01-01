@@ -1,0 +1,14 @@
+-nowarn
+-d
+/tmp/buster_out
+-sourcepath
+src/main/java
+src/main/java/dev/yucktheslime/tensurahearthwright/client/shadow/GlowMesh.java
+src/main/java/dev/yucktheslime/tensurahearthwright/client/shadow/GlowPieces.java
+src/main/java/dev/yucktheslime/tensurahearthwright/client/shadow/GlowScenes.java
+src/main/java/dev/yucktheslime/tensurahearthwright/client/shadow/ShadowWords.java
+src/main/java/dev/yucktheslime/tensurahearthwright/client/shadow/DiabloFluidScenes.java
+src/main/java/dev/yucktheslime/tensurahearthwright/client/shadow/BusterScenes.java
+src/main/java/dev/yucktheslime/tensurahearthwright/client/shadow/BusterCamera.java
+/home/claude/work/cone/tools/shadow/Film.java
+tools/diablo/BusterFilm.java
