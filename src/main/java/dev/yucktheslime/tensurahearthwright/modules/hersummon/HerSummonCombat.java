@@ -40,7 +40,7 @@ public final class HerSummonCombat {
     private record Threat(UUID target,long expires){}
     private record Cast(EarthItem item,LearnedMove learned,UUID target,long release,long expire,long generation){}
     private record CoilField(Vec3 center,long expires,long generation){}
-    private static final class Combat {Threat threat;Cast cast;CoilField field;long cooldown;int cursor;}
+    private static final class Combat {Threat threat;Cast cast;CoilField field;long cooldown,drawn;int cursor;}
     private HerSummonCombat(){}
     /** Initial adaptation values, not invented canon EP claims. Never reset progress on recall. */
     public static void initialize(VillagerEntityMCA actor){
@@ -110,6 +110,8 @@ public final class HerSummonCombat {
             if(now>=field.expires()||field.generation()!=state.generation()||actor.distanceToSqr(field.center())>16*16)c.field=null;
             else if((field.expires()-now)%12==0)coilPulse(level,actor,owner,field.center());
         }
+        // MCA puts his weapon away on its own; the sword has to stay in his hand until the swing is over.
+        if(now<c.drawn&&actor.getMainHandItem().isEmpty())equipLegendary(actor);
         if(c.cast!=null){
             Cast cast=c.cast;
             if(cast.generation()!=state.generation()||now>cast.expire()||actor.distanceToSqr(owner)>LEASH*LEASH){c.cast=null;return;}
@@ -324,7 +326,7 @@ public final class HerSummonCombat {
                 nativeHit(level,actor,hit,blade?TensuraDamageTypes.AURA_SLASH:TensuraDamageTypes.MAGIC_GENERIC,power(actor,blade?480:300));
         }
         // Native sword damage rules remain meaningful; Earth utility mastery is independent.
-        if(blade)actor.getMainHandItem().hurtAndBreak(1,actor,EquipmentSlot.MAINHAND);
+        if(blade){actor.getMainHandItem().hurtAndBreak(1,actor,EquipmentSlot.MAINHAND);ACTIVE.computeIfAbsent(actor,v->new Combat()).drawn=level.getGameTime()+70;}
         level.playSound(null,actor.blockPosition(),SoundEvents.PLAYER_ATTACK_SWEEP,SoundSource.NEUTRAL,1.2f,.55f);
         HerSummonLearnedPayload.send(level,actor,move,1,blade?55:34,from,to);
         if(Boolean.getBoolean("hearthwright.her.summon.fixture"))System.out.println("HER_SUMMON learned release "+move);
