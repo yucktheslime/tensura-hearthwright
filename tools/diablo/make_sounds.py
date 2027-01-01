@@ -38,6 +38,21 @@ def throne_release():
     arms = norm(sweep(noise(2.), glide(2., (0, 300), (1., 1400), (2., 220)), 2.2)) * curve(2., (0, 0), (1., 1), (2., 0)) * (.7 + .3 * np.sin(2 * np.pi * 9 * T(2.)))
     ice = splits(1.1, [0, .22, .40, .54, .65, .74, .82, .89, .95, 1.0]); verdict = mix(1.3, (0, 1.2, fall(1.3, 120, 26, .6)), (0, .7, roar(1.3, glide(1.3, (0, 2600), (1.3, 300)), (0, 0), (.02, 1), (1.3, .15))))
     return mix(10., (.12, .9, norm(step)), (.3, .35, norm(close)), (1.1, .5, norm(low)), (1.25, .55, rise), (2.62, .7, norm(fall(.9, 110, 30, .3))), (2.8, .4, norm(iron)), (3.3, .5, beat()), (4.05, .6, beat(1.1)), (4.28, .5, inhale), (5.02, .55, norm(void)), (5.4, .22, arms), (7.62, .75, norm(growl(1.1, 62, 38)) * curve(1.1, (0, 0), (.15, 1), (1.1, 0))), (8.35, .5, norm(inhale)), (8.80, .95, norm(drive(norm(verdict), 1.8))), (8.9, .75, norm(ice)))
+def gravity_release():
+    """Three sigils break, and each one sets something free; the arrow comes back down, the well closes, nothing, and then the beam."""
+    def breaks(f): return mix(1.1, (0, .8, norm(crack(.3))), (0, .55, norm(metal(f, .9, (1, 1.41, 2.09, 2.9), .28, .6))), (0, .9, fall(.7, f * .55, 44, .12)), (.02, .25, norm(sparkle(.8, 16, f * 2, f * 5, (0, 1), (.8, .1)))))
+    arc = norm(sweep(noise(1.2), glide(1.2, (0, 180), (1.2, 1100)), 1.6) + .6 * tone(glide(1.2, (0, 52), (1.2, 78)), shape='saw')) * curve(1.2, (0, 0), (.5, 1), (1.2, 0))
+    well = norm(tone(glide(2.8, (0, 44), (2.8, 36)), shape='saw') * .6 + sweep(noise(2.8), glide(2.8, (0, 200), (2.8, 900)), 1.2)) * curve(2.8, (0, 0), (.25, .7), (2.3, 1), (2.6, .5), (2.8, 0))
+    dive = norm(sweep(noise(1.45), glide(1.45, (0, 500), (1.45, 5200)), 1.4) + .8 * tone(glide(1.45, (0, 130), (1., 210), (1.45, 620)), shape='saw')) * curve(1.45, (0, 0), (.4, .25), (1.38, 1), (1.45, 0))
+    gulp = mix(.5, (0, 1, fall(.45, 300, 38, .10)), (0, .5, norm(squelch(.3, 190)))); inhale = norm(sweep(noise(.3), glide(.3, (0, 400), (.3, 6000)), 1.)) * curve(.3, (0, 0), (.28, 1), (.3, 0))
+    body = drive(norm(tone(glide(2.2, (0, 84), (1.1, 62), (2.2, 34)), shape='saw') + .7 * tone(glide(2.2, (0, 127), (2.2, 70)), shape='saw') + .9 * band(noise(2.2), 90, 5200)), 2.6) * curve(2.2, (0, 0), (.015, 1), (.95, .9), (1.5, .3), (2.2, 0))
+    beam = mix(2.3, (0, 1, norm(body)), (0, 1.2, fall(1.8, 140, 26, .5)), (.03, .4, norm(crunch(2., [2600, 1200, 300, 60], 60, 3600, .05))))
+    return mix(7.2, (0, .6, norm(breaks(520))), (.05, .45, arc), (1., .65, norm(breaks(390))), (1.02, .5, norm(swish(.6, 300, 4800, .5))), (1.68, .5, norm(fall(.6, 240, 50, .12))), (2.1, .75, norm(breaks(262))), (2.15, .55, well), (2.4, .35, norm(scrape(2.2, 140)) * curve(2.2, (0, 0), (.6, 1), (2., .8), (2.2, 0))), (3.15, .6, dive), (4.58, .9, norm(gulp)), (4.68, .35, inhale), (5.0, 1.05, norm(drive(norm(beam), 1.8))))
+def gravity_impact():
+    """The tendrils: out of the ground at .0, and a stab every second after the first."""
+    stab = lambda k: mix(.8, (0, .9, norm(squelch(.28, 210 * k))), (0, .7, fall(.5, 170 * k, 46, .08)), (.01, .4, norm(crack(.2))), (.02, .3, norm(growl(.6, 70 * k, 44)) * curve(.6, (0, 1), (.6, 0))))
+    crawl = norm(scrape(5.6, 110)) * curve(5.6, (0, .2), (.3, 1), (4.9, .6), (5.6, 0))
+    return fade(mix(5.8, (0, .28, crawl), (0, .55, norm(crunch(.8, [900, 300], 60, 1800, .05))), *[(.8 + i, .95, norm(stab(1 - .05 * i))) for i in range(5)], (5.0, .6, norm(fall(.7, 90, 28, .25)))), .001, .4)
 def splits(sec, when):
     """Something huge that cracks: dry snaps with a deep knock under each, no glass in it."""
     r = np.random.default_rng(12); return mix(sec + .6, *[(t, .5 + .5 * r.random(), mix(.6, (0, 1, drive(band(noise(.10), 500, 5200) * hit(.10, .0006, .016), 2.5)), (.012 + .03 * r.random(), .6, band(noise(.07), 900, 7000) * hit(.07, .0005, .010)), (0, .9, fall(.5, 190 + 90 * r.random(), 52, .07)))) for t in when])
@@ -48,7 +63,8 @@ def throne_impact():
 
 if __name__ == '__main__':
     out = pathlib.Path(__file__).resolve().parents[2] / 'src/main/resources/assets/tensura_hearthwright/sounds/cross_reverie'
-    for name, sound, peak in (('annihilation_sphere_release', annihilation_release, .92), ('annihilation_sphere_impact', annihilation_impact, .97), ('white_nova_release', nova_release, .45), ('white_nova_impact', nova_impact, .97), ('abyssal_throne_release', throne_release, .95), ('abyssal_throne_impact', throne_impact, .9)):
+    for name, sound, peak in (('annihilation_sphere_release', annihilation_release, .92), ('annihilation_sphere_impact', annihilation_impact, .97), ('white_nova_release', nova_release, .45), ('white_nova_impact', nova_impact, .97), ('abyssal_throne_release', throne_release, .95), ('abyssal_throne_impact', throne_impact, .9), ('gravity_abyss_release', gravity_release, .95), ('gravity_abyss_impact', gravity_impact, .85)):
+        if len(sys.argv) > 1 and not name.startswith(sys.argv[1]): continue
         x = fade(norm(drive(norm(sound()), 1.25), peak), .002, .03); assert np.isfinite(x).all()
         subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-c:a', 'libvorbis', '-q:a', '5', '-map_metadata', '-1', str(out / (name + '.ogg'))], input=x.astype(np.float32).tobytes(), check=True)
         e = [round(float(np.sqrt((c ** 2).mean())), 3) for c in np.array_split(x, max(4, int(len(x) / SR * 2)))]; print(f'{name}: {len(x) / SR:.2f} s, loudness every half second {e}', flush=True)

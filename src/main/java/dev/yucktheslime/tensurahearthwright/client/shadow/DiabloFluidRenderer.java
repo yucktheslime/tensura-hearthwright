@@ -105,6 +105,7 @@ public final class DiabloFluidRenderer {
             BUSTER.dims=dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieCinematics.filming(c.caster(),c.nonce());
             BUSTER.quality=(particles==0?1:particles==1?.7:.4)*(!BUSTER.dims&&cam.distanceTo(actor)>80?.6:1);BUSTER.calm=SCENE.calm;
             if(c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.ABYSSAL_THRONE){BUSTER.sky=SCENE.throneSky;BUSTER.chasm=SCENE.throneChasm;BUSTER.meteors=SCENE.throneMeteors;BUSTER.shadow=SCENE.throneShadow;BUSTER.chains=SCENE.throneChains;BUSTER.shatter=SCENE.throneShatter;BUSTER.space=SCENE.throneSpace;BUSTER.victims=SCENE.throneVictims;}
+            BUSTER.struck=SCENE.chainVictims;
             BUSTER.draw(c.page(),c.phase(),c.nonce(),age,c.ticks(),c.radius(),actor.x,actor.y,actor.z,flat.x,flat.z,aimAt.x,aimAt.y,aimAt.z);
         }else SCENE.draw(c.page(),c.phase(),c.nonce(),age,c.ticks(),c.radius(),actor.x,actor.y,actor.z,flat.x,flat.z,aimAt.x,aimAt.y,aimAt.z);
         SIGIL_MESH.clear();

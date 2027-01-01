@@ -110,12 +110,15 @@ public final class CrossReverieAttackProfiles {
     }
     public static final double WELL_BEHIND=3.5,WELL_HIGH=3.5,COMBO_BEAM_RADIUS=2.6,COMBO_ORIGIN_ELEVATION=0,COMBO_WELL_ELEVATION=0;
     public static final int COMBO_ARROW_START=42,COMBO_ARROW_ARRIVE=68;
-    /** The dark gravity chain, in order: overhead gate, Black Hole Arrow up into it, dark orb, Black Well, beam, pause, effect. */
-    public enum ChainStage { GATE, ARROW, ORB, BLACK_WELL, BEAM, PAUSE, EFFECT }
+    /** Gravity Abyss: three sigils stand in front of him and burst one after the other. The first opens the arc above him, the second shoots the arrow up
+     * into it, the third opens the Black Well before the target. Then the arrow comes out of the arc and dives into the well (from ABYSS_FILM on this is
+     * the cutscene), the beam leaves the back of the well, and whoever is still alive gets the tendrils. */
+    public static final int ABYSS_WELL=42, ABYSS_FILM=56, ABYSS_DIVE=64, ABYSS_SWALLOW=92;
+    public enum ChainStage { GATE, ARROW, BLACK_WELL, DIVE, BEAM, PAUSE, EFFECT }
     public static final String BLACK_WELL_NAME="Black Well";
     public static final double ABYSS_VORTEX_SCALE=1.7;
     public static final int CHAIN_PAUSE=MULTIPLEX_BEAM+17, CHAIN_EFFECT=MULTIPLEX_BEAM+MULTIPLEX_WOUND_DELAY;
-    public static int chainStart(ChainStage s){return switch(s){case GATE->0;case ARROW->ABYSS_ARROW;case ORB->ABYSS_REAR;case BLACK_WELL->ABYSS_COMET;case BEAM->MULTIPLEX_BEAM;case PAUSE->CHAIN_PAUSE;case EFFECT->CHAIN_EFFECT;};}
+    public static int chainStart(ChainStage s){return switch(s){case GATE->0;case ARROW->ABYSS_ARROW;case BLACK_WELL->ABYSS_WELL;case DIVE->ABYSS_DIVE;case BEAM->MULTIPLEX_BEAM;case PAUSE->CHAIN_PAUSE;case EFFECT->CHAIN_EFFECT;};}
     public static ChainStage chainStage(double age){ChainStage at=ChainStage.GATE;for(ChainStage s:ChainStage.values())if(age>=chainStart(s))at=s;return at;}
     /** Eye height shared by the chain's gate and well anchors. */
     public static final double CHAIN_EYE=1.62, CHAIN_WELL_LIFT=.9, CHAIN_LAUNCH=3.2;
@@ -142,8 +145,10 @@ public final class CrossReverieAttackProfiles {
     public static double comboArrowOffset(double distance){return Math.min(3,Math.max(0,distance)*.25);}
     public static boolean wellPulse(int age){return age>=18&&age<=WELL_TICKS&&age%18==0;}
     public static int woundPulse(int age){return age>=0&&age<=MULTIPLEX_WOUND_DURATION&&age%MULTIPLEX_WOUND_INTERVAL==0?age/MULTIPLEX_WOUND_INTERVAL:-1;}
-    public static double woundFraction(int stage){return stage>=0&&stage<6?(stage%2==0?.07:.03):0;}
-    public static double beamFraction(){return .70;}
+    /** Each stab of the tendrils, as a share of the spell's damage: once as void damage, and then the true part on top, which armor and resistance do not stop. */
+    public static double woundFraction(int stage){return stage>=0&&stage<6?.06:0;}
+    public static double woundTrueFraction(int stage){return stage>=0&&stage<6?.05:0;}
+    public static double beamFraction(){return 1;}
     /** A shot rising from below through the downward-facing overhead gate. */
     public static boolean overheadCross(double ax,double ay,double az,double bx,double by,double bz,double gx,double gy,double gz){
         return by-ay>=.08&&gateCross(ax,ay,az,bx,by,bz,gx,gy,gz,0,1,0,BOW_GATE_RADIUS);

@@ -127,7 +127,7 @@ final class CrossReverieTerrain {
         int dx=x-j.center.getX(),dz=z-j.center.getZ();
         int depth=j.rubble?(int)Math.floor(3*(1-far*far)):(int)Math.floor(4*(1-far)*(1-far)); // shallow outer ring, deeper but bounded center
         int crack=j.rubble?0:CrossReverieTerrainPattern.crack(dx,dz,j.radius,j.center.getX(),j.center.getZ());
-        if(crack>0)depth=Math.min(5,depth+2);
+        if(crack>0)depth=Math.min(5,depth+(crack==2?1:2)); // the lit ones are shallower, or nobody sees the light
         List<BlockPos> positions=new ArrayList<>();List<BlockState> states=new ArrayList<>();
         for(int k=0;k<=depth;k++){
             BlockPos at=new BlockPos(x,y-k,z);BlockState old=l.getBlockState(at);

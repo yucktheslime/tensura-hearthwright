@@ -146,14 +146,15 @@ public final class CrossReverieSpellAudio {
             travel=(projectile||falling)?Math.max(1,cue.ticks()):1;
             lifetime=switch(phase){
                 case "charge"->Math.max(1,cue.ticks());
-                case "release"->Math.max(1,Math.min(cue.ticks(),token.page()==Page.ABYSSAL_THRONE?200:token.page()==Page.WHITE_NOVA?64:token.page()==Page.APOCALYPSE_ABYSS?160:token.page()==Page.ANNIHILATION_SPHERE?80:token.page()==Page.MATOI_IZUNA?58:42));
-                default->token.page().rapid()?8:85;
+                case "release"->Math.max(1,Math.min(cue.ticks(),token.page()==Page.ABYSSAL_THRONE?200:token.page()==Page.WHITE_NOVA?64:token.page()==Page.GRAVITY_ABYSS?144:token.page()==Page.APOCALYPSE_ABYSS?160:token.page()==Page.ANNIHILATION_SPHERE?80:token.page()==Page.MATOI_IZUNA?58:42));
+                default->token.page().rapid()?8:token.page()==Page.GRAVITY_ABYSS?130:85;
             };
             Vec3 start=phase.equals("impact")||phase.equals("release")&&travel<=1?to:from;
             x=start.x;y=start.y;z=start.z;
             relative=false;attenuation=SoundInstance.Attenuation.LINEAR;
             // In his film the camera flies far away, even into space, and the sound has to stay with the picture.
-            filmed=!phase.equals("charge")&&CrossReverieCinematics.filming(token.caster(),token.nonce());
+            filmed=!phase.equals("charge")&&(CrossReverieCinematics.filming(token.caster(),token.nonce())
+                ||token.page()==Page.GRAVITY_ABYSS&&Minecraft.getInstance().player!=null&&Minecraft.getInstance().player.getId()==token.caster()); // its film begins in the middle of the sound
             if(filmed){relative=true;attenuation=SoundInstance.Attenuation.NONE;x=y=z=0;}
             looping=false;delay=0;pitch=token.page()==Page.HEAVENS_FALL?.70f:token.page()==Page.DARK_BULLET?1.35f:token.page()==Page.MATOI_IZUNA?.78f:1f;
             volume=switch(phase){

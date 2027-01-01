@@ -76,7 +76,6 @@ public final class CrossReverieSpells {
         BowGate(ServerPlayer p,Aim aim,double damage,int nonce){level=p.serverLevel();at=aim.center();heading=horizontalForward(p);normal=heading;targetPoint=aim.point();target=aim.target();this.damage=damage;this.nonce=nonce;opened=now(p);cast=new Active(p,Page.DARK_ARC_SEEK,of(Page.DARK_ARC_SEEK),aim,damage,nonce);}
     }
     private record Wound(Active cast,UUID victim,long starts){}
-    private static final ResourceKey<DamageType> BLEED_DAMAGE=ResourceKey.create(Registries.DAMAGE_TYPE,ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID,"cross_reverie_bleed"));
     private static final class MineField {
         final List<Active> wards=new ArrayList<>();
         final Set<UUID> attempted=new HashSet<>();
@@ -727,11 +726,11 @@ public final class CrossReverieSpells {
         Vec3 flat=a.at.subtract(a.pos).multiply(1,0,1);double across=flat.length();
         Vec3 direction=across<1e-3?horizontalForward(p):flat.normalize(),well=a.at.subtract(direction.scale(comboWellGap(across)));
         Vec3 arrow=new Vec3(a.pos.x,a.at.y,a.pos.z).add(direction.scale(comboArrowOffset(across)));
-        if(a.elapsed>=COMBO_ARROW_START&&a.elapsed<=COMBO_ARROW_ARRIVE){
-            double u=(a.elapsed-COMBO_ARROW_START)/(double)(COMBO_ARROW_ARRIVE-COMBO_ARROW_START);
-            double prev=Math.max(0,u-1.0/(COMBO_ARROW_ARRIVE-COMBO_ARROW_START));
+        if(a.elapsed>=ABYSS_DIVE&&a.elapsed<=ABYSS_SWALLOW){
+            double u=(a.elapsed-ABYSS_DIVE)/(double)(ABYSS_SWALLOW-ABYSS_DIVE);
+            double prev=Math.max(0,u-1.0/(ABYSS_SWALLOW-ABYSS_DIVE));
             Vec3 from=arrow.add(well.subtract(arrow).scale(prev)),to=arrow.add(well.subtract(arrow).scale(u));
-            if(a.elapsed==COMBO_ARROW_START&&!clearLine(p,a.pos,arrow)||!loaded(a.level,from)||!loaded(a.level,to)
+            if(a.elapsed==ABYSS_DIVE&&!clearLine(p,a.pos,arrow)||!loaded(a.level,from)||!loaded(a.level,to)
                 ||from.distanceToSqr(to)>1e-6&&!clearLine(p,from,to)){cancelActive(p,a);return;}
         }
         if(a.elapsed==MULTIPLEX_BEAM){
@@ -1051,18 +1050,17 @@ public final class CrossReverieSpells {
                 ||!cast.level.mayInteract(p,target.blockPosition())||target.distanceToSqr(p)>64*64){it.remove();continue;}
             int stage=woundPulse((int)age);if(stage<0)continue;
             cast.pulseAttempted.clear();
-            boolean accepted;
-            if(stage%2==0)accepted=applyAccepted(p,cast,target,cast.damage*woundFraction(stage),false);
-            else{
-                var source=new DamageSource(cast.level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(BLEED_DAMAGE),p,p);
-                float amount=(float)Math.min(Float.MAX_VALUE,cast.damage*woundFraction(stage));
-                accepted=!CrossReverieReflection.nativeSpell(p,target,source,amount,ignored->{})&&target.hurt(source,amount);
+            // Every stab: void damage first, then the true part, and it stays blind and paralyzed until the next one.
+            boolean accepted=applyAccepted(p,cast,target,cast.damage*woundFraction(stage),false);
+            var config=dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.CROSS_REVERIE_TRUE_DAMAGE;
+            if(accepted&&target.isAlive()&&config.get()){
+                double real=Math.min(cast.damage*woundTrueFraction(stage),dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.CROSS_REVERIE_TRUE_DAMAGE_CAP.get());
+                if(real>0){target.invulnerableTime=0;target.hurt(LanceDamage.source(cast.level,p,LanceDamage.TRUE),(float)real);}
             }
             if(accepted&&target.isAlive()){
-                if(stage%2==0){
-                    target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS,50,0),p);
-                    target.addEffect(new MobEffectInstance(io.github.manasmods.tensura.registry.effect.TensuraMobEffects.getReference(io.github.manasmods.tensura.registry.effect.TensuraMobEffects.PARALYSIS),50,4,false,false,false),p);
-                }else point(cast,ParticleTypes.DAMAGE_INDICATOR,middle(target),8,.22,.04);
+                target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS,50,0),p);
+                target.addEffect(new MobEffectInstance(io.github.manasmods.tensura.registry.effect.TensuraMobEffects.getReference(io.github.manasmods.tensura.registry.effect.TensuraMobEffects.PARALYSIS),50,4,false,false,false),p);
+                point(cast,ParticleTypes.DAMAGE_INDICATOR,middle(target),8,.22,.04);
             }
             if(stage==5||!target.isAlive())it.remove();
         }

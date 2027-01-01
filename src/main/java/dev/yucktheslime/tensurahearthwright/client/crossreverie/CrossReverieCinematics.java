@@ -68,11 +68,13 @@ public final class CrossReverieCinematics {
     private static Path preference;
     private static CameraType priorCamera;
     private static boolean forcedThird;
-    /** The film this player is watching. Only Annihilation Sphere, White Nova and Abyssal Throne have one. */
+    /** The film this player is watching. Only Annihilation Sphere, White Nova, Abyssal Throne and Gravity Abyss have one. */
     private record Film(Token token,long start,ClientLevel level,Vec3 actor,Vec3 target,Vec3 ahead,double body,int ticks,int end) {
         double age(float partial){return level.getGameTime()-start+partial;}
     }
     private static Film film;
+    /** A film that only starts later in its spell, at BusterCamera.begin. */
+    private static Film waiting;
     private static Vec3 arcTarget;
     private static CameraType before;
     private static boolean forcedThirdPerson,sneaked;
@@ -145,7 +147,7 @@ public final class CrossReverieCinematics {
         Token token=new Token(cue.caster(),cue.nonce(),cue.page());
         if(cue.phase()==CrossReverieCue.STOP) {
             if(current!=null && current.token().equals(token))ACTIVE.remove(cue.caster());
-            if(film!=null&&film.token().equals(token))cutFilm();
+            if(film!=null&&film.token().equals(token)||waiting!=null&&waiting.token().equals(token))cutFilm();
             return;
         }
         if(cue.page()==Page.DARK_ARC_SEEK&&cue.phase()==CrossReverieCue.IMPACT&&cue.radius()>0&&cue.radius()<2){arcTarget=new Vec3(cue.x(),cue.y(),cue.z());return;}
@@ -167,7 +169,7 @@ public final class CrossReverieCinematics {
         if(cue.page()==Page.DARK_ARC_SEEK&&cue.phase()==CrossReverieCue.DESCENT)arcTarget=null;
         ACTIVE.put(cue.caster(),new Visual(cue,time));
         if(cue.caster()==local){
-            if(film!=null&&!film.token().equals(token))cutFilm();
+            if(film!=null&&!film.token().equals(token)||waiting!=null&&!waiting.token().equals(token))cutFilm();
             if(filmEnd(cue)>0&&cue.phase()==CrossReverieCue.DESCENT&&enabled&&!SKIPPED.containsKey(token)
                 &&mc.getCameraEntity()==mc.player&&!ShadowStage.filming()&&!mc.options.hideLightningFlash().get()&&mc.options.screenEffectScale().get()>=.08){
                 cutFilm();restoreCamera(mc);
@@ -175,13 +177,17 @@ public final class CrossReverieCinematics {
                 // For a spell on the caster's own spot, the second point only says which way he looks.
                 Vec3 from=cue.page()==Page.ABYSSAL_THRONE?hit:mc.player.position();
                 Vec3 fw=mc.player.getLookAngle().multiply(1,0,1);fw=fw.lengthSqr()<1e-5?Z:fw.normalize();
-                film=new Film(token,time,mc.level,from,hit,fw,cue.radius(),cue.ticks(),filmEnd(cue));
-                before=mc.options.getCameraType();
-                forcedThirdPerson=before==CameraType.FIRST_PERSON;
-                if(forcedThirdPerson)mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-                sneaked=true;
+                Film next=new Film(token,time,mc.level,from,hit,fw,cue.radius(),cue.ticks(),filmEnd(cue));
+                if(BusterCamera.begin(cue.page())>0)waiting=next;else roll(mc,next);
             }
         }
+    }
+    private static void roll(Minecraft mc,Film next){
+        film=next;waiting=null;
+        before=mc.options.getCameraType();
+        forcedThirdPerson=before==CameraType.FIRST_PERSON;
+        if(forcedThirdPerson)mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        sneaked=true;
     }
     private static void skipLocal() {
         var mc=Minecraft.getInstance();ensureContext(mc);
@@ -203,6 +209,12 @@ public final class CrossReverieCinematics {
         Minecraft mc=Minecraft.getInstance(); loadPreference(mc);ensureContext(mc);
         if(mc.level==null||mc.player==null||!mc.player.isAlive()){ clear(mc.level);return; }
         purge(mc.level.getGameTime());
+        if(waiting!=null){
+            // He stays where he was when he let go, so the film still looks at the right place; whoever walks far off or dies keeps his own eyes.
+            double age=waiting.age(0);
+            if(waiting.level()!=mc.level||age<0||!enabled||SKIPPED.containsKey(waiting.token())||mc.getCameraEntity()!=mc.player||mc.player.position().distanceToSqr(waiting.actor())>20*20)waiting=null;
+            else if(age>=BusterCamera.begin(waiting.token().page())){if(ShadowStage.filming())waiting=null;else roll(mc,waiting);}
+        }
         if(film!=null){
             boolean sneaks=mc.options.keyShift.isDown();
             double age=film.age(0);
@@ -231,6 +243,7 @@ public final class CrossReverieCinematics {
         forcedThird=false;priorCamera=null;
     }
     private static void cutFilm(){
+        waiting=null;
         if(film==null)return;
         film=null;
         Minecraft mc=Minecraft.getInstance();
@@ -278,7 +291,7 @@ public final class CrossReverieCinematics {
         float partial=(float)event.getPartialTick();double age=film.age(partial),hit=age-film.ticks();
         double a=clamp(Minecraft.getInstance().options.screenEffectScale().get());
         // The ground shakes when it goes off; the throne itself needs no shaking.
-        double shake=film.token().page()==Page.ABYSSAL_THRONE?.5*Math.exp(-Math.abs(age*200/film.ticks()-5)/3):hit>2?(film.token().page()==Page.WHITE_NOVA?2.6:1.6)*Math.exp(-(hit-2)/12):0;
+        double shake=film.token().page()==Page.GRAVITY_ABYSS?(age>100?1.9*Math.exp(-(age-100)/9):age>64&&age<92?.10:0):film.token().page()==Page.ABYSSAL_THRONE?.5*Math.exp(-Math.abs(age*200/film.ticks()-5)/3):hit>2?(film.token().page()==Page.WHITE_NOVA?2.6:1.6)*Math.exp(-(hit-2)/12):0;
         event.setRoll((float)(event.getRoll()+shot(film,partial).roll()+a*shake*Math.sin(age*3.1)));
         event.setPitch((float)(event.getPitch()+a*shake*.7*Math.sin(age*3.9+1)));
     }
@@ -309,9 +322,9 @@ public final class CrossReverieCinematics {
         }
         if(bar<=12)return;
         int line=h-Math.round(bar/2)-4;
-        double named=smooth((age-10)/8)*smooth((film.ticks()*.72-age)/10);
+        double since=age-BusterCamera.begin(film.token().page()),named=smooth((since-10)/8)*smooth((film.ticks()*.72-age)/10);
         if(named>.05)g.drawCenteredString(mc.font,Component.literal(CrossReverieCinematicStyle.of(film.token().page()).title()),w/2,line,(int)(named*255)<<24|0xE8DEF2);
-        if(age<60)g.drawString(mc.font,Component.literal("Sneak to skip"),w-mc.font.width("Sneak to skip")-8,line,0xFF5E566C,false);
+        if(since<60)g.drawString(mc.font,Component.literal("Sneak to skip"),w-mc.font.width("Sneak to skip")-8,line,0xFF5E566C,false);
     }
     private static void onFog(ViewportEvent.RenderFog event){
         if(film==null||Minecraft.getInstance().player==null||event.getMode()!=net.minecraft.client.renderer.FogRenderer.FogMode.FOG_TERRAIN)return;

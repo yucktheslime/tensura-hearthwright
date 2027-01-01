@@ -344,7 +344,7 @@ public final class DiabloFluidScenes extends GlowPieces {
             dot(C[0]+Math.cos(g)*d,C[1]+.3,C[2]+Math.sin(g)*d,r*.25*(1-k*.6),r*.12,0x6A2A80,a*.35*Math.sin(Math.PI*k));
         }
     }
-    private void jaggedArrow(double[] tip,double[] d,double s,double a){
+    void jaggedArrow(double[] tip,double[] d,double s,double a){
         if(a<.01)return;
         double[] sd=planeSide(d),up=unit(cross3(d,sd));
         double[] tail=add(tip,d,-3.2*s);
@@ -375,7 +375,7 @@ public final class DiabloFluidScenes extends GlowPieces {
             beam(STREAK,planePoint(head,sd,up,g,.4*s),planePoint(add(head,d,-4*s),sd,up,g+1,.8*s),.2*s,0xB060FF,a*.6,0);
         }
     }
-    private void tendril(double[] A,double[] B,double w,double a,int seedI,double bend){
+    void tendril(double[] A,double[] B,double w,double a,int seedI,double bend){
         double[] d=unit(sub(B,A)),sd=planeSide(d),up=unit(cross3(d,sd));
         double[] last=A;int n=8;
         for(int j=1;j<=n;j++){
@@ -504,7 +504,7 @@ public final class DiabloFluidScenes extends GlowPieces {
         }
     }
     /** Demonic overhead gate: a black disc facing down, ringed with fangs and crimson runes. */
-    private void chainGate(double[] G,double[] H,double open,double a,double feed){chainGate(G,H,open,a,feed,p(1,0,0),p(0,0,1),p(0,1,0));}
+    void chainGate(double[] G,double[] H,double open,double a,double feed){chainGate(G,H,open,a,feed,p(1,0,0),p(0,0,1),p(0,1,0));}
     private void chainGate(double[] G,double[] H,double open,double a,double feed,double[] U,double[] V,double[] up){
         if(a<.01||open<.02)return;
         double r=CrossReverieAttackProfiles.BOW_GATE_RADIUS*1.25*open,glow=(calm?.5:1)*a;
@@ -551,7 +551,7 @@ public final class DiabloFluidScenes extends GlowPieces {
         }
     }
     /** Black Well: a flat disc that opens into deep space, rimmed by a broken, cracked ring. */
-    private void blackWell(double[] W,double[] H,double r,double a,double charge){
+    void blackWell(double[] W,double[] H,double r,double a,double charge){
         if(a<.01||r<.05)return;
         double glow=(calm?.5:1)*a;
         double[] U=p(-H[2],0,H[0]),V=p(0,1,0);
@@ -641,7 +641,7 @@ public final class DiabloFluidScenes extends GlowPieces {
         if(charge>0)hoop(face,U,V,r*(1.6-.55*charge),r*(.04+.08*charge),0xF0C0FF,glow*charge);
     }
     /** One of the four demonic sigils of the dark ladder. */
-    private void demonSigil(int charge,double[] C,double[] U,double[] V,double r,double a){
+    void demonSigil(int charge,double[] C,double[] U,double[] V,double r,double a){
         if(a<.01||r<.05)return;
         int col=switch(charge){case 1->0xFF3050;case 2->0xE040E0;case 3->0xA040FF;default->0xFF1030;};
         double turn=clock*(charge%2==0?-.04:.04);
@@ -893,7 +893,16 @@ public final class DiabloFluidScenes extends GlowPieces {
                 double held=CrossReverieAttackProfiles.cappedHold(page,age,radius);
                 int n=CrossReverieAttackProfiles.darkCharges(CrossReverieAttackProfiles.darkForm(page,(long)held));
                 for(int c=1;c<=n;c++)grow[c-1]=out3((held-CrossReverieAttackProfiles.darkChargeStart(c)+1)/6);
-                sigilStack(1,n,feet,forward,scale,grow,0);
+                // Three sigils are all there ever are. With the fourth step they are armed: this is the Gravity Abyss.
+                sigilStack(1,Math.min(3,n),feet,forward,scale,grow,0);
+                if(n>3){
+                    double[] U=p(-forward[2],0,forward[0]),V=p(0,1,0);
+                    for(int c=1;c<=3;c++){
+                        double[] C=add(add(feet,V,2.1),forward,1.8+.8*(c-1));double r=.6+.45*(c-1),beat=.5+.5*Math.sin(age*.5-c*1.2);
+                        hoop(C,U,V,r*1.14,.10,0xFF1030,scale*grow[3]*(.5+.5*beat));hoop(C,U,V,r*(1.9-.76*((age*.06+c*.3)%1)),.05,0xFF6090,scale*grow[3]*((age*.06+c*.3)%1));
+                        dot(C[0],C[1],C[2],r*.9,r*.9,0xFF1030,scale*grow[3]*beat*.35);
+                    }
+                }
             }else if(page!=Page.MULTIPLEX_MAGIC){
                 int n=CrossReverieAttackProfiles.darkCharges(page);
                 grow[n-1]=out3((age+1)/Math.max(4,Math.min(12,page.chargeTicks)));

@@ -392,7 +392,7 @@ public final class CrossReverieSealRenderer {
             }
             case GRAVITY_ABYSS->{
                 double[] g0=CrossReverieAttackProfiles.chainGate(feet.x,feet.y,feet.z,t.x,t.z);
-                double s=ease((age+1)/8)*(1-ease((age-CrossReverieAttackProfiles.COMBO_ARROW_START-6)/10));
+                double s=ease((age+1)/8)*(1-ease((age-CrossReverieAttackProfiles.ABYSS_SWALLOW)/9));
                 if(s>0)frame(event,Page.DARK_ARC_SEEK,age,s*.6).layer(new Vec3(g0[0],g0[1]+.15,g0[2]),new Vec3(0,-1,0),CrossReverieAttackProfiles.BOW_GATE_RADIUS*1.3*(.4+.6*s),1);
                 double g=ease((age-AR+4)/3)*(1-ease((age-RE)/6));
                 if(g>0)frame(event,Page.BLACK_HOLE_ARROW,age,g).ground(feet.add(0,.07,0),2.2*(.3+.7*g),1);

@@ -32,7 +32,7 @@ public final class CrossReverieRules {
         BLACK_HOLE_ARROW(1,false,.12,18,15,.3),
         ABSOLUTE_ZERO(2,false,.15,25,20,.45),
         FLARE_BURST(2,false,.15,25,20,.45),
-        GRAVITY_ABYSS(4,false,.36,35,50,2.8), // fourth dark charge: the ultimate chain
+        GRAVITY_ABYSS(4,false,.36,35,50,4.2), // fourth dark charge: the ultimate chain
         WHITE_NOVA(3,true,.60,60,180,2.25),
         SHINING_LANCE(3,false,.20,10,30,.55),
         DARKNESS_LANCE(4,false,.20,30,30,.55),

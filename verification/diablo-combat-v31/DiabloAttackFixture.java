@@ -484,7 +484,7 @@ public final class DiabloAttackFixture {
     @SubscribeEvent public static void countBleed(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post event){
         if(!enabled()||event.getNewDamage()<=0||!(event.getSource().getEntity() instanceof ServerPlayer p))return;
         Run r=RUNS.get(p.getUUID());if(r==null||r.page!=Page.GRAVITY_ABYSS||(event.getEntity()!=r.hostile&&event.getEntity()!=r.secondary))return;
-        var key=net.minecraft.resources.ResourceKey.create(Registries.DAMAGE_TYPE,ResourceLocation.fromNamespaceAndPath("tensura_hearthwright","cross_reverie_bleed"));
+        var key=net.minecraft.resources.ResourceKey.create(Registries.DAMAGE_TYPE,ResourceLocation.fromNamespaceAndPath("tensura_hearthwright","cross_reverie_true"));
         if(event.getSource().is(key)){if(event.getEntity()==r.hostile)r.bleedHits++;else r.secondaryBleedHits++;}
     }
     /** Actual native projectile entities, engine impact and native damage sources; fixture
@@ -634,7 +634,7 @@ public final class DiabloAttackFixture {
         }
         int end=r.page==Page.GRAVITY_ABYSS?CrossReverieAttackProfiles.MULTIPLEX_BEAM+CrossReverieAttackProfiles.MULTIPLEX_WOUND_DELAY+CrossReverieAttackProfiles.MULTIPLEX_WOUND_DURATION+35:profile.flightTicks()+profile.delayTicks()+profile.waveTicks()+12;
         if(age<end)return;
-        if(r.page==Page.GRAVITY_ABYSS&&(!Float.isFinite(r.beamHealth)||r.beamHealth>=r.hostileHealth-.01f||r.hostile.getHealth()>=r.beamHealth-.01f||r.bleedHits==0||!r.woundBlindness||!r.woundParalysis||!Float.isFinite(r.secondBeamHealth)||r.secondBeamHealth>=r.secondaryHealth-.01f||r.secondary.getHealth()>=r.secondBeamHealth-.01f||r.secondaryBleedHits==0||!r.secondBlindness||!r.secondParalysis)){fail(p,r,"missing two accepted corridor beam/delayed native bleed/void/blindness/paralysis survivors");return;}
+        if(r.page==Page.GRAVITY_ABYSS&&(!Float.isFinite(r.beamHealth)||r.beamHealth>=r.hostileHealth-.01f||r.hostile.getHealth()>=r.beamHealth-.01f||r.bleedHits==0||!r.woundBlindness||!r.woundParalysis||!Float.isFinite(r.secondBeamHealth)||r.secondBeamHealth>=r.secondaryHealth-.01f||r.secondary.getHealth()>=r.secondBeamHealth-.01f||r.secondaryBleedHits==0||!r.secondBlindness||!r.secondParalysis)){fail(p,r,"missing two accepted corridor beam/delayed native true/void/blindness/paralysis survivors");return;}
         if(r.page==Page.MATOI_IZUNA&&(!Float.isFinite(r.matoiEarlyHealth)||r.matoiEarlyHealth>=r.hostileHealth-.01f||r.hostile.getHealth()>=r.matoiEarlyHealth-.01f)){fail(p,r,"Matoi missing first electrocution or final pillar damage");return;}
         if(r.page==Page.MATOI_IZUNA&&r.hostile.isAlive()){
             var effect=io.github.manasmods.tensura.registry.effect.TensuraMobEffects.getReference(io.github.manasmods.tensura.registry.effect.TensuraMobEffects.PARALYSIS);

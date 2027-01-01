@@ -914,8 +914,8 @@ public final class SuperPatchConfig {
         shadow(b);
         b.push("crossReverie");
         CROSS_REVERIE_TERRAIN=b.comment("White Nova terrain conversion and Apocalypse Abyss's small rubble crater, on loaded natural ground only: never near villages, chests or other blocks with contents, claims and buildings. Off: the land stays as it was.").define("whiteNovaTerrain",true);
-        CROSS_REVERIE_TRUE_DAMAGE=b.comment("Annihilation Sphere deals a capped share of its damage as true damage that bypasses armor and resistances.").define("annihilationTrueDamage",true);
-        CROSS_REVERIE_TRUE_DAMAGE_CAP=b.comment("Maximum true damage per Annihilation Sphere hit.").defineInRange("annihilationTrueDamageCap",400.0,0.0,10000.0);
+        CROSS_REVERIE_TRUE_DAMAGE=b.comment("Annihilation Sphere and the tendrils of Gravity Abyss deal a capped share of their damage as true damage that bypasses armor and resistances.").define("annihilationTrueDamage",true);
+        CROSS_REVERIE_TRUE_DAMAGE_CAP=b.comment("Maximum true damage per Annihilation Sphere hit, and per stab of Gravity Abyss's tendrils.").defineInRange("annihilationTrueDamageCap",400.0,0.0,10000.0);
         CROSS_REVERIE_MULTIPLEX_COPIES=b.comment("Maximum number of spell copies Multiplex Magic splits into, one per enemy. The main target takes full damage and each other copy half.").defineInRange("multiplexCopies",5,1,8);
         CROSS_REVERIE_MULTIPLEX_WAIT=b.comment("Seconds a Multiplex Magic portal waits for a projectile before closing. An empty close refunds half the cost.").defineInRange("multiplexPortalSeconds",6,1,9);
         b.push("abyssalThrone");
