@@ -50,12 +50,17 @@ public final class BusterCamera {
         return at(b, fx, fz, Math.cos(g) * d, Math.sin(g) * d, l(1.3, 4.4, e(q)), b, 0, 0, l(1.8, 3, q), 58 - 14 * k(t, 73, 80), -6 * Math.sin(q * Math.PI), 0, .92 * k(t, 77.5, 79.6));
     }
 
+    /** Where the star is. It comes down a step beside the target, on the camera's side, so that he does not stand in front of it. */
+    static double[] star(double age, int ticks, double[] a, double[] b, double fx, double fz) {
+        double[] s = CrossReverieAttackProfiles.whiteNovaPath(age, ticks, a[0] + fx * .82 - fz * .40, a[1] + 1.52, a[2] + fz * .82 + fx * .40, b[0], b[1], b[2]); double d = 1.7 * k(age / ticks, .22, .5), f = -.57 * d, side = .82 * d;
+        return new double[] {s[0] + fx * f - fz * side, s[1], s[2] + fz * f + fx * side};
+    }
     private static Shot nova(double age, int ticks, double[] a, double[] b, double fx, double fz, double r) {
         if (age < ticks) {
-            double q = age / ticks; double[] s = CrossReverieAttackProfiles.whiteNovaPath(age, ticks, a[0] + fx * .82 - fz * .40, a[1] + 1.52, a[2] + fz * .82 + fx * .40, b[0], b[1], b[2]);
+            double q = age / ticks; double[] s = star(age, ticks, a, b, fx, fz);
             if (q < .20) { double w = q / .20; return at(s, fx, fz, 2.2, .75, .12 + .1 * w, s, -.6 * (1 - w), .1 * (1 - w), .05 * (1 - w), 44, 0, 0, 0); } // it leaves his hand, and he stays behind and gets small
             if (q < .56) { double w = c((q - .20) / .36), g = Math.toRadians(l(19, 128, e(w))), d = l(2.32, 3.2, w); return at(s, fx, fz, Math.cos(g) * d, Math.sin(g) * d, l(.22, .05, w), s, 0, 0, 0, l(44, 48, w), 3 * Math.sin(Math.PI * w), 0, 0); } // and it floats, and nothing else moves
-            double w = c((q - .56) / .44); return at(b, fx, fz, l(-2.0, -3.4, e(w)), l(2.6, 4.9, e(w)), l(1.3, .40, e(w)), new double[] {l(s[0], b[0], w), l(s[1], b[1] + .5, w), l(s[2], b[2], w)}, 0, 0, 0, l(50, 34, e(w)), 0, 0, 0); // from the grass: it comes down
+            double w = c((q - .56) / .44); return at(b, fx, fz, l(-2.0, -3.4, e(w)), l(2.6, 4.9, e(w)), l(1.3, .40, e(w)), new double[] {s[0], l(s[1], b[1] + .5, w * .6), s[2]}, 0, 0, 0, l(50, 34, e(w)), 0, 0, 0); // from the grass: it comes down
         }
         double hit = age - ticks, back = o(hit, 0, 34);
         if (hit < 2.5) return at(b, fx, fz, -3.4, 4.9, .40, b, 0, 0, .5, 34, 0, .85 * k(hit, 1.2, 2.4), 0); // it touches the ground. then it is white
