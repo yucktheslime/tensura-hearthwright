@@ -88,8 +88,30 @@ final class CrossReverieTerrain {
         }
         return y;
     }
+    /** Boxes of everything a structure has built near the surface of one chunk, looked up once; null while its start is not loaded. A mine far below protects nothing up here. */
+    private record Built(long key,long when,List<net.minecraft.world.level.levelgen.structure.BoundingBox> boxes){}
+    private static final Map<ServerLevel,Map<Long,Built>> BUILT=new WeakHashMap<>();
+    private static boolean built(ServerLevel level,LevelChunk chunk,int x,int y,int z){
+        if(chunk.getAllReferences().isEmpty())return false;
+        long key=chunk.getPos().toLong(),now=level.getGameTime();var known=BUILT.computeIfAbsent(level,l->new HashMap<>());Built b=known.get(key);
+        if(b==null||now-b.when()>200||now<b.when()){
+            if(known.size()>600)known.clear();
+            List<net.minecraft.world.level.levelgen.structure.BoundingBox> boxes=new ArrayList<>();
+            for(var entry:chunk.getAllReferences().entrySet())for(long at:entry.getValue()){
+                if(boxes==null)break;
+                LevelChunk home=level.getChunkSource().getChunkNow(net.minecraft.world.level.ChunkPos.getX(at),net.minecraft.world.level.ChunkPos.getZ(at));
+                if(home==null){boxes=null;break;}
+                var start=home.getStartForStructure(entry.getKey());if(start==null||!start.isValid())continue;
+                for(var piece:start.getPieces())boxes.add(piece.getBoundingBox());
+            }
+            b=new Built(key,now,boxes);known.put(key,b);
+        }
+        if(b.boxes()==null)return true;
+        for(var box:b.boxes())if(x>=box.minX()-3&&x<=box.maxX()+3&&z>=box.minZ()-3&&z<=box.maxZ()+3&&box.maxY()>=y-8&&box.minY()<=y+24)return true;
+        return false;
+    }
     private static boolean protectedColumn(ServerLevel level,int x,int y,int z,LevelChunk chunk){
-        if(chunk==null||!chunk.getAllReferences().isEmpty()||level.isCloseToVillage(new BlockPos(x,y,z),2))return true;
+        if(chunk==null||built(level,chunk,x,y,z)||level.isCloseToVillage(new BlockPos(x,y,z),2))return true;
         // Fail closed near untracked chunk boundaries and any loaded container/block entity.
         for(int cx=(x-HOME)>>4;cx<=(x+HOME)>>4;cx++)for(int cz=(z-HOME)>>4;cz<=(z+HOME)>>4;cz++){
             LevelChunk other=level.getChunkSource().getChunkNow(cx,cz);if(other==null)return true;
@@ -128,7 +150,11 @@ final class CrossReverieTerrain {
             if(i<depth)to=Blocks.AIR.defaultBlockState();
             else if(j.rubble)to=(switch(Math.floorMod(x*31+z*17,4)){case 0->Blocks.COBBLESTONE;case 1->Blocks.GRAVEL;case 2->Blocks.COBBLED_DEEPSLATE;default->Blocks.TUFF;}).defaultBlockState();
             else if(CrossReverieTerrainPattern.magmaCrack(x-j.center.getX(),z-j.center.getZ(),j.radius,j.center.getX(),j.center.getZ()))to=Blocks.MAGMA_BLOCK.defaultBlockState();
-            else if(far>.72)to=(states.get(i).is(Blocks.SAND)||states.get(i).is(Blocks.RED_SAND)?states.get(i).getBlock():((x+z)&1)==0?Blocks.COARSE_DIRT:Blocks.GRAVEL).defaultBlockState();
+            else if(far>.72){
+                // Burnt less and less toward the edge, without any pattern in it.
+                int mix=Math.floorMod((x*73856093)^(z*19349663)^((x*z)>>3),100);double burnt=(1-far)/.28;
+                to=(mix<burnt*70?Blocks.BLACKSTONE:states.get(i).is(Blocks.SAND)||states.get(i).is(Blocks.RED_SAND)?states.get(i).getBlock():mix<82?Blocks.COARSE_DIRT:mix<93?Blocks.TUFF:Blocks.GRAVEL).defaultBlockState();
+            }
             else if(far<.2&&Math.floorMod(x*31+z*17,11)==0)to=Blocks.OBSIDIAN.defaultBlockState();
             else to=Blocks.BLACKSTONE.defaultBlockState();
             if(!l.setBlock(at,to,3))return;
