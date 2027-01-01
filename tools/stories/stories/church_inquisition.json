@@ -1,0 +1,222 @@
+{
+  "id": "church_inquisition",
+  "event": 4,
+  "prose": "Gemini (hw_evt_04_church_inquisition), PR #17 schema batch 4",
+  "title": "The Inquisitor's Warrant",
+  "notice": "An envoy claiming church authority stopped outside town with a warrant accusing a resident of hiding forbidden magic.",
+  "category": "religion",
+  "difficulty": "medium",
+  "when": {
+    "time": "any",
+    "weight": 6,
+    "rest_days": 8
+  },
+  "site": {
+    "near": 36,
+    "far": 64,
+    "fire": "minecraft:soul_campfire"
+  },
+  "party": {
+    "leader": {
+      "kind": "outlaw",
+      "holds": "minecraft:iron_sword",
+      "health": 75,
+      "names": [
+        "Brother Aldous",
+        "Sister Maren",
+        "Deacon Corin",
+        "Warden Halsted",
+        "Canon Vesper",
+        "Prelate Orrin",
+        "Vicar Tessa",
+        "Bailiff Soren"
+      ]
+    },
+    "others": [
+      {
+        "kind": "outlaw",
+        "count": 4,
+        "holds": "minecraft:crossbow"
+      }
+    ]
+  },
+  "days_to_finish": 2,
+  "giver": {
+    "hook": "{player_name}, keep calm—there's a blue fire on the edge road and they're asking for names.",
+    "offer": "An envoy named {leader_name} set camp to the {direction} of {settlement_name} with four armed escorts and a stack of unsigned warrants. Half the square thinks they'll haul off innocent neighbors before sundown.",
+    "accept": "Check {leader_name}'s authority before panic splits the village in two.",
+    "decline": "Then hope nobody points a finger at your own door tonight.",
+    "failed": "Three families bolted their windows and left {settlement_name} at dawn over whispered accusations."
+  },
+  "leader": {
+    "hostile": "You shield heresy? Seize them!",
+    "busy": "Step aside, {player_name}. The ledger isn't sealed yet.",
+    "poor": "No purse buys off a signed inquiry."
+  },
+  "start": "go_out",
+  "steps": {
+    "go_out": {
+      "giver": "{leader_name}'s blue fire burns to the {direction}. Hear them out before rumors tear the town apart.",
+      "goal": {
+        "is": "found",
+        "text": "Meet the inquisitor's camp"
+      },
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        },
+        {
+          "if": "found",
+          "go": "parley"
+        }
+      ]
+    },
+    "parley": {
+      "leader": "Good timing, {player_name}. {leader_name} brings a calm question: who in {settlement_name} has been burning forbidden wards after dark?",
+      "choices": [
+        {
+          "id": "pay_sanction",
+          "say": "[Political] Post a peace bond for town.",
+          "hint": "Costs 4 emeralds. Closes the warrant cleanly.",
+          "price": {
+            "item": "minecraft:emerald",
+            "count": 4
+          },
+          "go": "bond_posted"
+        },
+        {
+          "id": "bluff_council",
+          "say": "[Bluff] Your warrant lacks royal seal.",
+          "hint": "Needs greater strength or known standing.",
+          "needs": "stronger_or_known",
+          "go": "warrant_dismissed"
+        },
+        {
+          "id": "take_bounty",
+          "say": "[Villainous] Sign the claim, take gold.",
+          "hint": "You profit. Village trust drops hard.",
+          "go": "bribe_taken"
+        },
+        {
+          "id": "reject_warrant",
+          "say": "[Draw your weapon]",
+          "hint": "Force the inquisitor's escorts away.",
+          "go": "fight"
+        }
+      ],
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        }
+      ]
+    },
+    "fight": {
+      "party": "fight",
+      "giver": "Crossbows on the road! Don't let {leader_name} drag anyone off in chains!",
+      "goal": {
+        "is": "leader_down",
+        "text": "Defeat the inquisitor and break the camp"
+      },
+      "then": [
+        {
+          "if": "leader_down",
+          "go": "warrant_torn"
+        }
+      ]
+    }
+  },
+  "endings": {
+    "bond_posted": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "A fair surety bond. We'll leave your streets unsearched and file the report clean.",
+      "giver": "Nobody lost a roof or a neighbor today. Did {leader_name} take the peace bond?",
+      "close": "Paid in silver instead of fear. The village owes you a quiet night.",
+      "standing": 16,
+      "hearts": 12,
+      "xp": 80,
+      "truce_days": 12,
+      "audiences": {
+        "religious_institution": 4,
+        "royal_authority": 3
+      }
+    },
+    "warrant_dismissed": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "...You read seals well, {player_name}. Fine. We take this back to the chapter house.",
+      "giver": "They didn't knock on a single door—just turned their coats and marched out! How'd you manage that?",
+      "close": "One sharp eye beats ten armed men. Take this from the elders' chest.",
+      "standing": 20,
+      "hearts": 13,
+      "xp": 95,
+      "money": "medium",
+      "one_of": [
+        {
+          "item": "minecraft:diamond",
+          "count": 1
+        },
+        {
+          "item": "minecraft:emerald",
+          "count": 5
+        }
+      ],
+      "title": {
+        "id": "law_keeper",
+        "name": "Law-Keeper"
+      }
+    },
+    "bribe_taken": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "Pragmatic. Here's your fee for cooperation—and forget we spoke by the blue fire.",
+      "giver": "My neighbors are whispering that you signed off on their names for a heavy pouch of gold. Tell me it isn't true.",
+      "close": "You bought silence with somebody else's fear. Doors won't open easy around here now.",
+      "spoils": [
+        {
+          "item": "minecraft:gold_ingot",
+          "count": 6
+        },
+        {
+          "item": "minecraft:emerald",
+          "count": 4
+        }
+      ],
+      "standing": -14,
+      "giver_hearts": -10,
+      "village_hearts": -5,
+      "xp": 50,
+      "audiences": {
+        "criminal_underworld": 5,
+        "religious_institution": 3
+      }
+    },
+    "warrant_torn": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "Burn the papers! Retreat!",
+      "giver": "The blue fire's stamped out and every neighbor's still safe behind their doors. You drove them clear off?",
+      "close": "Nobody pushes {settlement_name} around while you're standing watch. Take this reward.",
+      "standing": 16,
+      "hearts": 11,
+      "xp": 90,
+      "money": "medium",
+      "one_of": [
+        {
+          "item": "minecraft:golden_apple",
+          "count": 2
+        },
+        {
+          "item": "minecraft:emerald",
+          "count": 4
+        }
+      ],
+      "title": {
+        "id": "town_shield",
+        "name": "Town-Shield"
+      }
+    }
+  }
+}

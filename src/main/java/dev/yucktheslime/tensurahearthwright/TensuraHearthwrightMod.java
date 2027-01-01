@@ -48,18 +48,26 @@ public final class TensuraHearthwrightMod {
         ModEntities.register(modEventBus);
         ModItems.register(modEventBus);
         ModCreativeTabs.register(modEventBus);
+        dev.yucktheslime.tensurahearthwright.modules.roleplay.web.StoryRelics.register(modEventBus);
         this.modVersion = modContainer.getModInfo().getVersion().toString();
         dev.yucktheslime.tensurahearthwright.modules.dragon.DragonHumanizationItems.register(modEventBus);
         dev.yucktheslime.tensurahearthwright.modules.goblin.GoblinSocietyRegistry.register(modEventBus);
         dev.yucktheslime.tensurahearthwright.modules.goblin.GoblinKingEffects.register(modEventBus);
+        dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowGift.register(modEventBus);
+        if (ModCompat.isTensuraLoaded()) dev.yucktheslime.tensurahearthwright.modules.shadow.tensura.NativeShadow.register(); // its skills belong to Tensura's own registries
+        if (ModCompat.isTensuraLoaded()) dev.yucktheslime.tensurahearthwright.modules.crossreverie.NativeCrossReverie.register();
 
         modContainer.registerConfig(ModConfig.Type.SERVER, SuperPatchConfig.SPEC, "tensura_hearthwright-server.toml");
         modContainer.registerConfig(ModConfig.Type.SERVER, dev.yucktheslime.tensurahearthwright.compat.learned.SpellLearningConfig.SPEC, "tensura_hearthwright-spell-learning.toml");
+        modContainer.registerConfig(ModConfig.Type.SERVER, dev.yucktheslime.tensurahearthwright.modules.weapons.WeaponTraitConfig.SPEC, "tensura_hearthwright-weapon-traits.toml");
         modEventBus.addListener(this::onCommonSetup);
         modEventBus.addListener(this::onRegisterPayloads);
 
         // Phase 1-3 Server/Common Gameplay Modules (zero entity replacement)
         NeoForge.EVENT_BUS.register(HeirloomBladeAuraHandler.class);
+        NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.roleplay.RoleplayEvents.class);
+        NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.roleplay.story.StoryEvents.class);
+        NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.roleplay.web.StoryWitness.class);
         NeoForge.EVENT_BUS.register(DescendantCombatHandler.class);
         NeoForge.EVENT_BUS.register(PvpGuardDefenseHandler.class);
         NeoForge.EVENT_BUS.register(DescendantReputationHandler.class);
@@ -73,18 +81,22 @@ public final class TensuraHearthwrightMod {
         NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.nemesis.NemesisHandler.class);
         NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.rescue.CorpseRescueHandler.class);
         NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.weapons.WeaponLegendHandler.class);
+        NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.weapons.WeaponTraitHandler.class);
         NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.family.FamilyDramaHandler.class);
         // Phase 6 (v0.4.0) Advanced Boss & True Dragon AI Modules (zero entity replacement)
         NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.boss.ElementalAffinityHandler.class);
-        NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.boss.WorldBossAlertManager.class);
         NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.boss.GluttonyEscalationHandler.class);
+        dev.yucktheslime.tensurahearthwright.network.StoryAnswerPayload.alsoFor((player, story, choice) -> dev.yucktheslime.tensurahearthwright.modules.dragon.DragonTalk.answer(player, story, choice)
+            || dev.yucktheslime.tensurahearthwright.modules.luminous.LuminousTalk.answer(player, story, choice)
+            || dev.yucktheslime.tensurahearthwright.modules.boss.mercy.YieldTalk.answer(player, story, choice)
+            || dev.yucktheslime.tensurahearthwright.modules.roleplay.story.StoryBoard.answer(player, story, choice)
+            || ModCompat.isTensuraLoaded() && dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieChoice.answer(player, story, choice));
         // Phase 7 (v0.5.0) Reputation Reactions & Add-on Coexistence (zero entity replacement)
         NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.reputation.ReputationReactionHandler.class);
         // Phase 8 (v0.6.0) Dragon Humanization, Empty Soul Vessel, Ice & Fire Stage-5 Ascension & Humanoid Social Gate
         NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.dragon.IafWyvernAscension.class);
         NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.dragon.DragonHumanizationService.class);
         NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.social.TensuraSocialCallbackBridge.class);
-        dev.yucktheslime.tensurahearthwright.modules.social.TensuraSocialCallbackBridge.registerOptionalHooks();
         dev.yucktheslime.tensurahearthwright.compat.learned.SpellLearningEvents.registerOptionalHooks();
         // v0.6.1 Chaos Dragon: non-natural spawn guard + player-only Ender Dragon Egg charging ritual
         NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.chaos.ChaosNaturalSpawnGuard.class);
@@ -92,6 +104,11 @@ public final class TensuraHearthwrightMod {
         // v0.6.2 Clean-Room Tensura Goblin Society (camps, raids, kidnapping/rescue, scepter, inheritance)
         NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.goblin.GoblinSocietyEventHandler.class);
         NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.goblin.NativeTensuraGoblinSociety.class);
+        NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowSlime.class);
+        NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowArms.class);
+        NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.shadow.Atomic.class);
+        NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.shadow.LightBox.class);
+        NeoForge.EVENT_BUS.register(dev.yucktheslime.tensurahearthwright.modules.shadow.SlowWorld.class);
         NeoForge.EVENT_BUS.addListener(this::onServerStarted);
 
         // Phase 4 Module H + rc5 Body & Racial Visuals: Strictly client-isolated
@@ -101,12 +118,20 @@ public final class TensuraHearthwrightMod {
     }
 
     private void onRegisterPayloads(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("1");
+        // Raise this whenever a message below gains or loses a field, so a client and server with different jars refuse each other cleanly.
+        // 2: LegendVfxPayload carries the holder.
+        PayloadRegistrar registrar = event.registrar("2");
         dev.yucktheslime.tensurahearthwright.network.SetVillagerRacePayload.register(registrar);
+        dev.yucktheslime.tensurahearthwright.network.SyncCultivationEyeEffectPayload.register(registrar);
         registrar.playToClient(
                 dev.yucktheslime.tensurahearthwright.network.SyncWyvernAscensionPayload.TYPE,
                 dev.yucktheslime.tensurahearthwright.network.SyncWyvernAscensionPayload.STREAM_CODEC,
                 dev.yucktheslime.tensurahearthwright.network.SyncWyvernAscensionPayload::receive
+        );
+        registrar.playToClient(
+                dev.yucktheslime.tensurahearthwright.network.LegendVfxPayload.TYPE,
+                dev.yucktheslime.tensurahearthwright.network.LegendVfxPayload.STREAM_CODEC,
+                dev.yucktheslime.tensurahearthwright.network.LegendVfxPayload::receive
         );
         registrar.playBidirectional(
                 SyncHearthwrightBodyPayload.TYPE,
@@ -177,8 +202,13 @@ public final class TensuraHearthwrightMod {
     }
 
     private void onCommonSetup(FMLCommonSetupEvent event) {
+        dev.yucktheslime.tensurahearthwright.compat.ftb.QuestBook.install();
         event.enqueueWork(() -> {
             ModItems.registerDispenserBehaviors();
+            // Only now: in the constructor this would load Tensura classes before its races and skills are registered.
+            dev.yucktheslime.tensurahearthwright.modules.social.TensuraSocialCallbackBridge.registerOptionalHooks();
+            // Before any quest file is read, on servers and clients: MCA: Quests learns the words our stories use.
+            dev.yucktheslime.tensurahearthwright.modules.roleplay.story.StoryQuestTypes.register();
             HearthwrightEditorCategories.validate();
             LOGGER.info("[Tensura Hearthwright] Loaded NeoForge 1.21.1 Super Patch v{}. Core stack: tensura={}, mca={}, toi={}, minecolonies={}, irons_spellbooks={}, kubejs={}, ftbquests={}",
                 this.modVersion,

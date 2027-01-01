@@ -1,0 +1,148 @@
+{
+ "schema": 1,
+ "id": "apprentice_forbidden_grimoire",
+ "quest": "tensura_hearthwright:apprentice_forbidden_grimoire",
+ "circumstance": "tensura_hearthwright:apprentice_forbidden_grimoire",
+ "category": "scholarship",
+ "title": "story.tensura_hearthwright.apprentice_forbidden_grimoire.title",
+ "when": {
+  "time": "night",
+  "weight": 6,
+  "rest_days": 8
+ },
+ "site": {
+  "near": 36,
+  "far": 64,
+  "fire": "minecraft:soul_campfire"
+ },
+ "party": {
+  "leader": {
+   "kind": "outlaw",
+   "holds": "minecraft:book",
+   "health": 65,
+   "names": [
+    "Orin Chalk-Hand",
+    "Tamsin Red-Ink",
+    "Lark Folio-Run",
+    "Milo Wax-Spot",
+    "Eda Ash-Margin",
+    "Corin Quill-Cut",
+    "Sera Dusk-Chart",
+    "Nils Lamp-Burn"
+   ]
+  },
+  "others": [
+   {
+    "kind": "outlaw",
+    "count": 4,
+    "holds": "minecraft:iron_sword"
+   }
+  ]
+ },
+ "days_to_finish": 2,
+ "lines": {
+  "hook": "story.tensura_hearthwright.apprentice_forbidden_grimoire.hook",
+  "offer": "story.tensura_hearthwright.apprentice_forbidden_grimoire.offer",
+  "accept": "story.tensura_hearthwright.apprentice_forbidden_grimoire.accept",
+  "decline": "story.tensura_hearthwright.apprentice_forbidden_grimoire.decline",
+  "failed": "story.tensura_hearthwright.apprentice_forbidden_grimoire.failed",
+  "hostile": "story.tensura_hearthwright.apprentice_forbidden_grimoire.hostile",
+  "busy": "story.tensura_hearthwright.apprentice_forbidden_grimoire.busy",
+  "poor": "story.tensura_hearthwright.apprentice_forbidden_grimoire.poor"
+ },
+ "start": "go_out",
+ "steps": {
+  "go_out": {
+   "giver": "story.tensura_hearthwright.apprentice_forbidden_grimoire.step.go_out.giver",
+   "goal": "found"
+  },
+  "parley": {
+   "giver": "story.tensura_hearthwright.apprentice_forbidden_grimoire.step.go_out.giver",
+   "line": "story.tensura_hearthwright.apprentice_forbidden_grimoire.step.parley.leader",
+   "choices": [
+    {
+     "id": "trade_stone",
+     "label": "story.tensura_hearthwright.apprentice_forbidden_grimoire.step.parley.trade_stone",
+     "hint": "story.tensura_hearthwright.apprentice_forbidden_grimoire.step.parley.trade_stone.hint",
+     "price": {
+      "item": "tensura:magic_stone",
+      "count": 1
+     }
+    },
+    {
+     "id": "bluff_master",
+     "label": "story.tensura_hearthwright.apprentice_forbidden_grimoire.step.parley.bluff_master",
+     "hint": "story.tensura_hearthwright.apprentice_forbidden_grimoire.step.parley.bluff_master.hint",
+     "needs": "stronger_or_known"
+    },
+    {
+     "id": "copy_pages",
+     "label": "story.tensura_hearthwright.apprentice_forbidden_grimoire.step.parley.copy_pages",
+     "hint": "story.tensura_hearthwright.apprentice_forbidden_grimoire.step.parley.copy_pages.hint"
+    },
+    {
+     "id": "seize_book",
+     "label": "story.tensura_hearthwright.apprentice_forbidden_grimoire.step.parley.seize_book",
+     "hint": "story.tensura_hearthwright.apprentice_forbidden_grimoire.step.parley.seize_book.hint"
+    }
+   ]
+  },
+  "fight": {
+   "giver": "story.tensura_hearthwright.apprentice_forbidden_grimoire.step.fight.giver",
+   "goal": "leader_down",
+   "party": "fight"
+  },
+  "book_returned": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.apprentice_forbidden_grimoire.end.book_returned.giver",
+   "close": "story.tensura_hearthwright.apprentice_forbidden_grimoire.end.book_returned.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.apprentice_forbidden_grimoire.end.book_returned.leader"
+  },
+  "apprentice_humbled": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.apprentice_forbidden_grimoire.end.apprentice_humbled.giver",
+   "close": "story.tensura_hearthwright.apprentice_forbidden_grimoire.end.apprentice_humbled.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.apprentice_forbidden_grimoire.end.apprentice_humbled.leader"
+  },
+  "notes_copied": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.apprentice_forbidden_grimoire.end.notes_copied.giver",
+   "close": "story.tensura_hearthwright.apprentice_forbidden_grimoire.end.notes_copied.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.apprentice_forbidden_grimoire.end.notes_copied.leader",
+   "spoils": [
+    {
+     "item": "minecraft:book",
+     "count": 5
+    },
+    {
+     "item": "minecraft:emerald",
+     "count": 3
+    }
+   ],
+   "giver_hearts": -5,
+   "village_hearts": -3
+  },
+  "book_seized": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.apprentice_forbidden_grimoire.end.book_seized.giver",
+   "close": "story.tensura_hearthwright.apprentice_forbidden_grimoire.end.book_seized.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.apprentice_forbidden_grimoire.end.book_seized.leader"
+  },
+  "dawn_missed": {
+   "ending": true,
+   "party": "leave"
+  },
+  "dawn_held": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.apprentice_forbidden_grimoire.end.dawn_held.giver",
+   "close": "story.tensura_hearthwright.apprentice_forbidden_grimoire.end.dawn_held.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.apprentice_forbidden_grimoire.end.dawn_held.leader",
+   "giver_hearts": 3
+  }
+ }
+}

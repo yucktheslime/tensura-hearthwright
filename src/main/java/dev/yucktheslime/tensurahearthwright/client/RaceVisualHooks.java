@@ -86,6 +86,7 @@ public final class RaceVisualHooks {
     private static void onRenderPlayerPre(RenderPlayerEvent.Pre event) {
         if (!isEnabled()) return;
         Player player = event.getEntity();
+        if(!McaPlayerAppearanceGate.villagerMode(player))return;
         RaceVisualState state = RaceVisualState.resolveForPlayer(player);
 
         // The makeshift default animates its own gel shell (idle breathe + jump/land squash),
@@ -106,7 +107,7 @@ public final class RaceVisualHooks {
     }
 
     private static void onRenderPlayerPost(RenderPlayerEvent.Post event) {
-        if (!isEnabled() || RENDERER_HOOKS.isEmpty()) return;
+        if (!isEnabled() || RENDERER_HOOKS.isEmpty() || !McaPlayerAppearanceGate.villagerMode(event.getEntity())) return;
         RaceVisualState state = RaceVisualState.resolveForPlayer(event.getEntity());
         for (RaceVisualRendererHook hook : RENDERER_HOOKS) {
             hook.onRenderPlayerPost(event, state);

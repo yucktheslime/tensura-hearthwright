@@ -1,0 +1,537 @@
+{
+ "format_version": 2,
+ "id": "tensura_hearthwright:twilight_mirror_breach",
+ "enabled": true,
+ "weight": 1,
+ "category": "story",
+ "difficulty": "hard",
+ "title": {
+  "translate": "story.tensura_hearthwright.twilight_mirror_breach.title"
+ },
+ "repeat": {
+  "type": "repeatable"
+ },
+ "giver": {
+  "adult_only": true,
+  "min_hearts": -20
+ },
+ "dialogue": {
+  "offer": {
+   "translate": "story.tensura_hearthwright.twilight_mirror_breach.offer",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "accept": {
+   "translate": "story.tensura_hearthwright.twilight_mirror_breach.accept"
+  },
+  "decline": {
+   "translate": "story.tensura_hearthwright.twilight_mirror_breach.decline"
+  },
+  "failed": {
+   "translate": "story.tensura_hearthwright.twilight_mirror_breach.failed"
+  },
+  "step.search": {
+   "translate": "story.tensura_hearthwright.twilight_mirror_breach.step.search.giver"
+  },
+  "step.parley": {
+   "translate": "story.tensura_hearthwright.twilight_mirror_breach.step.search.giver"
+  },
+  "step.accord": {
+   "translate": "story.tensura_hearthwright.twilight_mirror_breach.step.search.giver"
+  },
+  "step.fight": {
+   "translate": "story.tensura_hearthwright.twilight_mirror_breach.step.fight.giver"
+  },
+  "step.sealed": {
+   "translate": "story.tensura_hearthwright.twilight_mirror_breach.end.sealed.giver"
+  },
+  "close.sealed": {
+   "translate": "story.tensura_hearthwright.twilight_mirror_breach.end.sealed.close"
+  },
+  "step.shared": {
+   "translate": "story.tensura_hearthwright.twilight_mirror_breach.end.shared.giver"
+  },
+  "close.shared": {
+   "translate": "story.tensura_hearthwright.twilight_mirror_breach.end.shared.close"
+  },
+  "step.bought": {
+   "translate": "story.tensura_hearthwright.twilight_mirror_breach.end.bought.giver"
+  },
+  "close.bought": {
+   "translate": "story.tensura_hearthwright.twilight_mirror_breach.end.bought.close"
+  },
+  "step.exploit": {
+   "translate": "story.tensura_hearthwright.twilight_mirror_breach.end.exploit.giver"
+  },
+  "close.exploit": {
+   "translate": "story.tensura_hearthwright.twilight_mirror_breach.end.exploit.close"
+  },
+  "step.force": {
+   "translate": "story.tensura_hearthwright.twilight_mirror_breach.end.force.giver"
+  },
+  "close.force": {
+   "translate": "story.tensura_hearthwright.twilight_mirror_breach.end.force.close"
+  },
+  "step.dawn_held": {
+   "translate": "story.tensura_hearthwright.twilight_mirror_breach.end.dawn_held.giver"
+  },
+  "close.dawn_held": {
+   "translate": "story.tensura_hearthwright.twilight_mirror_breach.end.dawn_held.close"
+  },
+  "in_progress": {
+   "translate": "story.tensura_hearthwright.twilight_mirror_breach.step.search.giver"
+  },
+  "ready": {
+   "translate": "story.tensura_hearthwright.twilight_mirror_breach.end.sealed.giver"
+  },
+  "complete": {
+   "translate": "story.tensura_hearthwright.twilight_mirror_breach.end.sealed.close"
+  }
+ },
+ "objectives": [
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "twilight_mirror_breach",
+   "goal": "found",
+   "text": "story.tensura_hearthwright.twilight_mirror_breach.step.search.goal"
+  },
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "twilight_mirror_breach",
+   "goal": "leader_down",
+   "text": "story.tensura_hearthwright.twilight_mirror_breach.step.fight.goal"
+  }
+ ],
+ "rewards": [
+  {
+   "type": "mcaquests:xp",
+   "amount": 15
+  }
+ ],
+ "reputation": {
+  "complete": {
+   "delta": 0
+  }
+ },
+ "turn_in": {
+  "mode": "original_giver"
+ },
+ "conditions": {
+  "type": "tensura_hearthwright:story_open",
+  "story": "twilight_mirror_breach"
+ },
+ "failure": {
+  "deadline_ticks": 72000,
+  "fail_on_giver_death": true,
+  "failure_hearts": -3
+ },
+ "narrative": {
+  "archetype": "tensura_hearthwright:twilight_mirror_breach",
+  "circumstance_category": "scholarship",
+  "lifestyle_tags": [
+   "story"
+  ],
+  "allow_random_direct_offer": false,
+  "allow_emergent_opportunity": true,
+  "ownership": "personal",
+  "discovery_channel": "conversation",
+  "graph": {
+   "entry": "search",
+   "allow_dynamic_substitution": false,
+   "nodes": [
+    {
+     "id": "search",
+     "objective_indices": [
+      0
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "twilight_mirror_breach",
+        "is": "hostile"
+       }
+      },
+      {
+       "target": "parley",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "twilight_mirror_breach",
+        "is": "found"
+       }
+      },
+      {
+       "target": "dawn_missed",
+       "trigger": "condition_met",
+       "priority": 80,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "twilight_mirror_breach",
+        "is": "dawn"
+       }
+      }
+     ]
+    },
+    {
+     "id": "parley",
+     "choices": [
+      {
+       "id": "seal",
+       "label_key": "story.tensura_hearthwright.twilight_mirror_breach.step.parley.seal",
+       "tooltip_key": "story.tensura_hearthwright.twilight_mirror_breach.step.parley.seal.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "twilight_mirror_breach",
+        "choice": "seal"
+       },
+       "next_node": "sealed"
+      },
+      {
+       "id": "accord",
+       "label_key": "story.tensura_hearthwright.twilight_mirror_breach.step.parley.accord",
+       "tooltip_key": "story.tensura_hearthwright.twilight_mirror_breach.step.parley.accord.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "twilight_mirror_breach",
+        "choice": "accord"
+       },
+       "next_node": "accord"
+      },
+      {
+       "id": "buy",
+       "label_key": "story.tensura_hearthwright.twilight_mirror_breach.step.parley.buy",
+       "tooltip_key": "story.tensura_hearthwright.twilight_mirror_breach.step.parley.buy.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "twilight_mirror_breach",
+        "choice": "buy"
+       },
+       "next_node": "bought"
+      },
+      {
+       "id": "exploit",
+       "label_key": "story.tensura_hearthwright.twilight_mirror_breach.step.parley.exploit",
+       "tooltip_key": "story.tensura_hearthwright.twilight_mirror_breach.step.parley.exploit.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "twilight_mirror_breach",
+        "choice": "exploit"
+       },
+       "next_node": "exploit"
+      },
+      {
+       "id": "fight",
+       "label_key": "story.tensura_hearthwright.twilight_mirror_breach.step.parley.fight",
+       "tooltip_key": "story.tensura_hearthwright.twilight_mirror_breach.step.parley.fight.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "twilight_mirror_breach",
+        "choice": "fight"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "twilight_mirror_breach",
+        "is": "hostile"
+       }
+      },
+      {
+       "target": "dawn_missed",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "twilight_mirror_breach",
+        "is": "dawn"
+       }
+      }
+     ]
+    },
+    {
+     "id": "accord",
+     "choices": [
+      {
+       "id": "honest",
+       "label_key": "story.tensura_hearthwright.twilight_mirror_breach.step.accord.honest",
+       "tooltip_key": "story.tensura_hearthwright.twilight_mirror_breach.step.accord.honest.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "twilight_mirror_breach",
+        "choice": "honest"
+       },
+       "next_node": "shared"
+      },
+      {
+       "id": "refuse",
+       "label_key": "story.tensura_hearthwright.twilight_mirror_breach.step.accord.refuse",
+       "tooltip_key": "story.tensura_hearthwright.twilight_mirror_breach.step.accord.refuse.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "twilight_mirror_breach",
+        "choice": "refuse"
+       },
+       "next_node": "sealed"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "twilight_mirror_breach",
+        "is": "hostile"
+       }
+      },
+      {
+       "target": "dawn_missed",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "twilight_mirror_breach",
+        "is": "dawn"
+       }
+      }
+     ]
+    },
+    {
+     "id": "fight",
+     "objective_indices": [
+      1
+     ],
+     "transitions": [
+      {
+       "target": "force",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "twilight_mirror_breach",
+        "is": "leader_down"
+       }
+      },
+      {
+       "target": "dawn_held",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "twilight_mirror_breach",
+        "is": "dawn"
+       }
+      }
+     ]
+    },
+    {
+     "id": "sealed",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.sealed",
+     "consequences": [
+      {
+       "reputation_delta": 15,
+       "outcome_tag": "sealed"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 75
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 11
+      }
+     ]
+    },
+    {
+     "id": "shared",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.shared",
+     "consequences": [
+      {
+       "reputation_delta": 13,
+       "outcome_tag": "shared"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 85
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 10
+      },
+      {
+       "type": "mcaquests:item_pool",
+       "entries": [
+        {
+         "item": "minecraft:amethyst_shard",
+         "weight": 5,
+         "count": 12
+        },
+        {
+         "item": "minecraft:spyglass",
+         "weight": 3
+        },
+        {
+         "item": "minecraft:diamond",
+         "weight": 1
+        }
+       ]
+      },
+      {
+       "type": "mcaquests:grant_title",
+       "title": "tensura_hearthwright:mirror_witness",
+       "scope": "village"
+      }
+     ]
+    },
+    {
+     "id": "bought",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.bought",
+     "consequences": [
+      {
+       "reputation_delta": 6,
+       "outcome_tag": "bought"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 45
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 5
+      },
+      {
+       "type": "mcaquests:item_pool",
+       "entries": [
+        {
+         "item": "minecraft:experience_bottle",
+         "count": 8,
+         "weight": 5
+        },
+        {
+         "item": "minecraft:ender_pearl",
+         "count": 4,
+         "weight": 4
+        },
+        {
+         "item": "minecraft:diamond",
+         "weight": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "exploit",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.exploit",
+     "consequences": [
+      {
+       "reputation_delta": -17,
+       "outcome_tag": "exploit"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 45
+      }
+     ]
+    },
+    {
+     "id": "force",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.force",
+     "consequences": [
+      {
+       "reputation_delta": 10,
+       "outcome_tag": "force"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 100
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 8
+      },
+      {
+       "type": "mcaquests:item_pool",
+       "entries": [
+        {
+         "item": "minecraft:iron_sword",
+         "weight": 6
+        },
+        {
+         "item": "minecraft:golden_apple",
+         "weight": 3
+        },
+        {
+         "item": "minecraft:diamond_sword",
+         "weight": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "dawn_missed",
+     "terminal_outcome": "failure"
+    },
+    {
+     "id": "dawn_held",
+     "terminal_outcome": "partial_success",
+     "complete_dialogue_key": "close.dawn_held",
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 25
+      },
+      {
+       "type": "mcaquests:item_pool",
+       "entries": [
+        {
+         "item": "minecraft:bread",
+         "count": 6
+        },
+        {
+         "item": "minecraft:iron_ingot",
+         "count": 2
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

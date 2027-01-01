@@ -1,0 +1,546 @@
+{
+ "format_version": 2,
+ "id": "tensura_hearthwright:sky_shadow_pact",
+ "enabled": true,
+ "weight": 1,
+ "category": "story",
+ "difficulty": "hard",
+ "title": {
+  "translate": "story.tensura_hearthwright.sky_shadow_pact.title"
+ },
+ "repeat": {
+  "type": "repeatable"
+ },
+ "giver": {
+  "adult_only": true,
+  "min_hearts": -20
+ },
+ "dialogue": {
+  "offer": {
+   "translate": "story.tensura_hearthwright.sky_shadow_pact.offer",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "accept": {
+   "translate": "story.tensura_hearthwright.sky_shadow_pact.accept",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "decline": {
+   "translate": "story.tensura_hearthwright.sky_shadow_pact.decline"
+  },
+  "failed": {
+   "translate": "story.tensura_hearthwright.sky_shadow_pact.failed",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.go_out": {
+   "translate": "story.tensura_hearthwright.sky_shadow_pact.step.go_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.parley": {
+   "translate": "story.tensura_hearthwright.sky_shadow_pact.step.go_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.duel_step": {
+   "translate": "story.tensura_hearthwright.sky_shadow_pact.step.duel_step.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.fight": {
+   "translate": "story.tensura_hearthwright.sky_shadow_pact.step.fight.giver"
+  },
+  "step.tribute_sealed": {
+   "translate": "story.tensura_hearthwright.sky_shadow_pact.end.tribute_sealed.giver"
+  },
+  "close.tribute_sealed": {
+   "translate": "story.tensura_hearthwright.sky_shadow_pact.end.tribute_sealed.close"
+  },
+  "step.sanctuary_claimed": {
+   "translate": "story.tensura_hearthwright.sky_shadow_pact.end.sanctuary_claimed.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "close.sanctuary_claimed": {
+   "translate": "story.tensura_hearthwright.sky_shadow_pact.end.sanctuary_claimed.close"
+  },
+  "step.duel_won": {
+   "translate": "story.tensura_hearthwright.sky_shadow_pact.end.duel_won.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "close.duel_won": {
+   "translate": "story.tensura_hearthwright.sky_shadow_pact.end.duel_won.close"
+  },
+  "step.tithe_racket": {
+   "translate": "story.tensura_hearthwright.sky_shadow_pact.end.tithe_racket.giver"
+  },
+  "close.tithe_racket": {
+   "translate": "story.tensura_hearthwright.sky_shadow_pact.end.tithe_racket.close"
+  },
+  "step.camp_broken": {
+   "translate": "story.tensura_hearthwright.sky_shadow_pact.end.camp_broken.giver"
+  },
+  "close.camp_broken": {
+   "translate": "story.tensura_hearthwright.sky_shadow_pact.end.camp_broken.close"
+  },
+  "in_progress": {
+   "translate": "story.tensura_hearthwright.sky_shadow_pact.step.go_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "ready": {
+   "translate": "story.tensura_hearthwright.sky_shadow_pact.end.tribute_sealed.giver"
+  },
+  "complete": {
+   "translate": "story.tensura_hearthwright.sky_shadow_pact.end.tribute_sealed.close"
+  }
+ },
+ "objectives": [
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "sky_shadow_pact",
+   "goal": "found",
+   "text": "story.tensura_hearthwright.sky_shadow_pact.step.go_out.goal"
+  },
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "sky_shadow_pact",
+   "goal": "leader_down",
+   "text": "story.tensura_hearthwright.sky_shadow_pact.step.duel_step.goal"
+  },
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "sky_shadow_pact",
+   "goal": "leader_down",
+   "text": "story.tensura_hearthwright.sky_shadow_pact.step.fight.goal"
+  }
+ ],
+ "rewards": [
+  {
+   "type": "mcaquests:xp",
+   "amount": 15
+  }
+ ],
+ "reputation": {
+  "complete": {
+   "delta": 0
+  }
+ },
+ "turn_in": {
+  "mode": "original_giver"
+ },
+ "conditions": {
+  "type": "tensura_hearthwright:story_open",
+  "story": "sky_shadow_pact"
+ },
+ "failure": {
+  "deadline_ticks": 48000,
+  "fail_on_giver_death": true,
+  "failure_hearts": -3
+ },
+ "narrative": {
+  "archetype": "tensura_hearthwright:sky_shadow_pact",
+  "circumstance_category": "politics",
+  "lifestyle_tags": [
+   "story"
+  ],
+  "allow_random_direct_offer": false,
+  "allow_emergent_opportunity": true,
+  "ownership": "personal",
+  "discovery_channel": "conversation",
+  "graph": {
+   "entry": "go_out",
+   "allow_dynamic_substitution": false,
+   "nodes": [
+    {
+     "id": "go_out",
+     "objective_indices": [
+      0
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "sky_shadow_pact",
+        "is": "hostile"
+       }
+      },
+      {
+       "target": "parley",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "sky_shadow_pact",
+        "is": "found"
+       }
+      }
+     ]
+    },
+    {
+     "id": "parley",
+     "choices": [
+      {
+       "id": "pay_tribute",
+       "label_key": "story.tensura_hearthwright.sky_shadow_pact.step.parley.pay_tribute",
+       "tooltip_key": "story.tensura_hearthwright.sky_shadow_pact.step.parley.pay_tribute.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "sky_shadow_pact",
+        "choice": "pay_tribute"
+       },
+       "next_node": "tribute_sealed"
+      },
+      {
+       "id": "bluff_ward",
+       "label_key": "story.tensura_hearthwright.sky_shadow_pact.step.parley.bluff_ward",
+       "tooltip_key": "story.tensura_hearthwright.sky_shadow_pact.step.parley.bluff_ward.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "sky_shadow_pact",
+        "choice": "bluff_ward"
+       },
+       "next_node": "sanctuary_claimed"
+      },
+      {
+       "id": "duel_herald",
+       "label_key": "story.tensura_hearthwright.sky_shadow_pact.step.parley.duel_herald",
+       "tooltip_key": "story.tensura_hearthwright.sky_shadow_pact.step.parley.duel_herald.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "sky_shadow_pact",
+        "choice": "duel_herald"
+       },
+       "next_node": "duel_step"
+      },
+      {
+       "id": "split_tithe",
+       "label_key": "story.tensura_hearthwright.sky_shadow_pact.step.parley.split_tithe",
+       "tooltip_key": "story.tensura_hearthwright.sky_shadow_pact.step.parley.split_tithe.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "sky_shadow_pact",
+        "choice": "split_tithe"
+       },
+       "next_node": "tithe_racket"
+      },
+      {
+       "id": "draw_steel",
+       "label_key": "story.tensura_hearthwright.sky_shadow_pact.step.parley.draw_steel",
+       "tooltip_key": "story.tensura_hearthwright.sky_shadow_pact.step.parley.draw_steel.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "sky_shadow_pact",
+        "choice": "draw_steel"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "sky_shadow_pact",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "duel_step",
+     "objective_indices": [
+      1
+     ],
+     "transitions": [
+      {
+       "target": "duel_won",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "sky_shadow_pact",
+        "is": "leader_down"
+       }
+      }
+     ]
+    },
+    {
+     "id": "fight",
+     "objective_indices": [
+      2
+     ],
+     "transitions": [
+      {
+       "target": "camp_broken",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "sky_shadow_pact",
+        "is": "leader_down"
+       }
+      }
+     ]
+    },
+    {
+     "id": "tribute_sealed",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.tribute_sealed",
+     "consequences": [
+      {
+       "reputation_delta": 18,
+       "outcome_tag": "tribute_sealed"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 95
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 12
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "easy"
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "royal_authority",
+       "delta": 5
+      },
+      {
+       "type": "mcaquests:grant_title",
+       "title": "tensura_hearthwright:sky_mediator",
+       "scope": "village"
+      }
+     ]
+    },
+    {
+     "id": "sanctuary_claimed",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.sanctuary_claimed",
+     "consequences": [
+      {
+       "reputation_delta": 20,
+       "outcome_tag": "sanctuary_claimed"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 105
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 13
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "medium"
+      },
+      {
+       "type": "mcaquests:item_pool",
+       "entries": [
+        {
+         "item": "minecraft:diamond",
+         "count": 1
+        },
+        {
+         "item": "minecraft:emerald",
+         "count": 5
+        }
+       ]
+      },
+      {
+       "type": "mcaquests:grant_title",
+       "title": "tensura_hearthwright:ridge_warden",
+       "scope": "village"
+      }
+     ]
+    },
+    {
+     "id": "duel_won",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.duel_won",
+     "consequences": [
+      {
+       "reputation_delta": 22,
+       "outcome_tag": "duel_won"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 115
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 14
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "medium"
+      },
+      {
+       "type": "mcaquests:item_pool",
+       "entries": [
+        {
+         "item": "minecraft:diamond_sword",
+         "count": 1
+        },
+        {
+         "item": "minecraft:emerald",
+         "count": 6
+        }
+       ]
+      },
+      {
+       "type": "mcaquests:grant_title",
+       "title": "tensura_hearthwright:sky_champion",
+       "scope": "village"
+      }
+     ]
+    },
+    {
+     "id": "tithe_racket",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.tithe_racket",
+     "consequences": [
+      {
+       "reputation_delta": -11,
+       "outcome_tag": "tithe_racket"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 55
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "criminal_underworld",
+       "delta": 5
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "royal_authority",
+       "delta": -5
+      }
+     ]
+    },
+    {
+     "id": "camp_broken",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.camp_broken",
+     "consequences": [
+      {
+       "reputation_delta": 16,
+       "outcome_tag": "camp_broken"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 95
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 10
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "medium"
+      },
+      {
+       "type": "mcaquests:item_pool",
+       "entries": [
+        {
+         "item": "minecraft:diamond",
+         "count": 1
+        },
+        {
+         "item": "minecraft:golden_apple",
+         "count": 2
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

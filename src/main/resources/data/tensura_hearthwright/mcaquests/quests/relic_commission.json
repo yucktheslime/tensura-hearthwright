@@ -1,0 +1,424 @@
+{
+ "format_version": 2,
+ "id": "tensura_hearthwright:relic_commission",
+ "enabled": true,
+ "weight": 1,
+ "category": "story",
+ "difficulty": "easy",
+ "title": {
+  "translate": "story.tensura_hearthwright.relic_commission.title"
+ },
+ "repeat": {
+  "type": "repeatable"
+ },
+ "giver": {
+  "adult_only": true,
+  "min_hearts": -20
+ },
+ "dialogue": {
+  "offer": {
+   "translate": "story.tensura_hearthwright.relic_commission.offer",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "accept": {
+   "translate": "story.tensura_hearthwright.relic_commission.accept"
+  },
+  "decline": {
+   "translate": "story.tensura_hearthwright.relic_commission.decline"
+  },
+  "failed": {
+   "translate": "story.tensura_hearthwright.relic_commission.failed",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.go_out": {
+   "translate": "story.tensura_hearthwright.relic_commission.step.go_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.parley": {
+   "translate": "story.tensura_hearthwright.relic_commission.step.go_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.fight": {
+   "translate": "story.tensura_hearthwright.relic_commission.step.fight.giver"
+  },
+  "step.stamp_bought": {
+   "translate": "story.tensura_hearthwright.relic_commission.end.stamp_bought.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "close.stamp_bought": {
+   "translate": "story.tensura_hearthwright.relic_commission.end.stamp_bought.close"
+  },
+  "step.forger_fled": {
+   "translate": "story.tensura_hearthwright.relic_commission.end.forger_fled.giver"
+  },
+  "close.forger_fled": {
+   "translate": "story.tensura_hearthwright.relic_commission.end.forger_fled.close"
+  },
+  "step.quiet_cut": {
+   "translate": "story.tensura_hearthwright.relic_commission.end.quiet_cut.giver"
+  },
+  "close.quiet_cut": {
+   "translate": "story.tensura_hearthwright.relic_commission.end.quiet_cut.close"
+  },
+  "step.dies_seized": {
+   "translate": "story.tensura_hearthwright.relic_commission.end.dies_seized.giver"
+  },
+  "close.dies_seized": {
+   "translate": "story.tensura_hearthwright.relic_commission.end.dies_seized.close"
+  },
+  "in_progress": {
+   "translate": "story.tensura_hearthwright.relic_commission.step.go_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "ready": {
+   "translate": "story.tensura_hearthwright.relic_commission.end.stamp_bought.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "complete": {
+   "translate": "story.tensura_hearthwright.relic_commission.end.stamp_bought.close"
+  }
+ },
+ "objectives": [
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "relic_commission",
+   "goal": "found",
+   "text": "story.tensura_hearthwright.relic_commission.step.go_out.goal"
+  },
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "relic_commission",
+   "goal": "leader_down",
+   "text": "story.tensura_hearthwright.relic_commission.step.fight.goal"
+  }
+ ],
+ "rewards": [
+  {
+   "type": "mcaquests:xp",
+   "amount": 15
+  }
+ ],
+ "reputation": {
+  "complete": {
+   "delta": 0
+  }
+ },
+ "turn_in": {
+  "mode": "original_giver"
+ },
+ "conditions": {
+  "type": "tensura_hearthwright:story_open",
+  "story": "relic_commission"
+ },
+ "failure": {
+  "deadline_ticks": 48000,
+  "fail_on_giver_death": true,
+  "failure_hearts": -3
+ },
+ "narrative": {
+  "archetype": "tensura_hearthwright:relic_commission",
+  "circumstance_category": "economy",
+  "lifestyle_tags": [
+   "story"
+  ],
+  "allow_random_direct_offer": false,
+  "allow_emergent_opportunity": true,
+  "ownership": "personal",
+  "discovery_channel": "conversation",
+  "graph": {
+   "entry": "go_out",
+   "allow_dynamic_substitution": false,
+   "nodes": [
+    {
+     "id": "go_out",
+     "objective_indices": [
+      0
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "relic_commission",
+        "is": "hostile"
+       }
+      },
+      {
+       "target": "parley",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "relic_commission",
+        "is": "found"
+       }
+      }
+     ]
+    },
+    {
+     "id": "parley",
+     "choices": [
+      {
+       "id": "buy_die",
+       "label_key": "story.tensura_hearthwright.relic_commission.step.parley.buy_die",
+       "tooltip_key": "story.tensura_hearthwright.relic_commission.step.parley.buy_die.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "relic_commission",
+        "choice": "buy_die"
+       },
+       "next_node": "stamp_bought"
+      },
+      {
+       "id": "bluff_inspector",
+       "label_key": "story.tensura_hearthwright.relic_commission.step.parley.bluff_inspector",
+       "tooltip_key": "story.tensura_hearthwright.relic_commission.step.parley.bluff_inspector.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "relic_commission",
+        "choice": "bluff_inspector"
+       },
+       "next_node": "forger_fled"
+      },
+      {
+       "id": "expose_public",
+       "label_key": "story.tensura_hearthwright.relic_commission.step.parley.expose_public",
+       "tooltip_key": "story.tensura_hearthwright.relic_commission.step.parley.expose_public.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "relic_commission",
+        "choice": "expose_public"
+       },
+       "next_node": "fight"
+      },
+      {
+       "id": "silent_cut",
+       "label_key": "story.tensura_hearthwright.relic_commission.step.parley.silent_cut",
+       "tooltip_key": "story.tensura_hearthwright.relic_commission.step.parley.silent_cut.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "relic_commission",
+        "choice": "silent_cut"
+       },
+       "next_node": "quiet_cut"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "relic_commission",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "fight",
+     "objective_indices": [
+      1
+     ],
+     "transitions": [
+      {
+       "target": "dies_seized",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "relic_commission",
+        "is": "leader_down"
+       }
+      }
+     ]
+    },
+    {
+     "id": "stamp_bought",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.stamp_bought",
+     "consequences": [
+      {
+       "reputation_delta": 12,
+       "outcome_tag": "stamp_bought"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 60
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 9
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "artisan_guild",
+       "delta": 5
+      }
+     ]
+    },
+    {
+     "id": "forger_fled",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.forger_fled",
+     "consequences": [
+      {
+       "reputation_delta": 15,
+       "outcome_tag": "forger_fled"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 70
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 10
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "easy"
+      },
+      {
+       "type": "mcaquests:grant_title",
+       "title": "tensura_hearthwright:seal_keeper",
+       "scope": "village"
+      }
+     ]
+    },
+    {
+     "id": "quiet_cut",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.quiet_cut",
+     "consequences": [
+      {
+       "reputation_delta": -9,
+       "outcome_tag": "quiet_cut"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 45
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "criminal_underworld",
+       "delta": 5
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "artisan_guild",
+       "delta": -5
+      }
+     ]
+    },
+    {
+     "id": "dies_seized",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.dies_seized",
+     "consequences": [
+      {
+       "reputation_delta": 16,
+       "outcome_tag": "dies_seized"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 80
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 11
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "medium"
+      },
+      {
+       "type": "mcaquests:item_pool",
+       "entries": [
+        {
+         "item": "minecraft:gold_ingot",
+         "count": 3
+        },
+        {
+         "item": "minecraft:emerald",
+         "count": 3
+        }
+       ]
+      },
+      {
+       "type": "mcaquests:grant_title",
+       "title": "tensura_hearthwright:mark_breaker",
+       "scope": "village"
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

@@ -107,15 +107,16 @@ public final class McaModularAppearanceBridge {
      * canonical race color. ClothingLayer never reads these dyes, so outfits stay untouched. MCA genetics
      * are not modified. A null hairDye leaves the hair color alone. Returns true if anything changed.
      */
-    public static boolean applyRaceLockDyes(LivingEntity entity, int skinDye, Integer hairDye, int eyeDye) {
+    public static boolean applyRaceLockDyes(LivingEntity entity, int skinDye, Integer hairDye, Integer eyeDye) {
         if (entity == null || entity.level().isClientSide || !isVillagerLike(entity)) return false;
         boolean changed = false;
         try {
-            int s = explicitDye(skinDye), h = hairDye == null ? 0 : explicitDye(hairDye), e = 0xff000000 | (eyeDye & 0xffffff);
+            int s = explicitDye(skinDye), h = hairDye == null ? 0 : explicitDye(hairDye);
+            Integer e = eyeDye == null ? null : 0xff000000 | (eyeDye & 0xffffff);
             if (setSkinDyeMethod != null && skinDye(entity) != s) { setSkinDyeMethod.invoke(entity, s); changed = true; }
             if (hairDye != null && setHairDyeMethod != null && hairDye(entity) != h) { setHairDyeMethod.invoke(entity, h); changed = true; }
-            if (setEyeDyeMethod != null && eyeDye(entity) != e) { setEyeDyeMethod.invoke(entity, e); changed = true; }
-            if (setEyeLeftDyeMethod != null) {
+            if (e != null && setEyeDyeMethod != null && eyeDye(entity) != e) { setEyeDyeMethod.invoke(entity, e); changed = true; }
+            if (e != null && setEyeLeftDyeMethod != null) {
                 try { setEyeLeftDyeMethod.invoke(entity, e); } catch (Throwable ignored) {}
             }
         } catch (Throwable ignored) {

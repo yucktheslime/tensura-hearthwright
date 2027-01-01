@@ -23,6 +23,7 @@ public final class NemesisTargetGoal extends TargetGoal {
 
     @Override
     public boolean canUse() {
+        if(!dev.yucktheslime.tensurahearthwright.compat.McaBridge.isMcaCombatAge(mob))return false;
         NemesisData data = mob.getData(ModAttachments.NEMESIS_DATA.get());
         Optional<UUID> betrayedId = data.betrayedPlayerId();
         if (betrayedId.isEmpty() || mob.getServer() == null) return false;
@@ -36,6 +37,7 @@ public final class NemesisTargetGoal extends TargetGoal {
 
     @Override
     public boolean canContinueToUse() {
+        if(!dev.yucktheslime.tensurahearthwright.compat.McaBridge.isMcaCombatAge(mob))return false;
         if (targetPlayer == null || !targetPlayer.isAlive() || targetPlayer.isCreative() || targetPlayer.isSpectator()) {
             return false;
         }

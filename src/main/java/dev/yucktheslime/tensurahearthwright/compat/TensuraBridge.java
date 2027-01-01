@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * Verified reflection-safe bridge into tensura-neoforge-2.0.1.2.jar & ManasCore:
@@ -52,6 +53,10 @@ public final class TensuraBridge {
     private static Method existenceSetEp;
     private static Method existenceGetMagicule;
     private static Method existenceSetMagicule;
+    private static Method existenceGetName;
+    private static Method existenceGetPermanentOwner;
+    private static Method existenceGetTemporaryOwner;
+    private static Method existenceGetSummoner;
     private static Method uniqueHasSkill;
 
     // ManasCore Race API
@@ -84,6 +89,10 @@ public final class TensuraBridge {
     private static Method existenceGetAura;
     private static Method energyGetMaxMagicule;
     private static Method energySetMaxMagicule;
+    private static Method energyGetMaxEp;
+    private static Method energyGainAura;
+    private static Method energyGainMagicule;
+    private static Object maxEnergyGain;
     private static Class<?> tensuraSkillCls;
     private static Class<?> tensuraMagicCls;
     private static Method tensuraSkillIsOutOfEnergy;
@@ -113,6 +122,14 @@ public final class TensuraBridge {
             existenceSetEp = existenceCls.getMethod("setEP", double.class);
             existenceGetMagicule = existenceCls.getMethod("getMagicule");
             existenceSetMagicule = existenceCls.getMethod("setMagicule", double.class);
+            // Cache reflective method lookup only; never cache a creature's name/owner.
+            // Optional binding must not disable unrelated Tensura storage on a version without these hooks.
+            try {
+                existenceGetName = existenceCls.getMethod("getName");
+                existenceGetPermanentOwner = existenceCls.getMethod("getPermanentOwner");
+                existenceGetTemporaryOwner = existenceCls.getMethod("getTemporaryOwner");
+                existenceGetSummoner = existenceCls.getMethod("getSummoner");
+            } catch (Throwable ignored) {}
             existenceIsTrueDemonLord = existenceCls.getMethod("isTrueDemonLord");
             existenceIsDemonLordSeed = existenceCls.getMethod("isDemonLordSeed");
             existenceIsTrueHero = existenceCls.getMethod("isTrueHero");
@@ -124,6 +141,17 @@ public final class TensuraBridge {
                 energySetMaxMagicule = energyCls.getMethod("setMaxMagicule", LivingEntity.class, double.class);
             } catch (Throwable t) {
                 TensuraHearthwrightMod.LOGGER.debug("[TensuraBridge] EnergyHelper max-magicule bind note: {}", t.getMessage());
+            }
+            // Native permanent work progression is optional independently of legacy current-EP readers.
+            try {
+                Class<?> energy = Class.forName("io.github.manasmods.tensura.util.EnergyHelper");
+                Class<?> gain = Class.forName("io.github.manasmods.tensura.util.EnergyHelper$GainType");
+                energyGetMaxEp = energy.getMethod("getMaxEP", LivingEntity.class);
+                energyGainAura = energy.getMethod("gainAura", LivingEntity.class, double.class, gain);
+                energyGainMagicule = energy.getMethod("gainMagicule", LivingEntity.class, double.class, gain);
+                maxEnergyGain = gain.getField("MAX").get(null);
+            } catch (Throwable t) {
+                TensuraHearthwrightMod.LOGGER.debug("[TensuraBridge] Native work capacity bind note: {}", t.getMessage());
             }
             uniqueHasSkill = uniqueCls.getMethod("hasSkill", ResourceLocation.class);
 
@@ -240,17 +268,88 @@ public final class TensuraBridge {
     /** Takes magicules away. False, with nothing changed, if there aren't enough or Tensura isn't available. */
     public static boolean spendMagicules(LivingEntity entity, double amount) {
         ensureInit();
-        if (!available || entity == null || !(amount >= 0)) return false;
+        if (!available || entity == null || entity.level().isClientSide || !Double.isFinite(amount) || amount < 0) return false;
         try {
             Object ex = getExistenceFrom.invoke(null, entity);
             if (ex == null) return false;
             double now = (double) existenceGetMagicule.invoke(ex);
-            if (now < amount) return false;
+            if (!Double.isFinite(now) || now < amount) return false;
             existenceSetMagicule.invoke(ex, now - amount);
+            sync(ex);
             return true;
         } catch (Throwable t) {
             return false;
         }
+    }
+
+    /** Tensura keeps magicules in a ManasCore storage, which sends itself to the client once it is marked dirty. Harmless if it already was. */
+    private static void sync(Object storage) {
+        for (Class<?> c = storage.getClass(); c != null; c = c.getSuperclass()) {
+            try {
+                Method m = c.getDeclaredMethod("markDirty");
+                if (m.trySetAccessible()) m.invoke(storage);
+                return;
+            } catch (NoSuchMethodException next) {
+                // look in the parent class
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                return;
+            }
+        }
+    }
+
+    /** Native storage only; never creates another mana bar or changes maximum EP/magicules. */
+    public static double restoreMagicules(LivingEntity entity, double amount) {
+        ensureInit();
+        if (!available || entity == null || entity.level().isClientSide || !Double.isFinite(amount) || amount <= 0) return 0;
+        try {
+            Object ex = getExistenceFrom.invoke(null, entity);
+            if (ex == null) return 0;
+            double now = ((Number) existenceGetMagicule.invoke(ex)).doubleValue();
+            double max = getMaxMagicules(entity).orElse(0);
+            if (!Double.isFinite(now) || !Double.isFinite(max) || now < 0 || now >= max) return 0;
+            double gain = Math.min(amount, max-now);
+            existenceSetMagicule.invoke(ex, now+gain);
+            sync(ex);
+            return gain;
+        } catch (Throwable ignored) { return 0; }
+    }
+
+    /** Allows hot-path callers to skip spatial searches if the verified ownership API cannot bind. */
+    public static boolean canCheckNativeNameOwner() {
+        ensureInit();
+        return available && existenceGetName != null && existenceGetPermanentOwner != null;
+    }
+
+    /** Only successful native magical naming qualifies, not a nametag or temporary owner. */
+    public static boolean isNamedBy(LivingEntity actor, UUID owner) {
+        ensureInit();
+        if (!available || actor == null || owner == null || actor.level().isClientSide
+                || existenceGetName == null || existenceGetPermanentOwner == null) return false;
+        try {
+            Object ex = getExistenceFrom.invoke(null, actor);
+            if (ex == null) return false;
+            Object name = existenceGetName.invoke(ex);
+            Object id = existenceGetPermanentOwner.invoke(ex);
+            return name instanceof String n && !n.isBlank() && owner.equals(id);
+        } catch (Throwable ignored) { return false; }
+    }
+
+    /** Fail closed for a guard target if installed Tensura naming/ownership data cannot be checked. */
+    public static boolean protectedGuardTarget(LivingEntity actor) {
+        if(actor==null||actor.level().isClientSide)return true;
+        if(!ModCompat.isTensuraLoaded())return false;
+        ensureInit();
+        if(!available||existenceGetName==null||existenceGetPermanentOwner==null
+                ||existenceGetTemporaryOwner==null||existenceGetSummoner==null)return true;
+        try {
+            Object ex=getExistenceFrom.invoke(null,actor);
+            if(ex==null)return false; // no native existence attached
+            Object name=existenceGetName.invoke(ex);
+            return name instanceof String n&&!n.isBlank()
+                ||existenceGetPermanentOwner.invoke(ex) instanceof UUID
+                ||existenceGetTemporaryOwner.invoke(ex) instanceof UUID
+                ||existenceGetSummoner.invoke(ex) instanceof UUID;
+        } catch(Throwable ignored){return true;}
     }
 
     public static OptionalDouble getMagicules(LivingEntity entity) {
@@ -265,6 +364,38 @@ public final class TensuraBridge {
         }
     }
 
+
+    /** Tensura appraisal's native capacity, not the current stored energy sum. */
+    public static OptionalDouble getMaxEp(LivingEntity entity) {
+        ensureInit();
+        if (!available || entity == null || energyGetMaxEp == null) return OptionalDouble.empty();
+        try {
+            double value = ((Number) energyGetMaxEp.invoke(null, entity)).doubleValue();
+            return Double.isFinite(value) ? OptionalDouble.of(value) : OptionalDouble.empty();
+        } catch (Throwable t) { return OptionalDouble.empty(); }
+    }
+
+    /**
+     * Only verified MCA work uses this permanent native reward. Tensura 2.0.1.5's
+     * IExistence.setEP instead overwrites CURRENT aura and magicules with identical halves.
+     * Native GainType.MAX increases each base capacity and adds its own amount to its
+     * existing current balance, clamps to effective maximum (including spiritual limits),
+     * and marks the native storage dirty. Do not reset the two balances or invent a pool.
+     */
+    public static boolean creditNativeWorkEp(LivingEntity entity, double total) {
+        ensureInit();
+        if (!available || entity == null || !entity.isAlive() || entity.level().isClientSide()
+                || !McaBridge.isMcaVillager(entity) || !Double.isFinite(total) || total <= 0
+                || energyGainAura == null || energyGainMagicule == null || maxEnergyGain == null) return false;
+        try {
+            if (getExistenceFrom.invoke(null, entity) == null) return false;
+            double half = total * 0.5;
+            // Both methods were resolved above before either is called.
+            energyGainAura.invoke(null, entity, half, maxEnergyGain);
+            energyGainMagicule.invoke(null, entity, half, maxEnergyGain);
+            return true;
+        } catch (Throwable t) { return false; }
+    }
 
     public static boolean addEp(LivingEntity entity, double epDelta) {
         ensureInit();
@@ -506,6 +637,29 @@ public final class TensuraBridge {
             TensuraHearthwrightMod.LOGGER.warn("[TensuraBridge] copySkillsToChild failed: {}", t.getMessage());
         }
         return copied;
+    }
+
+    /** Teaches one skill the way Tensura teaches its own monsters: for free, and switched on when it can be. True when it was new. */
+    public static boolean teach(LivingEntity who, String id) {
+        ensureInit();
+        if (!available || who == null || skillHelperLearnSkillInstance == null || manasSkillCreateDefaultInstance == null || skillInstanceGetOrCreateTag == null) return false;
+        try {
+            Object registry = Class.forName("io.github.manasmods.manascore.skill.api.SkillAPI").getMethod("getSkillRegistry").invoke(null);
+            Object skill = Class.forName("dev.architectury.registry.registries.Registrar").getMethod("get", ResourceLocation.class).invoke(registry, ResourceLocation.fromNamespaceAndPath("tensura", id));
+            if (skill == null) return false;
+            Object fresh = manasSkillCreateDefaultInstance.invoke(skill);
+            ((CompoundTag) skillInstanceGetOrCreateTag.invoke(fresh)).putBoolean("NoMagiculeCost", true);
+            if (!(boolean) skillHelperLearnSkillInstance.invoke(null, who, fresh, -1, null)) return false;
+            Class<?> shape = Class.forName("io.github.manasmods.manascore.skill.api.ManasSkillInstance");
+            if ((boolean) shape.getMethod("canBeToggled", LivingEntity.class).invoke(fresh, who)) {
+                shape.getMethod("setToggled", boolean.class).invoke(fresh, true);
+                shape.getMethod("onToggleOn", LivingEntity.class).invoke(fresh, who);
+            }
+            return true;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            TensuraHearthwrightMod.LOGGER.warn("[TensuraBridge] {} could not learn {}: {}", who.getType(), id, e.toString());
+            return false;
+        }
     }
 
     private static ResourceLocation resolveSkillId(Object skill) {

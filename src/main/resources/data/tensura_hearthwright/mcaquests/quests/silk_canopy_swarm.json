@@ -1,0 +1,527 @@
+{
+ "format_version": 2,
+ "id": "tensura_hearthwright:silk_canopy_swarm",
+ "enabled": true,
+ "weight": 1,
+ "category": "story",
+ "difficulty": "hard",
+ "title": {
+  "translate": "story.tensura_hearthwright.silk_canopy_swarm.title"
+ },
+ "repeat": {
+  "type": "repeatable"
+ },
+ "giver": {
+  "adult_only": true,
+  "min_hearts": -20
+ },
+ "dialogue": {
+  "offer": {
+   "translate": "story.tensura_hearthwright.silk_canopy_swarm.offer",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "accept": {
+   "translate": "story.tensura_hearthwright.silk_canopy_swarm.accept"
+  },
+  "decline": {
+   "translate": "story.tensura_hearthwright.silk_canopy_swarm.decline"
+  },
+  "failed": {
+   "translate": "story.tensura_hearthwright.silk_canopy_swarm.failed",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.search": {
+   "translate": "story.tensura_hearthwright.silk_canopy_swarm.step.search.giver"
+  },
+  "step.parley": {
+   "translate": "story.tensura_hearthwright.silk_canopy_swarm.step.search.giver"
+  },
+  "step.buffer": {
+   "translate": "story.tensura_hearthwright.silk_canopy_swarm.step.search.giver"
+  },
+  "step.fight": {
+   "translate": "story.tensura_hearthwright.silk_canopy_swarm.step.fight.giver"
+  },
+  "step.rescued": {
+   "translate": "story.tensura_hearthwright.silk_canopy_swarm.end.rescued.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "close.rescued": {
+   "translate": "story.tensura_hearthwright.silk_canopy_swarm.end.rescued.close"
+  },
+  "step.boundary": {
+   "translate": "story.tensura_hearthwright.silk_canopy_swarm.end.boundary.giver"
+  },
+  "close.boundary": {
+   "translate": "story.tensura_hearthwright.silk_canopy_swarm.end.boundary.close"
+  },
+  "step.contract": {
+   "translate": "story.tensura_hearthwright.silk_canopy_swarm.end.contract.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "close.contract": {
+   "translate": "story.tensura_hearthwright.silk_canopy_swarm.end.contract.close"
+  },
+  "step.sold": {
+   "translate": "story.tensura_hearthwright.silk_canopy_swarm.end.sold.giver"
+  },
+  "close.sold": {
+   "translate": "story.tensura_hearthwright.silk_canopy_swarm.end.sold.close"
+  },
+  "step.force": {
+   "translate": "story.tensura_hearthwright.silk_canopy_swarm.end.force.giver"
+  },
+  "close.force": {
+   "translate": "story.tensura_hearthwright.silk_canopy_swarm.end.force.close"
+  },
+  "step.captive_lost": {
+   "translate": "story.tensura_hearthwright.silk_canopy_swarm.end.captive_lost.giver"
+  },
+  "close.captive_lost": {
+   "translate": "story.tensura_hearthwright.silk_canopy_swarm.end.captive_lost.close"
+  },
+  "in_progress": {
+   "translate": "story.tensura_hearthwright.silk_canopy_swarm.step.search.giver"
+  },
+  "ready": {
+   "translate": "story.tensura_hearthwright.silk_canopy_swarm.end.rescued.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "complete": {
+   "translate": "story.tensura_hearthwright.silk_canopy_swarm.end.rescued.close"
+  }
+ },
+ "objectives": [
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "silk_canopy_swarm",
+   "goal": "found",
+   "text": "story.tensura_hearthwright.silk_canopy_swarm.step.search.goal"
+  },
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "silk_canopy_swarm",
+   "goal": "leader_down",
+   "text": "story.tensura_hearthwright.silk_canopy_swarm.step.fight.goal"
+  }
+ ],
+ "rewards": [
+  {
+   "type": "mcaquests:xp",
+   "amount": 15
+  }
+ ],
+ "reputation": {
+  "complete": {
+   "delta": 0
+  }
+ },
+ "turn_in": {
+  "mode": "original_giver"
+ },
+ "conditions": {
+  "type": "tensura_hearthwright:story_open",
+  "story": "silk_canopy_swarm"
+ },
+ "failure": {
+  "deadline_ticks": 24000,
+  "fail_on_giver_death": true,
+  "failure_hearts": -3
+ },
+ "narrative": {
+  "archetype": "tensura_hearthwright:silk_canopy_swarm",
+  "circumstance_category": "resource_shortage",
+  "lifestyle_tags": [
+   "story"
+  ],
+  "allow_random_direct_offer": false,
+  "allow_emergent_opportunity": true,
+  "ownership": "personal",
+  "discovery_channel": "conversation",
+  "graph": {
+   "entry": "search",
+   "allow_dynamic_substitution": false,
+   "nodes": [
+    {
+     "id": "search",
+     "objective_indices": [
+      0
+     ],
+     "transitions": [
+      {
+       "target": "captive_lost",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "silk_canopy_swarm",
+        "is": "captive_dead"
+       }
+      },
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "silk_canopy_swarm",
+        "is": "hostile"
+       }
+      },
+      {
+       "target": "parley",
+       "trigger": "condition_met",
+       "priority": 80,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "silk_canopy_swarm",
+        "is": "found"
+       }
+      }
+     ]
+    },
+    {
+     "id": "parley",
+     "choices": [
+      {
+       "id": "release",
+       "label_key": "story.tensura_hearthwright.silk_canopy_swarm.step.parley.release",
+       "tooltip_key": "story.tensura_hearthwright.silk_canopy_swarm.step.parley.release.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "silk_canopy_swarm",
+        "choice": "release"
+       },
+       "next_node": "rescued"
+      },
+      {
+       "id": "buffer",
+       "label_key": "story.tensura_hearthwright.silk_canopy_swarm.step.parley.buffer",
+       "tooltip_key": "story.tensura_hearthwright.silk_canopy_swarm.step.parley.buffer.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "silk_canopy_swarm",
+        "choice": "buffer"
+       },
+       "next_node": "buffer"
+      },
+      {
+       "id": "trade",
+       "label_key": "story.tensura_hearthwright.silk_canopy_swarm.step.parley.trade",
+       "tooltip_key": "story.tensura_hearthwright.silk_canopy_swarm.step.parley.trade.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "silk_canopy_swarm",
+        "choice": "trade"
+       },
+       "next_node": "contract"
+      },
+      {
+       "id": "ransom",
+       "label_key": "story.tensura_hearthwright.silk_canopy_swarm.step.parley.ransom",
+       "tooltip_key": "story.tensura_hearthwright.silk_canopy_swarm.step.parley.ransom.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "silk_canopy_swarm",
+        "choice": "ransom"
+       },
+       "next_node": "sold"
+      },
+      {
+       "id": "fight",
+       "label_key": "story.tensura_hearthwright.silk_canopy_swarm.step.parley.fight",
+       "tooltip_key": "story.tensura_hearthwright.silk_canopy_swarm.step.parley.fight.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "silk_canopy_swarm",
+        "choice": "fight"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "captive_lost",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "silk_canopy_swarm",
+        "is": "captive_dead"
+       }
+      },
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "silk_canopy_swarm",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "buffer",
+     "choices": [
+      {
+       "id": "seal",
+       "label_key": "story.tensura_hearthwright.silk_canopy_swarm.step.buffer.seal",
+       "tooltip_key": "story.tensura_hearthwright.silk_canopy_swarm.step.buffer.seal.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "silk_canopy_swarm",
+        "choice": "seal"
+       },
+       "next_node": "boundary"
+      },
+      {
+       "id": "no",
+       "label_key": "story.tensura_hearthwright.silk_canopy_swarm.step.buffer.no",
+       "tooltip_key": "story.tensura_hearthwright.silk_canopy_swarm.step.buffer.no.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "silk_canopy_swarm",
+        "choice": "no"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "captive_lost",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "silk_canopy_swarm",
+        "is": "captive_dead"
+       }
+      },
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "silk_canopy_swarm",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "fight",
+     "objective_indices": [
+      1
+     ],
+     "transitions": [
+      {
+       "target": "captive_lost",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "silk_canopy_swarm",
+        "is": "captive_dead"
+       }
+      },
+      {
+       "target": "force",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "silk_canopy_swarm",
+        "is": "leader_down"
+       }
+      }
+     ]
+    },
+    {
+     "id": "rescued",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.rescued",
+     "consequences": [
+      {
+       "reputation_delta": 15,
+       "outcome_tag": "rescued"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 65
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 13
+      }
+     ]
+    },
+    {
+     "id": "boundary",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.boundary",
+     "consequences": [
+      {
+       "reputation_delta": 11,
+       "outcome_tag": "boundary"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 65
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 10
+      }
+     ]
+    },
+    {
+     "id": "contract",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.contract",
+     "consequences": [
+      {
+       "reputation_delta": 9,
+       "outcome_tag": "contract"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 50
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 8
+      },
+      {
+       "type": "mcaquests:item_pool",
+       "entries": [
+        {
+         "item": "minecraft:spyglass",
+         "weight": 4
+        },
+        {
+         "item": "minecraft:shears",
+         "weight": 4
+        },
+        {
+         "item": "minecraft:diamond",
+         "weight": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "sold",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.sold",
+     "consequences": [
+      {
+       "reputation_delta": -22,
+       "outcome_tag": "sold"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 45
+      }
+     ]
+    },
+    {
+     "id": "force",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.force",
+     "consequences": [
+      {
+       "reputation_delta": 18,
+       "outcome_tag": "force"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 95
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 15
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "medium"
+      },
+      {
+       "type": "mcaquests:grant_title",
+       "title": "tensura_hearthwright:silk_warden",
+       "scope": "village"
+      }
+     ]
+    },
+    {
+     "id": "captive_lost",
+     "terminal_outcome": "partial_success",
+     "complete_dialogue_key": "close.captive_lost",
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 25
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 1
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

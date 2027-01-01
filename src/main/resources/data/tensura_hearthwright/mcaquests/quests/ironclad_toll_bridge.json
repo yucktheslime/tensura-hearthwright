@@ -1,0 +1,600 @@
+{
+ "format_version": 2,
+ "id": "tensura_hearthwright:ironclad_toll_bridge",
+ "enabled": true,
+ "weight": 1,
+ "category": "story",
+ "difficulty": "medium",
+ "title": {
+  "translate": "story.tensura_hearthwright.ironclad_toll_bridge.title"
+ },
+ "repeat": {
+  "type": "repeatable"
+ },
+ "giver": {
+  "adult_only": true,
+  "min_hearts": -20
+ },
+ "dialogue": {
+  "offer": {
+   "translate": "story.tensura_hearthwright.ironclad_toll_bridge.offer",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "accept": {
+   "translate": "story.tensura_hearthwright.ironclad_toll_bridge.accept"
+  },
+  "decline": {
+   "translate": "story.tensura_hearthwright.ironclad_toll_bridge.decline"
+  },
+  "failed": {
+   "translate": "story.tensura_hearthwright.ironclad_toll_bridge.failed",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.go_out": {
+   "translate": "story.tensura_hearthwright.ironclad_toll_bridge.step.go_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.parley": {
+   "translate": "story.tensura_hearthwright.ironclad_toll_bridge.step.go_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.duel_step": {
+   "translate": "story.tensura_hearthwright.ironclad_toll_bridge.step.duel_step.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.fight": {
+   "translate": "story.tensura_hearthwright.ironclad_toll_bridge.step.fight.giver"
+  },
+  "step.toll_named": {
+   "translate": "story.tensura_hearthwright.ironclad_toll_bridge.end.toll_named.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "close.toll_named": {
+   "translate": "story.tensura_hearthwright.ironclad_toll_bridge.end.toll_named.close"
+  },
+  "step.charter_paid": {
+   "translate": "story.tensura_hearthwright.ironclad_toll_bridge.end.charter_paid.giver"
+  },
+  "close.charter_paid": {
+   "translate": "story.tensura_hearthwright.ironclad_toll_bridge.end.charter_paid.close"
+  },
+  "step.checkpoint_yielded": {
+   "translate": "story.tensura_hearthwright.ironclad_toll_bridge.end.checkpoint_yielded.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "close.checkpoint_yielded": {
+   "translate": "story.tensura_hearthwright.ironclad_toll_bridge.end.checkpoint_yielded.close"
+  },
+  "step.duel_opened": {
+   "translate": "story.tensura_hearthwright.ironclad_toll_bridge.end.duel_opened.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "close.duel_opened": {
+   "translate": "story.tensura_hearthwright.ironclad_toll_bridge.end.duel_opened.close",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.toll_racket": {
+   "translate": "story.tensura_hearthwright.ironclad_toll_bridge.end.toll_racket.giver"
+  },
+  "close.toll_racket": {
+   "translate": "story.tensura_hearthwright.ironclad_toll_bridge.end.toll_racket.close"
+  },
+  "step.barricade_broken": {
+   "translate": "story.tensura_hearthwright.ironclad_toll_bridge.end.barricade_broken.giver"
+  },
+  "close.barricade_broken": {
+   "translate": "story.tensura_hearthwright.ironclad_toll_bridge.end.barricade_broken.close"
+  },
+  "in_progress": {
+   "translate": "story.tensura_hearthwright.ironclad_toll_bridge.step.go_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "ready": {
+   "translate": "story.tensura_hearthwright.ironclad_toll_bridge.end.toll_named.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "complete": {
+   "translate": "story.tensura_hearthwright.ironclad_toll_bridge.end.toll_named.close"
+  }
+ },
+ "objectives": [
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "ironclad_toll_bridge",
+   "goal": "found",
+   "text": "story.tensura_hearthwright.ironclad_toll_bridge.step.go_out.goal"
+  },
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "ironclad_toll_bridge",
+   "goal": "leader_down",
+   "text": "story.tensura_hearthwright.ironclad_toll_bridge.step.duel_step.goal"
+  },
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "ironclad_toll_bridge",
+   "goal": "leader_down",
+   "text": "story.tensura_hearthwright.ironclad_toll_bridge.step.fight.goal"
+  }
+ ],
+ "rewards": [
+  {
+   "type": "mcaquests:xp",
+   "amount": 15
+  }
+ ],
+ "reputation": {
+  "complete": {
+   "delta": 0
+  }
+ },
+ "turn_in": {
+  "mode": "original_giver"
+ },
+ "conditions": {
+  "type": "tensura_hearthwright:story_open",
+  "story": "ironclad_toll_bridge"
+ },
+ "failure": {
+  "deadline_ticks": 48000,
+  "fail_on_giver_death": true,
+  "failure_hearts": -3
+ },
+ "narrative": {
+  "archetype": "tensura_hearthwright:ironclad_toll_bridge",
+  "circumstance_category": "economy",
+  "lifestyle_tags": [
+   "story"
+  ],
+  "allow_random_direct_offer": false,
+  "allow_emergent_opportunity": true,
+  "ownership": "personal",
+  "discovery_channel": "conversation",
+  "graph": {
+   "entry": "go_out",
+   "allow_dynamic_substitution": false,
+   "nodes": [
+    {
+     "id": "go_out",
+     "objective_indices": [
+      0
+     ],
+     "transitions": [
+      {
+       "target": "toll_named",
+       "trigger": "condition_met",
+       "priority": 110,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "ironclad_toll_bridge",
+        "is": "named"
+       }
+      },
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "ironclad_toll_bridge",
+        "is": "hostile"
+       }
+      },
+      {
+       "target": "parley",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "ironclad_toll_bridge",
+        "is": "found"
+       }
+      }
+     ]
+    },
+    {
+     "id": "parley",
+     "choices": [
+      {
+       "id": "pay_toll",
+       "label_key": "story.tensura_hearthwright.ironclad_toll_bridge.step.parley.pay_toll",
+       "tooltip_key": "story.tensura_hearthwright.ironclad_toll_bridge.step.parley.pay_toll.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "ironclad_toll_bridge",
+        "choice": "pay_toll"
+       },
+       "next_node": "charter_paid"
+      },
+      {
+       "id": "bluff_warden",
+       "label_key": "story.tensura_hearthwright.ironclad_toll_bridge.step.parley.bluff_warden",
+       "tooltip_key": "story.tensura_hearthwright.ironclad_toll_bridge.step.parley.bluff_warden.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "ironclad_toll_bridge",
+        "choice": "bluff_warden"
+       },
+       "next_node": "checkpoint_yielded"
+      },
+      {
+       "id": "duel_cap",
+       "label_key": "story.tensura_hearthwright.ironclad_toll_bridge.step.parley.duel_cap",
+       "tooltip_key": "story.tensura_hearthwright.ironclad_toll_bridge.step.parley.duel_cap.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "ironclad_toll_bridge",
+        "choice": "duel_cap"
+       },
+       "next_node": "duel_step"
+      },
+      {
+       "id": "smuggle_cut",
+       "label_key": "story.tensura_hearthwright.ironclad_toll_bridge.step.parley.smuggle_cut",
+       "tooltip_key": "story.tensura_hearthwright.ironclad_toll_bridge.step.parley.smuggle_cut.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "ironclad_toll_bridge",
+        "choice": "smuggle_cut"
+       },
+       "next_node": "toll_racket"
+      },
+      {
+       "id": "break_camp",
+       "label_key": "story.tensura_hearthwright.ironclad_toll_bridge.step.parley.break_camp",
+       "tooltip_key": "story.tensura_hearthwright.ironclad_toll_bridge.step.parley.break_camp.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "ironclad_toll_bridge",
+        "choice": "break_camp"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "toll_named",
+       "trigger": "condition_met",
+       "priority": 110,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "ironclad_toll_bridge",
+        "is": "named"
+       }
+      },
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "ironclad_toll_bridge",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "duel_step",
+     "objective_indices": [
+      1
+     ],
+     "transitions": [
+      {
+       "target": "toll_named",
+       "trigger": "condition_met",
+       "priority": 110,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "ironclad_toll_bridge",
+        "is": "named"
+       }
+      },
+      {
+       "target": "duel_opened",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "ironclad_toll_bridge",
+        "is": "leader_down"
+       }
+      }
+     ]
+    },
+    {
+     "id": "fight",
+     "objective_indices": [
+      2
+     ],
+     "transitions": [
+      {
+       "target": "toll_named",
+       "trigger": "condition_met",
+       "priority": 110,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "ironclad_toll_bridge",
+        "is": "named"
+       }
+      },
+      {
+       "target": "barricade_broken",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "ironclad_toll_bridge",
+        "is": "leader_down"
+       }
+      }
+     ]
+    },
+    {
+     "id": "toll_named",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.toll_named",
+     "consequences": [
+      {
+       "reputation_delta": 22,
+       "outcome_tag": "toll_named"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 110
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 14
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "medium"
+      },
+      {
+       "type": "mcaquests:grant_title",
+       "title": "tensura_hearthwright:road_namer",
+       "scope": "village"
+      }
+     ]
+    },
+    {
+     "id": "charter_paid",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.charter_paid",
+     "consequences": [
+      {
+       "reputation_delta": 12,
+       "outcome_tag": "charter_paid"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 60
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 9
+      }
+     ]
+    },
+    {
+     "id": "checkpoint_yielded",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.checkpoint_yielded",
+     "consequences": [
+      {
+       "reputation_delta": 15,
+       "outcome_tag": "checkpoint_yielded"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 75
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 10
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "easy"
+      },
+      {
+       "type": "mcaquests:grant_title",
+       "title": "tensura_hearthwright:road_warden",
+       "scope": "village"
+      }
+     ]
+    },
+    {
+     "id": "duel_opened",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.duel_opened",
+     "consequences": [
+      {
+       "reputation_delta": 18,
+       "outcome_tag": "duel_opened"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 95
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 12
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "medium"
+      },
+      {
+       "type": "mcaquests:grant_title",
+       "title": "tensura_hearthwright:crossing_breaker",
+       "scope": "village"
+      }
+     ]
+    },
+    {
+     "id": "toll_racket",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.toll_racket",
+     "consequences": [
+      {
+       "reputation_delta": -10,
+       "outcome_tag": "toll_racket"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 50
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "criminal_underworld",
+       "delta": 5
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "artisan_guild",
+       "delta": -5
+      }
+     ]
+    },
+    {
+     "id": "barricade_broken",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.barricade_broken",
+     "consequences": [
+      {
+       "reputation_delta": 14,
+       "outcome_tag": "barricade_broken"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 80
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 10
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "medium"
+      },
+      {
+       "type": "mcaquests:item_pool",
+       "entries": [
+        {
+         "item": "minecraft:iron_ingot",
+         "count": 4
+        },
+        {
+         "item": "minecraft:emerald",
+         "count": 3
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

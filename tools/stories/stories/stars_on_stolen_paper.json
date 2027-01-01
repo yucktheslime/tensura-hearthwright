@@ -1,0 +1,337 @@
+{
+  "id": "stars_on_stolen_paper",
+  "event": 24,
+  "prose": "Family #24 Star-Touched Academy Duels & Thesis Theft; temporary illusionist challenger, adult MCA giver, written manuscript dispute. Does not inspect/cast spell addon abilities, copy actual spell ledger entries, or create a real academy.",
+  "title": "Stars on Stolen Paper",
+  "notice": "An armed rival has claimed a scholar's missing manuscript and challenges the village to prove its authorship.",
+  "category": "scholarship",
+  "difficulty": "hard",
+  "when": {
+    "time": "day",
+    "weight": 6,
+    "rest_days": 8
+  },
+  "site": {
+    "near": 42,
+    "far": 76,
+    "fire": "minecraft:campfire"
+  },
+  "party": {
+    "leader": {
+      "kind": "trickster",
+      "holds": "minecraft:bow",
+      "health": 88,
+      "names": [
+        "Lecturer Aster",
+        "Tutor Verin",
+        "Archivist Merren",
+        "Orla Nightglass",
+        "Quillkeeper Sal",
+        "Sable Chen",
+        "Master Rian",
+        "Scholar Elowen"
+      ]
+    },
+    "others": [
+      {
+        "kind": "outlaw",
+        "holds": "minecraft:crossbow",
+        "count": 3
+      }
+    ]
+  },
+  "days_to_finish": 3,
+  "giver": {
+    "hook": "Look here: someone copied the stars from our teacher's work, right down to the ink smudge.",
+    "offer": "A scholar's manuscript went missing, and {leader_name} set up a rival study camp to the {direction}. They claim the work is theirs and have invited a duel over its authorship. Meet them, find out exactly what they are claiming, and try to get the credit returned without ruining a student's life.",
+    "accept": "A fair duel is one option. But a duel cannot prove authorship by itself. Ask them about the ink smudge.",
+    "decline": "I'll tell the students to stop arguing until we have a better witness.",
+    "failed": "The rival camp folded its tents. The manuscript's attribution is still disputed."
+  },
+  "leader": {
+    "hostile": "No more examination. Guard the notes!",
+    "busy": "One examiner at my table, please.",
+    "poor": "Notes need ink. You cannot offer me an empty satchel."
+  },
+  "start": "go_out",
+  "steps": {
+    "go_out": {
+      "giver": "Find the study camp; remember, defeating a scholar and proving a claim are different things.",
+      "goal": {
+        "is": "found",
+        "text": "Meet the rival scholar"
+      },
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        },
+        {
+          "if": "found",
+          "go": "parley"
+        }
+      ]
+    },
+    "parley": {
+      "leader": "You came for the thesis, {player_name}. I'll admit your teacher taught some of the foundations. A line between borrowing and theft is difficult to draw. Do you want an honest correction, a duel, payment for a licensed copy, or something less noble?",
+      "choices": [
+        {
+          "id": "compare",
+          "say": "Compare the two versions aloud.",
+          "hint": "Examine the copied mistake before arguing authorship.",
+          "go": "evidence"
+        },
+        {
+          "id": "duel",
+          "say": "I accept your challenge, one on one.",
+          "hint": "Win a controlled duel; not evidence by itself.",
+          "go": "academic_duel"
+        },
+        {
+          "id": "license",
+          "say": "Offer to license a copy for study.",
+          "hint": "Pay for ordinary manuscript supplies.",
+          "go": "license_terms"
+        },
+        {
+          "id": "leak",
+          "say": "Sell the forbidden notes to me.",
+          "hint": "Buy confidential material without consent.",
+          "go": "leak_terms"
+        },
+        {
+          "id": "attack",
+          "say": "[Draw your weapon]",
+          "hint": "Disperse the scholar's armed escort.",
+          "go": "fight"
+        }
+      ],
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        }
+      ]
+    },
+    "evidence": {
+      "leader": "...The ink smudge? It covered a mistaken star-number in the teacher's draft. My copy has the same wrong number. Fine. I can acknowledge the original author, if you give my students a chance to explain their part.",
+      "choices": [
+        {
+          "id": "correct",
+          "say": "Credit the original. Hear the students.",
+          "hint": "Restore attribution without declaring blanket guilt.",
+          "go": "attribution"
+        },
+        {
+          "id": "patron",
+          "say": "Let a patron hear the corrected credit.",
+          "hint": "Ask the rival to present a public correction.",
+          "go": "public_credit"
+        },
+        {
+          "id": "attack",
+          "say": "Your admission is enough. Fight me.",
+          "hint": "Choose force over the correction.",
+          "go": "fight"
+        }
+      ],
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        }
+      ]
+    },
+    "license_terms": {
+      "leader": "Three emeralds for a copy of notes we own the right to share. I will not sell another person's discoveries as my own, and these papers cannot give someone the powers they describe.",
+      "choices": [
+        {
+          "id": "buy",
+          "say": "Pay for the permitted copy.",
+          "hint": "Three emeralds for ordinary study materials.",
+          "go": "copy_permitted",
+          "price": {
+            "item": "minecraft:emerald",
+            "count": 3
+          }
+        },
+        {
+          "id": "attack",
+          "say": "I won't pay. Draw steel.",
+          "hint": "Defeat the rival.",
+          "go": "fight"
+        }
+      ],
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        }
+      ]
+    },
+    "leak_terms": {
+      "leader": "You want the unsent notes. Four emeralds, and I won't ask what you intend. But they were never ours to publish.",
+      "choices": [
+        {
+          "id": "buy",
+          "say": "Pay four emeralds for the secret notes.",
+          "hint": "Costs four emeralds; harms scholarly and local standing.",
+          "go": "leaked",
+          "price": {
+            "item": "minecraft:emerald",
+            "count": 4
+          }
+        },
+        {
+          "id": "refuse",
+          "say": "No. Correct the authorship.",
+          "hint": "Take the evidence route instead.",
+          "go": "attribution"
+        },
+        {
+          "id": "attack",
+          "say": "Then I will take nothing from you.",
+          "hint": "Fight the rival.",
+          "go": "fight"
+        }
+      ],
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        }
+      ]
+    },
+    "academic_duel": {
+      "party": "duel",
+      "giver": "The rival chose a controlled duel. Don't mistake winning it for proof of the case.",
+      "goal": {
+        "is": "leader_down",
+        "text": "Win the rival's duel"
+      },
+      "then": [
+        {
+          "if": "leader_down",
+          "go": "duel_honored"
+        }
+      ]
+    },
+    "fight": {
+      "party": "fight",
+      "giver": "The scholar's entourage has turned to violence. Keep it outside the village.",
+      "goal": {
+        "is": "leader_down",
+        "text": "Defeat the armed rival scholar"
+      },
+      "then": [
+        {
+          "if": "leader_down",
+          "go": "camp_broken"
+        }
+      ]
+    }
+  },
+  "endings": {
+    "attribution": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "The original author gets their credit, and the students may explain the error under their own names.",
+      "giver": "The rival admitted the copied mistake and agreed to correct attribution.",
+      "close": "You protected the work and the people who can still learn from it.",
+      "standing": 18,
+      "hearts": 12,
+      "xp": 90,
+      "title": {
+        "id": "keeper_of_true_ink",
+        "name": "Keeper of True Ink"
+      },
+      "audiences": {
+        "artisan_guild": 8,
+        "local_community": 3
+      }
+    },
+    "public_credit": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "I'll take the correction to the patrons myself. Credit first, patronage afterward.",
+      "giver": "The correction will be public, not buried in a private payment.",
+      "close": "Good. A patron has no right to buy someone's authorship.",
+      "standing": 13,
+      "hearts": 8,
+      "xp": 65,
+      "audiences": {
+        "royal_authority": 5,
+        "artisan_guild": 5
+      }
+    },
+    "copy_permitted": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "Three emeralds. Here are the notes and some spare materials for honest study.",
+      "giver": "You paid for permitted work, not a stolen discovery.",
+      "close": "Read those pages carefully. Knowledge deserves a little patience.",
+      "standing": 10,
+      "hearts": 6,
+      "xp": 55,
+      "spoils": [
+        {
+          "item": "minecraft:book",
+          "count": 3
+        },
+        {
+          "item": "minecraft:lapis_lazuli",
+          "count": 8
+        }
+      ],
+      "audiences": {
+        "artisan_guild": 4
+      }
+    },
+    "leaked": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "The unpublished writing is yours. I hope the payment is worth the quarrel it will start.",
+      "giver": "Word reached us that the secret notes were sold again.",
+      "close": "Don't expect our scholars to share their own writings with you.",
+      "standing": -20,
+      "giver_hearts": -12,
+      "xp": 55,
+      "spoils": [
+        {
+          "item": "minecraft:experience_bottle",
+          "count": 8
+        },
+        {
+          "item": "minecraft:gold_ingot",
+          "count": 5
+        }
+      ],
+      "audiences": {
+        "criminal_underworld": 8,
+        "artisan_guild": -8
+      }
+    },
+    "duel_honored": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "I yield! You won the challenge. I'll hear the teacher's case on its own evidence.",
+      "giver": "The duel ended without anyone being killed.",
+      "close": "A useful lesson: skill earns respect, but evidence earns credit.",
+      "standing": 14,
+      "hearts": 9,
+      "xp": 95,
+      "money": "medium"
+    },
+    "camp_broken": {
+      "outcome": "partial_success",
+      "party": "leave",
+      "leader": "Stop fighting! Leave the papers!",
+      "giver": "The armed party scattered. The scholars can argue without crossbows now.",
+      "close": "We will still need to establish the manuscript's origins. Thank you for stopping the fight.",
+      "standing": 7,
+      "hearts": 5,
+      "xp": 80,
+      "money": "medium"
+    }
+  }
+}

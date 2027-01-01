@@ -1,0 +1,578 @@
+{
+ "format_version": 2,
+ "id": "tensura_hearthwright:wanderer_without_a_price",
+ "enabled": true,
+ "weight": 1,
+ "category": "story",
+ "difficulty": "hard",
+ "title": {
+  "translate": "story.tensura_hearthwright.wanderer_without_a_price.title"
+ },
+ "repeat": {
+  "type": "repeatable"
+ },
+ "giver": {
+  "adult_only": true,
+  "min_hearts": -20
+ },
+ "dialogue": {
+  "offer": {
+   "translate": "story.tensura_hearthwright.wanderer_without_a_price.offer",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "accept": {
+   "translate": "story.tensura_hearthwright.wanderer_without_a_price.accept"
+  },
+  "decline": {
+   "translate": "story.tensura_hearthwright.wanderer_without_a_price.decline"
+  },
+  "failed": {
+   "translate": "story.tensura_hearthwright.wanderer_without_a_price.failed"
+  },
+  "step.go_out": {
+   "translate": "story.tensura_hearthwright.wanderer_without_a_price.step.go_out.giver"
+  },
+  "step.parley": {
+   "translate": "story.tensura_hearthwright.wanderer_without_a_price.step.go_out.giver"
+  },
+  "step.shelter_terms": {
+   "translate": "story.tensura_hearthwright.wanderer_without_a_price.step.go_out.giver"
+  },
+  "step.witness_terms": {
+   "translate": "story.tensura_hearthwright.wanderer_without_a_price.step.go_out.giver"
+  },
+  "step.fight": {
+   "translate": "story.tensura_hearthwright.wanderer_without_a_price.step.fight.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.shelter_open": {
+   "translate": "story.tensura_hearthwright.wanderer_without_a_price.end.shelter_open.giver"
+  },
+  "close.shelter_open": {
+   "translate": "story.tensura_hearthwright.wanderer_without_a_price.end.shelter_open.close"
+  },
+  "step.passage_paid": {
+   "translate": "story.tensura_hearthwright.wanderer_without_a_price.end.passage_paid.giver"
+  },
+  "close.passage_paid": {
+   "translate": "story.tensura_hearthwright.wanderer_without_a_price.end.passage_paid.close"
+  },
+  "step.witnessed": {
+   "translate": "story.tensura_hearthwright.wanderer_without_a_price.end.witnessed.giver"
+  },
+  "close.witnessed": {
+   "translate": "story.tensura_hearthwright.wanderer_without_a_price.end.witnessed.close"
+  },
+  "step.rumors_bought": {
+   "translate": "story.tensura_hearthwright.wanderer_without_a_price.end.rumors_bought.giver"
+  },
+  "close.rumors_bought": {
+   "translate": "story.tensura_hearthwright.wanderer_without_a_price.end.rumors_bought.close"
+  },
+  "step.rescued": {
+   "translate": "story.tensura_hearthwright.wanderer_without_a_price.end.rescued.giver"
+  },
+  "close.rescued": {
+   "translate": "story.tensura_hearthwright.wanderer_without_a_price.end.rescued.close"
+  },
+  "step.captive_lost": {
+   "translate": "story.tensura_hearthwright.wanderer_without_a_price.end.captive_lost.giver"
+  },
+  "close.captive_lost": {
+   "translate": "story.tensura_hearthwright.wanderer_without_a_price.end.captive_lost.close"
+  },
+  "in_progress": {
+   "translate": "story.tensura_hearthwright.wanderer_without_a_price.step.go_out.giver"
+  },
+  "ready": {
+   "translate": "story.tensura_hearthwright.wanderer_without_a_price.end.shelter_open.giver"
+  },
+  "complete": {
+   "translate": "story.tensura_hearthwright.wanderer_without_a_price.end.shelter_open.close"
+  }
+ },
+ "objectives": [
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "wanderer_without_a_price",
+   "goal": "found",
+   "text": "story.tensura_hearthwright.wanderer_without_a_price.step.go_out.goal"
+  },
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "wanderer_without_a_price",
+   "goal": "leader_down",
+   "text": "story.tensura_hearthwright.wanderer_without_a_price.step.fight.goal"
+  }
+ ],
+ "rewards": [
+  {
+   "type": "mcaquests:xp",
+   "amount": 15
+  }
+ ],
+ "reputation": {
+  "complete": {
+   "delta": 0
+  }
+ },
+ "turn_in": {
+  "mode": "original_giver"
+ },
+ "conditions": {
+  "type": "tensura_hearthwright:story_open",
+  "story": "wanderer_without_a_price"
+ },
+ "failure": {
+  "deadline_ticks": 24000,
+  "fail_on_giver_death": true,
+  "failure_hearts": -3
+ },
+ "narrative": {
+  "archetype": "tensura_hearthwright:wanderer_without_a_price",
+  "circumstance_category": "migration",
+  "lifestyle_tags": [
+   "story"
+  ],
+  "allow_random_direct_offer": false,
+  "allow_emergent_opportunity": true,
+  "ownership": "personal",
+  "discovery_channel": "conversation",
+  "graph": {
+   "entry": "go_out",
+   "allow_dynamic_substitution": false,
+   "nodes": [
+    {
+     "id": "go_out",
+     "objective_indices": [
+      0
+     ],
+     "transitions": [
+      {
+       "target": "captive_lost",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "wanderer_without_a_price",
+        "is": "captive_dead"
+       }
+      },
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "wanderer_without_a_price",
+        "is": "hostile"
+       }
+      },
+      {
+       "target": "parley",
+       "trigger": "condition_met",
+       "priority": 80,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "wanderer_without_a_price",
+        "is": "found"
+       }
+      }
+     ]
+    },
+    {
+     "id": "parley",
+     "choices": [
+      {
+       "id": "shelter",
+       "label_key": "story.tensura_hearthwright.wanderer_without_a_price.step.parley.shelter",
+       "tooltip_key": "story.tensura_hearthwright.wanderer_without_a_price.step.parley.shelter.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "wanderer_without_a_price",
+        "choice": "shelter"
+       },
+       "next_node": "shelter_terms"
+      },
+      {
+       "id": "witness",
+       "label_key": "story.tensura_hearthwright.wanderer_without_a_price.step.parley.witness",
+       "tooltip_key": "story.tensura_hearthwright.wanderer_without_a_price.step.parley.witness.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "wanderer_without_a_price",
+        "choice": "witness"
+       },
+       "next_node": "witness_terms"
+      },
+      {
+       "id": "passage",
+       "label_key": "story.tensura_hearthwright.wanderer_without_a_price.step.parley.passage",
+       "tooltip_key": "story.tensura_hearthwright.wanderer_without_a_price.step.parley.passage.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "wanderer_without_a_price",
+        "choice": "passage"
+       },
+       "next_node": "shelter_terms"
+      },
+      {
+       "id": "exploit",
+       "label_key": "story.tensura_hearthwright.wanderer_without_a_price.step.parley.exploit",
+       "tooltip_key": "story.tensura_hearthwright.wanderer_without_a_price.step.parley.exploit.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "wanderer_without_a_price",
+        "choice": "exploit"
+       },
+       "next_node": "rumors_bought"
+      },
+      {
+       "id": "attack",
+       "label_key": "story.tensura_hearthwright.wanderer_without_a_price.step.parley.attack",
+       "tooltip_key": "story.tensura_hearthwright.wanderer_without_a_price.step.parley.attack.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "wanderer_without_a_price",
+        "choice": "attack"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "captive_lost",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "wanderer_without_a_price",
+        "is": "captive_dead"
+       }
+      },
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "wanderer_without_a_price",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "shelter_terms",
+     "choices": [
+      {
+       "id": "pay",
+       "label_key": "story.tensura_hearthwright.wanderer_without_a_price.step.shelter_terms.pay",
+       "tooltip_key": "story.tensura_hearthwright.wanderer_without_a_price.step.shelter_terms.pay.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "wanderer_without_a_price",
+        "choice": "pay"
+       },
+       "next_node": "passage_paid"
+      },
+      {
+       "id": "intimidate",
+       "label_key": "story.tensura_hearthwright.wanderer_without_a_price.step.shelter_terms.intimidate",
+       "tooltip_key": "story.tensura_hearthwright.wanderer_without_a_price.step.shelter_terms.intimidate.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "wanderer_without_a_price",
+        "choice": "intimidate"
+       },
+       "next_node": "shelter_open"
+      },
+      {
+       "id": "attack",
+       "label_key": "story.tensura_hearthwright.wanderer_without_a_price.step.shelter_terms.attack",
+       "tooltip_key": "story.tensura_hearthwright.wanderer_without_a_price.step.shelter_terms.attack.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "wanderer_without_a_price",
+        "choice": "attack"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "captive_lost",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "wanderer_without_a_price",
+        "is": "captive_dead"
+       }
+      },
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "wanderer_without_a_price",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "witness_terms",
+     "choices": [
+      {
+       "id": "oath",
+       "label_key": "story.tensura_hearthwright.wanderer_without_a_price.step.witness_terms.oath",
+       "tooltip_key": "story.tensura_hearthwright.wanderer_without_a_price.step.witness_terms.oath.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "wanderer_without_a_price",
+        "choice": "oath"
+       },
+       "next_node": "witnessed"
+      },
+      {
+       "id": "attack",
+       "label_key": "story.tensura_hearthwright.wanderer_without_a_price.step.witness_terms.attack",
+       "tooltip_key": "story.tensura_hearthwright.wanderer_without_a_price.step.witness_terms.attack.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "wanderer_without_a_price",
+        "choice": "attack"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "captive_lost",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "wanderer_without_a_price",
+        "is": "captive_dead"
+       }
+      },
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "wanderer_without_a_price",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "fight",
+     "objective_indices": [
+      1
+     ],
+     "transitions": [
+      {
+       "target": "captive_lost",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "wanderer_without_a_price",
+        "is": "captive_dead"
+       }
+      },
+      {
+       "target": "rescued",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "wanderer_without_a_price",
+        "is": "leader_down"
+       }
+      }
+     ]
+    },
+    {
+     "id": "shelter_open",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.shelter_open",
+     "consequences": [
+      {
+       "reputation_delta": 20,
+       "outcome_tag": "shelter_open"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 100
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 12
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "local_community",
+       "delta": 7
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "religious_institution",
+       "delta": 3
+      },
+      {
+       "type": "mcaquests:grant_title",
+       "title": "tensura_hearthwright:sanctuary_without_chains",
+       "scope": "village"
+      }
+     ]
+    },
+    {
+     "id": "passage_paid",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.passage_paid",
+     "consequences": [
+      {
+       "reputation_delta": 15,
+       "outcome_tag": "passage_paid"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 70
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 9
+      }
+     ]
+    },
+    {
+     "id": "witnessed",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.witnessed",
+     "consequences": [
+      {
+       "reputation_delta": 17,
+       "outcome_tag": "witnessed"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 85
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 10
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "local_community",
+       "delta": 6
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "foreign_kingdom",
+       "delta": 4
+      }
+     ]
+    },
+    {
+     "id": "rumors_bought",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.rumors_bought",
+     "consequences": [
+      {
+       "reputation_delta": -25,
+       "outcome_tag": "rumors_bought"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 60
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "criminal_underworld",
+       "delta": 9
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "local_community",
+       "delta": -8
+      }
+     ]
+    },
+    {
+     "id": "rescued",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.rescued",
+     "consequences": [
+      {
+       "reputation_delta": 16,
+       "outcome_tag": "rescued"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 105
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 11
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "hard"
+      }
+     ]
+    },
+    {
+     "id": "captive_lost",
+     "terminal_outcome": "partial_success",
+     "complete_dialogue_key": "close.captive_lost",
+     "consequences": [
+      {
+       "reputation_delta": -20,
+       "outcome_tag": "captive_lost"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 25
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

@@ -19,6 +19,14 @@ import java.util.List;
 public final class ModItems {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(TensuraHearthwrightMod.MOD_ID);
 
+    // ---- Cross Reverie recovered physical items; Archive retrieval is server-authorized separately ----
+    public static final DeferredItem<Item> CROSS_REVERIE_STAFF = ITEMS.register("cross_reverie_staff", dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieStaffItem::new);
+    public static final DeferredItem<Item> ABYSSAL_SINGULARITY_HORN = ITEMS.register("abyssal_singularity_horn", () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<Item> DEMON_LORDS_RING = ITEMS.register("demon_lords_ring", () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<Item> ASTROLABE_GEAR_CIRCLET = ITEMS.register("astrolabe_gear_circlet", () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<Item> PRISMATIC_RUNE_BAND = ITEMS.register("prismatic_rune_band", () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<Item> OBSIDIAN_STAR_SIGIL_CREST = ITEMS.register("obsidian_star_sigil_crest", () -> new Item(new Item.Properties().stacksTo(1)));
+
     // ---- True Dragon Spawn Eggs ----
     public static final DeferredItem<DragonVariantSpawnEggItem> STORM_TRUE_DRAGON_SPAWN_EGG =
         registerDragonEgg("storm_true_dragon_spawn_egg", DragonVariantSpawnEggItem.Kind.TRUE_DRAGON, "storm");
@@ -30,6 +38,14 @@ public final class ModItems {
         registerDragonEgg("elemental_true_dragon_spawn_egg", DragonVariantSpawnEggItem.Kind.TRUE_DRAGON, "elemental");
     public static final DeferredItem<DragonVariantSpawnEggItem> CHAOS_TRUE_DRAGON_SPAWN_EGG =
         registerDragonEgg("chaos_true_dragon_spawn_egg", DragonVariantSpawnEggItem.Kind.TRUE_DRAGON, "chaos");
+    public static final DeferredItem<DragonVariantSpawnEggItem> WIND_TRUE_DRAGON_SPAWN_EGG =
+        registerDragonEgg("wind_true_dragon_spawn_egg", DragonVariantSpawnEggItem.Kind.TRUE_DRAGON, "elemental_wind");
+    public static final DeferredItem<DragonVariantSpawnEggItem> EARTH_TRUE_DRAGON_SPAWN_EGG =
+        registerDragonEgg("earth_true_dragon_spawn_egg", DragonVariantSpawnEggItem.Kind.TRUE_DRAGON, "elemental_earth");
+    public static final DeferredItem<DragonVariantSpawnEggItem> SKY_TRUE_DRAGON_SPAWN_EGG =
+        registerDragonEgg("sky_true_dragon_spawn_egg", DragonVariantSpawnEggItem.Kind.TRUE_DRAGON, "elemental_sky");
+    public static final DeferredItem<DragonVariantSpawnEggItem> WATER_TRUE_DRAGON_SPAWN_EGG =
+        registerDragonEgg("water_true_dragon_spawn_egg", DragonVariantSpawnEggItem.Kind.TRUE_DRAGON, "elemental_water");
 
     // ---- Secondary Dragon Spawn Eggs ----
     public static final DeferredItem<DragonVariantSpawnEggItem> CAVE_DRAKE_SPAWN_EGG =
@@ -50,6 +66,14 @@ public final class ModItems {
         registerDragonEgg("elemental_hatchling_spawn_egg", DragonVariantSpawnEggItem.Kind.HATCHLING, "elemental");
     public static final DeferredItem<DragonVariantSpawnEggItem> CHAOS_HATCHLING_SPAWN_EGG =
         registerDragonEgg("chaos_hatchling_spawn_egg", DragonVariantSpawnEggItem.Kind.HATCHLING, "chaos");
+    public static final DeferredItem<DragonVariantSpawnEggItem> WIND_HATCHLING_SPAWN_EGG =
+        registerDragonEgg("wind_hatchling_spawn_egg", DragonVariantSpawnEggItem.Kind.HATCHLING, "elemental_wind");
+    public static final DeferredItem<DragonVariantSpawnEggItem> EARTH_HATCHLING_SPAWN_EGG =
+        registerDragonEgg("earth_hatchling_spawn_egg", DragonVariantSpawnEggItem.Kind.HATCHLING, "elemental_earth");
+    public static final DeferredItem<DragonVariantSpawnEggItem> SKY_HATCHLING_SPAWN_EGG =
+        registerDragonEgg("sky_hatchling_spawn_egg", DragonVariantSpawnEggItem.Kind.HATCHLING, "elemental_sky");
+    public static final DeferredItem<DragonVariantSpawnEggItem> WATER_HATCHLING_SPAWN_EGG =
+        registerDragonEgg("water_hatchling_spawn_egg", DragonVariantSpawnEggItem.Kind.HATCHLING, "elemental_water");
 
     // ---- Placeable Hollow Dragon Egg Items ----
     public static final DeferredItem<HollowDragonEggItem> HOLLOW_STORM_DRAGON_EGG_ITEM =
@@ -79,6 +103,10 @@ public final class ModItems {
     public static final DeferredItem<RacialMcaVillagerSpawnItem> DAEMON_VILLAGER_SPAWN_EGG =
         registerRacialVillagerEgg("daemon_villager_spawn_egg", "tensura:daemon");
 
+    /** Only a shadow slime can make one, so it is in no creative tab and has no recipe. */
+    public static final DeferredItem<dev.yucktheslime.tensurahearthwright.modules.shadow.SlimeBladeItem> SHADOW_SLIME_BLADE = ITEMS.register("shadow_slime_blade",
+        () -> new dev.yucktheslime.tensurahearthwright.modules.shadow.SlimeBladeItem(new Item.Properties().stacksTo(1).fireResistant().rarity(net.minecraft.world.item.Rarity.EPIC)));
+
     private ModItems() {}
 
     private static DeferredItem<DragonVariantSpawnEggItem> registerDragonEgg(
@@ -106,6 +134,10 @@ public final class ModItems {
             SCORCH_TRUE_DRAGON_SPAWN_EGG,
             ELEMENTAL_TRUE_DRAGON_SPAWN_EGG,
             CHAOS_TRUE_DRAGON_SPAWN_EGG,
+            WIND_TRUE_DRAGON_SPAWN_EGG,
+            EARTH_TRUE_DRAGON_SPAWN_EGG,
+            SKY_TRUE_DRAGON_SPAWN_EGG,
+            WATER_TRUE_DRAGON_SPAWN_EGG,
             CAVE_DRAKE_SPAWN_EGG,
             GALE_WYVERN_SPAWN_EGG,
             MARSH_DRAKE_SPAWN_EGG,
@@ -113,7 +145,11 @@ public final class ModItems {
             FROST_HATCHLING_SPAWN_EGG,
             SCORCH_HATCHLING_SPAWN_EGG,
             ELEMENTAL_HATCHLING_SPAWN_EGG,
-            CHAOS_HATCHLING_SPAWN_EGG
+            CHAOS_HATCHLING_SPAWN_EGG,
+            WIND_HATCHLING_SPAWN_EGG,
+            EARTH_HATCHLING_SPAWN_EGG,
+            SKY_HATCHLING_SPAWN_EGG,
+            WATER_HATCHLING_SPAWN_EGG
         );
         for (DeferredItem<DragonVariantSpawnEggItem> holder : eggs) {
             DragonVariantSpawnEggItem item = holder.get();

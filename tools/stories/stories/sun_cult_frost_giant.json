@@ -1,0 +1,249 @@
+{
+  "id": "sun_cult_frost_giant",
+  "event": 34,
+  "prose": "Event 34: boundary mediators and encroaching prospectors debate real-world reports of sun camp and frost guardian. Native Mowzie sovereignty, parley, biome and trophy checks remain gated adapter work.",
+  "title": "Two Shadows on the Border",
+  "notice": "Prospectors want to cross a disputed stretch of wilderness; scouts report guardians and sacred ground beyond it.",
+  "category": "politics",
+  "difficulty": "hard",
+  "when": {
+    "time": "day",
+    "weight": 5,
+    "rest_days": 10
+  },
+  "site": {
+    "near": 52,
+    "far": 96,
+    "fire": "minecraft:campfire"
+  },
+  "party": {
+    "leader": {
+      "kind": "outlaw",
+      "holds": "minecraft:shield",
+      "health": 76,
+      "names": [
+        "Varra Sunridge",
+        "Alen Snowpath",
+        "Isera Reedmark",
+        "Kell Dawn",
+        "Hadrin Stone",
+        "Pella Frost",
+        "Saffron Ember",
+        "Voss Alder"
+      ]
+    },
+    "others": [
+      {
+        "kind": "outlaw",
+        "count": 3,
+        "holds": "minecraft:stone_sword"
+      }
+    ]
+  },
+  "days_to_finish": 3,
+  "giver": {
+    "hook": "A new marker has gone up on the wilderness trail.",
+    "offer": "Scouts reported a sun-worshipping camp and a huge frost creature beyond the old border. Now {leader_name}'s prospectors are claiming a shortcut through places none of us understand. Meet them at a frontier fire {direction}. Keep the villagers safe without deciding those lands are ours.",
+    "accept": "If you meet a wild guardian later, let it keep its native ways. Right now this is about our own people causing trouble.",
+    "decline": "I'll tell the travelers to keep close to the village.",
+    "failed": "The prospectors moved on. The old route's status is still disputed."
+  },
+  "leader": {
+    "hostile": "Close ranks! You will not take our claim by force!",
+    "busy": "Wait. We are hearing {player_name}.",
+    "poor": "We need real goods to leave a boundary alone."
+  },
+  "start": "search",
+  "steps": {
+    "search": {
+      "giver": "The survey camp lies outside the settlement, on ordinary ground.",
+      "goal": {
+        "is": "found",
+        "text": "Find the frontier prospectors"
+      },
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        },
+        {
+          "if": "found",
+          "go": "parley"
+        }
+      ]
+    },
+    "parley": {
+      "leader": "I hear talk of sun masks at one end and white giants at the other. Whatever the stories mean, this land is rich. Our people would rather cross it than starve. What happens if the people already there refuse?",
+      "choices": [
+        {
+          "id": "respect",
+          "say": "Honor the reported sacred border.",
+          "hint": "Talk out a voluntary no-entry agreement.",
+          "go": "boundary"
+        },
+        {
+          "id": "trade",
+          "say": "Trade on neutral ground instead.",
+          "hint": "Give 4 gold ingots to cover a peaceful deal.",
+          "go": "trade",
+          "price": {
+            "item": "minecraft:gold_ingot",
+            "count": 4
+          }
+        },
+        {
+          "id": "guard",
+          "say": "Turn your party into honest scouts.",
+          "hint": "Hand over 3 shields for a safe truce.",
+          "go": "safewatch",
+          "price": {
+            "item": "minecraft:shield",
+            "count": 3
+          }
+        },
+        {
+          "id": "plunder",
+          "say": "Sell a plan to raid their ground.",
+          "hint": "You encourage trespass and take a share.",
+          "go": "plunder"
+        },
+        {
+          "id": "force",
+          "say": "Stop threatening our travelers.",
+          "hint": "Fight the prospectors themselves.",
+          "go": "fight"
+        }
+      ],
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        }
+      ]
+    },
+    "boundary": {
+      "leader": "If we keep our miners back, your crews must also stay out. No privilege because you happen to have a stronger village. Will you put that in words?",
+      "choices": [
+        {
+          "id": "same",
+          "say": "The same boundary applies to all.",
+          "hint": "Sign an equal temporary truce.",
+          "go": "accord"
+        },
+        {
+          "id": "different",
+          "say": "I'll act only if the crews are paid.",
+          "hint": "Make a paid neutral-ground deal.",
+          "go": "trade",
+          "price": {
+            "item": "minecraft:gold_ingot",
+            "count": 4
+          }
+        }
+      ],
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        }
+      ]
+    },
+    "fight": {
+      "party": "fight",
+      "giver": "Defeat the aggressive prospectors if they attack. Do not mistake them for a sun chieftain or giant.",
+      "goal": {
+        "is": "leader_down",
+        "text": "Defeat the armed prospector leader"
+      },
+      "then": [
+        {
+          "if": "leader_down",
+          "go": "force"
+        }
+      ]
+    }
+  },
+  "endings": {
+    "accord": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "Equal words, equal ground. We will strike camp and let the border remain quiet.",
+      "giver": "The prospectors accepted an equal boundary on our side of the ridge.",
+      "close": "You have shown the village we don't need to own everything we can see.",
+      "standing": 17,
+      "hearts": 12,
+      "xp": 85,
+      "truce_days": 10,
+      "title": {
+        "id": "border_listener",
+        "name": "Border Listener"
+      }
+    },
+    "trade": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "A fair payment and no claims over the reported sacred ground. Very well.",
+      "giver": "The crew left in peace and your gold covered their costs.",
+      "close": "That keeps our people from provoking a conflict they cannot understand.",
+      "standing": 9,
+      "hearts": 7,
+      "xp": 65,
+      "truce_days": 10
+    },
+    "safewatch": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "Shields, not treasure maps. Our first task will be keeping clear of those places.",
+      "giver": "The prospectors withdrew. They are talking about safety now instead of conquest.",
+      "close": "Thank you for sending them away with a purpose.",
+      "standing": 11,
+      "hearts": 9,
+      "xp": 70,
+      "truce_days": 10,
+      "money": "medium"
+    },
+    "plunder": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "You want a little of the next raid in advance. Take it. We won't call this honorable.",
+      "giver": "Word is out that you urged the prospectors on. This could bring trouble to someone who did nothing wrong.",
+      "close": "I won't endorse your claim.",
+      "standing": -20,
+      "giver_hearts": -18,
+      "xp": 45,
+      "spoils": [
+        {
+          "item": "minecraft:gold_ingot",
+          "count": 4
+        },
+        {
+          "item": "minecraft:emerald",
+          "count": 4
+        }
+      ]
+    },
+    "force": {
+      "outcome": "partial_success",
+      "party": "leave",
+      "giver": "The aggressive prospectors dispersed and our travelers can set out again.",
+      "close": "You defended our route from people. Leave the native guardians to their own territory.",
+      "standing": 9,
+      "hearts": 7,
+      "xp": 95,
+      "one_of": [
+        {
+          "item": "minecraft:shield",
+          "weight": 6
+        },
+        {
+          "item": "minecraft:iron_chestplate",
+          "weight": 4
+        },
+        {
+          "item": "minecraft:diamond",
+          "weight": 1
+        }
+      ]
+    }
+  }
+}

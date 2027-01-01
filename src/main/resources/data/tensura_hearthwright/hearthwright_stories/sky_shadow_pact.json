@@ -1,0 +1,154 @@
+{
+ "schema": 1,
+ "id": "sky_shadow_pact",
+ "quest": "tensura_hearthwright:sky_shadow_pact",
+ "circumstance": "tensura_hearthwright:sky_shadow_pact",
+ "category": "politics",
+ "title": "story.tensura_hearthwright.sky_shadow_pact.title",
+ "when": {
+  "time": "any",
+  "weight": 5,
+  "rest_days": 10
+ },
+ "site": {
+  "near": 42,
+  "far": 74,
+  "fire": "minecraft:campfire"
+ },
+ "party": {
+  "leader": {
+   "kind": "outlaw",
+   "holds": "minecraft:golden_sword",
+   "health": 80,
+   "names": [
+    "Caelen Wing-Sign",
+    "Vespera Sky-Mark",
+    "Toren Cloud-Tithe",
+    "Mirek Ridge-Bell",
+    "Sera Gale-Parchment",
+    "Oren Ash-Banner",
+    "Lyda High-Watch",
+    "Bram Crest-Oath"
+   ]
+  },
+  "others": [
+   {
+    "kind": "outlaw",
+    "count": 4,
+    "holds": "minecraft:crossbow"
+   }
+  ]
+ },
+ "days_to_finish": 2,
+ "lines": {
+  "hook": "story.tensura_hearthwright.sky_shadow_pact.hook",
+  "offer": "story.tensura_hearthwright.sky_shadow_pact.offer",
+  "accept": "story.tensura_hearthwright.sky_shadow_pact.accept",
+  "decline": "story.tensura_hearthwright.sky_shadow_pact.decline",
+  "failed": "story.tensura_hearthwright.sky_shadow_pact.failed",
+  "hostile": "story.tensura_hearthwright.sky_shadow_pact.hostile",
+  "busy": "story.tensura_hearthwright.sky_shadow_pact.busy",
+  "poor": "story.tensura_hearthwright.sky_shadow_pact.poor"
+ },
+ "start": "go_out",
+ "steps": {
+  "go_out": {
+   "giver": "story.tensura_hearthwright.sky_shadow_pact.step.go_out.giver",
+   "goal": "found"
+  },
+  "parley": {
+   "giver": "story.tensura_hearthwright.sky_shadow_pact.step.go_out.giver",
+   "line": "story.tensura_hearthwright.sky_shadow_pact.step.parley.leader",
+   "choices": [
+    {
+     "id": "pay_tribute",
+     "label": "story.tensura_hearthwright.sky_shadow_pact.step.parley.pay_tribute",
+     "hint": "story.tensura_hearthwright.sky_shadow_pact.step.parley.pay_tribute.hint",
+     "price": {
+      "item": "minecraft:emerald",
+      "count": 4
+     }
+    },
+    {
+     "id": "bluff_ward",
+     "label": "story.tensura_hearthwright.sky_shadow_pact.step.parley.bluff_ward",
+     "hint": "story.tensura_hearthwright.sky_shadow_pact.step.parley.bluff_ward.hint",
+     "needs": "stronger_or_known"
+    },
+    {
+     "id": "duel_herald",
+     "label": "story.tensura_hearthwright.sky_shadow_pact.step.parley.duel_herald",
+     "hint": "story.tensura_hearthwright.sky_shadow_pact.step.parley.duel_herald.hint"
+    },
+    {
+     "id": "split_tithe",
+     "label": "story.tensura_hearthwright.sky_shadow_pact.step.parley.split_tithe",
+     "hint": "story.tensura_hearthwright.sky_shadow_pact.step.parley.split_tithe.hint"
+    },
+    {
+     "id": "draw_steel",
+     "label": "story.tensura_hearthwright.sky_shadow_pact.step.parley.draw_steel",
+     "hint": "story.tensura_hearthwright.sky_shadow_pact.step.parley.draw_steel.hint"
+    }
+   ]
+  },
+  "duel_step": {
+   "giver": "story.tensura_hearthwright.sky_shadow_pact.step.duel_step.giver",
+   "goal": "leader_down",
+   "party": "duel"
+  },
+  "fight": {
+   "giver": "story.tensura_hearthwright.sky_shadow_pact.step.fight.giver",
+   "goal": "leader_down",
+   "party": "fight"
+  },
+  "tribute_sealed": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.sky_shadow_pact.end.tribute_sealed.giver",
+   "close": "story.tensura_hearthwright.sky_shadow_pact.end.tribute_sealed.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.sky_shadow_pact.end.tribute_sealed.leader",
+   "truce_days": 12
+  },
+  "sanctuary_claimed": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.sky_shadow_pact.end.sanctuary_claimed.giver",
+   "close": "story.tensura_hearthwright.sky_shadow_pact.end.sanctuary_claimed.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.sky_shadow_pact.end.sanctuary_claimed.leader"
+  },
+  "duel_won": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.sky_shadow_pact.end.duel_won.giver",
+   "close": "story.tensura_hearthwright.sky_shadow_pact.end.duel_won.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.sky_shadow_pact.end.duel_won.leader"
+  },
+  "tithe_racket": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.sky_shadow_pact.end.tithe_racket.giver",
+   "close": "story.tensura_hearthwright.sky_shadow_pact.end.tithe_racket.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.sky_shadow_pact.end.tithe_racket.leader",
+   "spoils": [
+    {
+     "item": "minecraft:emerald",
+     "count": 6
+    },
+    {
+     "item": "minecraft:gold_ingot",
+     "count": 4
+    }
+   ],
+   "giver_hearts": -8,
+   "village_hearts": -4
+  },
+  "camp_broken": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.sky_shadow_pact.end.camp_broken.giver",
+   "close": "story.tensura_hearthwright.sky_shadow_pact.end.camp_broken.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.sky_shadow_pact.end.camp_broken.leader"
+  }
+ }
+}

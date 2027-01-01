@@ -73,6 +73,18 @@ public final class RaceColorLock {
         return app != null && (norm(app.subtypeId()).startsWith("slime:") || norm(app.raceId()).contains("slime"));
     }
 
+    /** The slime colors of Tensura: Reincarnated: regular, black, blue, brown, cyan, gray, green, light gray, lime, magenta, metal, golden metal, orange, pink, purple, red, white, yellow. */
+    private static final int[] TENSURA_SLIMES = {0x8FB4D8, 0x3A3638, 0x5C74C8, 0x8A5A3E, 0x4FB8A0, 0x7C7874, 0x5AB446, 0xB4AEA6, 0x9CC842, 0xC86AB4, 0xA8B0B6, 0xE0BE5A, 0xE89A48, 0xE89AA4, 0x9060A4, 0xD45A48, 0xECE6DE, 0xE6C04C};
+
+    /** How many slime colors there are, and one of them by its number. */
+    public static int tensuraSlimes() { return TENSURA_SLIMES.length; }
+    public static int tensuraSlime(int number) { return TENSURA_SLIMES[Math.floorMod(number, TENSURA_SLIMES.length)]; }
+
+    /** One of them, always the same for the same villager. */
+    public static int tensuraSlime(java.util.UUID id) {
+        return TENSURA_SLIMES[Math.floorMod(id.getLeastSignificantBits() ^ id.getMostSignificantBits(), TENSURA_SLIMES.length)];
+    }
+
     static int[] slimeHair() { return SLIME.hair().clone(); }
 
     /** True if this color is one of the fixed slime hair colors that v0.6.6 and older wrote as an MCA dye. */
@@ -93,6 +105,8 @@ public final class RaceColorLock {
             new int[]{0xE07A22, 0xF0E6D8, 0xC8651A}, new int[]{0xF2B705, 0xD9A441}, new int[]{0x231F20, 0xF0E6D8});
     static final Palette BEAST_PANTHER = new Palette("beastfolk:panther", new int[]{0xDFC2AC, 0xD4B59E},
             new int[]{0x1F2028, 0x2C2625, 0x3A3A40}, new int[]{0x4EE2B8, 0xF2C14E}, new int[]{0x3B2D52, 0x2C2625});
+    static final Palette BEAST_CAT = new Palette("beastfolk:cat", new int[]{0xE9C7AD,0xF5DDD0,0xCFA98B},
+            new int[]{0xA46B3A,0xE5E3E0,0x2A2A2E,0xC98E33,0x5B6472},new int[]{0x87B46A,0xD9A441,0x4A90D9},new int[]{0xE2C8A8,0xC98E33,0xE5E3E0});
     static final Palette BEAST_FOX = new Palette("beastfolk:fox", new int[]{0xF5DDD0, 0xF0D4C4},
             new int[]{0xD95D24, 0xFFF4E6, 0xD9A441, 0xE5E3E0}, new int[]{0xF4B942, 0xD9A441}, new int[]{0xFFF4E6, 0xD9A441});
     static final Palette BEAST_SNAKE = new Palette("beastfolk:snake", new int[]{0xE6DEC8, 0xDDD4BC},
@@ -174,7 +188,7 @@ public final class RaceColorLock {
 
     public static List<Palette> allPalettes() {
         return List.of(ORC, GOBLIN, OGRE_BASE, KIJIN, LIZARDMAN, DRAGONEWT, SLIME,
-                BEAST_WOLF, BEAST_LION, BEAST_TIGER, BEAST_PANTHER, BEAST_FOX, BEAST_SNAKE, BEAST_BEAR, BEAST_RABBIT, BEAST_BIRD,
+                BEAST_WOLF, BEAST_LION, BEAST_TIGER, BEAST_PANTHER, BEAST_CAT, BEAST_FOX, BEAST_SNAKE, BEAST_BEAR, BEAST_RABBIT, BEAST_BIRD,
                 ELF, DARK_ELF, DWARF, DAEMON, VAMPIRE, HARPY, WIGHT, GIANT, MERFOLK, HUMAN);
     }
 
@@ -186,6 +200,9 @@ public final class RaceColorLock {
     public static Palette paletteFor(String raceId, String subtypeId, int skinHint) {
         String race = norm(raceId);
         String sub = norm(subtypeId);
+        if(CultivationAppearance.ids().contains(race))return CultivationAppearance.palette(race);
+        if(AscensionAppearance.ids().contains(race))return AscensionAppearance.palette(race);
+        if(AddonRaceAppearance.ids().contains(race))return AddonRaceAppearance.palette(race);
         if (race.contains("elf") && race.contains("dark")) return DARK_ELF;
         if (sub.startsWith("beastfolk:")) return beast(sub);
         if (sub.startsWith("orc:")) return ORC;
@@ -239,6 +256,7 @@ public final class RaceColorLock {
             case "beastfolk:lion" -> BEAST_LION;
             case "beastfolk:tiger" -> BEAST_TIGER;
             case "beastfolk:panther" -> BEAST_PANTHER;
+            case "beastfolk:cat" -> BEAST_CAT;
             case "beastfolk:fox" -> BEAST_FOX;
             case "beastfolk:snake" -> BEAST_SNAKE;
             case "beastfolk:bear" -> BEAST_BEAR;

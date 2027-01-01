@@ -1,6 +1,1 @@
-{
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "tensura_hearthwright:item/scorch_true_dragon_spawn_egg"
-  }
-}
+{ "parent": "minecraft:item/template_spawn_egg" }

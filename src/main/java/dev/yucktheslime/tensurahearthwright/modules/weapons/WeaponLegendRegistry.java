@@ -2,6 +2,10 @@ package dev.yucktheslime.tensurahearthwright.modules.weapons;
 
 import dev.yucktheslime.tensurahearthwright.modules.nemesis.NemesisData;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
+import dev.yucktheslime.tensurahearthwright.registry.ModDataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -39,7 +43,9 @@ public final class WeaponLegendRegistry extends SavedData {
             title = title == null ? "" : title;
             alignment = alignment == null ? WeaponAlignment.NEUTRAL : alignment;
             ownerName = ownerName == null ? "" : ownerName;
-            state = state == null ? LegendState.HELD : state;
+            // An internal owner-bound slime blade never enters the world relic circulation,
+            // including legacy records already saved as LOST/NEMESIS.
+            state = ownerBoundBlade(itemSnapshot) || state == null ? LegendState.HELD : state;
             lostTick = state == LegendState.LOST ? Math.max(0L, lostTick) : 0L;
         }
 
@@ -104,7 +110,47 @@ public final class WeaponLegendRegistry extends SavedData {
         }
     }
 
+    static boolean ownerBoundBlade(CompoundTag snapshot) {
+        return "tensura_hearthwright:shadow_slime_blade".equals(snapshot.getString("id"));
+    }
+
     private final Map<UUID, LegendRecord> legends = new LinkedHashMap<>();
+    private final Map<UUID,UUID> generations = new LinkedHashMap<>();
+    private final Map<UUID,UUID> custody = new LinkedHashMap<>();
+    private static final String TOKEN="hearthwright_legend_generation";
+
+    public UUID generation(UUID id){return generations.getOrDefault(id,LegendRecoveryPolicy.LEGACY);}
+    public UUID custodian(UUID id){return custody.get(id);}
+    static UUID token(ItemStack stack){
+        var data=stack.getOrDefault(DataComponents.CUSTOM_DATA,CustomData.EMPTY).copyTag();
+        return data.hasUUID(TOKEN)?data.getUUID(TOKEN):LegendRecoveryPolicy.LEGACY;
+    }
+    static void stamp(ItemStack stack,UUID token){CustomData.update(DataComponents.CUSTOM_DATA,stack,t->t.putUUID(TOKEN,token));}
+    public boolean current(UUID id,UUID token){
+        var rec=legends.get(id);
+        return LegendRecoveryPolicy.current(generation(id),token,rec!=null&&rec.state()==LegendState.LOST);
+    }
+    /** Owner-bound blades already have a separate manifestation lease. New unawakened items never need registry validation. */
+    public boolean current(ItemStack stack){
+        if(dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowArms.isBlade(stack))return true;
+        var c=stack.get(ModDataComponents.WEAPON_LEGEND.get());
+        return c==null||!c.awakened()||stack.getCount()==1&&current(c.legendId(),token(stack));
+    }
+    void observeCustody(UUID id,UUID holder){
+        if(!legends.containsKey(id)||holder==null||holder.equals(custody.get(id)))return;
+        custody.put(id,holder);setDirty();
+    }
+    /** Atomic server-thread reissue. Old generations remain inert even if in an unloaded chest.
+     * Represents the same legend UUID; a rotated lease is never a new legend. */
+    boolean reissue(LegendRecord expected,CompoundTag snapshot,UUID next,UUID holder){
+        if(expected==null||legends.get(expected.legendId())!=expected||expected.state()==LegendState.LOST
+            ||ownerBoundBlade(expected.itemSnapshot())||snapshot==null||snapshot.isEmpty()
+            ||next.equals(LegendRecoveryPolicy.LEGACY)||next.equals(generation(expected.legendId())))return false;
+        var id=expected.legendId();
+        legends.put(id,new LegendRecord(id,snapshot,expected.kills(),expected.title(),expected.alignment(),expected.ownerName(),expected.state(),0));
+        generations.put(id,next);custody.put(id,holder);setDirty();return true;
+    }
+
 
     public static WeaponLegendRegistry get(ServerLevel level) {
         ServerLevel overworld = level.getServer().overworld();
@@ -116,6 +162,7 @@ public final class WeaponLegendRegistry extends SavedData {
 
     public void upsert(LegendRecord record) {
         if (record == null) return;
+        if(record.equals(legends.get(record.legendId())))return;
         legends.put(record.legendId(), record);
         setDirty();
     }
@@ -135,7 +182,7 @@ public final class WeaponLegendRegistry extends SavedData {
     public boolean markState(UUID legendId, LegendState newState, long gameTime) {
         if (legendId == null || newState == null) return false;
         LegendRecord rec = legends.get(legendId);
-        if (rec == null) return false;
+        if (rec == null || ownerBoundBlade(rec.itemSnapshot()) && newState!=LegendState.HELD) return false;
         legends.put(legendId, rec.withState(newState, gameTime));
         setDirty();
         return true;
@@ -194,7 +241,11 @@ public final class WeaponLegendRegistry extends SavedData {
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         ListTag list = new ListTag();
         for (LegendRecord rec : legends.values()) {
-            list.add(rec.toTag());
+            var entry=rec.toTag();
+            UUID generation=generations.get(rec.legendId()),owner=custody.get(rec.legendId());
+            if(generation!=null)entry.putUUID("recovery_generation",generation);
+            if(owner!=null)entry.putUUID("recovery_custodian",owner);
+            list.add(entry);
         }
         tag.put("legends", list);
         return tag;
@@ -205,8 +256,11 @@ public final class WeaponLegendRegistry extends SavedData {
         if (tag.contains("legends", Tag.TAG_LIST)) {
             ListTag list = tag.getList("legends", Tag.TAG_COMPOUND);
             for (int i = 0; i < list.size(); i++) {
-                LegendRecord rec = LegendRecord.fromTag(list.getCompound(i));
+                var entry=list.getCompound(i);
+                LegendRecord rec = LegendRecord.fromTag(entry);
                 reg.legends.put(rec.legendId(), rec);
+                if(entry.hasUUID("recovery_generation"))reg.generations.put(rec.legendId(),entry.getUUID("recovery_generation"));
+                if(entry.hasUUID("recovery_custodian"))reg.custody.put(rec.legendId(),entry.getUUID("recovery_custodian"));
             }
         }
         return reg;

@@ -5,6 +5,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 
 /** Who may change a villager's looks. Server side, and safe without MCA: the item is looked up by id. */
 public final class VillagerEditAccess {
@@ -15,13 +16,14 @@ public final class VillagerEditAccess {
     private VillagerEditAccess() {
     }
 
-    /**
-     * MCA opens a villager's editor only through the Villager Editor item, and MCA 7.8.5 checks exactly this when
-     * saving: operators, or someone holding that item. MCA 7.7.36 does not check at all, so this is stricter there.
-     */
+    /** The one tool that changes how others look. */
+    public static boolean holdsEditor(Player player) {
+        return player.isHolding(stack -> EDITOR_ITEM.equals(BuiltInRegistries.ITEM.getKey(stack.getItem())));
+    }
+
+    /** Nobody changes somebody else without MCA's Villager Editor in hand, not even an operator. Other players only an operator. */
     public static boolean mayEdit(ServerPlayer player, LivingEntity target) {
-        return player.hasPermissions(2) || (McaModularAppearanceBridge.isVillagerLike(target)
-                && player.isHolding(stack -> EDITOR_ITEM.equals(BuiltInRegistries.ITEM.getKey(stack.getItem()))));
+        return holdsEditor(player) && (player.hasPermissions(2) || McaModularAppearanceBridge.isVillagerLike(target));
     }
 
     public static boolean inRange(ServerPlayer player, LivingEntity target) {

@@ -41,6 +41,8 @@ public final class GluttonyEscalationHandler {
     }
 
     public static final int PLAYER_KILL_ABSORPTION_WEIGHT = 3;
+    /** Players nearby hear about it once per this many kills (a player counts as three). */
+    public static final int ANNOUNCE_EVERY = 50;
     private static final Map<UUID, Integer> ABSORPTION_COUNT = new ConcurrentHashMap<>();
 
     private GluttonyEscalationHandler() {}
@@ -139,10 +141,10 @@ public final class GluttonyEscalationHandler {
             );
         }
 
-        if (nextTier.level() > prevTier.level()) {
+        if (nextCount / ANNOUNCE_EVERY > prevCount / ANNOUNCE_EVERY) { // not more often: chat is for people
             Component alert = Component.literal(
-                "[Hearthwright Gluttony] " + killer.getDisplayName().getString()
-                    + " has escalated to " + nextTier.label() + " (" + nextCount + " absorptions)!")
+                killer.getDisplayName().getString() + " has made " + (nextCount / ANNOUNCE_EVERY * ANNOUNCE_EVERY)
+                    + " kills. Each kill heals it a little.")
                 .withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.BOLD);
             for (ServerPlayer sp : level.players()) {
                 if (sp.distanceToSqr(killer) <= 160.0 * 160.0) {

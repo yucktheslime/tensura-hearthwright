@@ -1,0 +1,42 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.78'
+}
+version = '1.0.0'
+group = 'local.hearthwright'
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+neoForge {
+    // Same baseline development version as the actual source; not the .268 live pack yet.
+    version = providers.gradleProperty('probeNeoVersion').getOrElse('21.1.268')
+    runs {
+        gameTestServer {
+            type = 'gameTestServer'
+            gameDirectory = file(providers.gradleProperty('probeRunDir').getOrElse('game-test-run'))
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'hearthwright_runtime_probe'
+            systemProperty 'hearthwright.probe.expectAwaken', providers.gradleProperty('probeExpectAwaken').getOrElse('false')
+            systemProperty 'hearthwright.probe.expectEdgeSettlement', providers.gradleProperty('probeExpectEdgeSettlement').getOrElse('false')
+            systemProperty 'hearthwright.probe.legendExpansion', providers.gradleProperty('probeLegendExpansion').getOrElse('false')
+            systemProperty 'hearthwright.probe.dragonFixes', providers.gradleProperty('probeDragonFixes').getOrElse('false')
+            systemProperty 'hearthwright.probe.extraStack', providers.gradleProperty('probeExtraStack').getOrElse('true')
+            jvmArguments.addAll '-Xmx3G'
+        }
+    }
+    mods {
+        hearthwright_runtime_probe {
+            sourceSet sourceSets.main
+        }
+    }
+}
+repositories {
+    mavenCentral()
+    maven { url = 'https://maven.neoforged.net/releases' }
+}
+dependencies {
+    implementation files(providers.gradleProperty('hearthwrightProbeJar').getOrElse('../tensura_hearthwright-0.6.7-merged-backend.jar'))
+    if (providers.gradleProperty('probeExtraStack').getOrElse('true').toBoolean()) {
+        // Exact pinned local optional dependency files, never embedded in the test JAR.
+        implementation fileTree(dir: '../optional_jars', include: ['*.jar'])
+    } else {
+        implementation fileTree(dir: '../optional_jars', include: ['geckolib*.jar','mca-neoforge*.jar','attributefix*.jar','bookshelf*.jar','prickle*.jar'])
+    }
+}

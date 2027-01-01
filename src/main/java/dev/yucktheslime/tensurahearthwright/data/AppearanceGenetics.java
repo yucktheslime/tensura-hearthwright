@@ -48,7 +48,8 @@ public record AppearanceGenetics(
         "beastfolk:snake",
         "beastfolk:bear",
         "beastfolk:rabbit",
-        "beastfolk:bird"
+        "beastfolk:bird",
+        "beastfolk:cat"
     );
 
     public static final List<String> HAIR_STYLES = List.of(
@@ -233,12 +234,19 @@ public record AppearanceGenetics(
         Random rng = new Random(seed ^ safeRace.hashCode());
         String style = HAIR_STYLES.get(rng.nextInt(HAIR_STYLES.size()));
 
+        AppearanceGenetics cultivation=CultivationAppearance.appearance(safeRace,style);
+        if(cultivation!=null)return cultivation;
+        AppearanceGenetics addon=AddonRaceAppearance.appearance(safeRace,style);
+        if(addon!=null)return addon;
+        AppearanceGenetics ascension=AscensionAppearance.appearance(safeRace,style);
+        if(ascension!=null)return ascension;
+
         // 1. Slime lineage (slime, metal_slime, demon_slime, god_slime) -> Rimuru humanoid default
         if (lower.contains("slime")) {
             boolean metal = lower.contains("metal");
             int hair = metal ? 0xC7D6E8 : 0x8FD3FF;
             int accent = metal ? 0x9FB4CC : 0x69B8F7;
-            float scale = (lower.contains("demon") || lower.contains("god")) ? 0.96f : 0.90f;
+            float scale = (lower.contains("demon") || lower.contains("god")) ? 0.95f : 0.93f;
             return new AppearanceGenetics(safeRace, "slime:humanoid", "", true, 0xF6E6DC, hair, 0xF2C94C, accent, style, scale);
         }
 
@@ -389,6 +397,7 @@ public record AppearanceGenetics(
             case "beastfolk:wolf" -> new AppearanceGenetics(raceId, subtype, "", true, 0xEED4BE, 0x5B6472, 0xF2C14E, 0xC9D1DC, style, 1.03f);
             case "beastfolk:lion" -> new AppearanceGenetics(raceId, subtype, "", true, 0xE9C79E, 0xD99B2B, 0xE08A1E, 0x8C5214, style, 1.06f);
             case "beastfolk:tiger" -> new AppearanceGenetics(raceId, subtype, "", true, 0xF0CFAF, 0xE07A22, 0xF2B705, 0x231F20, style, 1.05f);
+            case "beastfolk:cat" -> new AppearanceGenetics(raceId, subtype, "", true, 0xE9C7AD, 0xA46B3A, 0x87B46A, 0xE2C8A8, style, 0.97f);
             case "beastfolk:panther" -> new AppearanceGenetics(raceId, subtype, "", true, 0xDFC2AC, 0x1F2028, 0x4EE2B8, 0x3B2D52, style, 1.01f);
             case "beastfolk:fox" -> new AppearanceGenetics(raceId, subtype, "", true, 0xF5DDD0, 0xD95D24, 0xF4B942, 0xFFF4E6, style, 0.96f);
             case "beastfolk:snake" -> new AppearanceGenetics(raceId, subtype, "", true, 0xE6DEC8, 0x2E5E4E, 0xD4AF37, 0x4FA872, style, 1.02f);

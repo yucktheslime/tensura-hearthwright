@@ -1,0 +1,267 @@
+{
+  "id": "sky_shadow_pact",
+  "event": 2,
+  "prose": "Gemini (hw_evt_02_sky_shadow_pact), PR #17 schema batch 4",
+  "title": "Sky-Shadow Territory Pact",
+  "notice": "A nervous herald warns that a great dragon shadow crossed the valley and demands tribute markers before dusk.",
+  "category": "politics",
+  "difficulty": "hard",
+  "when": {
+    "time": "any",
+    "weight": 5,
+    "rest_days": 10
+  },
+  "site": {
+    "near": 42,
+    "far": 74,
+    "fire": "minecraft:campfire"
+  },
+  "party": {
+    "leader": {
+      "kind": "outlaw",
+      "holds": "minecraft:golden_sword",
+      "health": 80,
+      "names": [
+        "Caelen Wing-Sign",
+        "Vespera Sky-Mark",
+        "Toren Cloud-Tithe",
+        "Mirek Ridge-Bell",
+        "Sera Gale-Parchment",
+        "Oren Ash-Banner",
+        "Lyda High-Watch",
+        "Bram Crest-Oath"
+      ]
+    },
+    "others": [
+      {
+        "kind": "outlaw",
+        "count": 4,
+        "holds": "minecraft:crossbow"
+      }
+    ]
+  },
+  "days_to_finish": 2,
+  "giver": {
+    "hook": "{player_name}! Folks are staring at the clouds—someone lit a tribute fire on the ridge.",
+    "offer": "A herald named {leader_name} camped to the {direction} of {settlement_name} after a huge winged shadow swept past at noon. They're collecting boundary tribute before anyone provokes a dragon territory dispute.",
+    "accept": "Find {leader_name}'s fire to the {direction}. Check whether this pact is honest diplomacy or a scare racket.",
+    "decline": "Then we bar the roofs and pray nothing lands on the square.",
+    "failed": "Panic drove half the carts south before nightfall. Nobody in {settlement_name} knows who really holds the ridge."
+  },
+  "leader": {
+    "hostile": "You break the sky-truce? Loose on them!",
+    "busy": "Keep clear, {player_name}. The wind's carrying enough noise already.",
+    "poor": "Too light for a ridge offering. Bring real emeralds or step back."
+  },
+  "start": "go_out",
+  "steps": {
+    "go_out": {
+      "giver": "Look for the banner fire to the {direction}. Talk to {leader_name} before panic spreads.",
+      "goal": {
+        "is": "found",
+        "text": "Reach the sky-shadow herald's camp"
+      },
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        },
+        {
+          "if": "found",
+          "go": "parley"
+        }
+      ]
+    },
+    "parley": {
+      "leader": "Easy, {player_name}. You saw the shadow too, didn't you? {leader_name} sets boundary markers so the valley keeps breathing—not to beg for scraps.",
+      "choices": [
+        {
+          "id": "pay_tribute",
+          "say": "[Political] Fund proper boundary beacons.",
+          "hint": "Costs 4 emeralds. Calms the ridge cleanly.",
+          "price": {
+            "item": "minecraft:emerald",
+            "count": 4
+          },
+          "go": "tribute_sealed"
+        },
+        {
+          "id": "bluff_ward",
+          "say": "[Bluff] This valley is already warded.",
+          "hint": "Needs greater strength or known standing.",
+          "needs": "stronger_or_known",
+          "go": "sanctuary_claimed"
+        },
+        {
+          "id": "duel_herald",
+          "say": "[Heroic] Duel me to hold the ridge line.",
+          "hint": "One-on-one fight against the herald.",
+          "go": "duel_step"
+        },
+        {
+          "id": "split_tithe",
+          "say": "[Pragmatic] Collect tithe and share half.",
+          "hint": "Good coin for you. Village dislikes it.",
+          "go": "tithe_racket"
+        },
+        {
+          "id": "draw_steel",
+          "say": "[Draw your weapon]",
+          "hint": "Break the tribute camp by force.",
+          "go": "fight"
+        }
+      ],
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        }
+      ]
+    },
+    "duel_step": {
+      "party": "duel",
+      "giver": "A duel under open sky? Keep your shield high, {player_name}!",
+      "goal": {
+        "is": "leader_down",
+        "text": "Defeat the herald in a duel"
+      },
+      "then": [
+        {
+          "if": "leader_down",
+          "go": "duel_won"
+        }
+      ]
+    },
+    "fight": {
+      "party": "fight",
+      "giver": "Crossbows on the ridge! Clear that fire before folks flee town!",
+      "goal": {
+        "is": "leader_down",
+        "text": "Defeat the herald and clear the camp"
+      },
+      "then": [
+        {
+          "if": "leader_down",
+          "go": "camp_broken"
+        }
+      ]
+    }
+  },
+  "endings": {
+    "tribute_sealed": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "Honest markers, calm borders. Tell {settlement_name} the high ridge stays quiet this season.",
+      "giver": "The bells stopped ringing and the scouts report calm air above the valley. Did they accept the beacons?",
+      "close": "Steady coin and cooler heads keep everybody breathing. Here's the council's thanks.",
+      "standing": 18,
+      "hearts": 12,
+      "xp": 95,
+      "money": "easy",
+      "truce_days": 12,
+      "audiences": {
+        "royal_authority": 5
+      },
+      "title": {
+        "id": "sky_mediator",
+        "name": "Sky-Mediator"
+      }
+    },
+    "sanctuary_claimed": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "...If this basin already carries a ward-seal, we aren't arguing with older claims. Pull the stakes, lads.",
+      "giver": "They packed the markers without demanding a single copper! What did you tell {leader_name}?",
+      "close": "One calm stand and the whole village kept its purse. Take this diamond for your nerve.",
+      "standing": 20,
+      "hearts": 13,
+      "xp": 105,
+      "money": "medium",
+      "one_of": [
+        {
+          "item": "minecraft:diamond",
+          "count": 1
+        },
+        {
+          "item": "minecraft:emerald",
+          "count": 5
+        }
+      ],
+      "title": {
+        "id": "ridge_warden",
+        "name": "Ridge-Warden"
+      }
+    },
+    "duel_won": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "Enough! You stand firm enough to speak for this valley. Take the banner, {player_name}.",
+      "giver": "Every watchman saw you best {leader_name} clean on the ridge! Nobody's shaking behind their shutters now.",
+      "close": "A real champion puts fear to bed fast. Take this from the town armory.",
+      "standing": 22,
+      "hearts": 14,
+      "xp": 115,
+      "money": "medium",
+      "one_of": [
+        {
+          "item": "minecraft:diamond_sword",
+          "count": 1
+        },
+        {
+          "item": "minecraft:emerald",
+          "count": 6
+        }
+      ],
+      "title": {
+        "id": "sky_champion",
+        "name": "Sky-Champion"
+      }
+    },
+    "tithe_racket": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "Smart bargain. Let the town pay for peace while we share the purse.",
+      "giver": "The smoke cleared, though the traders say someone collected a steep sky-tax at the gate. That was you, wasn't it?",
+      "close": "You kept the road calm and lined your own coat. Folks here remember who squeezed them.",
+      "spoils": [
+        {
+          "item": "minecraft:emerald",
+          "count": 6
+        },
+        {
+          "item": "minecraft:gold_ingot",
+          "count": 4
+        }
+      ],
+      "standing": -11,
+      "giver_hearts": -8,
+      "village_hearts": -4,
+      "xp": 55,
+      "audiences": {
+        "criminal_underworld": 5,
+        "royal_authority": -5
+      }
+    },
+    "camp_broken": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "Back off the ridge! Run!",
+      "giver": "The banner's down and the scaremongers scattered. You broke the whole camp?",
+      "close": "Loud work, clean sky. Take your bounty and keep an eye on the clouds.",
+      "standing": 16,
+      "hearts": 10,
+      "xp": 95,
+      "money": "medium",
+      "one_of": [
+        {
+          "item": "minecraft:diamond",
+          "count": 1
+        },
+        {
+          "item": "minecraft:golden_apple",
+          "count": 2
+        }
+      ]
+    }
+  }
+}

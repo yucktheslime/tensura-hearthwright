@@ -41,6 +41,9 @@ public final class IronsSpellsBridge {
     private static Method getSpellMethod;
     private static Method getSpellIdMethod;
     private static Method getSpellResourceMethod;
+    private static Method spellIsEnabledMethod;
+    private static Method spellGetSchoolTypeMethod;
+    private static Method schoolGetIdMethod;
     private static Method getEnabledSpellsMethod;
     private static boolean enabledSpellsLookupFailed = false;
     private static Method spellOnCast5Method;
@@ -158,6 +161,11 @@ public final class IronsSpellsBridge {
 
             getSpellMethod = spellRegistryCls.getMethod("getSpell", ResourceLocation.class);
             getSpellIdMethod = abstractSpellCls.getMethod("getSpellId");
+            // Bind public server-safe API declarations, not concrete spell subclasses.
+            // Concrete add-on spell metadata may reference client-only types on a dedicated server.
+            spellIsEnabledMethod = abstractSpellCls.getMethod("isEnabled");
+            spellGetSchoolTypeMethod = abstractSpellCls.getMethod("getSchoolType");
+            schoolGetIdMethod = spellGetSchoolTypeMethod.getReturnType().getMethod("getId");
             try {
                 getSpellResourceMethod = abstractSpellCls.getMethod("getSpellResource");
             } catch (NoSuchMethodException ignored) {
@@ -211,54 +219,18 @@ public final class IronsSpellsBridge {
     }
 
     /**
-     * Attempts to cast one spell from the resolved pool (allowlist + wildcards + add-on expansion, minus blocklist),
-     * picked at random, toward the target. Unrecognized spell IDs are skipped safely with a one-time warning.
+     * Attempts one concrete caller-approved spell through the strict native MOB lifecycle.
+     * Never expands the caller's pool into unrelated add-on spells.
      */
     public static boolean tryCastAllowedSpell(LivingEntity caster, LivingEntity target, List<? extends String> allowedSpellIds, int spellLevel) {
-        ensureInit();
-        if (!available || caster == null || target == null) {
-            return false;
+        if (caster == null || target == null || allowedSpellIds == null || !isAvailable()) return false;
+        List<String> exact = new ArrayList<>();
+        for (String id : allowedSpellIds) {
+            if (id != null && isExactEnabled(id)) exact.add(id);
         }
-        Level level = caster.level();
-        if (level.isClientSide) return false;
-
-        List<Object> pool = resolveSpellPool(allowedSpellIds);
-        if (pool.isEmpty()) return false;
-
-        // Rotate caster to face target eye position
-        double dx = target.getX() - caster.getX();
-        double dy = target.getEyeY() - caster.getEyeY();
-        double dz = target.getZ() - caster.getZ();
-        double horiz = Math.sqrt(dx * dx + dz * dz);
-        float yRot = (float) (Math.atan2(dz, dx) * (180.0 / Math.PI)) - 90.0f;
-        float xRot = (float) (-(Math.atan2(dy, horiz) * (180.0 / Math.PI)));
-        caster.setYRot(yRot);
-        caster.setYHeadRot(yRot);
-        caster.setXRot(xRot);
-
-        List<Object> order = new ArrayList<>(pool);
-        Collections.shuffle(order, new java.util.Random(caster.getRandom().nextLong()));
-        for (Object spell : order) {
-            Object magicData = null;
-            try {
-                magicData = magicDataMobCtor.newInstance(true);
-                if (spellOnCast5Method != null) {
-                    spellOnCast5Method.invoke(spell, level, Math.max(1, spellLevel), caster, castSourceMob, magicData);
-                } else {
-                    spellOnCast4Method.invoke(spell, level, Math.max(1, spellLevel), caster, magicData);
-                }
-                return true;
-            } catch (Throwable t) {
-                TensuraHearthwrightMod.LOGGER.debug("[IronsSpellsBridge] Skipped Iron's Spell {} for {}: {}", spellIdOf(spell), caster.getName().getString(), t.getMessage());
-            } finally {
-                if (magicData != null && magicDataResetCastingStateMethod != null) {
-                    try {
-                        magicDataResetCastingStateMethod.invoke(magicData);
-                    } catch (Throwable ignored) {
-                    }
-                }
-            }
-        }
+        if (exact.isEmpty()) return false;
+        Collections.shuffle(exact, new java.util.Random(caster.getRandom().nextLong()));
+        for (String id : exact) if (tryCastExactSpell(caster, target, id, spellLevel)) return true;
         return false;
     }
 
@@ -343,8 +315,23 @@ public final class IronsSpellsBridge {
         for (String denied : readList(SuperPatchConfig.IRONS_SPELLS_DENIED_SPELLS)) {
             if (denied != null && matchesPattern(denied.trim().toLowerCase(Locale.ROOT), id)) return false;
         }
-        try { return Boolean.TRUE.equals(spell.getClass().getMethod("isEnabled").invoke(spell)); }
+        try { return Boolean.TRUE.equals(spellIsEnabledMethod.invoke(spell)); }
         catch (Throwable unavailable) { return false; }
+    }
+
+    /** Only policy permission: this never teaches or casts a spell. Exact native registry and denylist
+     * are authoritative; wildcard permissions are never stored in individual NPC ledgers. */
+    public static boolean isVillagerSpellAllowed(String id) {
+        if (!isExactEnabled(id)) return false;
+        for (String pattern : readList(SuperPatchConfig.IRONS_SPELLS_ALLOWED_SPELLS)) {
+            if (pattern != null && matchesPattern(pattern.trim().toLowerCase(Locale.ROOT), id)) return true;
+        }
+        if (!readBool(SuperPatchConfig.IRONS_SPELLS_ALLOW_ADDON_SPELLS, true)) return false;
+        // The registry already proves this is an enabled Iron spell. Including installed add-ons
+        // by their registered namespace handles new spell-only add-ons without a guessed ID list.
+        int at = id.indexOf(':');
+        String namespace = id.substring(0, at);
+        return !namespace.equals("irons_spellbooks") && ModList.get().isLoaded(namespace);
     }
 
     private static List<String> exactIdCache = List.of();
@@ -365,8 +352,8 @@ public final class IronsSpellsBridge {
         if (!isExactEnabled(id)) return "";
         try {
             Object spell = lookupSpell(ResourceLocation.tryParse(id));
-            Object school = spell.getClass().getMethod("getSchoolType").invoke(spell);
-            return school.getClass().getMethod("getId").invoke(school).toString();
+            Object school = spellGetSchoolTypeMethod.invoke(spell);
+            return schoolGetIdMethod.invoke(school).toString();
         } catch (Throwable missing) { return ""; }
     }
 
@@ -421,6 +408,7 @@ public final class IronsSpellsBridge {
             // which spends player mana and sends player-only packets; do not fire a second spell on exception.
             committed = true;
             spellOnCast5Method.invoke(spell,caster.level(),actualLevel,caster,castSourceMob,data);
+            dev.yucktheslime.tensurahearthwright.compat.learned.SpellLearningEvents.witnessNpcCast(caster,id,actualLevel);
             return true;
         } catch (Throwable err) {
             TensuraHearthwrightMod.LOGGER.debug("[IronsSpellsBridge] Exact MOB spell {} skipped: {}",id,err.toString());
@@ -441,7 +429,10 @@ public final class IronsSpellsBridge {
     /** ManasMods Tensura Compat 2.0.0.0 applies only to PlayerEvent;
      * native MOB casts don't post it. Mirror the installed conversion setting once. */
     private static boolean payNativeMagicules(LivingEntity caster, Class<?> spellClass, Object spell, int level) {
-        if (!ModList.get().isLoaded("tensura_iron_spells")) return true;
+        if (caster instanceof dev.yucktheslime.tensurahearthwright.entity.dragon.TrueDragonEntity) return true; // bosses pay with their own mana
+        // Without Tensura this optional bridge has no native magicule storage. When Tensura IS
+        // installed, lack of its Iron conversion bridge must not silently grant free casts or invent mana.
+        if (!ModList.get().isLoaded("tensura_iron_spells")) return !ModCompat.isTensuraLoaded();
         try {
             Class<?> cfg = Class.forName("io.github.manasmods.tensura_iron.neoforge.IronConfig");
             Class<?> registry = Class.forName("io.github.manasmods.manascore.config.ConfigRegistry");

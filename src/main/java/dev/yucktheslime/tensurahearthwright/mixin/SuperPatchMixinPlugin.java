@@ -29,10 +29,13 @@ public final class SuperPatchMixinPlugin implements IMixinConfigPlugin {
         MIXIN_PKG + "BabyItemMixin", "birthChild(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/server/level/ServerPlayer;)Lnet/conczin/mca/entity/VillagerEntityMCA;",
         MIXIN_PKG + "PregnancyMixin", "procreate(Lnet/minecraft/world/entity/Entity;)V",
         MIXIN_PKG + "VillagerCommandHandlerMixin", "handle(Lnet/minecraft/server/level/ServerPlayer;Ljava/lang/String;)Z",
-        MIXIN_PKG + "ServerInteractionManagerMixin", "procreate(Lnet/minecraft/server/level/ServerPlayer;)V"
+        MIXIN_PKG + "ServerInteractionManagerMixin", "procreate(Lnet/minecraft/server/level/ServerPlayer;)V",
+        MIXIN_PKG + "McaRoleplayQuestionMixin", "getValidAnswers(Lnet/minecraft/server/level/ServerPlayer;Lnet/conczin/mca/entity/VillagerEntityMCA;)Ljava/util/List;",
+        MIXIN_PKG + "McaRoleplayDialogueMixin", "selectAnswer(Lnet/conczin/mca/entity/VillagerEntityMCA;Lnet/minecraft/server/level/ServerPlayer;Ljava/lang/String;Ljava/lang/String;)V"
     );
 
     private static volatile boolean mcaPresentStatic = false;
+    private static volatile boolean conversationsPresent = false;
     private static final Set<String> VERIFIED_MIXINS = ConcurrentHashMap.newKeySet();
     private static final Map<String, String> FAILED_MIXINS = new ConcurrentHashMap<>();
     private static final AtomicBoolean WARNED_ONCE = new AtomicBoolean(false);
@@ -44,6 +47,8 @@ public final class SuperPatchMixinPlugin implements IMixinConfigPlugin {
         this.mcaPresent = FMLLoader.getLoadingModList() != null
             && FMLLoader.getLoadingModList().getModFileById("mca") != null;
         mcaPresentStatic = this.mcaPresent;
+        conversationsPresent = FMLLoader.getLoadingModList() != null
+            && FMLLoader.getLoadingModList().getModFileById("mcaconversations") != null;
     }
 
     @Override
@@ -51,13 +56,37 @@ public final class SuperPatchMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+        if (targetClassName.startsWith("dev.yucktheslime.tradeofimmersion.")) {
+            return mcaPresent && FMLLoader.getLoadingModList() != null
+                && FMLLoader.getLoadingModList().getModFileById("tradeofimmersion") != null;
+        }
+        if (targetClassName.startsWith("dev.yucktheslime.mcabodyshapes.")) {
+            return mcaPresent && FMLLoader.getLoadingModList() != null
+                && FMLLoader.getLoadingModList().getModFileById("mcabodyshapes") != null;
+        }
+        if(mixinClassName.endsWith(".DeathKnightRaceMixin")||mixinClassName.endsWith(".DeathKnightRaceStorageMixin"))
+            return FMLLoader.getLoadingModList()!=null && FMLLoader.getLoadingModList().getModFileById("ascension")!=null;
+        if (targetClassName.startsWith("stepsword.mahoutsukai.")) return FMLLoader.getLoadingModList()!=null && FMLLoader.getLoadingModList().getModFileById("mahoutsukai")!=null;
+        if (targetClassName.startsWith("com.hollingsworth.arsnouveau.")) return FMLLoader.getLoadingModList()!=null && FMLLoader.getLoadingModList().getModFileById("ars_nouveau")!=null;
+        if (targetClassName.startsWith("com.bobmowzie.mowziesmobs.")) return FMLLoader.getLoadingModList()!=null && FMLLoader.getLoadingModList().getModFileById("mowziesmobs")!=null;
+        if (targetClassName.startsWith("com.minecolonies.")) return mcaPresent && FMLLoader.getLoadingModList() != null && FMLLoader.getLoadingModList().getModFileById("minecolonies") != null;
+        if (targetClassName.startsWith("com.jaden.mcacolonycompat.")) {
+            return mcaPresent && FMLLoader.getLoadingModList() != null
+                && FMLLoader.getLoadingModList().getModFileById("mca_colony_compat") != null;
+        }
         if (targetClassName.startsWith("com.iafenvoy.iceandfire.") || mixinClassName.endsWith(".WyvernDisplayNameMixin") || mixinClassName.endsWith(".IafWyvernGeometryMixin")) {
             return FMLLoader.getLoadingModList() != null
                 && FMLLoader.getLoadingModList().getModFileById("iceandfire") != null;
         }
+        if (targetClassName.startsWith("dev.otectus.mcaconversations.")) return FMLLoader.getLoadingModList() != null && FMLLoader.getLoadingModList().getModFileById("mcaconversations") != null;
+        if (targetClassName.startsWith("dev.otectus.mcaquests.")) return FMLLoader.getLoadingModList() != null && FMLLoader.getLoadingModList().getModFileById("mcaquests") != null && FMLLoader.getLoadingModList().getModFileById("xaerominimap") != null;
+        if (targetClassName.startsWith("com.joelj.mcasocial.") || mixinClassName.endsWith(".HeardMessageMixin")) return FMLLoader.getLoadingModList() != null && FMLLoader.getLoadingModList().getModFileById("mcasocial") != null;
+        if (targetClassName.startsWith("dev.tensurablade.")) return FMLLoader.getLoadingModList() != null && FMLLoader.getLoadingModList().getModFileById("tensura_blade") != null;
+        if (targetClassName.startsWith("dev.otectus.mcakingdoms.")) return FMLLoader.getLoadingModList() != null && FMLLoader.getLoadingModList().getModFileById("mcakingdoms") != null;
         if (mixinClassName.endsWith("." + McaEditorMixinGate.MIXIN_NAME)) {
             return mcaPresent && McaEditorMixinGate.shouldApply();
         }
+        if (isRoleplayMixin(mixinClassName)) return mcaPresent && !conversationsPresent;
         if (targetClassName.startsWith("net.conczin.mca.")) {
             return mcaPresent;
         }
@@ -114,7 +143,9 @@ public final class SuperPatchMixinPlugin implements IMixinConfigPlugin {
         MIXIN_PKG + "BabyItemMixin", "net.conczin.mca.item.BabyItem",
         MIXIN_PKG + "PregnancyMixin", "net.conczin.mca.entity.ai.Pregnancy",
         MIXIN_PKG + "VillagerCommandHandlerMixin", "net.conczin.mca.entity.interaction.VillagerCommandHandler",
-        MIXIN_PKG + "ServerInteractionManagerMixin", "net.conczin.mca.server.ServerInteractionManager"
+        MIXIN_PKG + "ServerInteractionManagerMixin", "net.conczin.mca.server.ServerInteractionManager",
+        MIXIN_PKG + "McaRoleplayQuestionMixin", "net.conczin.mca.resources.data.dialogue.Question",
+        MIXIN_PKG + "McaRoleplayDialogueMixin", "net.conczin.mca.resources.Dialogues"
     );
 
     /**
@@ -123,10 +154,19 @@ public final class SuperPatchMixinPlugin implements IMixinConfigPlugin {
      * first player-to-player marriage/proposal/procreate interaction, which made the startup report claim it was
      * "not transformed" even though the mixin itself is correct.
      */
+    private static boolean isRoleplayMixin(String name) {
+        return name.endsWith(".McaRoleplayQuestionMixin") || name.endsWith(".McaRoleplayDialogueMixin");
+    }
+    public static boolean roleplayHooksVerified() {
+        return !conversationsPresent && VERIFIED_MIXINS.contains(MIXIN_PKG + "McaRoleplayQuestionMixin")
+            && VERIFIED_MIXINS.contains(MIXIN_PKG + "McaRoleplayDialogueMixin");
+    }
+
     private static void loadPendingMcaTargets() {
         ClassLoader loader = SuperPatchMixinPlugin.class.getClassLoader();
         for (Map.Entry<String, String> entry : MCA_TARGET_CLASSES.entrySet()) {
             String mixinName = entry.getKey();
+            if (conversationsPresent && isRoleplayMixin(mixinName)) continue;
             if (VERIFIED_MIXINS.contains(mixinName) || FAILED_MIXINS.containsKey(mixinName)) continue;
             try {
                 Class.forName(entry.getValue(), false, loader);
@@ -144,6 +184,7 @@ public final class SuperPatchMixinPlugin implements IMixinConfigPlugin {
         List<String> issues = new ArrayList<>();
         for (Map.Entry<String, String> entry : EXPECTED_MCA_TARGETS.entrySet()) {
             String mixinName = entry.getKey();
+            if (conversationsPresent && isRoleplayMixin(mixinName)) continue;
             if (!VERIFIED_MIXINS.contains(mixinName)) {
                 String detail = FAILED_MIXINS.getOrDefault(mixinName, "class not transformed / target not applied");
                 issues.add(mixinName.substring(MIXIN_PKG.length()) + " -> " + detail);
@@ -156,7 +197,7 @@ public final class SuperPatchMixinPlugin implements IMixinConfigPlugin {
                 String.join("; ", issues)
             );
         } else {
-            LOGGER.info("[Tensura Hearthwright] Verified all {} MCA Reborn Mixin targets applied cleanly.", EXPECTED_MCA_TARGETS.size());
+            LOGGER.info("[Tensura Hearthwright] Verified all {} MCA Reborn Mixin targets applied cleanly.", EXPECTED_MCA_TARGETS.size() - (conversationsPresent ? 2 : 0));
         }
     }
 }

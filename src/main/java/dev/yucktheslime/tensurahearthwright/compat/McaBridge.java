@@ -220,6 +220,62 @@ public final class McaBridge {
         return false;
     }
 
+    /** The player this villager is married to, or null. */
+    public static UUID playerSpouseOf(LivingEntity villager) {
+        ensureInit();
+        if (!isMcaVillager(villager) || villager.getServer() == null) return null;
+        try {
+            Object rel = getRelationshipsMethod.invoke(villager);
+            for (Player p : villager.getServer().getPlayerList().getPlayers()) {
+                if ((boolean) isMarriedToMethod.invoke(rel, p.getUUID())) return p.getUUID();
+            }
+            // the husband of somebody who is offline
+            Object partner = isMarriedToMethod.getDeclaringClass().getMethod("getPartnerUUID").invoke(rel);
+            if (partner instanceof Optional<?> o && o.orElse(null) instanceof UUID id && (boolean) isMarriedToMethod.invoke(rel, id)
+                && villager.getServer().getProfileCache() != null && villager.getServer().getProfileCache().get(id).isPresent()) return id;
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    /** False when MCA counts this villager as dead, or can't tell. */
+    public static boolean isAliveInFamilyTree(LivingEntity villager) {
+        ensureInit();
+        try {
+            Object node = getFamilyEntryMethod.invoke(getRelationshipsMethod.invoke(villager));
+            return !(boolean) node.getClass().getMethod("isDeceased").invoke(node);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /**
+     * Tells MCA that a villager it buried is alive. Newer versions have a step for this, which also restores the marriage if the other one hasn't
+     * married again. Older ones get the same by hand. True if the two are married afterwards.
+     */
+    public static boolean returnFromDeath(LivingEntity villager, Player spouse) {
+        ensureInit();
+        try {
+            Object rel = getRelationshipsMethod.invoke(villager);
+            Class<?> relCls = isMarriedToMethod.getDeclaringClass();
+            try {
+                rel.getClass().getMethod("onResurrection").invoke(rel);
+            } catch (NoSuchMethodException older) {
+                Object node = getFamilyEntryMethod.invoke(rel);
+                node.getClass().getMethod("setDeceased", boolean.class).invoke(node, false);
+                Object other = ((Optional<?>) relCls.getMethod("of", Entity.class).invoke(null, spouse)).orElse(null);
+                if (other != null && "WIDOW".equals(String.valueOf(relCls.getMethod("getRelationshipState").invoke(other)))) { // not engaged or married again
+                    relCls.getMethod("marry", Entity.class).invoke(rel, spouse);
+                    relCls.getMethod("marry", Entity.class).invoke(other, villager);
+                }
+            }
+            return (boolean) isMarriedToMethod.invoke(rel, spouse.getUUID());
+        } catch (Throwable t) {
+            TensuraHearthwrightMod.LOGGER.warn("[McaBridge] Could not restore a returning villager's family entry: {}", t.toString());
+            return false;
+        }
+    }
+
     public static boolean isRelativeOf(Entity villager, UUID otherUuid) {
         ensureInit();
         if (!isMcaVillager(villager) || otherUuid == null) return false;
@@ -259,6 +315,7 @@ public final class McaBridge {
     public static void setAttackTarget(Entity villager, LivingEntity target) {
         ensureInit();
         if (!isMcaVillager(villager) || !(villager instanceof Mob mob)) return;
+        if (target != null && dev.yucktheslime.tensurahearthwright.modules.nemesis.HiddenFactionService.sameFaction(villager,target)) return;
         try {
             mob.setTarget(target);
             Brain<?> brain = (Brain<?>) getMcaBrainMethod.invoke(villager);
@@ -374,6 +431,14 @@ public final class McaBridge {
         }
     }
 
+    /** Looking a method up by name is slow, and this one is asked for every villager, every step. */
+    private static final ClassValue<Method> AGE_STATE = new ClassValue<>() {
+        @Override protected Method computeValue(Class<?> type) {
+            try { return type.getMethod("getAgeState"); }
+            catch (NoSuchMethodException e) { throw new IllegalStateException(e); }
+        }
+    };
+
     /**
      * Reflection-safe adult check for MCA villagers: returns true ONLY when MCA AgeState is ADULT.
      * Babies, toddlers, children, and teens return false.
@@ -383,14 +448,22 @@ public final class McaBridge {
         if (!isMcaVillager(entity)) return false;
         if (entity instanceof LivingEntity living && living.isBaby()) return false;
         try {
-            Method getAgeState = entity.getClass().getMethod("getAgeState");
-            Object ageState = getAgeState.invoke(entity);
+            Object ageState = AGE_STATE.get(entity.getClass()).invoke(entity);
             if (ageState != null) {
                 return "ADULT".equalsIgnoreCase(ageState.toString());
             }
         } catch (Throwable ignored) {
         }
         return false;
+    }
+
+    /** Native combat age only: do not reuse this for romance, marriage, body or other adult-only features. */
+    public static boolean isMcaCombatAge(Entity entity) {
+        if (!isMcaVillager(entity)) return false;
+        try {
+            Object age = AGE_STATE.get(entity.getClass()).invoke(entity);
+            return age instanceof Enum<?> stage && ("TEEN".equals(stage.name()) || "ADULT".equals(stage.name()));
+        } catch(Throwable ignored) { return false; }
     }
 
     /**

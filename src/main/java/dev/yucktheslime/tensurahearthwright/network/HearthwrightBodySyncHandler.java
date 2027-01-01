@@ -19,6 +19,7 @@ public final class HearthwrightBodySyncHandler {
     public static void onStartTracking(PlayerEvent.StartTracking event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         if (!(event.getTarget() instanceof LivingEntity living)) return;
+        SyncCultivationEyeEffectPayload.syncTo(player,living);
         if (living.hasData(ModAttachments.HEARTHWRIGHT_BODY.get())) {
             HearthwrightBodyData data = living.getData(ModAttachments.HEARTHWRIGHT_BODY.get());
             PacketDistributor.sendToPlayer(player, new SyncHearthwrightBodyPayload(living.getId(), data));
@@ -33,9 +34,30 @@ public final class HearthwrightBodySyncHandler {
         }
     }
 
+    // The local player is recreated by the native respawn/dimension packet. Custom attachments
+    // are not carried over on that new client player, so refresh the saved eye style afterwards.
+    @SubscribeEvent
+    public static void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            SyncCultivationEyeEffectPayload.syncTo(player, player);
+            if (player.hasData(ModAttachments.HEARTHWRIGHT_BODY.get()))
+                PacketDistributor.sendToPlayer(player, new SyncHearthwrightBodyPayload(player.getId(), player.getData(ModAttachments.HEARTHWRIGHT_BODY.get())));
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            SyncCultivationEyeEffectPayload.syncTo(player, player);
+            if (player.hasData(ModAttachments.HEARTHWRIGHT_BODY.get()))
+                PacketDistributor.sendToPlayer(player, new SyncHearthwrightBodyPayload(player.getId(), player.getData(ModAttachments.HEARTHWRIGHT_BODY.get())));
+        }
+    }
+
     @SubscribeEvent
     public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        SyncCultivationEyeEffectPayload.syncTo(player,player);
         if (player.hasData(ModAttachments.HEARTHWRIGHT_BODY.get())) {
             HearthwrightBodyData data = player.getData(ModAttachments.HEARTHWRIGHT_BODY.get());
             PacketDistributor.sendToPlayer(player, new SyncHearthwrightBodyPayload(player.getId(), data));

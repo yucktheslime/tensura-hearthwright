@@ -40,6 +40,12 @@ public final class SuperPatchConfig {
     public static final ModConfigSpec.IntValue GOBLIN_RAID_MIN_COOLDOWN_TICKS;
     public static final ModConfigSpec.BooleanValue GOBLIN_RAID_MALE_ONLY;
 
+    // Stories: quests with a camp outside the village, a leader to talk to and several endings (needs MCA: Quests)
+    public static final ModConfigSpec.BooleanValue STORIES_ENABLED;
+    public static final ModConfigSpec.DoubleValue STORY_CHANCE_PER_MINUTE;
+    public static final ModConfigSpec.DoubleValue STORY_REST_DAYS;
+    public static final ModConfigSpec.IntValue STORY_MAX_AT_ONCE;
+
     // v0.6.1 Chaos Dragon Egg ritual (player-only Ender Dragon Egg charging)
     public static final ModConfigSpec.BooleanValue CHAOS_RITUAL_ENABLED;
     public static final ModConfigSpec.IntValue CHAOS_RITUAL_REQUIRED_CHARGE;
@@ -132,6 +138,9 @@ public final class SuperPatchConfig {
 
     // Module J: Nemesis, Betrayal & Hidden Allegiance
     public static final ModConfigSpec.BooleanValue NEMESIS_ENABLED;
+    public static final ModConfigSpec.BooleanValue FACTION_ENABLED;
+    public static final ModConfigSpec.IntValue FACTION_EMERGENT_CAP;
+    public static final ModConfigSpec.DoubleValue FACTION_EMERGENT_CHANCE;
     public static final ModConfigSpec.DoubleValue NEMESIS_HIDDEN_ALLEGIANCE_CHANCE;
     public static final ModConfigSpec.IntValue NEMESIS_WARNING_RESENTMENT;
     public static final ModConfigSpec.IntValue NEMESIS_BETRAYAL_RESENTMENT;
@@ -179,6 +188,34 @@ public final class SuperPatchConfig {
     public static final ModConfigSpec.DoubleValue BOSS_PHASE3_HP_THRESHOLD;
     public static final ModConfigSpec.BooleanValue BOSS_ALLOW_DESTRUCTIVE_ANTI_CHEESE;
     public static final ModConfigSpec.DoubleValue BOSS_MAX_DPS_PERCENT_PER_SECOND;
+    public static final ModConfigSpec.DoubleValue TRUE_DRAGON_HEALTH;
+    public static final ModConfigSpec.BooleanValue TRUE_DRAGON_RIVALRY;
+    public static final ModConfigSpec.BooleanValue ONE_DRAGON_PER_LINEAGE;
+    public static final ModConfigSpec.IntValue OCEAN_GUARDIAN_DOMAIN_RADIUS;
+    public static final ModConfigSpec.DoubleValue DRAGON_FORM_DAYS;
+    public static final ModConfigSpec.DoubleValue PERSON_FORM_DAYS;
+    public static final ModConfigSpec.BooleanValue TRUE_DRAGON_TRUE_DAMAGE;
+    public static final ModConfigSpec.DoubleValue TRUE_DAMAGE_HEALTH_SHARE;
+    public static final ModConfigSpec.BooleanValue DRAGON_FIGHTS_SCAR_LAND;
+    public static final ModConfigSpec.BooleanValue DRAGON_FIGHTS_BREAK_BLOCKS;
+    public static final ModConfigSpec.BooleanValue DRAGON_FORM_SPELLS;
+    public static final ModConfigSpec.DoubleValue DRAGON_BLOW_TIMES;
+    public static final ModConfigSpec.DoubleValue DRAGON_BLOW_SHARE;
+    public static final ModConfigSpec.IntValue KINGDOMS_WAR_SAVE_SECONDS;
+    public static final ModConfigSpec.IntValue DRAGON_STOPS_HEALING;
+    public static final ModConfigSpec.BooleanValue DRAGON_TENSURA_SKILLS;
+    public static final ModConfigSpec.IntValue DRAGON_DODGE;
+    public static final ModConfigSpec.BooleanValue CHAOS_TRUE_DAMAGE;
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> ONE_PER_WORLD_BOSSES;
+    public static final ModConfigSpec.BooleanValue NATURAL_VILLAGER_RACES;
+    public static final ModConfigSpec.DoubleValue HUMAN_VILLAGE_SHARE;
+    public static final ModConfigSpec.BooleanValue WILDERNESS_GOBLINS_ENABLED;
+    public static final ModConfigSpec.DoubleValue WILDERNESS_GOBLIN_CHANCE;
+    public static final ModConfigSpec.IntValue WILDERNESS_GOBLIN_INTERVAL;
+    public static final ModConfigSpec.IntValue WILDERNESS_GOBLIN_CAP;
+    public static final ModConfigSpec.BooleanValue NAMED_EVOLUTION;
+    public static final ModConfigSpec.BooleanValue HOBGOBLINS_ARE_PEOPLE;
+    public static final ModConfigSpec.DoubleValue NAMED_EVOLUTION_TIMES;
 
     public static final ModConfigSpec.BooleanValue ELEMENTAL_AFFINITY_ENABLED;
     public static final ModConfigSpec.DoubleValue ELEMENTAL_WEAKNESS_MULTIPLIER;
@@ -210,6 +247,7 @@ public final class SuperPatchConfig {
 
     // Phase 7 (v0.5.0): Reputation Reactions & Add-on Coexistence
     public static final ModConfigSpec.BooleanValue REPUTATION_REACTIONS_ENABLED;
+    public static final ModConfigSpec.BooleanValue DEMI_HUMAN_REACTION_ATTITUDES;
     public static final ModConfigSpec.BooleanValue REPUTATION_REACTION_CHAT_ENABLED;
     public static final ModConfigSpec.DoubleValue REPUTATION_REACTION_RADIUS;
     public static final ModConfigSpec.IntValue REPUTATION_REACTION_SCAN_INTERVAL_TICKS;
@@ -342,13 +380,12 @@ public final class SuperPatchConfig {
             .comment("Maximum range (blocks) for MCA Iron's Spells companion casting.")
             .defineInRange("ironsSpellsCastRange", 16.0, 4.0, 48.0);
         IRONS_SPELLS_ALLOWED_SPELLS = b
-            .comment("Allowlisted Iron's Spells IDs that designated MCA mage villagers may cast (unrecognized IDs are skipped safely). Supports \"namespace:*\" wildcards, e.g. \"cataclysm_spellbooks:*\" or \"grandsigil:*\".")
+            .comment("Permitted spell IDs for adult MCA NPC learning and casting; a villager still must acquire each concrete spell. Supports \"namespace:*\" wildcards, e.g. \"cataclysm_spellbooks:*\" or \"grandsigil:*\".")
             .defineListAllowEmpty(
                 "allowedSpells",
                 List.of(
-                    "irons_spellbooks:firebolt",
-                    "irons_spellbooks:magic_missile",
-                    "irons_spellbooks:icicle"
+                    "irons_spellbooks:*",
+                    "wind_spellbooks:*"
                 ),
                 o -> o instanceof String s && !s.isBlank()
             );
@@ -423,8 +460,11 @@ public final class SuperPatchConfig {
         NEMESIS_ENABLED = b
             .comment("Enable Module J: Nemesis, Betrayal & Hidden Allegiance for MCA villagers.")
             .define("enabled", true);
+        FACTION_ENABLED = b.comment("Enable bounded persistent hidden faction alliance, owner and real opposition mechanics.").define("factionsEnabled", true);
+        FACTION_EMERGENT_CAP = b.comment("Maximum emergent factions founded by actual betrayed elite villagers, including historical owners.").defineInRange("emergentFactionCap", 4, 0, 8);
+        FACTION_EMERGENT_CHANCE = b.comment("Chance for a qualified proven veteran betrayal to found an emergent faction.").defineInRange("emergentFactionChance", 0.2, 0.0, 1.0);
         NEMESIS_HIDDEN_ALLEGIANCE_CHANCE = b
-            .comment("Chance (0.0..1.0) for a newly evaluated adult MCA villager to roll a subtle hidden allegiance rank.")
+            .comment("Chance (0.0..1.0) for a newly evaluated teen or adult MCA villager to roll a subtle hidden allegiance rank.")
             .defineInRange("hiddenAllegianceChance", 0.08, 0.0, 1.0);
         NEMESIS_WARNING_RESENTMENT = b
             .comment("Resentment score (0..100) at which the visible lead-up warning fires once.")
@@ -520,6 +560,90 @@ public final class SuperPatchConfig {
         BOSS_MAX_DPS_PERCENT_PER_SECOND = b
             .comment("Rolling 20-tick (1-second) max HP damage fraction a True Dragon can take per second (0.0 disables cap; /kill and void always bypass).")
             .defineInRange("maxDpsPercentPerSecond", 0.12, 0.0, 1.0);
+        TRUE_DRAGON_HEALTH = b
+            .comment("Health of a grown Storm, Frost or Scorch True Dragon. The elemental ones get 1.15x, Chaos 1.5x, titled bosses more on top. Above 1024 this needs AttributeFix.")
+            .defineInRange("trueDragonHealth", 20000.0, 100.0, 500000.0);
+        TRUE_DRAGON_RIVALRY = b
+            .comment("Wild grown True Dragons attack other True Dragons near them, until one is beaten.")
+            .define("trueDragonRivalry", true);
+        ONE_DRAGON_PER_LINEAGE = b
+            .comment("Only one living True Dragon of each kind in the whole world. Commands can still make more, for testing.")
+            .define("oneTrueDragonPerLineage", true);
+        OCEAN_GUARDIAN_DOMAIN_RADIUS = b.comment("Water guardian safety distance from another True Dragon roost and last observed position.").defineInRange("oceanGuardianDomainRadius", 128, 64, 512);
+        DRAGON_FORM_DAYS = b
+            .comment("Minecraft days a True Dragon that can take human form spends as a dragon before it changes by itself. 0 = never changes by itself.")
+            .defineInRange("daysInDragonForm", 3.0, 0.0, 1000.0);
+        PERSON_FORM_DAYS = b
+            .comment("Minecraft days it then spends as a person.")
+            .defineInRange("daysInHumanForm", 2.0, 0.05, 1000.0);
+        TRUE_DRAGON_TRUE_DAMAGE = b
+            .comment("In their last phase, the narrow breath ray and the ultimate roar of True Dragons ignore armor, enchantments and potions.")
+            .define("trueDamageEnabled", true);
+        TRUE_DAMAGE_HEALTH_SHARE = b
+            .comment("Those moves also take this share of the victim's full health.")
+            .defineInRange("trueDamageHealthShare", 0.05, 0.0, 0.5);
+        DRAGON_FIGHTS_SCAR_LAND = b
+            .comment("Fights with wild True Dragons burn, freeze or tear up natural ground. Never near villages or on built blocks. Also needs mobGriefing.")
+            .define("fightsScarTheLand", true);
+        DRAGON_FIGHTS_BREAK_BLOCKS = b
+            .comment("When a wild True Dragon fights another dragon, their attacks tear craters. Most only break natural ground away from villages; a Chaos dragon breaks anything, villages too. Chests are never broken. Also needs mobGriefing.")
+            .define("dragonFightsBreakBlocks", true);
+        DRAGON_FORM_SPELLS = b
+            .comment("True Dragons also cast Iron's Spells of their element in dragon form. What they throw is several times bigger than usual.")
+            .define("spellsInDragonForm", true);
+        DRAGON_BLOW_TIMES = b
+            .comment("Everything a wild True Dragon hits with does this many times its damage. Bonded dragons keep their old strength.")
+            .defineInRange("bossDamageMultiplier", 3.0, 1.0, 100.0);
+        DRAGON_BLOW_SHARE = b
+            .comment("And at least this share of the victim's full health, before armor. Claws and teeth take half again as much, other dragons lose much less.")
+            .defineInRange("bossDamageHealthShare", 0.08, 0.0, 1.0);
+        DRAGON_TENSURA_SKILLS = b
+            .comment("True Dragons know skills of Tensura's own bosses: resistances, immunity to their own element, regeneration and Ultra Instinct, which dodges.")
+            .define("trueDragonsKnowTensuraSkills", true);
+        DRAGON_DODGE = b
+            .comment("Chance in percent that a True Dragon dodges a blow or a shot, on top of the 10 from Ultra Instinct. A Chaos Dragon dodges twice this.")
+            .defineInRange("trueDragonDodgePercent", 10, 0, 45);
+        DRAGON_STOPS_HEALING = b
+            .comment("Whatever a True Dragon wounds cannot heal for so many seconds. Players are left out. 0 = off.")
+            .defineInRange("trueDragonsStopHealingSeconds", 5, 0, 60);
+        CHAOS_TRUE_DAMAGE = b
+            .comment("Everything the Chaos True Dragon hits with goes through armor, enchantments, potions, barriers and resistances.")
+            .define("chaosDragonTrueDamage", true);
+        KINGDOMS_WAR_SAVE_SECONDS = b
+            .comment("MCA Kingdoms freezes the game for a moment every 2 seconds to save its village wars. This makes it wait so many seconds between them. 2 = leave it alone.")
+            .defineInRange("mcaKingdomsWarSaveSeconds", 60, 2, 3600);
+        ONE_PER_WORLD_BOSSES = b
+            .comment("Bosses that may appear by themselves only once in a world, and never again after they die. With @spawner behind the name it never appears in the wild, only from its own spawner. Eggs, commands and summoning items always work.")
+            .defineListAllowEmpty("onePerWorldBosses", List.of("foxboss_leon_cromwell:leon_cromwell@spawner", "foxboss:milim", "tensura_neb:luminous_valentine"), () -> "", o -> o instanceof String);
+        b.pop();
+
+        b.push("naturalRaces");
+        NATURAL_VILLAGER_RACES = b
+            .comment("New villages can belong to goblins, orcs, slimes, dwarves, elves, beastfolk, ogres or lizardmen. Villagers that already exist never change.")
+            .define("enabled", true);
+        HUMAN_VILLAGE_SHARE = b
+            .comment("How many of the new villages are human.")
+            .defineInRange("humanVillageShare", 0.5, 0.0, 1.0);
+        HOBGOBLINS_ARE_PEOPLE = b
+            .comment("Every hobgoblin of Tensura becomes an MCA villager with the hobgoblin race. It keeps its name, master, strength, skills and gear.")
+            .define("hobgoblinsArePeople", true);
+        NAMED_EVOLUTION = b
+            .comment("A villager of any race gets stronger when a strong player names it through Tensura, and goblins, orcs, ogres, lizardmen, lesser daemons and giants evolve.")
+            .define("namedVillagersEvolve", true);
+        NAMED_EVOLUTION_TIMES = b
+            .comment("How many times the full magicules of the one being named the player needs for that. A weaker player still gives the name and the bond.")
+            .defineInRange("timesStrongerToEvolve", 2.0, 1.0, 1000.0);
+        b.pop();
+
+        b.push("wildernessMcaGoblins");
+        WILDERNESS_GOBLINS_ENABLED = b.comment("Occasional new native MCA adult goblin/hobgoblin people outside known settlements; never converts native Tensura goblins.")
+            .define("enabled", true);
+        WILDERNESS_GOBLIN_CHANCE = b.comment("Per world attempt, not per player or chunk. Default eight percent.")
+            .defineInRange("chance", 0.08, 0.0, 1.0);
+        WILDERNESS_GOBLIN_INTERVAL = b.comment("Minimum world attempt spacing in ticks; loaded daylight only.")
+            .defineInRange("intervalTicks", 1200, 200, 24000);
+        WILDERNESS_GOBLIN_CAP = b.comment("World-wide living encounter cap, including unloaded identities. Disabled spawning does not remove anyone.")
+            .defineInRange("livingCap", 16, 0, 64);
         b.pop();
 
         b.push("elementalAffinity");
@@ -610,6 +734,7 @@ public final class SuperPatchConfig {
         b.pop();
 
         b.push("reputationReactions");
+        DEMI_HUMAN_REACTION_ATTITUDES=b.comment("Individual fictional demi-human first-impression attitudes; never modifies MCA relationships or makes races hostile.").define("demiHumanReactionAttitudes",true);
         REPUTATION_REACTIONS_ENABLED = b
             .comment("Enable v0.5.0 Reputation Reactions (kneel, deep bow, guard salute, cower, legendary weapon presentation).")
             .define("enabled", true);
@@ -751,6 +876,21 @@ public final class SuperPatchConfig {
             .defineInRange("goblinMaleChance", 0.90, 0.0, 1.0);
         b.pop();
 
+        b.push("stories");
+        STORIES_ENABLED = b
+            .comment("Let villagers call players for help with a story of their own: a camp outside the village, a leader to talk to, several endings. Needs MCA: Quests. Operators can always start one with /hearthwright_story start.")
+            .define("enabled", true);
+        STORY_CHANCE_PER_MINUTE = b
+            .comment("Chance per minute that a story begins while a player is in a village where nothing else is going on (0.04 = about once in 25 minutes).")
+            .defineInRange("chancePerMinute", 0.04, 0.0, 1.0);
+        STORY_REST_DAYS = b
+            .comment("In-game days a village stays quiet after a story. Each story also has its own, longer rest before it comes back to the same village.")
+            .defineInRange("villageRestDays", 2.0, 0.0, 100.0);
+        STORY_MAX_AT_ONCE = b
+            .comment("How many stories can go on in the world at the same time.")
+            .defineInRange("maxAtOnce", 2, 1, 16);
+        b.pop();
+
         b.push("unifiedBodyPhysics");
         UNIFIED_PHYSICS_ENABLED = b
             .comment("Master toggle for v0.6.3 unified client-side spring-damper body physics across OG MCA, TOI, and Hearthwright adult body modes (adult-only, clothed).")
@@ -771,7 +911,83 @@ public final class SuperPatchConfig {
 
         DragonHumanizationConfig.define(b);
         HumanoidSocialConfig.define(b);
+        shadow(b);
+        b.push("crossReverie");
+        CROSS_REVERIE_TERRAIN=b.comment("White Nova terrain conversion and Apocalypse Abyss's small rubble crater, on eligible loaded natural ground only. Default off until explicitly enabled.").define("whiteNovaTerrain",false);
+        CROSS_REVERIE_TRUE_DAMAGE=b.comment("Annihilation Sphere deals a capped share of its damage as true damage that bypasses armor and resistances.").define("annihilationTrueDamage",true);
+        CROSS_REVERIE_TRUE_DAMAGE_CAP=b.comment("Maximum true damage per Annihilation Sphere hit.").defineInRange("annihilationTrueDamageCap",400.0,0.0,10000.0);
+        CROSS_REVERIE_MULTIPLEX_COPIES=b.comment("Maximum number of spell copies Multiplex Magic splits into, one per enemy. The main target takes full damage and each other copy half.").defineInRange("multiplexCopies",5,1,8);
+        CROSS_REVERIE_MULTIPLEX_WAIT=b.comment("Seconds a Multiplex Magic portal waits for a projectile before closing. An empty close refunds half the cost.").defineInRange("multiplexPortalSeconds",6,1,9);
+        b.push("abyssalThrone");
+        THRONE_ENABLED=b.comment("Grant Demon Lord from Another World and allow Abyssal Throne.").define("enabled",true);
+        THRONE_RADIUS=b.comment("Abyssal Throne domain radius in blocks.").defineInRange("radius",48,8,64);
+        THRONE_COST=b.comment("Fraction of maximum magicules Abyssal Throne costs.").defineInRange("magiculeCost",.80,.05,1.0);
+        THRONE_COOLDOWN=b.comment("Abyssal Throne cooldown in seconds.").defineInRange("cooldownSeconds",600,0,7200);
+        THRONE_INSTANT_KILL=b.comment("Non-boss hostiles inside the domain are defeated outright. Off: they take the spell's ordinary damage.").define("defeatNonBosses",true);
+        THRONE_BOSS_TRUE=b.comment("Bosses take capped true damage. Off: they take the spell's ordinary damage.").define("bossTrueDamage",true);
+        THRONE_TRUE_CAP=b.comment("Maximum true damage per boss or player hit.").defineInRange("trueDamageCap",2000.0,0.0,100000.0);
+        THRONE_PROTECT_PLAYERS=b.comment("Players are never affected by Abyssal Throne. Off: legal PvP targets take capped damage.").define("protectPlayers",true);
+        THRONE_BIND=b.comment("Chains drag enemies inside the domain upward; survivors return to where they stood.").define("bindEnemies",true);
+        THRONE_CUTSCENE=b.comment("Play the Abyssal Throne cutscene.").define("cutscene",true);
+        THRONE_SKY=b.comment("Draw the blood-red dome, black sun and eclipse.").define("domainSky",true);
+        THRONE_CHASM=b.comment("Draw the fake abyssal cracks on the ground. No blocks are ever changed.").define("fakeChasm",true);
+        THRONE_METEORS=b.comment("Draw fake meteors and falling stars.").define("meteors",true);
+        THRONE_SHADOW=b.comment("Draw the giant demon lord shadow.").define("demonShadow",true);
+        THRONE_SEALS=b.comment("Draw the crown-and-throne sky seal and the seals under enemies.").define("seals",true);
+        THRONE_CHAINS=b.comment("Draw the chains of black light.").define("chains",true);
+        THRONE_SPACE=b.comment("Show the space backdrop and planets during the cutscene climax.").define("spaceClimax",true);
+        THRONE_FLASH=b.comment("End the climax in a blinding white flash.").define("whiteFlash",true);
+        THRONE_SHATTER=b.comment("Shatter the domain like glass when it ends.").define("shatter",true);
+        b.pop();
+        b.pop();
         SPEC = b.build();
+    }
+
+    // The Shadow Slime
+    /** What the Atomics may break. */
+    public enum ShadowDestruction { OFF, LAND, EVERYTHING }
+    public static ModConfigSpec.BooleanValue CROSS_REVERIE_TERRAIN, CROSS_REVERIE_TRUE_DAMAGE;
+    public static ModConfigSpec.DoubleValue CROSS_REVERIE_TRUE_DAMAGE_CAP;
+    public static ModConfigSpec.BooleanValue THRONE_ENABLED,THRONE_INSTANT_KILL,THRONE_BOSS_TRUE,THRONE_PROTECT_PLAYERS,THRONE_BIND,THRONE_CUTSCENE,THRONE_SKY,THRONE_CHASM,THRONE_METEORS,THRONE_SHADOW,THRONE_SEALS,THRONE_CHAINS,THRONE_SHATTER,THRONE_SPACE,THRONE_FLASH;
+    public static ModConfigSpec.IntValue THRONE_RADIUS,THRONE_COOLDOWN,CROSS_REVERIE_MULTIPLEX_COPIES;
+    public static ModConfigSpec.IntValue CROSS_REVERIE_MULTIPLEX_WAIT;
+    public static int multiplexWait(){return SPEC.isLoaded()?CROSS_REVERIE_MULTIPLEX_WAIT.get():6;}
+    public static int multiplexCopies(){return SPEC.isLoaded()?CROSS_REVERIE_MULTIPLEX_COPIES.get():5;}
+    public static ModConfigSpec.DoubleValue THRONE_COST,THRONE_TRUE_CAP;
+    public static boolean throne(ModConfigSpec.BooleanValue v){return !SPEC.isLoaded()||v.get();}
+    public static ModConfigSpec.BooleanValue SHADOW_SLIME;
+    public static ModConfigSpec.DoubleValue SHADOW_OWNER_CHANCE, SHADOW_CHANCE, SHADOW_POWER, SHADOW_VOICE_VOLUME, SHADOW_CHARGE_VOLUME, SHADOW_RELEASE_VOLUME, SHADOW_BLAST_VOLUME;
+    public static ModConfigSpec.IntValue SHADOW_ATOMIC_SIZE, SHADOW_BOX, SHADOW_BIOME_SIZE, SHADOW_BUDGET, SHADOW_RECOVERY_RING_COLOR;
+    public static ModConfigSpec.EnumValue<ShadowDestruction> SHADOW_DESTRUCTION, SHADOW_RELEASE_DESTRUCTION;
+    public static ModConfigSpec.BooleanValue SHADOW_WORDS, SHADOW_CINEMA, SHADOW_DEBRIS;
+
+    private static void shadow(ModConfigSpec.Builder b) {
+        b.push("shadowSlime");
+        SHADOW_SLIME = b.comment("Slime players pick their color and can change between slime and human form, and black slimes may awaken the shadow in them.").define("enabled", true);
+        SHADOW_OWNER_CHANCE = b.comment("One-time chance at first black slime color selection to reserve the sole hidden trait in this world. Failed rolls cannot be retried by reset.").defineInRange("ownerChance", 0.20, 0.0, 1.0);
+        SHADOW_CHANCE = b.comment("Chance that the dark answers a black slime who was nearly killed by something stronger, asked once per Minecraft day. It grows by 0.15 every time it stays silent. 1 = always.")
+            .defineInRange("awakeningChance", 0.35, 0.0, 1.0);
+        SHADOW_POWER = b.comment("How hard every Atomic hits. 2 = twice as hard.").defineInRange("blastPower", 1.0, 0.1, 100.0);
+        SHADOW_DESTRUCTION = b.comment("What Atomic may destroy.",
+            "OFF: it only hurts enemies, no block breaks.",
+            "LAND: a crater in wild land. Villages, buildings and the ground they stand on, and everything within nine blocks of a chest, bed, furnace or sign stay.",
+            "EVERYTHING: the crater takes every block a pickaxe can break, houses too. Chests with something in them only fall to the bottom, with all they hold.",
+            "Only enemies are ever hurt, by any of the Atomics: never players, villagers, family, companions, pets or animals.").defineEnum("atomicDestruction", ShadowDestruction.LAND);
+        SHADOW_RELEASE_DESTRUCTION = b.comment("What All-Range Atomic (Full Release) may destroy: OFF, LAND or EVERYTHING, the same as above. All-Range Atomic (Controlled) never breaks anything.")
+            .defineEnum("fullReleaseDestruction", ShadowDestruction.EVERYTHING);
+        SHADOW_ATOMIC_SIZE = b.comment("How far the crater of Atomic reaches, in blocks.").defineInRange("atomicCrater", 10, 3, 32);
+        SHADOW_BOX = b.comment("All-Range Atomic (Controlled): from the middle of its box to a wall, in blocks.").defineInRange("boxSize", 16, 8, 32);
+        SHADOW_BIOME_SIZE = b.comment("All-Range Atomic (Full Release): how far it reaches, in blocks. 96 is about the size of a small biome.").defineInRange("fullReleaseRadius", 96, 24, 256);
+        SHADOW_BUDGET = b.comment("Milliseconds per tick the server may spend on a crater. More: it is done sooner. Less: other things run smoother meanwhile.").defineInRange("craterMillisecondsPerTick", 10, 1, 45);
+        SHADOW_WORDS = b.comment("Before an Atomic opens its words are spoken and written on the screen, and enemies near it stand still until then. Off: it opens at once.").define("words", true);
+        SHADOW_VOICE_VOLUME = b.comment("Atomic dialogue volume. 0 = mute; does not change attack timing.").defineInRange("voiceVolume", 1.0, 0.0, 1.0);
+        SHADOW_CHARGE_VOLUME = b.comment("Continuous charging and incantation energy volume.").defineInRange("chargeVolume", 1.0, 0.0, 1.0);
+        SHADOW_RELEASE_VOLUME = b.comment("Pre-release compression whoosh volume.").defineInRange("releaseVolume", 1.0, 0.0, 1.0);
+        SHADOW_BLAST_VOLUME = b.comment("Impact and pressure-wave or healing sound volume.").defineInRange("blastVolume", 1.0, 0.0, 1.0);
+        SHADOW_RECOVERY_RING_COLOR = b.comment("Recovery Atomic overhead halo RGB; default green, aura remains purple.").defineInRange("recoveryRingColor", 0x42FF86, 0, 0xFFFFFF);
+        SHADOW_DEBRIS = b.comment("Visual flying energy-carried fragments in Full Release. Off disables only cosmetic cubes; the terrain changes directly and never spawns block drops in either mode.").define("cosmeticDebris", true);
+        SHADOW_CINEMA = b.comment("All-Range Atomic (Full Release): whoever lets it go sees it like in a film. Sneaking ends that at any time.").define("cinematic", true);
+        b.pop();
     }
 
     private SuperPatchConfig() {}

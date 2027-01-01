@@ -1,0 +1,618 @@
+{
+ "format_version": 2,
+ "id": "tensura_hearthwright:deep_forge_patent",
+ "enabled": true,
+ "weight": 1,
+ "category": "story",
+ "difficulty": "medium",
+ "title": {
+  "translate": "story.tensura_hearthwright.deep_forge_patent.title"
+ },
+ "repeat": {
+  "type": "repeatable"
+ },
+ "giver": {
+  "adult_only": true,
+  "min_hearts": -20
+ },
+ "dialogue": {
+  "offer": {
+   "translate": "story.tensura_hearthwright.deep_forge_patent.offer",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "accept": {
+   "translate": "story.tensura_hearthwright.deep_forge_patent.accept",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "decline": {
+   "translate": "story.tensura_hearthwright.deep_forge_patent.decline"
+  },
+  "failed": {
+   "translate": "story.tensura_hearthwright.deep_forge_patent.failed",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.go_out": {
+   "translate": "story.tensura_hearthwright.deep_forge_patent.step.go_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.parley": {
+   "translate": "story.tensura_hearthwright.deep_forge_patent.step.go_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.duel_step": {
+   "translate": "story.tensura_hearthwright.deep_forge_patent.step.duel_step.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.fight": {
+   "translate": "story.tensura_hearthwright.deep_forge_patent.step.fight.giver"
+  },
+  "step.forge_named": {
+   "translate": "story.tensura_hearthwright.deep_forge_patent.end.forge_named.giver"
+  },
+  "close.forge_named": {
+   "translate": "story.tensura_hearthwright.deep_forge_patent.end.forge_named.close"
+  },
+  "step.joint_patent": {
+   "translate": "story.tensura_hearthwright.deep_forge_patent.end.joint_patent.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "close.joint_patent": {
+   "translate": "story.tensura_hearthwright.deep_forge_patent.end.joint_patent.close"
+  },
+  "step.claim_ceded": {
+   "translate": "story.tensura_hearthwright.deep_forge_patent.end.claim_ceded.giver"
+  },
+  "close.claim_ceded": {
+   "translate": "story.tensura_hearthwright.deep_forge_patent.end.claim_ceded.close"
+  },
+  "step.duel_won": {
+   "translate": "story.tensura_hearthwright.deep_forge_patent.end.duel_won.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "close.duel_won": {
+   "translate": "story.tensura_hearthwright.deep_forge_patent.end.duel_won.close",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.secret_lease": {
+   "translate": "story.tensura_hearthwright.deep_forge_patent.end.secret_lease.giver"
+  },
+  "close.secret_lease": {
+   "translate": "story.tensura_hearthwright.deep_forge_patent.end.secret_lease.close"
+  },
+  "step.claim_cleared": {
+   "translate": "story.tensura_hearthwright.deep_forge_patent.end.claim_cleared.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "close.claim_cleared": {
+   "translate": "story.tensura_hearthwright.deep_forge_patent.end.claim_cleared.close"
+  },
+  "in_progress": {
+   "translate": "story.tensura_hearthwright.deep_forge_patent.step.go_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "ready": {
+   "translate": "story.tensura_hearthwright.deep_forge_patent.end.forge_named.giver"
+  },
+  "complete": {
+   "translate": "story.tensura_hearthwright.deep_forge_patent.end.forge_named.close"
+  }
+ },
+ "objectives": [
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "deep_forge_patent",
+   "goal": "found",
+   "text": "story.tensura_hearthwright.deep_forge_patent.step.go_out.goal"
+  },
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "deep_forge_patent",
+   "goal": "leader_down",
+   "text": "story.tensura_hearthwright.deep_forge_patent.step.duel_step.goal"
+  },
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "deep_forge_patent",
+   "goal": "leader_down",
+   "text": "story.tensura_hearthwright.deep_forge_patent.step.fight.goal"
+  }
+ ],
+ "rewards": [
+  {
+   "type": "mcaquests:xp",
+   "amount": 15
+  }
+ ],
+ "reputation": {
+  "complete": {
+   "delta": 0
+  }
+ },
+ "turn_in": {
+  "mode": "original_giver"
+ },
+ "conditions": {
+  "type": "tensura_hearthwright:story_open",
+  "story": "deep_forge_patent"
+ },
+ "failure": {
+  "deadline_ticks": 48000,
+  "fail_on_giver_death": true,
+  "failure_hearts": -3
+ },
+ "narrative": {
+  "archetype": "tensura_hearthwright:deep_forge_patent",
+  "circumstance_category": "resource_shortage",
+  "lifestyle_tags": [
+   "story"
+  ],
+  "allow_random_direct_offer": false,
+  "allow_emergent_opportunity": true,
+  "ownership": "personal",
+  "discovery_channel": "conversation",
+  "graph": {
+   "entry": "go_out",
+   "allow_dynamic_substitution": false,
+   "nodes": [
+    {
+     "id": "go_out",
+     "objective_indices": [
+      0
+     ],
+     "transitions": [
+      {
+       "target": "forge_named",
+       "trigger": "condition_met",
+       "priority": 110,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "deep_forge_patent",
+        "is": "named"
+       }
+      },
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "deep_forge_patent",
+        "is": "hostile"
+       }
+      },
+      {
+       "target": "parley",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "deep_forge_patent",
+        "is": "found"
+       }
+      }
+     ]
+    },
+    {
+     "id": "parley",
+     "choices": [
+      {
+       "id": "buy_patent",
+       "label_key": "story.tensura_hearthwright.deep_forge_patent.step.parley.buy_patent",
+       "tooltip_key": "story.tensura_hearthwright.deep_forge_patent.step.parley.buy_patent.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "deep_forge_patent",
+        "choice": "buy_patent"
+       },
+       "next_node": "joint_patent"
+      },
+      {
+       "id": "bluff_survey",
+       "label_key": "story.tensura_hearthwright.deep_forge_patent.step.parley.bluff_survey",
+       "tooltip_key": "story.tensura_hearthwright.deep_forge_patent.step.parley.bluff_survey.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "deep_forge_patent",
+        "choice": "bluff_survey"
+       },
+       "next_node": "claim_ceded"
+      },
+      {
+       "id": "duel_foreman",
+       "label_key": "story.tensura_hearthwright.deep_forge_patent.step.parley.duel_foreman",
+       "tooltip_key": "story.tensura_hearthwright.deep_forge_patent.step.parley.duel_foreman.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "deep_forge_patent",
+        "choice": "duel_foreman"
+       },
+       "next_node": "duel_step"
+      },
+      {
+       "id": "skimmed_ore",
+       "label_key": "story.tensura_hearthwright.deep_forge_patent.step.parley.skimmed_ore",
+       "tooltip_key": "story.tensura_hearthwright.deep_forge_patent.step.parley.skimmed_ore.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "deep_forge_patent",
+        "choice": "skimmed_ore"
+       },
+       "next_node": "secret_lease"
+      },
+      {
+       "id": "break_camp",
+       "label_key": "story.tensura_hearthwright.deep_forge_patent.step.parley.break_camp",
+       "tooltip_key": "story.tensura_hearthwright.deep_forge_patent.step.parley.break_camp.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "deep_forge_patent",
+        "choice": "break_camp"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "forge_named",
+       "trigger": "condition_met",
+       "priority": 110,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "deep_forge_patent",
+        "is": "named"
+       }
+      },
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "deep_forge_patent",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "duel_step",
+     "objective_indices": [
+      1
+     ],
+     "transitions": [
+      {
+       "target": "forge_named",
+       "trigger": "condition_met",
+       "priority": 110,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "deep_forge_patent",
+        "is": "named"
+       }
+      },
+      {
+       "target": "duel_won",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "deep_forge_patent",
+        "is": "leader_down"
+       }
+      }
+     ]
+    },
+    {
+     "id": "fight",
+     "objective_indices": [
+      2
+     ],
+     "transitions": [
+      {
+       "target": "forge_named",
+       "trigger": "condition_met",
+       "priority": 110,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "deep_forge_patent",
+        "is": "named"
+       }
+      },
+      {
+       "target": "claim_cleared",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "deep_forge_patent",
+        "is": "leader_down"
+       }
+      }
+     ]
+    },
+    {
+     "id": "forge_named",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.forge_named",
+     "consequences": [
+      {
+       "reputation_delta": 22,
+       "outcome_tag": "forge_named"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 115
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 14
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "medium"
+      },
+      {
+       "type": "mcaquests:grant_title",
+       "title": "tensura_hearthwright:forge_namer",
+       "scope": "village"
+      }
+     ]
+    },
+    {
+     "id": "joint_patent",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.joint_patent",
+     "consequences": [
+      {
+       "reputation_delta": 14,
+       "outcome_tag": "joint_patent"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 70
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 10
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "artisan_guild",
+       "delta": 5
+      }
+     ]
+    },
+    {
+     "id": "claim_ceded",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.claim_ceded",
+     "consequences": [
+      {
+       "reputation_delta": 16,
+       "outcome_tag": "claim_ceded"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 80
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 10
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "easy"
+      },
+      {
+       "type": "mcaquests:grant_title",
+       "title": "tensura_hearthwright:seam_warden",
+       "scope": "village"
+      }
+     ]
+    },
+    {
+     "id": "duel_won",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.duel_won",
+     "consequences": [
+      {
+       "reputation_delta": 18,
+       "outcome_tag": "duel_won"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 95
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 12
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "medium"
+      },
+      {
+       "type": "mcaquests:item_pool",
+       "entries": [
+        {
+         "item": "minecraft:raw_iron",
+         "count": 8
+        },
+        {
+         "item": "minecraft:iron_ingot",
+         "count": 6
+        }
+       ]
+      },
+      {
+       "type": "mcaquests:grant_title",
+       "title": "tensura_hearthwright:iron_claimant",
+       "scope": "village"
+      }
+     ]
+    },
+    {
+     "id": "secret_lease",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.secret_lease",
+     "consequences": [
+      {
+       "reputation_delta": -10,
+       "outcome_tag": "secret_lease"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 50
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "criminal_underworld",
+       "delta": 4
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "artisan_guild",
+       "delta": -6
+      }
+     ]
+    },
+    {
+     "id": "claim_cleared",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.claim_cleared",
+     "consequences": [
+      {
+       "reputation_delta": 15,
+       "outcome_tag": "claim_cleared"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 85
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 10
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "medium"
+      },
+      {
+       "type": "mcaquests:item_pool",
+       "entries": [
+        {
+         "item": "minecraft:iron_ingot",
+         "count": 5
+        },
+        {
+         "item": "minecraft:emerald",
+         "count": 3
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,125 @@
+{
+  "id": "border_ransom",
+  "event": 19,
+  "prose": "Gemini (hw_evt_19_border_hostage_ransom), staged and extended by Claude",
+  "title": "A Cage Past the Ridge",
+  "notice": "Raiders took somebody off the orchard trail and want a ransom by nightfall.",
+  "category": "crime",
+  "difficulty": "hard",
+  "when": {"time": "day", "weight": 7, "rest_days": 8, "likelier_after": {"abduction": 20.0, "goblin_raid": 2.0}},
+  "site": {"near": 52, "far": 84, "fire": "minecraft:campfire"},
+  "party": {
+    "leader": {"kind": "hobgoblin", "holds": "minecraft:stone_sword", "health": 80,
+      "names": ["Ragga Split-Ear", "Korvak", "Snikt", "Morg One-Eye", "Zhurra", "Hakkar the Notched", "Drezzik", "Ulma Ash-Tooth", "Kragg", "Vossk"],
+      "named": "chief_named"},
+    "others": [{"kind": "goblin", "count": 3, "holds": "minecraft:wooden_sword"}]
+  },
+  "captive": {"names": ["Elowen", "Maribel", "Tessaly", "Odette", "Bryn", "Sunniva", "Liora", "Wrenna", "Isaura", "Corisande"],
+    "held": "Please... do what they say. I just want to go home.",
+    "freed": "You came. You actually came! ...Take me home, {player_name}."},
+  "price": "12 emeralds",
+  "days_to_finish": 1,
+  "giver": {
+    "hook": "Please—please, {player_name}! They've taken {captive_name}!",
+    "offer": "Please, {player_name}—{leader_name}'s raiders took {captive_name} off the orchard trail before sunrise! They left a notched spear and want {price} by nightfall. I don't have half that, and the guards won't march past the ridge. Will you bring {captive_name} home?",
+    "accept": "They went {direction}, to the old watch-fire. Pay them off, trade a truce, or break the cage—just bring {captive_name} back breathing.",
+    "decline": "Then I'll beg every hearth in {settlement_name} for copper before dark... thank you for listening, at least.",
+    "failed": "It's past nightfall. They've moved on, and {captive_name} with them. I hope you never need somebody the way I needed you."
+  },
+  "leader": {
+    "hostile": "Talk's over! Guard the prisoner and cut them down!",
+    "busy": "I'm bargaining with {player_name}. Back off, or the prisoner bleeds.",
+    "poor": "That's not {price}. Do I look like I can't count?",
+    "threat": "Somebody shut that prisoner up. For good!"
+  },
+  "start": "track",
+  "steps": {
+    "track": {
+      "giver": "Any sign of {captive_name}? Every hour that passes feels like a year.",
+      "goal": {"is": "found", "text": "Find where the raiders made camp"},
+      "then": [{"if": "captive_dead", "go": "fallen"}, {"if": "hostile", "go": "fight"}, {"if": "found", "go": "parley"}]
+    },
+    "parley": {
+      "leader": "Stop right there! One step closer to the cage and {captive_name} tastes iron. I am {leader_name}. Did you bring {price}, a better offer, or just a death wish?",
+      "choices": [
+        {"id": "pay", "say": "[Pragmatic] Here is your ransom.", "hint": "You hand over 12 emeralds.", "price": {"item": "minecraft:emerald", "count": 12}, "go": "paid_free"},
+        {"id": "swap", "say": "[Political] Safe passage for the prisoner.", "hint": "Offer the raiders an open border.", "go": "bargain"},
+        {"id": "duel", "say": "[Heroic] Fight me. One on one.", "hint": "Only the chief fights. The prisoner is safe while you duel.", "go": "duel"},
+        {"id": "sell_out", "say": "[Villainous] Keep them. Pay me instead.", "hint": "You sell the prisoner out. The village will hear of it.", "go": "sold_out"},
+        {"id": "attack", "say": "[Draw your weapon]", "hint": "The whole camp fights you, and the prisoner is in the middle of it.", "go": "fight"}
+      ],
+      "then": [{"if": "captive_dead", "go": "fallen"}, {"if": "hostile", "go": "fight"}]
+    },
+    "bargain": {
+      "leader": "Safe passage through {settlement_name}'s hunting grounds? That's worth more than a pouch of coins. Swear the border stays open for a season, and you can take your villager.",
+      "choices": [
+        {"id": "swear", "say": "You have my word.", "hint": "The prisoner walks free, and so do the raiders.", "go": "sworn_free"},
+        {"id": "attack", "say": "Too steep. I'm taking them by force!", "hint": "The whole camp fights you, and the prisoner is in the middle of it.", "go": "fight"}
+      ],
+      "then": [{"if": "captive_dead", "go": "fallen"}, {"if": "hostile", "go": "fight"}]
+    },
+    "duel": {
+      "party": "duel",
+      "leader": "Ha! Stand back, all of you. Nobody touches this one but me.",
+      "giver": "A duel? With {leader_name}? ...Don't you dare lose.",
+      "goal": {"is": "leader_down", "text": "Beat the raider chief in a duel"},
+      "then": [{"if": "captive_dead", "go": "fallen"}, {"if": "leader_down", "go": "duel_won"}]
+    },
+    "fight": {
+      "party": "fight",
+      "giver": "I can hear it from here. Please, get {captive_name} out of there!",
+      "goal": {"is": "leader_down", "text": "Defeat the chief before the prisoner is hurt"},
+      "then": [{"if": "captive_dead", "go": "fallen"}, {"if": "leader_down", "go": "cage_broken"}]
+    }
+  },
+  "endings": {
+    "chief_named": {
+      "outcome": "success", "party": "ally", "captive": "free",
+      "leader": "A Name. A true one... Cut the ropes. Now, all of you! {player_name} is our chief from tonight, and our chief wants the prisoner home.",
+      "giver": "{captive_name} is home—and swears the raiders walked two steps behind with their spears lowered the whole way. What did you do to them?",
+      "close": "You gave their chief a Name? ...Then {leader_name} owes me an apology, and I mean to get it in person. Thank you. For {captive_name}, and for the rest of it.",
+      "standing": 16, "hearts": 15, "xp": 70, "truce_days": 14
+    },
+    "paid_free": {
+      "outcome": "success", "party": "leave", "captive": "free",
+      "leader": "Pleasure doing business. Cut the ropes! We were never here.",
+      "giver": "{captive_name} is home—bruised, shaken, but alive! {settlement_name} owes you more than coin can ever measure.",
+      "close": "You paid it out of your own pocket? ...Sit. Eat. This house is yours whenever you're near.",
+      "standing": 16, "hearts": 15, "xp": 55
+    },
+    "sworn_free": {
+      "outcome": "negotiated", "party": "leave", "captive": "free",
+      "leader": "Sworn, then. An open border and one loud mouth off my hands. Cut the ropes.",
+      "giver": "{captive_name} is home—bruised, shaken, but alive! {settlement_name} owes you more than coin can ever measure.",
+      "close": "Safe passage for raiders. The guards will hate it. I don't care. {captive_name} is home.",
+      "standing": 12, "hearts": 15, "xp": 55, "audiences": {"criminal_underworld": 3}, "truce_days": 7
+    },
+    "duel_won": {
+      "outcome": "success", "party": "leave", "captive": "free",
+      "leader": "Enough... enough! I yield. Take your villager, {player_name}. You've earned that much.",
+      "giver": "{captive_name} is home—bruised, shaken, but alive! {settlement_name} owes you more than coin can ever measure.",
+      "close": "They say you fought {leader_name} alone while the whole camp watched. The children are already playing it in the street.",
+      "standing": 22, "hearts": 18, "xp": 90, "money": "medium", "title": {"id": "cage_breaker", "name": "Cage-Breaker"}
+    },
+    "cage_broken": {
+      "outcome": "success", "captive": "free",
+      "giver": "{captive_name} is home—bruised, shaken, but alive! {settlement_name} owes you more than coin can ever measure.",
+      "close": "You went in against all of them for one of us. Whatever we have, ask for it.",
+      "standing": 20, "hearts": 18, "xp": 85, "money": "medium"
+    },
+    "fallen": {
+      "outcome": "partial_success", "party": "leave",
+      "giver": "I saw you return alone... {captive_name} didn't survive the camp, did they? We'll carve their name by the stone and remember who tried.",
+      "close": "Go and rest. You went when nobody else would. That counts for something, even today.",
+      "standing": 0, "hearts": 2, "xp": 30
+    },
+    "sold_out": {
+      "outcome": "negotiated", "party": "leave", "captive": "lost",
+      "leader": "Ha! And they call us the monsters. Here's your cut, {player_name}. Now show me those patrol routes.",
+      "giver": "Wait—word from the ridge says you drank with {leader_name} and left {captive_name} in chains!",
+      "close": "Get away from my door!",
+      "spoils": [{"item": "tensura:silver_coin", "count": 12}],
+      "standing": -25, "giver_hearts": -40, "village_hearts": -6, "xp": 40, "audiences": {"criminal_underworld": 15}
+    }
+  }
+}

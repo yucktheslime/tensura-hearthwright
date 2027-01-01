@@ -1,0 +1,498 @@
+{
+ "format_version": 2,
+ "id": "tensura_hearthwright:forbidden_press",
+ "enabled": true,
+ "weight": 1,
+ "category": "story",
+ "difficulty": "medium",
+ "title": {
+  "translate": "story.tensura_hearthwright.forbidden_press.title"
+ },
+ "repeat": {
+  "type": "repeatable"
+ },
+ "giver": {
+  "adult_only": true,
+  "min_hearts": -20
+ },
+ "dialogue": {
+  "offer": {
+   "translate": "story.tensura_hearthwright.forbidden_press.offer",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "accept": {
+   "translate": "story.tensura_hearthwright.forbidden_press.accept",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "decline": {
+   "translate": "story.tensura_hearthwright.forbidden_press.decline"
+  },
+  "failed": {
+   "translate": "story.tensura_hearthwright.forbidden_press.failed",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.go_out": {
+   "translate": "story.tensura_hearthwright.forbidden_press.step.go_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.parley": {
+   "translate": "story.tensura_hearthwright.forbidden_press.step.go_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.fight": {
+   "translate": "story.tensura_hearthwright.forbidden_press.step.fight.giver"
+  },
+  "step.press_licensed": {
+   "translate": "story.tensura_hearthwright.forbidden_press.end.press_licensed.giver"
+  },
+  "close.press_licensed": {
+   "translate": "story.tensura_hearthwright.forbidden_press.end.press_licensed.close"
+  },
+  "step.press_yielded": {
+   "translate": "story.tensura_hearthwright.forbidden_press.end.press_yielded.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "close.press_yielded": {
+   "translate": "story.tensura_hearthwright.forbidden_press.end.press_yielded.close"
+  },
+  "step.secret_copy": {
+   "translate": "story.tensura_hearthwright.forbidden_press.end.secret_copy.giver"
+  },
+  "close.secret_copy": {
+   "translate": "story.tensura_hearthwright.forbidden_press.end.secret_copy.close"
+  },
+  "step.press_broken": {
+   "translate": "story.tensura_hearthwright.forbidden_press.end.press_broken.giver"
+  },
+  "close.press_broken": {
+   "translate": "story.tensura_hearthwright.forbidden_press.end.press_broken.close"
+  },
+  "step.dawn_held": {
+   "translate": "story.tensura_hearthwright.forbidden_press.end.dawn_held.giver"
+  },
+  "close.dawn_held": {
+   "translate": "story.tensura_hearthwright.forbidden_press.end.dawn_held.close"
+  },
+  "in_progress": {
+   "translate": "story.tensura_hearthwright.forbidden_press.step.go_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "ready": {
+   "translate": "story.tensura_hearthwright.forbidden_press.end.press_licensed.giver"
+  },
+  "complete": {
+   "translate": "story.tensura_hearthwright.forbidden_press.end.press_licensed.close"
+  }
+ },
+ "objectives": [
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "forbidden_press",
+   "goal": "found",
+   "text": "story.tensura_hearthwright.forbidden_press.step.go_out.goal"
+  },
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "forbidden_press",
+   "goal": "leader_down",
+   "text": "story.tensura_hearthwright.forbidden_press.step.fight.goal"
+  }
+ ],
+ "rewards": [
+  {
+   "type": "mcaquests:xp",
+   "amount": 15
+  }
+ ],
+ "reputation": {
+  "complete": {
+   "delta": 0
+  }
+ },
+ "turn_in": {
+  "mode": "original_giver"
+ },
+ "conditions": {
+  "type": "tensura_hearthwright:story_open",
+  "story": "forbidden_press"
+ },
+ "failure": {
+  "deadline_ticks": 48000,
+  "fail_on_giver_death": true,
+  "failure_hearts": -3
+ },
+ "narrative": {
+  "archetype": "tensura_hearthwright:forbidden_press",
+  "circumstance_category": "scholarship",
+  "lifestyle_tags": [
+   "story"
+  ],
+  "allow_random_direct_offer": false,
+  "allow_emergent_opportunity": true,
+  "ownership": "personal",
+  "discovery_channel": "conversation",
+  "graph": {
+   "entry": "go_out",
+   "allow_dynamic_substitution": false,
+   "nodes": [
+    {
+     "id": "go_out",
+     "objective_indices": [
+      0
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "forbidden_press",
+        "is": "hostile"
+       }
+      },
+      {
+       "target": "parley",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "forbidden_press",
+        "is": "found"
+       }
+      },
+      {
+       "target": "dawn_missed",
+       "trigger": "condition_met",
+       "priority": 80,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "forbidden_press",
+        "is": "dawn"
+       }
+      }
+     ]
+    },
+    {
+     "id": "parley",
+     "choices": [
+      {
+       "id": "license_press",
+       "label_key": "story.tensura_hearthwright.forbidden_press.step.parley.license_press",
+       "tooltip_key": "story.tensura_hearthwright.forbidden_press.step.parley.license_press.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "forbidden_press",
+        "choice": "license_press"
+       },
+       "next_node": "press_licensed"
+      },
+      {
+       "id": "bluff_inquest",
+       "label_key": "story.tensura_hearthwright.forbidden_press.step.parley.bluff_inquest",
+       "tooltip_key": "story.tensura_hearthwright.forbidden_press.step.parley.bluff_inquest.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "forbidden_press",
+        "choice": "bluff_inquest"
+       },
+       "next_node": "press_yielded"
+      },
+      {
+       "id": "buy_copy",
+       "label_key": "story.tensura_hearthwright.forbidden_press.step.parley.buy_copy",
+       "tooltip_key": "story.tensura_hearthwright.forbidden_press.step.parley.buy_copy.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "forbidden_press",
+        "choice": "buy_copy"
+       },
+       "next_node": "secret_copy"
+      },
+      {
+       "id": "seize_plates",
+       "label_key": "story.tensura_hearthwright.forbidden_press.step.parley.seize_plates",
+       "tooltip_key": "story.tensura_hearthwright.forbidden_press.step.parley.seize_plates.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "forbidden_press",
+        "choice": "seize_plates"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "forbidden_press",
+        "is": "hostile"
+       }
+      },
+      {
+       "target": "dawn_missed",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "forbidden_press",
+        "is": "dawn"
+       }
+      }
+     ]
+    },
+    {
+     "id": "fight",
+     "objective_indices": [
+      1
+     ],
+     "transitions": [
+      {
+       "target": "press_broken",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "forbidden_press",
+        "is": "leader_down"
+       }
+      },
+      {
+       "target": "dawn_held",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "forbidden_press",
+        "is": "dawn"
+       }
+      }
+     ]
+    },
+    {
+     "id": "press_licensed",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.press_licensed",
+     "consequences": [
+      {
+       "reputation_delta": 16,
+       "outcome_tag": "press_licensed"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 75
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 11
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "artisan_guild",
+       "delta": 4
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "religious_institution",
+       "delta": 3
+      },
+      {
+       "type": "mcaquests:grant_title",
+       "title": "tensura_hearthwright:charter_scribe",
+       "scope": "village"
+      }
+     ]
+    },
+    {
+     "id": "press_yielded",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.press_yielded",
+     "consequences": [
+      {
+       "reputation_delta": 15,
+       "outcome_tag": "press_yielded"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 70
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 10
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "easy"
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "religious_institution",
+       "delta": 5
+      }
+     ]
+    },
+    {
+     "id": "secret_copy",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.secret_copy",
+     "consequences": [
+      {
+       "reputation_delta": -6,
+       "outcome_tag": "secret_copy"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 50
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "criminal_underworld",
+       "delta": 4
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "religious_institution",
+       "delta": -6
+      }
+     ]
+    },
+    {
+     "id": "press_broken",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.press_broken",
+     "consequences": [
+      {
+       "reputation_delta": 14,
+       "outcome_tag": "press_broken"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 80
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 9
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "medium"
+      },
+      {
+       "type": "mcaquests:item_pool",
+       "entries": [
+        {
+         "item": "minecraft:book",
+         "count": 3
+        },
+        {
+         "item": "minecraft:emerald",
+         "count": 3
+        }
+       ]
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "religious_institution",
+       "delta": 5
+      }
+     ]
+    },
+    {
+     "id": "dawn_missed",
+     "terminal_outcome": "failure"
+    },
+    {
+     "id": "dawn_held",
+     "terminal_outcome": "partial_success",
+     "complete_dialogue_key": "close.dawn_held",
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 25
+      },
+      {
+       "type": "mcaquests:item_pool",
+       "entries": [
+        {
+         "item": "minecraft:bread",
+         "count": 6
+        },
+        {
+         "item": "minecraft:iron_ingot",
+         "count": 2
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

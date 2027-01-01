@@ -105,6 +105,7 @@ public record HearthwrightBodyData(
         public HearthwrightBodyData decode(ByteBuf buf) {
             String modeId = ByteBufCodecs.STRING_UTF8.decode(buf);
             int count = ByteBufCodecs.VAR_INT.decode(buf);
+            if (count < 0 || count > 64) throw new io.netty.handler.codec.DecoderException("Bad slider count " + count);
             int[] raw = new int[HearthwrightDirectSliders.Axis.values().length];
             for (int i = 0; i < count; i++) {
                 int v = ByteBufCodecs.VAR_INT.decode(buf);

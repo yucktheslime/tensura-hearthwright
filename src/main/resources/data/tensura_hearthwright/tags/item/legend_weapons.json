@@ -1,0 +1,49 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "#c:tools/melee_weapon",
+      "required": false
+    },
+    {
+      "id": "#c:tools/ranged_weapon",
+      "required": false
+    },
+    {
+      "id": "#minecraft:swords",
+      "required": false
+    },
+    {
+      "id": "#minecraft:axes",
+      "required": false
+    },
+    {
+      "id": "#tensura_hearthwright:legend_shooters",
+      "required": false
+    },
+    {
+      "id": "#tensura:short_swords",
+      "required": false
+    },
+    {
+      "id": "#tensura:long_swords",
+      "required": false
+    },
+    {
+      "id": "#tensura:great_swords",
+      "required": false
+    },
+    {
+      "id": "#tensura:fist_weapons",
+      "required": false
+    },
+    {
+      "id": "#tensura:ranged_enchantable",
+      "required": false
+    },
+    {
+      "id": "#irons_spellbooks:staff",
+      "required": false
+    }
+  ]
+}

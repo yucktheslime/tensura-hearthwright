@@ -1,0 +1,29 @@
+{
+ "format_version":1,
+ "id":"tensura_hearthwright:watch_patrol",
+ "enabled":true,
+ "weight":1,
+ "category":"combat",
+ "difficulty":"easy",
+ "repeat":{"type":"once"},
+ "giver":{"adult_only":true},
+ "title":{"translate":"hearthwright.roleplay.watch_patrol.title"},
+ "dialogue":{
+   "offer":{"translate":"hearthwright.roleplay.watch_patrol.offer"},
+   "accept":{"translate":"hearthwright.roleplay.watch_patrol.accept"},
+   "decline":{"translate":"hearthwright.roleplay.watch_patrol.decline"},
+   "in_progress":{"translate":"hearthwright.roleplay.watch_patrol.progress"},
+   "ready":{"translate":"hearthwright.roleplay.watch_patrol.ready"},
+   "complete":{"translate":"hearthwright.roleplay.watch_patrol.complete"}
+ },
+ "objectives":[{"type":"mcaquests:kill_entity","entity":"minecraft:zombie","count":3}],
+ "rewards":[{"type":"mcaquests:xp","amount":15},{"type":"mcaquests:hearts","amount":4}],
+ "narrative":{
+  "archetype":"tensura_hearthwright:watch_patrol",
+  "circumstance_category":"safety",
+  "allow_random_direct_offer":false,
+  "allow_emergent_opportunity":true,
+  "ownership":"personal",
+  "discovery_channel":"conversation"
+ }
+}

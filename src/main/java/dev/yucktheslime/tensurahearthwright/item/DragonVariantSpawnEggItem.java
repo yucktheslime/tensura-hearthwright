@@ -74,6 +74,13 @@ public final class DragonVariantSpawnEggItem extends Item {
         float yaw = player != null ? (player.getYRot() + 180.0f) % 360.0f : 0.0f;
         UUID owner = player != null ? player.getUUID() : null;
 
+        if (kind == Kind.TRUE_DRAGON) {
+            var seat = dev.yucktheslime.tensurahearthwright.modules.dragon.DragonThrones.takenBy(sl, variantId, null);
+            if (seat != null) {
+                if (player != null) player.displayClientMessage(Component.literal(seat.name() + " still lives. There can only be one.").withStyle(ChatFormatting.RED), true);
+                return InteractionResult.FAIL;
+            }
+        }
         Entity spawned = spawnVariant(sl, spawnPos.getX() + 0.5, spawnPos.getY(), spawnPos.getZ() + 0.5, yaw, owner);
         if (spawned == null) {
             return InteractionResult.FAIL;
@@ -95,7 +102,12 @@ public final class DragonVariantSpawnEggItem extends Item {
                 td.configureSpecies(variantId, false);
                 td.setPersistenceRequired();
                 td.moveTo(x, y, z, yaw, 0.0f);
-                sl.addFreshEntity(td);
+                // Honor insertion failure, including event cancellation after DragonThrones has
+                // already observed this provisional entity. Release only this new UUID's claim.
+                if (!sl.addFreshEntity(td)) {
+                    dev.yucktheslime.tensurahearthwright.modules.dragon.DragonThrones.leave(sl, td.getUUID());
+                    yield null;
+                }
                 yield td;
             }
             case SECONDARY_DRAGON -> {
@@ -104,8 +116,8 @@ public final class DragonVariantSpawnEggItem extends Item {
                 sd.configureSpecies(variantId);
                 sd.setPersistenceRequired();
                 sd.moveTo(x, y, z, yaw, 0.0f);
-                sl.addFreshEntity(sd);
-                yield sd;
+                // Honor the actual insertion result; callers consume only a successfully placed egg.
+                yield sl.addFreshEntity(sd) ? sd : null;
             }
             case HATCHLING -> {
                 DragonHatchlingEntity h = ModEntities.DRAGON_HATCHLING.get().create(sl);
@@ -113,8 +125,8 @@ public final class DragonVariantSpawnEggItem extends Item {
                 h.configureElement(variantId, owner);
                 h.setPersistenceRequired();
                 h.moveTo(x, y, z, yaw, 0.0f);
-                sl.addFreshEntity(h);
-                yield h;
+                // Honor the actual insertion result; callers consume only a successfully placed egg.
+                yield sl.addFreshEntity(h) ? h : null;
             }
         };
     }
@@ -126,6 +138,7 @@ public final class DragonVariantSpawnEggItem extends Item {
                 Direction dir = source.state().getValue(DispenserBlock.FACING);
                 ServerLevel sl = source.level();
                 BlockPos target = source.pos().relative(dir);
+                if (kind == Kind.TRUE_DRAGON && dev.yucktheslime.tensurahearthwright.modules.dragon.DragonThrones.takenBy(sl, variantId, null) != null) return stack;
                 Entity spawned = spawnVariant(sl, target.getX() + 0.5, target.getY(), target.getZ() + 0.5, dir.toYRot(), null);
                 if (spawned != null) {
                     stack.shrink(1);

@@ -1,0 +1,39 @@
+{
+  "comment": "Scale tiers for Cross Reverie. Page.tier remains unlock progression. ORDINARY is untiered combat.",
+  "ordinary": [
+    "flight",
+    "dark_arc_seek",
+    "black_hole_arrow",
+    "absolute_zero",
+    "flare_burst",
+    "black_well",
+    "shining_lance",
+    "darkness_lance",
+    "infinity_detonation",
+    "dark_press",
+    "naraku",
+    "dark_bullet",
+    "heavens_fall",
+    "matoi_izuna",
+    "magic_mine",
+    "freeze_zone",
+    "cross_blizzard",
+    "lightning_bullet",
+    "aero_shredder"
+  ],
+  "boss_buster": [
+    "annihilation_sphere",
+    "multiplex_magic",
+    "gravity_abyss",
+    "apocalypse_abyss"
+  ],
+  "biome_buster": [
+    "white_nova"
+  ],
+  "world_buster": ["abyssal_throne"],
+  "headliners": {
+    "boss_buster": "gravity_abyss",
+    "biome_buster": "white_nova",
+    "world_buster": "abyssal_throne"
+  }
+}

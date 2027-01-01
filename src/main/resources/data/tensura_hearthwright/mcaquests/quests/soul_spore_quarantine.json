@@ -1,0 +1,491 @@
+{
+ "format_version": 2,
+ "id": "tensura_hearthwright:soul_spore_quarantine",
+ "enabled": true,
+ "weight": 1,
+ "category": "story",
+ "difficulty": "medium",
+ "title": {
+  "translate": "story.tensura_hearthwright.soul_spore_quarantine.title"
+ },
+ "repeat": {
+  "type": "repeatable"
+ },
+ "giver": {
+  "adult_only": true,
+  "min_hearts": -20
+ },
+ "dialogue": {
+  "offer": {
+   "translate": "story.tensura_hearthwright.soul_spore_quarantine.offer",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "accept": {
+   "translate": "story.tensura_hearthwright.soul_spore_quarantine.accept",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "decline": {
+   "translate": "story.tensura_hearthwright.soul_spore_quarantine.decline"
+  },
+  "failed": {
+   "translate": "story.tensura_hearthwright.soul_spore_quarantine.failed",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.go_out": {
+   "translate": "story.tensura_hearthwright.soul_spore_quarantine.step.go_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.parley": {
+   "translate": "story.tensura_hearthwright.soul_spore_quarantine.step.go_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.fight": {
+   "translate": "story.tensura_hearthwright.soul_spore_quarantine.step.fight.giver"
+  },
+  "step.fever_contained": {
+   "translate": "story.tensura_hearthwright.soul_spore_quarantine.end.fever_contained.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "close.fever_contained": {
+   "translate": "story.tensura_hearthwright.soul_spore_quarantine.end.fever_contained.close"
+  },
+  "step.haze_purged": {
+   "translate": "story.tensura_hearthwright.soul_spore_quarantine.end.haze_purged.giver"
+  },
+  "close.haze_purged": {
+   "translate": "story.tensura_hearthwright.soul_spore_quarantine.end.haze_purged.close",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.relocated_clean": {
+   "translate": "story.tensura_hearthwright.soul_spore_quarantine.end.relocated_clean.giver"
+  },
+  "close.relocated_clean": {
+   "translate": "story.tensura_hearthwright.soul_spore_quarantine.end.relocated_clean.close"
+  },
+  "step.watch_broken": {
+   "translate": "story.tensura_hearthwright.soul_spore_quarantine.end.watch_broken.giver"
+  },
+  "close.watch_broken": {
+   "translate": "story.tensura_hearthwright.soul_spore_quarantine.end.watch_broken.close"
+  },
+  "step.dawn_held": {
+   "translate": "story.tensura_hearthwright.soul_spore_quarantine.end.dawn_held.giver"
+  },
+  "close.dawn_held": {
+   "translate": "story.tensura_hearthwright.soul_spore_quarantine.end.dawn_held.close"
+  },
+  "in_progress": {
+   "translate": "story.tensura_hearthwright.soul_spore_quarantine.step.go_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "ready": {
+   "translate": "story.tensura_hearthwright.soul_spore_quarantine.end.fever_contained.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "complete": {
+   "translate": "story.tensura_hearthwright.soul_spore_quarantine.end.fever_contained.close"
+  }
+ },
+ "objectives": [
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "soul_spore_quarantine",
+   "goal": "found",
+   "text": "story.tensura_hearthwright.soul_spore_quarantine.step.go_out.goal"
+  },
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "soul_spore_quarantine",
+   "goal": "leader_down",
+   "text": "story.tensura_hearthwright.soul_spore_quarantine.step.fight.goal"
+  }
+ ],
+ "rewards": [
+  {
+   "type": "mcaquests:xp",
+   "amount": 15
+  }
+ ],
+ "reputation": {
+  "complete": {
+   "delta": 0
+  }
+ },
+ "turn_in": {
+  "mode": "original_giver"
+ },
+ "conditions": {
+  "type": "tensura_hearthwright:story_open",
+  "story": "soul_spore_quarantine"
+ },
+ "failure": {
+  "deadline_ticks": 48000,
+  "fail_on_giver_death": true,
+  "failure_hearts": -3
+ },
+ "narrative": {
+  "archetype": "tensura_hearthwright:soul_spore_quarantine",
+  "circumstance_category": "health",
+  "lifestyle_tags": [
+   "story"
+  ],
+  "allow_random_direct_offer": false,
+  "allow_emergent_opportunity": true,
+  "ownership": "personal",
+  "discovery_channel": "conversation",
+  "graph": {
+   "entry": "go_out",
+   "allow_dynamic_substitution": false,
+   "nodes": [
+    {
+     "id": "go_out",
+     "objective_indices": [
+      0
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "soul_spore_quarantine",
+        "is": "hostile"
+       }
+      },
+      {
+       "target": "parley",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "soul_spore_quarantine",
+        "is": "found"
+       }
+      },
+      {
+       "target": "dawn_missed",
+       "trigger": "condition_met",
+       "priority": 80,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "soul_spore_quarantine",
+        "is": "dawn"
+       }
+      }
+     ]
+    },
+    {
+     "id": "parley",
+     "choices": [
+      {
+       "id": "fund_salve",
+       "label_key": "story.tensura_hearthwright.soul_spore_quarantine.step.parley.fund_salve",
+       "tooltip_key": "story.tensura_hearthwright.soul_spore_quarantine.step.parley.fund_salve.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "soul_spore_quarantine",
+        "choice": "fund_salve"
+       },
+       "next_node": "fever_contained"
+      },
+      {
+       "id": "bring_stone",
+       "label_key": "story.tensura_hearthwright.soul_spore_quarantine.step.parley.bring_stone",
+       "tooltip_key": "story.tensura_hearthwright.soul_spore_quarantine.step.parley.bring_stone.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "soul_spore_quarantine",
+        "choice": "bring_stone"
+       },
+       "next_node": "haze_purged"
+      },
+      {
+       "id": "bluff_move",
+       "label_key": "story.tensura_hearthwright.soul_spore_quarantine.step.parley.bluff_move",
+       "tooltip_key": "story.tensura_hearthwright.soul_spore_quarantine.step.parley.bluff_move.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "soul_spore_quarantine",
+        "choice": "bluff_move"
+       },
+       "next_node": "relocated_clean"
+      },
+      {
+       "id": "break_line",
+       "label_key": "story.tensura_hearthwright.soul_spore_quarantine.step.parley.break_line",
+       "tooltip_key": "story.tensura_hearthwright.soul_spore_quarantine.step.parley.break_line.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "soul_spore_quarantine",
+        "choice": "break_line"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "soul_spore_quarantine",
+        "is": "hostile"
+       }
+      },
+      {
+       "target": "dawn_missed",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "soul_spore_quarantine",
+        "is": "dawn"
+       }
+      }
+     ]
+    },
+    {
+     "id": "fight",
+     "objective_indices": [
+      1
+     ],
+     "transitions": [
+      {
+       "target": "watch_broken",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "soul_spore_quarantine",
+        "is": "leader_down"
+       }
+      },
+      {
+       "target": "dawn_held",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "soul_spore_quarantine",
+        "is": "dawn"
+       }
+      }
+     ]
+    },
+    {
+     "id": "fever_contained",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.fever_contained",
+     "consequences": [
+      {
+       "reputation_delta": 16,
+       "outcome_tag": "fever_contained"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 75
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 12
+      },
+      {
+       "type": "mcaquests:grant_title",
+       "title": "tensura_hearthwright:fever_warden",
+       "scope": "village"
+      }
+     ]
+    },
+    {
+     "id": "haze_purged",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.haze_purged",
+     "consequences": [
+      {
+       "reputation_delta": 22,
+       "outcome_tag": "haze_purged"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 110
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 15
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "medium"
+      },
+      {
+       "type": "mcaquests:grant_title",
+       "title": "tensura_hearthwright:spore_cleanser",
+       "scope": "village"
+      }
+     ]
+    },
+    {
+     "id": "relocated_clean",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.relocated_clean",
+     "consequences": [
+      {
+       "reputation_delta": 14,
+       "outcome_tag": "relocated_clean"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 70
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 10
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "easy"
+      }
+     ]
+    },
+    {
+     "id": "watch_broken",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.watch_broken",
+     "consequences": [
+      {
+       "reputation_delta": -4,
+       "outcome_tag": "watch_broken"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 65
+      },
+      {
+       "type": "mcaquests:item_pool",
+       "entries": [
+        {
+         "item": "minecraft:iron_ingot",
+         "count": 3
+        },
+        {
+         "item": "minecraft:emerald",
+         "count": 2
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "dawn_missed",
+     "terminal_outcome": "failure"
+    },
+    {
+     "id": "dawn_held",
+     "terminal_outcome": "partial_success",
+     "complete_dialogue_key": "close.dawn_held",
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 25
+      },
+      {
+       "type": "mcaquests:item_pool",
+       "entries": [
+        {
+         "item": "minecraft:bread",
+         "count": 6
+        },
+        {
+         "item": "minecraft:iron_ingot",
+         "count": 2
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

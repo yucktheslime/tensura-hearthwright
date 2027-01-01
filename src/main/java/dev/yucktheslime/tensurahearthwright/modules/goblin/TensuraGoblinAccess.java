@@ -2,6 +2,7 @@ package dev.yucktheslime.tensurahearthwright.modules.goblin;
 
 import dev.yucktheslime.tensurahearthwright.compat.McaBridge;
 import dev.yucktheslime.tensurahearthwright.compat.TensuraBridge;
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
@@ -12,6 +13,9 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 
 import java.lang.reflect.Method;
 import java.util.Optional;
@@ -44,6 +48,7 @@ public final class TensuraGoblinAccess {
     public static final String TAG_ESCAPE = "hw_goblin_escape_ticks";
     public static final String TAG_SHIELD_CD = "hw_goblin_shield_cd";
     public static final String TAG_RALLY_CD = "hw_goblin_rally_cd";
+    public static final String TAG_BIG = "hw_goblin_big";
     public static final String TAG_FROM_BABY = "hw_goblin_raised";
 
     public static final String ROLE_LEADER = "leader";
@@ -132,7 +137,13 @@ public final class TensuraGoblinAccess {
         return tag.contains("Gender") && tag.getInt("Gender") == GENDER_FEMALE;
     }
 
+    /** Strong like a hobgoblin: either Tensura's own, or one of our big goblins. */
     public static boolean isHobgoblin(Entity e) {
+        return isTensuraGoblin(e) && (e.getPersistentData().getBoolean(TAG_BIG) || isNativeHobgoblin(e));
+    }
+
+    /** Has Tensura's own hobgoblin body. */
+    public static boolean isNativeHobgoblin(Entity e) {
         if (!isTensuraGoblin(e)) return false;
         probe(e);
         if (mIsHobgoblin != null) {
@@ -157,15 +168,28 @@ public final class TensuraGoblinAccess {
         }
     }
 
-    public static void setHobgoblin(Entity e) {
+    /** Raiders, camps and goblin kings need Tensura's goblin mind. They stay goblins to look at, only bigger and stronger. */
+    public static void makeBig(LivingEntity e) {
         if (!isTensuraGoblin(e)) return;
         probe(e);
         if (mSetEvolution != null) {
             try {
-                mSetEvolution.invoke(e, 1);
+                mSetEvolution.invoke(e, 0);
             } catch (Throwable ignored) {
             }
         }
+        if (e.getPersistentData().getBoolean(TAG_BIG)) return;
+        e.getPersistentData().putBoolean(TAG_BIG, true);
+        grow(e, Attributes.SCALE, 0.2);
+        grow(e, Attributes.MAX_HEALTH, 0.5);
+        grow(e, Attributes.ATTACK_DAMAGE, 0.3);
+        e.setHealth(e.getMaxHealth());
+    }
+
+    private static void grow(LivingEntity e, Holder<Attribute> what, double share) {
+        var a = e.getAttribute(what);
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath("tensura_hearthwright", "big_goblin");
+        if (a != null && a.getModifier(id) == null) a.addPermanentModifier(new AttributeModifier(id, share, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
     }
 
     public static boolean isTamedOrNamed(Entity e) {
@@ -202,7 +226,7 @@ public final class TensuraGoblinAccess {
         if (gender == GENDER_MALE && !isMaleGoblin(mob)) return null;
         if (gender == GENDER_FEMALE && !isFemaleGoblin(mob)) return null;
         if (hobgoblin) {
-            setHobgoblin(mob);
+            makeBig(mob);
             if (!isHobgoblin(mob)) return null;
         }
         if (mob.isBaby()) return null;

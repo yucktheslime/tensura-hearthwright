@@ -66,6 +66,7 @@ public final class HollowDragonEggItem extends Item {
         if ("chaos".equals(elementId)) {
             egg.markRitualChaosEgg();
         }
+        dev.yucktheslime.tensurahearthwright.modules.dragon.growth.DragonEggPickup.restore(stack, egg);
         egg.setPersistenceRequired();
         egg.moveTo(spawnPos.getX() + 0.5, spawnPos.getY(), spawnPos.getZ() + 0.5, yaw, 0.0f);
         sl.addFreshEntity(egg);

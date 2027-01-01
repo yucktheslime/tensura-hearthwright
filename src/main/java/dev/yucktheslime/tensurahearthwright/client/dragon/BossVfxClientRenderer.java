@@ -18,6 +18,7 @@ import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
@@ -76,9 +77,6 @@ public final class BossVfxClientRenderer {
     );
     private static final ResourceLocation RADIAL_GLOW_TEX = ResourceLocation.fromNamespaceAndPath(
         TensuraHearthwrightMod.MOD_ID, "textures/vfx/breath_radial_glow.png"
-    );
-    private static final ResourceLocation MAGIC_CIRCLE_TEX = ResourceLocation.fromNamespaceAndPath(
-        TensuraHearthwrightMod.MOD_ID, "textures/vfx/magic_circle.png"
     );
 
     private static final RenderType SOLID_CORE_TYPE = RenderType.create(
@@ -153,43 +151,15 @@ public final class BossVfxClientRenderer {
             .createCompositeState(false)
     );
 
-    private static final RenderType MAGIC_CIRCLE_TRANSLUCENT_TYPE = RenderType.create(
-        "hw_magic_circle_base",
-        DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP,
-        VertexFormat.Mode.QUADS,
-        512,
-        false,
-        false,
-        RenderType.CompositeState.builder()
-            .setShaderState(RenderStateShard.POSITION_COLOR_TEX_LIGHTMAP_SHADER)
-            .setTextureState(new RenderStateShard.TextureStateShard(MAGIC_CIRCLE_TEX, true, false))
-            .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
-            .setWriteMaskState(RenderStateShard.COLOR_WRITE)
-            .setDepthTestState(RenderStateShard.LEQUAL_DEPTH_TEST)
-            .setCullState(RenderStateShard.NO_CULL)
-            .setLightmapState(RenderStateShard.LIGHTMAP)
-            .createCompositeState(false)
-    );
 
-    private static final RenderType MAGIC_CIRCLE_ADDITIVE_TYPE = RenderType.create(
-        "hw_magic_circle_glow",
-        DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP,
-        VertexFormat.Mode.QUADS,
-        512,
-        false,
-        false,
-        RenderType.CompositeState.builder()
-            .setShaderState(RenderStateShard.POSITION_COLOR_TEX_LIGHTMAP_SHADER)
-            .setTextureState(new RenderStateShard.TextureStateShard(MAGIC_CIRCLE_TEX, true, false))
-            .setTransparencyState(RenderStateShard.ADDITIVE_TRANSPARENCY)
-            .setWriteMaskState(RenderStateShard.COLOR_WRITE)
-            .setDepthTestState(RenderStateShard.LEQUAL_DEPTH_TEST)
-            .setCullState(RenderStateShard.NO_CULL)
-            .setLightmapState(RenderStateShard.LIGHTMAP)
-            .createCompositeState(false)
-    );
 
     private record ElementPalette(int coreRgb, int midRgb, int haloRgb, int circleRgb) {}
+
+    /** The Elemental dragon mixes every element, so its breath runs through all the colors. */
+    private static ElementPalette rainbow(float seconds) {
+        float hue = seconds * 0.6f % 1f;
+        return new ElementPalette(0xFFFDF5, Mth.hsvToRgb(hue, 0.75f, 1f), Mth.hsvToRgb((hue + 0.33f) % 1f, 0.85f, 1f), Mth.hsvToRgb((hue + 0.66f) % 1f, 0.7f, 1f));
+    }
 
     private static ElementPalette paletteFor(String elementId) {
         String e = BossCombatVfxData.canonicalElement(elementId);
@@ -302,12 +272,12 @@ public final class BossVfxClientRenderer {
                         // just in front of this species' snout tip, centred on the open mouth gap.
                         float sc = Math.max(0.3f, visualScale);
                         float[] snout = snoutProfile(tds.getSpecies());
-                        double desiredStartFwd = snout[0] * sc + SNOUT_FRONT_GAP * sc;
-                        double extraFwd = desiredStartFwd - DRAGON_ANCHOR_FORWARD * sc - MUZZLE_FORWARD_OFFSET;
+                        // The anchor already is the mouth of the turned head, so only step back to where the beam's mesh begins.
+                        double extraFwd = (snout[0] - DRAGON_ANCHOR_FORWARD + SNOUT_FRONT_GAP) * sc - MUZZLE_FORWARD_OFFSET;
                         Vec3 dir = pose.direction();
                         wx += dir.x * extraFwd;
                         wz += dir.z * extraFwd;
-                        wy = caster.getY() + snout[1] * sc + dir.y * extraFwd;
+                        wy = pose.origin().y + dir.y * extraFwd;
                     } else {
                         wy = pose.origin().y;
                     }
@@ -346,13 +316,17 @@ public final class BossVfxClientRenderer {
                 boolean isFocused = ph.contains("focused");
                 boolean isStardust = ph.contains("stardust");
 
-                // 1. Glowing layered arcane magic circle on the ground beneath the caster's feet
-                if (hasCasterGround && isCharge && SuperPatchConfig.DRAGON_SPELL_CIRCLES_ENABLED.get()) {
-                    float circleRadius = humanoid
-                        ? (2.0f * Math.max(0.85f, visualScale))
-                        : ((isStardust ? 5.2f : 4.4f) * Math.max(0.85f, visualScale));
-                    drawGroundMagicCircle(poseStack, buffers, cam, groundX, groundY, groundZ,
-                        circleRadius, pal, timeSec, progress, isCharge, isRelease);
+                // 1. The element's own sigils: a seal under the dragon, and rings in front of its mouth (drawn with the beam below)
+                Entity sigilCaster = d.casterEntityId() >= 0 ? mc.level.getEntity(d.casterEntityId()) : null;
+                boolean sigils = SuperPatchConfig.DRAGON_SPELL_CIRCLES_ENABLED.get();
+                String sigilKey = DragonSigil.key(sigilCaster, d.elementId());
+                if (DragonSigil.RAINBOW.equals(sigilKey)) pal = rainbow(timeSec);
+                if (sigils && hasCasterGround) {
+                    float circleRadius = humanoid ? 2.0f * Math.max(0.85f, visualScale) : (isStardust ? 9.0f : 7.5f) * Math.max(0.6f, visualScale);
+                    poseStack.pushPose();
+                    poseStack.translate(groundX - cam.x, groundY - cam.y, groundZ - cam.z);
+                    DragonSigil.ground(poseStack, buffers, sigilKey, circleRadius, timeSec, progress, isCharge, isRelease);
+                    poseStack.popPose();
                 }
 
                 // 2. True 3D volumetric cone + hemispherical-to-half-cylinder muzzle volume
@@ -370,6 +344,7 @@ public final class BossVfxClientRenderer {
 
                 drawVolumetricBreathBeam(poseStack, buffers, pal, camLocal, camRot, yaw, pitch,
                     fullLen, fullCoreR, timeSec, progress, isCharge, isRelease, isFocused, isStardust);
+                if (sigils) DragonSigil.mouth(poseStack, buffers, sigilKey, humanoid ? 0.45f : Math.max(0.6f, visualScale), timeSec, progress, isCharge, isRelease);
 
                 poseStack.popPose();
                 continue;
@@ -398,12 +373,9 @@ public final class BossVfxClientRenderer {
                     float l = Math.max(4.0f, d.scaleZ() * 2.5f) * (0.3f + 0.7f * env);
                     drawGroundPlane(poseStack, buffers, baseTex, glowTex, w, l, alpha);
                 }
-                case ELEMENTAL_SPIRE -> {
-                    float h = Math.max(3.2f, d.scaleY() * 2.8f) * env;
-                    float r = Math.max(0.9f, d.scaleX() * 0.9f) * (0.5f + 0.5f * env);
-                    poseStack.mulPose(Axis.YP.rotationDegrees(progress * 270.0f));
-                    drawVerticalSpire(poseStack, buffers, baseTex, glowTex, r, h, alpha);
-                }
+                // No shape of its own: a square plate, later a cone, stood around whoever the dragon aimed at and looked like a mistake.
+                // The element's sparks spiral up there instead, see NativeSpellVfxClientBridge.
+                case ELEMENTAL_SPIRE -> {}
                 case CHAOS_RIFT -> {
                     float r = Math.max(2.2f, d.scaleX() * 1.8f) * env;
                     poseStack.translate(0.0, 1.8, 0.0);
@@ -423,71 +395,6 @@ public final class BossVfxClientRenderer {
         v.rotateY((float) Math.toRadians(yawDeg));
         v.rotateX((float) Math.toRadians(-pitchDeg));
         return v;
-    }
-
-    private static void drawGroundMagicCircle(PoseStack ps, MultiBufferSource.BufferSource buffers,
-                                              Vec3 cam, double gx, double gy, double gz,
-                                              float baseRadius, ElementPalette pal,
-                                              float timeSec, float progress,
-                                              boolean isCharge, boolean isRelease) {
-        float scaleAnim;
-        float alphaAnim;
-        if (isCharge) {
-            float u = smoothstep(Math.min(1.0f, progress * 1.25f));
-            scaleAnim = 0.40f + 0.60f * u;
-            alphaAnim = 0.30f + 0.65f * u;
-        } else if (isRelease) {
-            float u = 1.0f - smoothstep(progress);
-            scaleAnim = 1.0f + 0.06f * progress;
-            alphaAnim = Math.max(0.0f, u * 0.90f);
-        } else {
-            scaleAnim = 1.0f + 0.02f * (float) Math.sin(timeSec * 6.5f);
-            alphaAnim = 0.92f;
-        }
-        if (alphaAnim <= 0.01f) return;
-
-        float rOuter = baseRadius * scaleAnim;
-        float rInner = rOuter * 0.72f;
-        float spinOuter = (timeSec * 28.0f) % 360.0f;
-        float spinInner = (-timeSec * 48.0f) % 360.0f;
-
-        int cr = (pal.circleRgb >> 16) & 0xFF;
-        int cg = (pal.circleRgb >> 8) & 0xFF;
-        int cb = pal.circleRgb & 0xFF;
-
-        int hr = (pal.haloRgb >> 16) & 0xFF;
-        int hg = (pal.haloRgb >> 8) & 0xFF;
-        int hb = pal.haloRgb & 0xFF;
-
-        ps.pushPose();
-        ps.translate(gx - cam.x, gy - cam.y, gz - cam.z);
-
-        // Layer A: Crisp outer translucent arcane rune ring
-        ps.pushPose();
-        ps.mulPose(Axis.YP.rotationDegrees(spinOuter));
-        VertexConsumer baseVc = buffers.getBuffer(MAGIC_CIRCLE_TRANSLUCENT_TYPE);
-        addHorizontalCircleQuad(baseVc, ps.last().pose(), rOuter, 0.0f, cr, cg, cb, clampByte(alphaAnim * 0.88f));
-        ps.popPose();
-        buffers.endBatch(MAGIC_CIRCLE_TRANSLUCENT_TYPE);
-
-        // Layer B: Counter-rotating additive inner rune sigil (richly tinted so runes stay razor-sharp, never washed out)
-        ps.pushPose();
-        ps.mulPose(Axis.YP.rotationDegrees(spinInner));
-        VertexConsumer glowVc = buffers.getBuffer(MAGIC_CIRCLE_ADDITIVE_TYPE);
-        addHorizontalCircleQuad(glowVc, ps.last().pose(), rOuter * 1.03f, 0.015f, hr, hg, hb, clampByte(alphaAnim * 0.42f));
-        addHorizontalCircleQuad(glowVc, ps.last().pose(), rInner, 0.03f, cr, cg, cb, clampByte(alphaAnim * 0.52f));
-        ps.popPose();
-        buffers.endBatch(MAGIC_CIRCLE_ADDITIVE_TYPE);
-
-        ps.popPose();
-    }
-
-    private static void addHorizontalCircleQuad(VertexConsumer vc, Matrix4f m, float r, float y,
-                                                int cr, int cg, int cb, int a) {
-        vc.addVertex(m, -r, y, -r).setColor(cr, cg, cb, a).setUv(0f, 0f).setLight(LightTexture.FULL_BRIGHT);
-        vc.addVertex(m, -r, y,  r).setColor(cr, cg, cb, a).setUv(0f, 1f).setLight(LightTexture.FULL_BRIGHT);
-        vc.addVertex(m,  r, y,  r).setColor(cr, cg, cb, a).setUv(1f, 1f).setLight(LightTexture.FULL_BRIGHT);
-        vc.addVertex(m,  r, y, -r).setColor(cr, cg, cb, a).setUv(1f, 0f).setLight(LightTexture.FULL_BRIGHT);
     }
 
     private static void drawVolumetricBreathBeam(PoseStack ps, MultiBufferSource.BufferSource buffers,
@@ -802,58 +709,47 @@ public final class BossVfxClientRenderer {
             .setLight(LightTexture.FULL_BRIGHT).setNormal(0,1,0);
     }
 
+    /*
+     * The pictures for these two fill their whole rectangle, and the "eyes" pass ignores see-through parts, so on flat squares they showed up as
+     * spinning plates. They are drawn on round shapes now that fade out before every edge.
+     */
+    private static VertexConsumer pass(MultiBufferSource buffers, ResourceLocation baseTex, ResourceLocation glowTex, int pass) {
+        return buffers.getBuffer(pass == 0 ? RenderType.entityTranslucent(baseTex) : RenderType.entityTranslucentEmissive(glowTex));
+    }
+
     private static void drawGroundPlane(PoseStack ps, MultiBufferSource buffers, ResourceLocation baseTex, ResourceLocation glowTex,
                                         float w, float l, float alpha) {
         for (int pass = 0; pass < 2; pass++) {
-            VertexConsumer vc = buffers.getBuffer(pass == 0 ? RenderType.entityTranslucent(baseTex) : RenderType.eyes(glowTex));
-            int a = (int) (Math.max(0.05f, Math.min(1.0f, pass == 0 ? alpha : alpha * 0.95f)) * 255);
-            Matrix4f m = ps.last().pose();
-            float y = pass == 0 ? 0.08f : 0.11f;
-            addQuad(vc, m, -w, y, -l * 0.5f, w, y, -l * 0.5f, w, y, l * 0.5f, -w, y, l * 0.5f, a);
-        }
-    }
-
-    private static void drawVerticalSpire(PoseStack ps, MultiBufferSource buffers, ResourceLocation baseTex, ResourceLocation glowTex,
-                                          float r, float h, float alpha) {
-        for (int pass = 0; pass < 2; pass++) {
-            VertexConsumer vc = buffers.getBuffer(pass == 0 ? RenderType.entityTranslucent(baseTex) : RenderType.eyes(glowTex));
-            int a = (int) (Math.max(0.05f, Math.min(1.0f, pass == 0 ? alpha : alpha * 0.9f)) * 255);
-            Matrix4f m = ps.last().pose();
-            addQuad(vc, m, -r, 0, 0, r, 0, 0, r * 0.25f, h, 0, -r * 0.25f, h, 0, a);
-            addQuad(vc, m, 0, 0, -r, 0, 0, r, 0, h, r * 0.25f, 0, h, -r * 0.25f, a);
+            fadedDisc(pass(buffers, baseTex, glowTex, pass), ps.last().pose(), w, l * 0.5f, true, false, pass == 0 ? 0.08f : 0.11f, clampByte(alpha));
         }
     }
 
     private static void drawRiftDiscs(PoseStack ps, MultiBufferSource buffers, ResourceLocation baseTex, ResourceLocation glowTex,
                                       float r, float alpha) {
         for (int pass = 0; pass < 2; pass++) {
-            VertexConsumer vc = buffers.getBuffer(pass == 0 ? RenderType.entityTranslucent(baseTex) : RenderType.eyes(glowTex));
-            int a = (int) (Math.max(0.05f, Math.min(1.0f, pass == 0 ? alpha : alpha * 0.95f)) * 255);
-            Matrix4f m = ps.last().pose();
-            addQuad(vc, m, -r, -r, 0, r, -r, 0, r, r, 0, -r, r, 0, a);
-            addQuad(vc, m, 0, -r, -r, 0, -r, r, 0, r, r, 0, r, -r, a);
+            VertexConsumer vc = pass(buffers, baseTex, glowTex, pass);
+            fadedDisc(vc, ps.last().pose(), r, r, false, false, 0f, clampByte(alpha));
+            fadedDisc(vc, ps.last().pose(), r, r, false, true, 0f, clampByte(alpha));
         }
     }
 
-    private static void addQuad(VertexConsumer vc, Matrix4f m,
-                                float x0, float y0, float z0,
-                                float x1, float y1, float z1,
-                                float x2, float y2, float z2,
-                                float x3, float y3, float z3,
-                                int alpha) {
-        addQuadUv(vc, m, x0, y0, z0, x1, y1, z1, x2, y2, z2, x3, y3, z3, 0f, 0f, 1f, 1f, alpha);
+    /** An oval with its colour in a ring: faint in the middle, clear at the rim. Lying flat at a height, or standing up in one of two directions. */
+    private static void fadedDisc(VertexConsumer vc, Matrix4f m, float a, float b, boolean flat, boolean turned, float y, int alpha) {
+        float[] at = {0f, 0.45f, 0.75f, 1f};
+        int[] see = {alpha / 4, alpha, (int) (alpha * 0.6f), 0};
+        for (int i = 0; i < RADIAL_SEGMENTS; i++) {
+            float u0 = (float) i / RADIAL_SEGMENTS, u1 = (float) (i + 1) / RADIAL_SEGMENTS;
+            for (int k = 0; k < 3; k++) {
+                discVertex(vc, m, a, b, u0, at[k], flat, turned, y, see[k]);
+                discVertex(vc, m, a, b, u1, at[k], flat, turned, y, see[k]);
+                discVertex(vc, m, a, b, u1, at[k + 1], flat, turned, y, see[k + 1]);
+                discVertex(vc, m, a, b, u0, at[k + 1], flat, turned, y, see[k + 1]);
+            }
+        }
     }
 
-    private static void addQuadUv(VertexConsumer vc, Matrix4f m,
-                                  float x0, float y0, float z0,
-                                  float x1, float y1, float z1,
-                                  float x2, float y2, float z2,
-                                  float x3, float y3, float z3,
-                                  float u0, float v0, float u1, float v1,
-                                  int alpha) {
-        vc.addVertex(m, x0, y0, z0).setColor(255, 255, 255, alpha).setUv(u0, v0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 1, 0);
-        vc.addVertex(m, x1, y1, z1).setColor(255, 255, 255, alpha).setUv(u1, v0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 1, 0);
-        vc.addVertex(m, x2, y2, z2).setColor(255, 255, 255, alpha).setUv(u1, v1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 1, 0);
-        vc.addVertex(m, x3, y3, z3).setColor(255, 255, 255, alpha).setUv(u0, v1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 1, 0);
+    private static void discVertex(VertexConsumer vc, Matrix4f m, float a, float b, float u, float out, boolean flat, boolean turned, float y, int alpha) {
+        float p = a * out * (float) Math.cos(u * Math.PI * 2), q = b * out * (float) Math.sin(u * Math.PI * 2);
+        shockVertex(vc, m, turned ? 0 : p, flat ? y : q, flat ? q : turned ? p : 0, u, out, alpha);
     }
 }

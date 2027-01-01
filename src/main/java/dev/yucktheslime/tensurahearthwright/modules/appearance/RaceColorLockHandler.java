@@ -40,6 +40,7 @@ import java.util.UUID;
 public final class RaceColorLockHandler {
     private RaceColorLockHandler() {}
 
+    private static final String SLIME_COLORED = "tensura_hearthwright_slime_colored";
     private static final int INTERVAL = 5;
     private static final Map<UUID, Snapshot> LAST = new HashMap<>();
 
@@ -77,7 +78,8 @@ public final class RaceColorLockHandler {
 
         DescendantTensuraData desc = hasDesc ? living.getData(ModAttachments.DESCENDANT_TENSURA.get()) : null;
         AppearanceGenetics app = desc == null ? null : desc.appearance();
-        boolean raced = desc != null && desc.seeded() && app != null;
+        boolean raced = desc != null && desc.seeded() && app != null
+                && dev.yucktheslime.tensurahearthwright.data.AddonRaceAppearance.acceptsForm(app.raceId(),app.humanoidForm());
 
         if (raced) {
             AppearanceGenetics locked = RaceColorLock.lock(app);
@@ -100,7 +102,15 @@ public final class RaceColorLockHandler {
                     McaModularAppearanceBridge.clearHairDye(living); // undo the blue/silver dye older versions forced on slimes
                 }
                 Integer hair = ownHair ? null : Integer.valueOf(compensate(app.hairColorRgb(), HAIR_BASE));
-                if (McaModularAppearanceBridge.applyRaceLockDyes(living, skin, hair, app.eyeColorRgb())) {
+                if (ownHair && !living.getPersistentData().getBoolean(SLIME_COLORED)) {
+                    // Once per slime: a color from Tensura, unless someone already dyed it. After that the MCA editor and dyes decide.
+                    living.getPersistentData().putBoolean(SLIME_COLORED, true);
+                    if ((McaModularAppearanceBridge.hairDye(living) & 0xFFFFFF) == 0) hair = compensate(RaceColorLock.tensuraSlime(living.getUUID()), HAIR_BASE);
+                }
+                // Cultivation eye styles/colors are freely editable using MCA's native dye and brightness controls.
+                Integer eye = dev.yucktheslime.tensurahearthwright.data.CultivationEyeEffects.supports(app.raceId(),app.humanoidForm())
+                    ? null : Integer.valueOf(app.eyeColorRgb());
+                if (McaModularAppearanceBridge.applyRaceLockDyes(living, skin, hair, eye)) {
                     dev.yucktheslime.tensurahearthwright.TensuraHearthwrightMod.LOGGER.info(
                         "[Tensura Hearthwright] Race color lock on {} ({} {}): skin #{} hair #{} eyes #{} -> MCA dyes skin #{} hair #{} eyes #{}",
                         living.getName().getString(), app.raceId(), app.subtypeId(),

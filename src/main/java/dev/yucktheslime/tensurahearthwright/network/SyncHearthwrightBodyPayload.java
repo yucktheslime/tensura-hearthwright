@@ -1,5 +1,8 @@
 package dev.yucktheslime.tensurahearthwright.network;
 
+import dev.yucktheslime.tensurahearthwright.compat.McaBridge;
+import dev.yucktheslime.tensurahearthwright.compat.learned.SpellLearningEvents;
+import dev.yucktheslime.tensurahearthwright.mcaeditor.VillagerEditAccess;
 import dev.yucktheslime.tensurahearthwright.TensuraHearthwrightMod;
 import dev.yucktheslime.tensurahearthwright.body.HearthwrightAgeGate;
 import dev.yucktheslime.tensurahearthwright.body.HearthwrightBodyData;
@@ -36,6 +39,15 @@ public record SyncHearthwrightBodyPayload(int entityId, HearthwrightBodyData dat
         return TYPE;
     }
 
+    private static final java.util.Map<ServerPlayer, Long> LAST_EDIT = new java.util.WeakHashMap<>();
+
+    /** Yourself, always. Somebody else only up close and with MCA's Villager Editor in hand. */
+    private static boolean mayEdit(ServerPlayer sender, LivingEntity target) {
+        if (!sender.isAlive() || sender.isSpectator()) return false;
+        if (target == sender) return true;
+        return target.isAlive() && VillagerEditAccess.inRange(sender, target) && VillagerEditAccess.mayEdit(sender, target);
+    }
+
     public static void handleOnServer(SyncHearthwrightBodyPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
             if (!(context.player() instanceof ServerPlayer sender)) return;
@@ -45,11 +57,18 @@ public record SyncHearthwrightBodyPayload(int entityId, HearthwrightBodyData dat
             // Adult-only age gate enforced server-side as well
             if (!HearthwrightAgeGate.isShapeableAdult(living)) return;
 
-            // Allow editing self, or any nearby adult villager within 16 blocks (or ops)
-            boolean allowed = (living == sender)
-                    || sender.hasPermissions(2)
-                    || (living.distanceToSqr(sender) <= 256.0);
-            if (!allowed) return;
+            Long last = LAST_EDIT.get(sender);
+            if (last != null && sender.level().getGameTime() >= last && sender.level().getGameTime() - last < 5) return;
+            LAST_EDIT.put(sender, sender.level().getGameTime());
+            if (!mayEdit(sender, living)) {
+                sender.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.tensura_hearthwright.body_edit_denied"), true);
+                // Restore the display without creating an authoritative default attachment.
+                // A denied editor request must not consume a new NPC's pending random body selection.
+                HearthwrightBodyData real = living.hasData(ModAttachments.HEARTHWRIGHT_BODY.get())
+                        ? living.getData(ModAttachments.HEARTHWRIGHT_BODY.get()) : HearthwrightBodyData.DEFAULT;
+                PacketDistributor.sendToPlayer(sender, new SyncHearthwrightBodyPayload(living.getId(), real));
+                return;
+            }
 
             living.setData(ModAttachments.HEARTHWRIGHT_BODY.get(), payload.data());
             PacketDistributor.sendToPlayersTrackingEntityAndSelf(living, new SyncHearthwrightBodyPayload(living.getId(), payload.data()));

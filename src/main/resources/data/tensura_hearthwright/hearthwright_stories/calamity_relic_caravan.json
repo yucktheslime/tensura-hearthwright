@@ -1,0 +1,148 @@
+{
+ "schema": 1,
+ "id": "calamity_relic_caravan",
+ "quest": "tensura_hearthwright:calamity_relic_caravan",
+ "circumstance": "tensura_hearthwright:calamity_relic_caravan",
+ "category": "economy",
+ "title": "story.tensura_hearthwright.calamity_relic_caravan.title",
+ "when": {
+  "time": "day",
+  "weight": 7,
+  "rest_days": 7
+ },
+ "site": {
+  "near": 36,
+  "far": 62,
+  "fire": "minecraft:campfire"
+ },
+ "party": {
+  "leader": {
+   "kind": "trickster",
+   "holds": "minecraft:iron_sword",
+   "health": 65,
+   "names": [
+    "Garrick Pack-Seal",
+    "Tessa Axle-Pin",
+    "Jorin Coin-Check",
+    "Pim Lead-Box",
+    "Oda Silk-Wrap",
+    "Hobb Lantern-Wick",
+    "Rina Way-Tally",
+    "Fenn Wheel-Brace"
+   ]
+  },
+  "others": [
+   {
+    "kind": "outlaw",
+    "count": 4,
+    "holds": "minecraft:crossbow"
+   }
+  ]
+ },
+ "days_to_finish": 2,
+ "lines": {
+  "hook": "story.tensura_hearthwright.calamity_relic_caravan.hook",
+  "offer": "story.tensura_hearthwright.calamity_relic_caravan.offer",
+  "accept": "story.tensura_hearthwright.calamity_relic_caravan.accept",
+  "decline": "story.tensura_hearthwright.calamity_relic_caravan.decline",
+  "failed": "story.tensura_hearthwright.calamity_relic_caravan.failed",
+  "hostile": "story.tensura_hearthwright.calamity_relic_caravan.hostile",
+  "busy": "story.tensura_hearthwright.calamity_relic_caravan.busy",
+  "poor": "story.tensura_hearthwright.calamity_relic_caravan.poor"
+ },
+ "start": "go_out",
+ "steps": {
+  "go_out": {
+   "giver": "story.tensura_hearthwright.calamity_relic_caravan.step.go_out.giver",
+   "goal": "found"
+  },
+  "parley": {
+   "giver": "story.tensura_hearthwright.calamity_relic_caravan.step.go_out.giver",
+   "line": "story.tensura_hearthwright.calamity_relic_caravan.step.parley.leader",
+   "choices": [
+    {
+     "id": "pay_escort",
+     "label": "story.tensura_hearthwright.calamity_relic_caravan.step.parley.pay_escort",
+     "hint": "story.tensura_hearthwright.calamity_relic_caravan.step.parley.pay_escort.hint",
+     "price": {
+      "item": "minecraft:emerald",
+      "count": 3
+     }
+    },
+    {
+     "id": "bluff_clear",
+     "label": "story.tensura_hearthwright.calamity_relic_caravan.step.parley.bluff_clear",
+     "hint": "story.tensura_hearthwright.calamity_relic_caravan.step.parley.bluff_clear.hint",
+     "needs": "stronger_or_known"
+    },
+    {
+     "id": "skim_toll",
+     "label": "story.tensura_hearthwright.calamity_relic_caravan.step.parley.skim_toll",
+     "hint": "story.tensura_hearthwright.calamity_relic_caravan.step.parley.skim_toll.hint"
+    },
+    {
+     "id": "seize_crate",
+     "label": "story.tensura_hearthwright.calamity_relic_caravan.step.parley.seize_crate",
+     "hint": "story.tensura_hearthwright.calamity_relic_caravan.step.parley.seize_crate.hint"
+    }
+   ]
+  },
+  "fight": {
+   "giver": "story.tensura_hearthwright.calamity_relic_caravan.step.fight.giver",
+   "goal": "leader_down",
+   "party": "fight"
+  },
+  "cargo_safe": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.calamity_relic_caravan.end.cargo_safe.giver",
+   "close": "story.tensura_hearthwright.calamity_relic_caravan.end.cargo_safe.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.calamity_relic_caravan.end.cargo_safe.leader"
+  },
+  "caravan_cleared": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.calamity_relic_caravan.end.caravan_cleared.giver",
+   "close": "story.tensura_hearthwright.calamity_relic_caravan.end.caravan_cleared.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.calamity_relic_caravan.end.caravan_cleared.leader"
+  },
+  "toll_taken": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.calamity_relic_caravan.end.toll_taken.giver",
+   "close": "story.tensura_hearthwright.calamity_relic_caravan.end.toll_taken.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.calamity_relic_caravan.end.toll_taken.leader",
+   "spoils": [
+    {
+     "item": "minecraft:emerald",
+     "count": 5
+    },
+    {
+     "item": "minecraft:gold_ingot",
+     "count": 3
+    }
+   ],
+   "giver_hearts": -6,
+   "village_hearts": -3
+  },
+  "cargo_taken": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.calamity_relic_caravan.end.cargo_taken.giver",
+   "close": "story.tensura_hearthwright.calamity_relic_caravan.end.cargo_taken.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.calamity_relic_caravan.end.cargo_taken.leader",
+   "spoils": [
+    {
+     "item": "minecraft:diamond",
+     "count": 1
+    },
+    {
+     "item": "minecraft:emerald",
+     "count": 4
+    }
+   ],
+   "giver_hearts": -7,
+   "village_hearts": -4
+  }
+ }
+}

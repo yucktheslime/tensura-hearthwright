@@ -1,0 +1,517 @@
+{
+ "format_version": 2,
+ "id": "tensura_hearthwright:covenant_of_the_four_lamps",
+ "enabled": true,
+ "weight": 1,
+ "category": "story",
+ "difficulty": "hard",
+ "title": {
+  "translate": "story.tensura_hearthwright.covenant_of_the_four_lamps.title"
+ },
+ "repeat": {
+  "type": "repeatable"
+ },
+ "giver": {
+  "adult_only": true,
+  "min_hearts": -20
+ },
+ "dialogue": {
+  "offer": {
+   "translate": "story.tensura_hearthwright.covenant_of_the_four_lamps.offer",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "accept": {
+   "translate": "story.tensura_hearthwright.covenant_of_the_four_lamps.accept"
+  },
+  "decline": {
+   "translate": "story.tensura_hearthwright.covenant_of_the_four_lamps.decline"
+  },
+  "failed": {
+   "translate": "story.tensura_hearthwright.covenant_of_the_four_lamps.failed"
+  },
+  "step.go_out": {
+   "translate": "story.tensura_hearthwright.covenant_of_the_four_lamps.step.go_out.giver"
+  },
+  "step.parley": {
+   "translate": "story.tensura_hearthwright.covenant_of_the_four_lamps.step.go_out.giver"
+  },
+  "step.oath_terms": {
+   "translate": "story.tensura_hearthwright.covenant_of_the_four_lamps.step.go_out.giver"
+  },
+  "step.notes_terms": {
+   "translate": "story.tensura_hearthwright.covenant_of_the_four_lamps.step.go_out.giver"
+  },
+  "step.trial": {
+   "translate": "story.tensura_hearthwright.covenant_of_the_four_lamps.step.trial.giver"
+  },
+  "step.fight": {
+   "translate": "story.tensura_hearthwright.covenant_of_the_four_lamps.step.fight.giver"
+  },
+  "step.trial_won": {
+   "translate": "story.tensura_hearthwright.covenant_of_the_four_lamps.end.trial_won.giver"
+  },
+  "close.trial_won": {
+   "translate": "story.tensura_hearthwright.covenant_of_the_four_lamps.end.trial_won.close"
+  },
+  "step.oath_sworn": {
+   "translate": "story.tensura_hearthwright.covenant_of_the_four_lamps.end.oath_sworn.giver"
+  },
+  "close.oath_sworn": {
+   "translate": "story.tensura_hearthwright.covenant_of_the_four_lamps.end.oath_sworn.close"
+  },
+  "step.notes_traded": {
+   "translate": "story.tensura_hearthwright.covenant_of_the_four_lamps.end.notes_traded.giver"
+  },
+  "close.notes_traded": {
+   "translate": "story.tensura_hearthwright.covenant_of_the_four_lamps.end.notes_traded.close"
+  },
+  "step.secret_sold": {
+   "translate": "story.tensura_hearthwright.covenant_of_the_four_lamps.end.secret_sold.giver"
+  },
+  "close.secret_sold": {
+   "translate": "story.tensura_hearthwright.covenant_of_the_four_lamps.end.secret_sold.close"
+  },
+  "step.lamps_dark": {
+   "translate": "story.tensura_hearthwright.covenant_of_the_four_lamps.end.lamps_dark.giver"
+  },
+  "close.lamps_dark": {
+   "translate": "story.tensura_hearthwright.covenant_of_the_four_lamps.end.lamps_dark.close"
+  },
+  "in_progress": {
+   "translate": "story.tensura_hearthwright.covenant_of_the_four_lamps.step.go_out.giver"
+  },
+  "ready": {
+   "translate": "story.tensura_hearthwright.covenant_of_the_four_lamps.end.trial_won.giver"
+  },
+  "complete": {
+   "translate": "story.tensura_hearthwright.covenant_of_the_four_lamps.end.trial_won.close"
+  }
+ },
+ "objectives": [
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "covenant_of_the_four_lamps",
+   "goal": "found",
+   "text": "story.tensura_hearthwright.covenant_of_the_four_lamps.step.go_out.goal"
+  },
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "covenant_of_the_four_lamps",
+   "goal": "leader_down",
+   "text": "story.tensura_hearthwright.covenant_of_the_four_lamps.step.trial.goal"
+  },
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "covenant_of_the_four_lamps",
+   "goal": "leader_down",
+   "text": "story.tensura_hearthwright.covenant_of_the_four_lamps.step.fight.goal"
+  }
+ ],
+ "rewards": [
+  {
+   "type": "mcaquests:xp",
+   "amount": 15
+  }
+ ],
+ "reputation": {
+  "complete": {
+   "delta": 0
+  }
+ },
+ "turn_in": {
+  "mode": "original_giver"
+ },
+ "conditions": {
+  "type": "tensura_hearthwright:story_open",
+  "story": "covenant_of_the_four_lamps"
+ },
+ "failure": {
+  "deadline_ticks": 72000,
+  "fail_on_giver_death": true,
+  "failure_hearts": -3
+ },
+ "narrative": {
+  "archetype": "tensura_hearthwright:covenant_of_the_four_lamps",
+  "circumstance_category": "religion",
+  "lifestyle_tags": [
+   "story"
+  ],
+  "allow_random_direct_offer": false,
+  "allow_emergent_opportunity": true,
+  "ownership": "personal",
+  "discovery_channel": "conversation",
+  "graph": {
+   "entry": "go_out",
+   "allow_dynamic_substitution": false,
+   "nodes": [
+    {
+     "id": "go_out",
+     "objective_indices": [
+      0
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "covenant_of_the_four_lamps",
+        "is": "hostile"
+       }
+      },
+      {
+       "target": "parley",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "covenant_of_the_four_lamps",
+        "is": "found"
+       }
+      }
+     ]
+    },
+    {
+     "id": "parley",
+     "choices": [
+      {
+       "id": "nonlethal",
+       "label_key": "story.tensura_hearthwright.covenant_of_the_four_lamps.step.parley.nonlethal",
+       "tooltip_key": "story.tensura_hearthwright.covenant_of_the_four_lamps.step.parley.nonlethal.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "covenant_of_the_four_lamps",
+        "choice": "nonlethal"
+       },
+       "next_node": "trial"
+      },
+      {
+       "id": "charter",
+       "label_key": "story.tensura_hearthwright.covenant_of_the_four_lamps.step.parley.charter",
+       "tooltip_key": "story.tensura_hearthwright.covenant_of_the_four_lamps.step.parley.charter.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "covenant_of_the_four_lamps",
+        "choice": "charter"
+       },
+       "next_node": "oath_terms"
+      },
+      {
+       "id": "essence",
+       "label_key": "story.tensura_hearthwright.covenant_of_the_four_lamps.step.parley.essence",
+       "tooltip_key": "story.tensura_hearthwright.covenant_of_the_four_lamps.step.parley.essence.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "covenant_of_the_four_lamps",
+        "choice": "essence"
+       },
+       "next_node": "notes_terms"
+      },
+      {
+       "id": "shatter",
+       "label_key": "story.tensura_hearthwright.covenant_of_the_four_lamps.step.parley.shatter",
+       "tooltip_key": "story.tensura_hearthwright.covenant_of_the_four_lamps.step.parley.shatter.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "covenant_of_the_four_lamps",
+        "choice": "shatter"
+       },
+       "next_node": "secret_sold"
+      },
+      {
+       "id": "attack",
+       "label_key": "story.tensura_hearthwright.covenant_of_the_four_lamps.step.parley.attack",
+       "tooltip_key": "story.tensura_hearthwright.covenant_of_the_four_lamps.step.parley.attack.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "covenant_of_the_four_lamps",
+        "choice": "attack"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "covenant_of_the_four_lamps",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "oath_terms",
+     "choices": [
+      {
+       "id": "public_oath",
+       "label_key": "story.tensura_hearthwright.covenant_of_the_four_lamps.step.oath_terms.public_oath",
+       "tooltip_key": "story.tensura_hearthwright.covenant_of_the_four_lamps.step.oath_terms.public_oath.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "covenant_of_the_four_lamps",
+        "choice": "public_oath"
+       },
+       "next_node": "oath_sworn"
+      },
+      {
+       "id": "attack",
+       "label_key": "story.tensura_hearthwright.covenant_of_the_four_lamps.step.oath_terms.attack",
+       "tooltip_key": "story.tensura_hearthwright.covenant_of_the_four_lamps.step.oath_terms.attack.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "covenant_of_the_four_lamps",
+        "choice": "attack"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "covenant_of_the_four_lamps",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "notes_terms",
+     "choices": [
+      {
+       "id": "pay",
+       "label_key": "story.tensura_hearthwright.covenant_of_the_four_lamps.step.notes_terms.pay",
+       "tooltip_key": "story.tensura_hearthwright.covenant_of_the_four_lamps.step.notes_terms.pay.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "covenant_of_the_four_lamps",
+        "choice": "pay"
+       },
+       "next_node": "notes_traded"
+      },
+      {
+       "id": "attack",
+       "label_key": "story.tensura_hearthwright.covenant_of_the_four_lamps.step.notes_terms.attack",
+       "tooltip_key": "story.tensura_hearthwright.covenant_of_the_four_lamps.step.notes_terms.attack.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "covenant_of_the_four_lamps",
+        "choice": "attack"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "covenant_of_the_four_lamps",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "trial",
+     "objective_indices": [
+      1
+     ],
+     "transitions": [
+      {
+       "target": "trial_won",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "covenant_of_the_four_lamps",
+        "is": "leader_down"
+       }
+      }
+     ]
+    },
+    {
+     "id": "fight",
+     "objective_indices": [
+      2
+     ],
+     "transitions": [
+      {
+       "target": "lamps_dark",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "covenant_of_the_four_lamps",
+        "is": "leader_down"
+       }
+      }
+     ]
+    },
+    {
+     "id": "trial_won",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.trial_won",
+     "consequences": [
+      {
+       "reputation_delta": 18,
+       "outcome_tag": "trial_won"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 95
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 10
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "religious_institution",
+       "delta": 7
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "local_community",
+       "delta": 4
+      },
+      {
+       "type": "mcaquests:grant_title",
+       "title": "tensura_hearthwright:lamp_covenant_keeper",
+       "scope": "village"
+      }
+     ]
+    },
+    {
+     "id": "oath_sworn",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.oath_sworn",
+     "consequences": [
+      {
+       "reputation_delta": 17,
+       "outcome_tag": "oath_sworn"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 80
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 11
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "religious_institution",
+       "delta": 8
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "royal_authority",
+       "delta": 3
+      }
+     ]
+    },
+    {
+     "id": "notes_traded",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.notes_traded",
+     "consequences": [
+      {
+       "reputation_delta": 10,
+       "outcome_tag": "notes_traded"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 55
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 6
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "artisan_guild",
+       "delta": 4
+      }
+     ]
+    },
+    {
+     "id": "secret_sold",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.secret_sold",
+     "consequences": [
+      {
+       "reputation_delta": -16,
+       "outcome_tag": "secret_sold"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 50
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "criminal_underworld",
+       "delta": 6
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "religious_institution",
+       "delta": -9
+      }
+     ]
+    },
+    {
+     "id": "lamps_dark",
+     "terminal_outcome": "partial_success",
+     "complete_dialogue_key": "close.lamps_dark",
+     "consequences": [
+      {
+       "reputation_delta": 7,
+       "outcome_tag": "lamps_dark"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 80
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 4
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "medium"
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

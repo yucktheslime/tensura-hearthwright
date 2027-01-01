@@ -23,6 +23,19 @@ public final class GoblinKingEffects {
     public static final DeferredRegister<MobEffect> MOB_EFFECTS =
             DeferredRegister.create(Registries.MOB_EFFECT, TensuraHearthwrightMod.MOD_ID);
 
+    /** The slight protection of Luminous; what it does is in LuminousTalk. A little health comes back every 20, 15 or 10 seconds. */
+    public static final DeferredHolder<MobEffect, MobEffect> LUMINOUS_BLESSING = MOB_EFFECTS.register("luminous_blessing",
+            () -> new MobEffect(MobEffectCategory.BENEFICIAL, 0xD8D4F2) {
+                @Override
+                public boolean shouldApplyEffectTickThisTick(int duration, int amplifier) { return duration % Math.max(200, 400 - 100 * amplifier) == 0; }
+
+                @Override
+                public boolean applyEffectTick(net.minecraft.world.entity.LivingEntity entity, int amplifier) {
+                    if (entity.getHealth() < entity.getMaxHealth()) entity.heal(1f);
+                    return true;
+                }
+            });
+
     public static final DeferredHolder<MobEffect, MobEffect> GOBLIN_KING_SOVEREIGNTY = MOB_EFFECTS.register(
             "goblin_king_sovereignty",
             () -> new MobEffect(MobEffectCategory.BENEFICIAL, 0xE6B830, ParticleTypes.WAX_ON) {

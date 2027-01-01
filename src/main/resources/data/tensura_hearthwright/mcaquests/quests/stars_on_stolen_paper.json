@@ -1,0 +1,612 @@
+{
+ "format_version": 2,
+ "id": "tensura_hearthwright:stars_on_stolen_paper",
+ "enabled": true,
+ "weight": 1,
+ "category": "story",
+ "difficulty": "hard",
+ "title": {
+  "translate": "story.tensura_hearthwright.stars_on_stolen_paper.title"
+ },
+ "repeat": {
+  "type": "repeatable"
+ },
+ "giver": {
+  "adult_only": true,
+  "min_hearts": -20
+ },
+ "dialogue": {
+  "offer": {
+   "translate": "story.tensura_hearthwright.stars_on_stolen_paper.offer",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "accept": {
+   "translate": "story.tensura_hearthwright.stars_on_stolen_paper.accept"
+  },
+  "decline": {
+   "translate": "story.tensura_hearthwright.stars_on_stolen_paper.decline"
+  },
+  "failed": {
+   "translate": "story.tensura_hearthwright.stars_on_stolen_paper.failed"
+  },
+  "step.go_out": {
+   "translate": "story.tensura_hearthwright.stars_on_stolen_paper.step.go_out.giver"
+  },
+  "step.parley": {
+   "translate": "story.tensura_hearthwright.stars_on_stolen_paper.step.go_out.giver"
+  },
+  "step.evidence": {
+   "translate": "story.tensura_hearthwright.stars_on_stolen_paper.step.go_out.giver"
+  },
+  "step.license_terms": {
+   "translate": "story.tensura_hearthwright.stars_on_stolen_paper.step.go_out.giver"
+  },
+  "step.leak_terms": {
+   "translate": "story.tensura_hearthwright.stars_on_stolen_paper.step.go_out.giver"
+  },
+  "step.academic_duel": {
+   "translate": "story.tensura_hearthwright.stars_on_stolen_paper.step.academic_duel.giver"
+  },
+  "step.fight": {
+   "translate": "story.tensura_hearthwright.stars_on_stolen_paper.step.fight.giver"
+  },
+  "step.attribution": {
+   "translate": "story.tensura_hearthwright.stars_on_stolen_paper.end.attribution.giver"
+  },
+  "close.attribution": {
+   "translate": "story.tensura_hearthwright.stars_on_stolen_paper.end.attribution.close"
+  },
+  "step.public_credit": {
+   "translate": "story.tensura_hearthwright.stars_on_stolen_paper.end.public_credit.giver"
+  },
+  "close.public_credit": {
+   "translate": "story.tensura_hearthwright.stars_on_stolen_paper.end.public_credit.close"
+  },
+  "step.copy_permitted": {
+   "translate": "story.tensura_hearthwright.stars_on_stolen_paper.end.copy_permitted.giver"
+  },
+  "close.copy_permitted": {
+   "translate": "story.tensura_hearthwright.stars_on_stolen_paper.end.copy_permitted.close"
+  },
+  "step.leaked": {
+   "translate": "story.tensura_hearthwright.stars_on_stolen_paper.end.leaked.giver"
+  },
+  "close.leaked": {
+   "translate": "story.tensura_hearthwright.stars_on_stolen_paper.end.leaked.close"
+  },
+  "step.duel_honored": {
+   "translate": "story.tensura_hearthwright.stars_on_stolen_paper.end.duel_honored.giver"
+  },
+  "close.duel_honored": {
+   "translate": "story.tensura_hearthwright.stars_on_stolen_paper.end.duel_honored.close"
+  },
+  "step.camp_broken": {
+   "translate": "story.tensura_hearthwright.stars_on_stolen_paper.end.camp_broken.giver"
+  },
+  "close.camp_broken": {
+   "translate": "story.tensura_hearthwright.stars_on_stolen_paper.end.camp_broken.close"
+  },
+  "in_progress": {
+   "translate": "story.tensura_hearthwright.stars_on_stolen_paper.step.go_out.giver"
+  },
+  "ready": {
+   "translate": "story.tensura_hearthwright.stars_on_stolen_paper.end.attribution.giver"
+  },
+  "complete": {
+   "translate": "story.tensura_hearthwright.stars_on_stolen_paper.end.attribution.close"
+  }
+ },
+ "objectives": [
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "stars_on_stolen_paper",
+   "goal": "found",
+   "text": "story.tensura_hearthwright.stars_on_stolen_paper.step.go_out.goal"
+  },
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "stars_on_stolen_paper",
+   "goal": "leader_down",
+   "text": "story.tensura_hearthwright.stars_on_stolen_paper.step.academic_duel.goal"
+  },
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "stars_on_stolen_paper",
+   "goal": "leader_down",
+   "text": "story.tensura_hearthwright.stars_on_stolen_paper.step.fight.goal"
+  }
+ ],
+ "rewards": [
+  {
+   "type": "mcaquests:xp",
+   "amount": 15
+  }
+ ],
+ "reputation": {
+  "complete": {
+   "delta": 0
+  }
+ },
+ "turn_in": {
+  "mode": "original_giver"
+ },
+ "conditions": {
+  "type": "tensura_hearthwright:story_open",
+  "story": "stars_on_stolen_paper"
+ },
+ "failure": {
+  "deadline_ticks": 72000,
+  "fail_on_giver_death": true,
+  "failure_hearts": -3
+ },
+ "narrative": {
+  "archetype": "tensura_hearthwright:stars_on_stolen_paper",
+  "circumstance_category": "scholarship",
+  "lifestyle_tags": [
+   "story"
+  ],
+  "allow_random_direct_offer": false,
+  "allow_emergent_opportunity": true,
+  "ownership": "personal",
+  "discovery_channel": "conversation",
+  "graph": {
+   "entry": "go_out",
+   "allow_dynamic_substitution": false,
+   "nodes": [
+    {
+     "id": "go_out",
+     "objective_indices": [
+      0
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "stars_on_stolen_paper",
+        "is": "hostile"
+       }
+      },
+      {
+       "target": "parley",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "stars_on_stolen_paper",
+        "is": "found"
+       }
+      }
+     ]
+    },
+    {
+     "id": "parley",
+     "choices": [
+      {
+       "id": "compare",
+       "label_key": "story.tensura_hearthwright.stars_on_stolen_paper.step.parley.compare",
+       "tooltip_key": "story.tensura_hearthwright.stars_on_stolen_paper.step.parley.compare.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "stars_on_stolen_paper",
+        "choice": "compare"
+       },
+       "next_node": "evidence"
+      },
+      {
+       "id": "duel",
+       "label_key": "story.tensura_hearthwright.stars_on_stolen_paper.step.parley.duel",
+       "tooltip_key": "story.tensura_hearthwright.stars_on_stolen_paper.step.parley.duel.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "stars_on_stolen_paper",
+        "choice": "duel"
+       },
+       "next_node": "academic_duel"
+      },
+      {
+       "id": "license",
+       "label_key": "story.tensura_hearthwright.stars_on_stolen_paper.step.parley.license",
+       "tooltip_key": "story.tensura_hearthwright.stars_on_stolen_paper.step.parley.license.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "stars_on_stolen_paper",
+        "choice": "license"
+       },
+       "next_node": "license_terms"
+      },
+      {
+       "id": "leak",
+       "label_key": "story.tensura_hearthwright.stars_on_stolen_paper.step.parley.leak",
+       "tooltip_key": "story.tensura_hearthwright.stars_on_stolen_paper.step.parley.leak.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "stars_on_stolen_paper",
+        "choice": "leak"
+       },
+       "next_node": "leak_terms"
+      },
+      {
+       "id": "attack",
+       "label_key": "story.tensura_hearthwright.stars_on_stolen_paper.step.parley.attack",
+       "tooltip_key": "story.tensura_hearthwright.stars_on_stolen_paper.step.parley.attack.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "stars_on_stolen_paper",
+        "choice": "attack"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "stars_on_stolen_paper",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "evidence",
+     "choices": [
+      {
+       "id": "correct",
+       "label_key": "story.tensura_hearthwright.stars_on_stolen_paper.step.evidence.correct",
+       "tooltip_key": "story.tensura_hearthwright.stars_on_stolen_paper.step.evidence.correct.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "stars_on_stolen_paper",
+        "choice": "correct"
+       },
+       "next_node": "attribution"
+      },
+      {
+       "id": "patron",
+       "label_key": "story.tensura_hearthwright.stars_on_stolen_paper.step.evidence.patron",
+       "tooltip_key": "story.tensura_hearthwright.stars_on_stolen_paper.step.evidence.patron.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "stars_on_stolen_paper",
+        "choice": "patron"
+       },
+       "next_node": "public_credit"
+      },
+      {
+       "id": "attack",
+       "label_key": "story.tensura_hearthwright.stars_on_stolen_paper.step.evidence.attack",
+       "tooltip_key": "story.tensura_hearthwright.stars_on_stolen_paper.step.evidence.attack.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "stars_on_stolen_paper",
+        "choice": "attack"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "stars_on_stolen_paper",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "license_terms",
+     "choices": [
+      {
+       "id": "buy",
+       "label_key": "story.tensura_hearthwright.stars_on_stolen_paper.step.license_terms.buy",
+       "tooltip_key": "story.tensura_hearthwright.stars_on_stolen_paper.step.license_terms.buy.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "stars_on_stolen_paper",
+        "choice": "buy"
+       },
+       "next_node": "copy_permitted"
+      },
+      {
+       "id": "attack",
+       "label_key": "story.tensura_hearthwright.stars_on_stolen_paper.step.license_terms.attack",
+       "tooltip_key": "story.tensura_hearthwright.stars_on_stolen_paper.step.license_terms.attack.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "stars_on_stolen_paper",
+        "choice": "attack"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "stars_on_stolen_paper",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "leak_terms",
+     "choices": [
+      {
+       "id": "buy",
+       "label_key": "story.tensura_hearthwright.stars_on_stolen_paper.step.leak_terms.buy",
+       "tooltip_key": "story.tensura_hearthwright.stars_on_stolen_paper.step.leak_terms.buy.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "stars_on_stolen_paper",
+        "choice": "buy"
+       },
+       "next_node": "leaked"
+      },
+      {
+       "id": "refuse",
+       "label_key": "story.tensura_hearthwright.stars_on_stolen_paper.step.leak_terms.refuse",
+       "tooltip_key": "story.tensura_hearthwright.stars_on_stolen_paper.step.leak_terms.refuse.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "stars_on_stolen_paper",
+        "choice": "refuse"
+       },
+       "next_node": "attribution"
+      },
+      {
+       "id": "attack",
+       "label_key": "story.tensura_hearthwright.stars_on_stolen_paper.step.leak_terms.attack",
+       "tooltip_key": "story.tensura_hearthwright.stars_on_stolen_paper.step.leak_terms.attack.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "stars_on_stolen_paper",
+        "choice": "attack"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "stars_on_stolen_paper",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "academic_duel",
+     "objective_indices": [
+      1
+     ],
+     "transitions": [
+      {
+       "target": "duel_honored",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "stars_on_stolen_paper",
+        "is": "leader_down"
+       }
+      }
+     ]
+    },
+    {
+     "id": "fight",
+     "objective_indices": [
+      2
+     ],
+     "transitions": [
+      {
+       "target": "camp_broken",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "stars_on_stolen_paper",
+        "is": "leader_down"
+       }
+      }
+     ]
+    },
+    {
+     "id": "attribution",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.attribution",
+     "consequences": [
+      {
+       "reputation_delta": 18,
+       "outcome_tag": "attribution"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 90
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 12
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "artisan_guild",
+       "delta": 8
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "local_community",
+       "delta": 3
+      },
+      {
+       "type": "mcaquests:grant_title",
+       "title": "tensura_hearthwright:keeper_of_true_ink",
+       "scope": "village"
+      }
+     ]
+    },
+    {
+     "id": "public_credit",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.public_credit",
+     "consequences": [
+      {
+       "reputation_delta": 13,
+       "outcome_tag": "public_credit"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 65
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 8
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "royal_authority",
+       "delta": 5
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "artisan_guild",
+       "delta": 5
+      }
+     ]
+    },
+    {
+     "id": "copy_permitted",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.copy_permitted",
+     "consequences": [
+      {
+       "reputation_delta": 10,
+       "outcome_tag": "copy_permitted"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 55
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 6
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "artisan_guild",
+       "delta": 4
+      }
+     ]
+    },
+    {
+     "id": "leaked",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.leaked",
+     "consequences": [
+      {
+       "reputation_delta": -20,
+       "outcome_tag": "leaked"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 55
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "criminal_underworld",
+       "delta": 8
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "artisan_guild",
+       "delta": -8
+      }
+     ]
+    },
+    {
+     "id": "duel_honored",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.duel_honored",
+     "consequences": [
+      {
+       "reputation_delta": 14,
+       "outcome_tag": "duel_honored"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 95
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 9
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "medium"
+      }
+     ]
+    },
+    {
+     "id": "camp_broken",
+     "terminal_outcome": "partial_success",
+     "complete_dialogue_key": "close.camp_broken",
+     "consequences": [
+      {
+       "reputation_delta": 7,
+       "outcome_tag": "camp_broken"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 80
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 5
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "medium"
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

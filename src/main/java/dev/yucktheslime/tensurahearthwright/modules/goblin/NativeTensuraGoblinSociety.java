@@ -3,6 +3,7 @@ package dev.yucktheslime.tensurahearthwright.modules.goblin;
 import dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig;
 import dev.yucktheslime.tensurahearthwright.entity.dragon.SecondaryDragonEntity;
 import dev.yucktheslime.tensurahearthwright.entity.dragon.TrueDragonEntity;
+import dev.yucktheslime.tensurahearthwright.modules.roleplay.story.StoryDirector;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -131,6 +132,27 @@ public final class NativeTensuraGoblinSociety {
         }
     }
 
+    /** The king is dead: the strongest of his own people takes over at once. A raid follows its own, a village its own. */
+    private static void passCrown(ServerLevel sl, Mob dead) {
+        dead.getPersistentData().remove(TensuraGoblinAccess.TAG_KING);
+        boolean raid = TensuraGoblinAccess.isRaidMember(dead);
+        var village = raid ? null : TensuraGoblinVillageLookup.containing(sl, dead.blockPosition());
+        List<Mob> heirs = village != null ? new ArrayList<>(villageResidents(sl, village))
+                : sl.getEntitiesOfClass(Mob.class, dead.getBoundingBox().inflate(64.0), g -> g.isAlive() && TensuraGoblinAccess.isTensuraGoblin(g)
+                        && !TensuraGoblinAccess.isAllied(g) && TensuraGoblinAccess.isRaidMember(g) == raid);
+        heirs.removeIf(g -> g == dead || g.isBaby() || maleOnlyRaids() && raid && !TensuraGoblinAccess.isMaleGoblin(g));
+        if (heirs.isEmpty()) return;
+        designateKing(sl, heirs);
+        for (Mob g : heirs) {
+            if (!TensuraGoblinAccess.isKing(g)) continue;
+            // Succession still happens exactly as before; keep this world-state notice server-only.
+            dev.yucktheslime.tensurahearthwright.TensuraHearthwrightMod.LOGGER.info(
+                    "[Goblin Society] The Goblin King has fallen. The strongest goblin takes the crown! dimension={} pos={} fallen={} successor={} raid={}",
+                    sl.dimension().location(), dead.blockPosition(), dead.getUUID(), g.getUUID(), raid);
+            return;
+        }
+    }
+
     public static void makeKing(ServerLevel level, Mob g, boolean crowned) {
         CompoundTag pd = g.getPersistentData();
         pd.putBoolean(TensuraGoblinAccess.TAG_KING, true);
@@ -199,6 +221,13 @@ public final class NativeTensuraGoblinSociety {
         nativeRaidsSpawned++;
         lastNativeRaidResult = new NativeRaidResult(leaders, commons, hobs, king);
         return lastNativeRaidResult;
+    }
+
+    /** Do not bias authored events for a raid that failed to add any real native actors. */
+    static boolean recordRaidEvidence(ServerLevel level, NativeRaidResult result) {
+        if (result == null || result.total() <= 0) return false;
+        StoryDirector.happened(level, StoryDirector.GOBLIN_RAID);
+        return true;
     }
 
     private static volatile NativeRaidResult lastNativeRaidResult;
@@ -330,6 +359,8 @@ public final class NativeTensuraGoblinSociety {
 
         if (tickCounter % 10 == 0) {
             tickNativeGoblins(sl);
+            GoblinRaidVictims.tick(sl);
+            GoblinRaidBreaking.cleanUp(sl);
         }
 
         List<ServerPlayer> players = sl.players();
@@ -354,16 +385,27 @@ public final class NativeTensuraGoblinSociety {
             ServerPlayer anchor = players.get(sl.random.nextInt(players.size()));
             double radius = cfgDouble(SuperPatchConfig.GOBLIN_RAID_DISTURBANCE_RADIUS, 128.0);
             boolean disturbed = loreDisturbanceNear(sl, anchor.blockPosition(), radius);
-            if (GoblinSocietyRules063.shouldScheduleRaid(raidsEnabled,
+            boolean peace = StoryDirector.truceAt(sl, anchor.blockPosition()); // somebody talked them out of it
+            if (!peace && GoblinSocietyRules063.shouldScheduleRaid(raidsEnabled,
                     GoblinSocietyRules063.raidCooldownElapsed(now, lastScheduledRaidTick, cooldown),
-                    sl.random.nextDouble(), disturbed,
+                    sl.random.nextDouble() / dev.yucktheslime.tensurahearthwright.modules.roleplay.story.StoryWeb.raids(sl), disturbed, // a world quest that ended badly
                     cfgDouble(SuperPatchConfig.GOBLIN_RAID_BASE_CHANCE, GoblinSocietyRules063.DEFAULT_RAID_BASE_CHANCE),
                     cfgDouble(SuperPatchConfig.GOBLIN_RAID_DISTURBANCE_CHANCE, GoblinSocietyRules063.DEFAULT_RAID_DISTURBANCE_CHANCE))) {
                 BlockPos origin = findNearbyTensuraGoblinVillage(sl, anchor.blockPosition(), 160);
+                BlockPos prey = GoblinRaidMarch.villageNear(sl, anchor.blockPosition());
+                BlockPos start = prey == null ? null : GoblinRaidMarch.startFor(sl, prey, origin);
+                if (start != null) {
+                    NativeRaidResult raid = spawnNativeRaid(sl, start);
+                    recordRaidEvidence(sl, raid);
+                    GoblinRaidMarch.send(raid.all(), prey, origin);
+                    lastScheduledRaidTick = now;
+                    return;
+                }
                 if (origin == null) origin = anchor.blockPosition().offset(40, 0, 40);
                 BlockPos spawn = origin.offset(anchor.blockPosition().getX() > origin.getX() ? 24 : -24, 0,
                         anchor.blockPosition().getZ() > origin.getZ() ? 24 : -24);
-                spawnNativeRaid(sl, spawn);
+                NativeRaidResult raid = spawnNativeRaid(sl, spawn);
+                recordRaidEvidence(sl, raid);
                 lastScheduledRaidTick = now;
             }
         }
@@ -371,6 +413,7 @@ public final class NativeTensuraGoblinSociety {
 
     private static void tickNativeGoblins(ServerLevel sl) {
         for (ServerPlayer player : sl.players()) {
+            GoblinRaidMarch.hold(sl, player.getBoundingBox().inflate(64.0));
             List<Mob> goblins = sl.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(96.0),
                     g -> TensuraGoblinAccess.isTensuraGoblin(g) && g.isAlive());
             // Keep village kings designated among loaded native goblins.
@@ -409,19 +452,34 @@ public final class NativeTensuraGoblinSociety {
                 }
                 if (raid && !TensuraGoblinAccess.isAllied(g)) {
                     raidTargeting(sl, g);
+                    if (!pd.hasUUID(TensuraGoblinAccess.TAG_CAPTIVE)) {
+                        LivingEntity prey = preyOf(sl, g);
+                        GoblinRaidBreaking.tick(sl, g, prey);
+                        if (prey == null) GoblinRaidMarch.march(sl, g);
+                    }
                 }
             }
         }
     }
 
+    private static LivingEntity preyOf(ServerLevel sl, Mob g) {
+        if (g.getTarget() != null && g.getTarget().isAlive()) return g.getTarget();
+        if (!TensuraGoblinAccess.ROLE_LEADER.equals(TensuraGoblinAccess.role(g))) return null;
+        List<LivingEntity> candidates = captiveCandidates(sl, g);
+        return candidates.isEmpty() ? null : candidates.get(0);
+    }
+
     private static void raidTargeting(ServerLevel sl, Mob g) {
         if (g.getTarget() != null && g.getTarget().isAlive()) return;
         if (g.getPersistentData().hasUUID(TensuraGoblinAccess.TAG_CAPTIVE)) return;
+        // a leader goes for a captive first
+        if (TensuraGoblinAccess.ROLE_LEADER.equals(TensuraGoblinAccess.role(g)) && !captiveCandidates(sl, g).isEmpty()) return;
         boolean livestock = cfgBool(SuperPatchConfig.GOBLIN_RAID_KILL_LIVESTOCK, true);
         AABB box = g.getBoundingBox().inflate(16.0);
         List<AbstractVillager> villagers = sl.getEntitiesOfClass(AbstractVillager.class, box,
-                v -> v.isAlive() && !GoblinKidnappingService.isRestrainedCaptive(v));
+                v -> v.isAlive() && GoblinRaidVictims.mayAttack(v));
         if (!villagers.isEmpty()) {
+            villagers.sort(java.util.Comparator.comparingDouble(g::distanceToSqr));
             g.setTarget(villagers.get(0));
             return;
         }
@@ -452,18 +510,22 @@ public final class NativeTensuraGoblinSociety {
             tickAbduction(sl, leader);
             return;
         }
-        if (!GoblinKidnappingService.isKidnappingEnabled() || TensuraGoblinAccess.isAllied(leader)) return;
-        if (!TensuraGoblinAccess.isRaidMember(leader)) return;
-        if (maleOnlyRaids() && !TensuraGoblinAccess.isMaleGoblin(leader)) return;
-        List<LivingEntity> candidates = sl.getEntitiesOfClass(LivingEntity.class, leader.getBoundingBox().inflate(18.0),
-                v -> TensuraGoblinAccess.isAdultFemaleMcaVillager(v)
-                        && GoblinKidnappingService.canLeaderKidnap(sl, v));
+        List<LivingEntity> candidates = captiveCandidates(sl, leader);
         if (candidates.isEmpty()) return;
         LivingEntity target = candidates.get(0);
         leader.getNavigation().moveTo(target, 1.2);
         if (leader.distanceToSqr(target) <= 6.25) {
             capture(sl, leader, target);
         }
+    }
+
+    private static List<LivingEntity> captiveCandidates(ServerLevel sl, Mob leader) {
+        if (!GoblinKidnappingService.isKidnappingEnabled() || TensuraGoblinAccess.isAllied(leader)) return List.of();
+        if (!TensuraGoblinAccess.isRaidMember(leader)) return List.of();
+        if (maleOnlyRaids() && !TensuraGoblinAccess.isMaleGoblin(leader)) return List.of();
+        return sl.getEntitiesOfClass(LivingEntity.class, leader.getBoundingBox().inflate(18.0),
+                v -> TensuraGoblinAccess.isAdultFemaleMcaVillager(v)
+                        && GoblinKidnappingService.canLeaderKidnap(sl, v));
     }
 
     public static boolean capture(ServerLevel sl, Mob leader, LivingEntity villager) {
@@ -491,8 +553,10 @@ public final class NativeTensuraGoblinSociety {
             Vec3 behind = leader.position().subtract(leader.getLookAngle().scale(1.4));
             captive.teleportTo(behind.x, leader.getY(), behind.z);
         }
+        boolean goingHome = GoblinRaidMarch.goHome(sl, leader, captive);
+        if (!hasCaptive(leader)) return; // she is in the goblin village now
         // Flee away from nearest player/guard threat
-        Player threat = sl.getNearestPlayer(leader, 16.0);
+        Player threat = goingHome ? null : sl.getNearestPlayer(leader, 16.0);
         if (threat != null) {
             Vec3 away = leader.position().subtract(threat.position()).normalize().scale(10.0);
             leader.getNavigation().moveTo(leader.getX() + away.x, leader.getY(), leader.getZ() + away.z, 1.3);
@@ -505,13 +569,33 @@ public final class NativeTensuraGoblinSociety {
         }
     }
 
+    /** A stored snapshot must describe the same living captive, not an unrelated or incomplete record. */
+    static boolean usableEscapeSnapshot(LivingEntity captive, MissingPersonData data) {
+        return captive != null && captive.isAlive() && data != null && data.isValid()
+            && captive.getUUID().toString().equals(data.villagerUuid());
+    }
+
+    /** Fail safely rather than erase a living captive without a valid, matching rescue record. */
+    static boolean preserveOrReleaseInvalidEscape(Mob leader, LivingEntity captive, MissingPersonData data) {
+        if (leader != null && usableEscapeSnapshot(captive, data)) return true;
+        if (captive != null && captive.isAlive()) GoblinKidnappingService.releaseCaptiveInPlace(captive);
+        if (leader != null) clearAbduction(leader);
+        return false;
+    }
+
     public static MissingPersonData completeEscape(ServerLevel sl, Mob leader, LivingEntity captive) {
+        if (leader == null || captive == null || !captive.isAlive()) {
+            preserveOrReleaseInvalidEscape(leader, captive, null);
+            return null;
+        }
         CompoundTag pd = leader.getPersistentData();
         MissingPersonData data = pd.contains("hw_goblin_captive_snapshot")
                 ? MissingPersonData.fromTag(pd.getCompound("hw_goblin_captive_snapshot"))
                 : GoblinKidnappingService.snapshotVillager(captive);
-        if (data == null || !data.isValid()) data = GoblinKidnappingService.snapshotVillager(captive);
+        if (!usableEscapeSnapshot(captive, data)) data = GoblinKidnappingService.snapshotVillager(captive);
+        if (!preserveOrReleaseInvalidEscape(leader, captive, data)) return null;
         GoblinSocietySavedData.get(sl).recordMissingPerson(data);
+        StoryDirector.happened(sl, StoryDirector.ABDUCTION);
         BlockPos posterPos = leader.blockPosition();
         if (sl.getBlockState(posterPos).canBeReplaced()) {
             sl.setBlock(posterPos, GoblinSocietyRegistry.MISSING_PERSON_POSTER_BLOCK.get().defaultBlockState(), 3);
@@ -526,7 +610,7 @@ public final class NativeTensuraGoblinSociety {
         return data;
     }
 
-    private static void clearAbduction(Mob leader) {
+    static void clearAbduction(Mob leader) {
         CompoundTag pd = leader.getPersistentData();
         pd.remove(TensuraGoblinAccess.TAG_CAPTIVE);
         pd.remove(TensuraGoblinAccess.TAG_ESCAPE);
@@ -556,6 +640,7 @@ public final class NativeTensuraGoblinSociety {
                 && GoblinSocietyRules.shouldDropRoyalGoblinBlood(true, TensuraGoblinAccess.isCrowned(dead) || pd.getBoolean(TensuraGoblinAccess.TAG_ALLIED))) {
             dead.spawnAtLocation(new ItemStack(GoblinSocietyRegistry.ROYAL_GOBLIN_BLOOD.get()));
         }
+        if (dead instanceof Mob king && TensuraGoblinAccess.isKing(dead)) passCrown(sl, king);
     }
 
     public static boolean tryRoyalRally(ServerLevel sl, Mob king) {

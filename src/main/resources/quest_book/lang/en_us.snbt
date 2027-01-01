@@ -1,0 +1,117 @@
+{
+	chapter.485757E8706B517F.chapter_subtitle: ["Your own stories. How they end opens some and closes others."]
+	chapter.485757E8706B517F.title: "Side Quests"
+	chapter.4857A9FA40425462.chapter_subtitle: ["They happen once for the whole server, and everybody feels how they end."]
+	chapter.4857A9FA40425462.title: "World Quests"
+	quest.485701B8717F26C6.quest_desc: ["A runaway apprentice took a restricted spellbook out of town and is practicing risky notes by a lone campfire.", "", "&7Ask any villager: Quests, then Side Quests. It is ticked off here when the story is over, however it ends. A story you fail stays open here.&r"]
+	quest.485701B8717F26C6.title: "The Stolen Grimoire"
+	quest.485704BB8AAC1E9F.quest_desc: ["A herald in gold has lit a white fire outside the village. He says the one who made the world is coming back for it.", "", "&6What opens it:&r every kind of True Dragon has been killed or tamed, 8 in all; and be a true demon lord, or be a true hero, or the server has had both a demon lord and a hero.", "", "&7Ask any villager: Quests, then World Quests. It is ticked off here when the story is over, however it ends. A story you fail stays open here.&r"]
+	quest.485704BB8AAC1E9F.title: "The Star-King Returns"
+	quest.48571BFC182EEBFB.quest_desc: ["Trackers claim a rare wyvern is circling nearby crags, drawing hunters and scholars eager to claim the roost.", "", "&6What opens it:&r finish \"The Hound's Empty Collar\", or grow to 6,000 magicules.", "", "&7Ask any villager: Quests, then Side Quests. It is ticked off here when the story is over, however it ends. A story you fail stays open here.&r"]
+	quest.48571BFC182EEBFB.title: "Wyvern Nesting Rumor"
+	quest.48571F1A8CBEEAE5.quest_desc: ["A miner escaped a collapsed shaft, only to be seized by scavengers guarding salvage on the surface.", "", "&6What opens it:&r finish \"Metal-Slime Smugglers\", or grow to 4,000 magicules.", "", "&7Ask any villager: Quests, then Side Quests. It is ticked off here when the story is over, however it ends. A story you fail stays open here.&r"]
+	quest.48571F1A8CBEEAE5.title: "The Miner Beneath the Ridge"
+	quest.48571F966C33C150.quest_desc: ["A rival promises to publish a private letter unless two families agree to a payment before an intended marriage.", "", "&7Ask any villager: Quests, then Side Quests. It is ticked off here when the story is over, however it ends. A story you fail stays open here.&r"]
+	quest.48571F966C33C150.title: "Two Houses, One Letter"
+	quest.485720616074D9D7.quest_desc: ["Sick travelers are camped outside the village edge, burning bitter herbs to keep a fever haze from spreading.", "", "&7Ask any villager: Quests, then Side Quests. It is ticked off here when the story is over, however it ends. A story you fail stays open here.&r"]
+	quest.485720616074D9D7.title: "The Ash-Spore Watch"
+	quest.48572AB633C7905F.quest_desc: ["A trader wants a trapped harvester's silk; the woodsmen who hold the trail have a less honest price.", "", "&7Ask any villager: Quests, then Side Quests. It is ticked off here when the story is over, however it ends. A story you fail stays open here.&r"]
+	quest.48572AB633C7905F.title: "Threads Over the Trail"
+	quest.48572F015F9D9E23.quest_desc: ["An adult heir's family debt has drawn armed collectors into the village's affairs.", "", "&7Ask any villager: Quests, then Side Quests. It is ticked off here when the story is over, however it ends. A story you fail stays open here.&r"]
+	quest.48572F015F9D9E23.title: "The Heir at the Crossroads"
+	quest.4857348A64ED1963.quest_desc: ["A cloaked broker is unloading questionable metal-slime ingots outside town to dodge the forge tariff.", "", "&6What opens it:&r finish \"Sky-Silk and Painted Feathers\".", "", "&7Ask any villager: Quests, then Side Quests. It is ticked off here when the story is over, however it ends. A story you fail stays open here.&r"]
+	quest.4857348A64ED1963.title: "Metal-Slime Smugglers"
+	quest.485742DA9D8B92F1.quest_desc: ["An armed survey party demands that the village sign a new border charter before it can use the road.", "", "&6What opens it:&r finish \"Ironclad Toll Crossing\".", "", "&7Ask any villager: Quests, then Side Quests. It is ticked off here when the story is over, however it ends. A story you fail stays open here.&r"]
+	quest.485742DA9D8B92F1.title: "The Charter of the Road"
+	quest.48574EDFD3CDB900.quest_desc: ["A nervous herald warns that a great dragon shadow crossed the valley and demands tribute markers before dusk.", "", "&6What opens it:&r defeat one of these: fire dragon, ice dragon, lightning dragon, secondary dragon, true dragon, or finish \"Wyvern Nesting Rumor\".", "", "&7Ask any villager: Quests, then World Quests. It is ticked off here when the story is over, however it ends. A story you fail stays open here.&r"]
+	quest.48574EDFD3CDB900.title: "Sky-Shadow Territory Pact"
+	quest.4857532549B7967E.quest_desc: ["A robed herald is lighting a cold ring of candles outside the village, trying to bargain a dark pact before dawn.", "", "&6What opens it:&r grow to 15,000 magicules, or finish \"The Midnight Wake\" in the right way.", "", "&7Ask any villager: Quests, then World Quests. It is ticked off here when the story is over, however it ends. A story you fail stays open here.&r"]
+	quest.4857532549B7967E.title: "Salt-Line Pact"
+	quest.4857552E6176FE33.quest_desc: ["Unlicensed pamphlets and copied spell notes are circulating after dark from a hidden campfire outside town.", "", "&6What opens it:&r finish \"The Stolen Grimoire\" in the right way.", "", "&7Ask any villager: Quests, then Side Quests. It is ticked off here when the story is over, however it ends. A story you fail stays open here.&r"]
+	quest.4857552E6176FE33.title: "The Night-Ink Press"
+	quest.4857558F803B57DE.quest_desc: ["An envoy claiming church authority stopped outside town with a warrant accusing a resident of hiding forbidden magic.", "", "&6What opens it:&r finish \"The Night-Ink Press\" in the right way, or finish \"The Stolen Grimoire\" in the right way, or evolve 3 times.", "", "&7Ask any villager: Quests, then Side Quests. It is ticked off here when the story is over, however it ends. A story you fail stays open here.&r"]
+	quest.4857558F803B57DE.title: "The Inquisitor's Warrant"
+	quest.48576398DE932844.quest_desc: ["A surveyor has bought up a scholar's notes about a buried forge and an abyssal monument. Which claims are genuine?", "", "&6What opens it:&r grow to 8,000 magicules; and find its trace in a chest.", "", "&7Ask any villager: Quests, then Side Quests. It is ticked off here when the story is over, however it ends. A story you fail stays open here.&r"]
+	quest.48576398DE932844.title: "The Surveyor's Broken Compass"
+	quest.48576A15684BC381.quest_desc: ["A scarred hobgoblin captain planted a challenge fire outside town, calling out the village's strongest fighter.", "", "&6What opens it:&r finish \"The Goblin With a Name\" in the right way, or give somebody a true name.", "", "&7Ask any villager: Quests, then Side Quests. It is ticked off here when the story is over, however it ends. A story you fail stays open here.&r"]
+	quest.48576A15684BC381.title: "The Rival Warlord's Banner"
+	quest.48577754E0BE69F1.quest_desc: ["Two wild packs have crossed the same hunting trail. A shepherd and a rival tracker are going to settle the matter with spears.", "", "&7Ask any villager: Quests, then Side Quests. It is ticked off here when the story is over, however it ends. A story you fail stays open here.&r"]
+	quest.48577754E0BE69F1.title: "The Hound's Empty Collar"
+	quest.485778556C7B0146.quest_desc: ["A mourner arrived outside town carrying a dead soldier's blade, demanding a reckoning before they leave again.", "", "&6What opens it:&r finish \"The Midnight Wake\" in the right way, or die 3 times.", "", "&7Ask any villager: Quests, then Side Quests. It is ticked off here when the story is over, however it ends. A story you fail stays open here.&r"]
+	quest.485778556C7B0146.title: "The Returned Heirloom"
+	quest.485781AC62549A9A.quest_desc: ["A velvet-cloaked trader is selling rare-beast silk and plumes outside the village. Half of it looks fake or poached.", "", "&7Ask any villager: Quests, then Side Quests. It is ticked off here when the story is over, however it ends. A story you fail stays open here.&r"]
+	quest.485781AC62549A9A.title: "Sky-Silk and Painted Feathers"
+	quest.4857866525253AC0.quest_desc: ["A traveling broker is selling copies of a village heirloom, threatening the guild's reputation and a rich buyer's order.", "", "&7Ask any villager: Quests, then Side Quests. It is ticked off here when the story is over, however it ends. A story you fail stays open here.&r"]
+	quest.4857866525253AC0.title: "The Forged Heirloom"
+	quest.48578FA0CB2251F0.quest_desc: ["A disgraced former guard captain has camped outside the village with four loyal riders, demanding an answer before nightfall.", "", "&6What opens it:&r finish \"A Cage Past the Ridge\".", "", "&7Ask any villager: Quests, then Side Quests. It is ticked off here when the story is over, however it ends. A story you fail stays open here.&r"]
+	quest.48578FA0CB2251F0.title: "The Captain's Return"
+	quest.485795F86586E8C5.quest_desc: ["A sailor claims something huge passed overhead. A salvage captain has seized the passage charts and wants a fee for their return.", "", "&6What opens it:&r defeat one of these: elder guardian, sea serpent, charybdis, the leviathan.", "", "&7Ask any villager: Quests, then World Quests. It is ticked off here when the story is over, however it ends. A story you fail stays open here.&r"]
+	quest.485795F86586E8C5.title: "The Wake Beyond the Harbor"
+	quest.485796DB3BD8F925.quest_desc: ["Prospectors want to cross a disputed stretch of wilderness; scouts report guardians and sacred ground beyond it.", "", "&6What opens it:&r finish \"The Charter of the Road\", or defeat one of these: umvuthi, frostmaw.", "", "&7Ask any villager: Quests, then Side Quests. It is ticked off here when the story is over, however it ends. A story you fail stays open here.&r"]
+	quest.485796DB3BD8F925.title: "Two Shadows on the Border"
+	quest.48579DEFA8BBD34D.quest_desc: ["An armed broker holds a confused adult traveler and demands that the village bid for their safe passage.", "", "&6What opens it:&r evolve.", "", "&7Ask any villager: Quests, then Side Quests. It is ticked off here when the story is over, however it ends. A story you fail stays open here.&r"]
+	quest.48579DEFA8BBD34D.title: "The Wanderer Without a Price"
+	quest.4857A2A01609EE9D.quest_desc: ["Refugee scouts lit an emergency fire outside the village, warning that something massive crossed the border ridge.", "", "&6What opens it:&r defeat one of these: ender guardian, ignis, the harbinger, ferrous wroughtnaut, lich, gauntlet, obsidilith, void blossom, wither, warden.", "", "&7Ask any villager: Quests, then World Quests. It is ticked off here when the story is over, however it ends. A story you fail stays open here.&r"]
+	quest.4857A2A01609EE9D.title: "Frontier Breach Watch"
+	quest.4857A3863E125AC7.quest_desc: ["The dead are walking toward the village with lanterns. It has to end one way or another before sunrise.", "", "&7Ask any villager: Quests, then Side Quests. It is ticked off here when the story is over, however it ends. A story you fail stays open here.&r"]
+	quest.4857A3863E125AC7.title: "The Midnight Wake"
+	quest.4857AD5166796B4C.quest_desc: ["Scouts have reported an orc famine march. At the village border, a hungry delegation wants grain and safe ground.", "", "&6What opens it:&r grow to 25,000 magicules, or defeat one of these: orc lord, orc disaster; and finish \"Bread at the Waterline\", or defeat one of these: orc lord, orc disaster.", "", "&7Ask any villager: Quests, then World Quests. It is ticked off here when the story is over, however it ends. A story you fail stays open here.&r"]
+	quest.4857AD5166796B4C.title: "A Banner Above Empty Bowls"
+	quest.4857BD0B84E3ED3E.quest_desc: ["A delegation is carrying a sealed emergency petition. Someone has promised them payment to suppress the village's voice.", "", "&6What opens it:&r finish \"The Captain's Return\" in the right way, or finish \"The Inquisitor's Warrant\" in the right way, or finish \"A Banner Above Empty Bowls\" in the right way; and grow to 20,000 magicules.", "", "&7Ask any villager: Quests, then World Quests. It is ticked off here when the story is over, however it ends. A story you fail stays open here.&r"]
+	quest.4857BD0B84E3ED3E.title: "The Conclave's Broken Seal"
+	quest.4857C4102BE46504.quest_desc: ["A goblin pack is camped outside the village, and its chief has a true Name. Half the village wants a truce, the other half wants blood.", "", "&7Ask any villager: Quests, then Side Quests. It is ticked off here when the story is over, however it ends. A story you fail stays open here.&r"]
+	quest.4857C4102BE46504.title: "The Goblin With a Name"
+	quest.4857D4C6D4640CC3.quest_desc: ["A shrine keeper's delegates argue over what may be offered to the elements without endangering the nearby village.", "", "&6What opens it:&r finish \"The Inquisitor's Warrant\".", "", "&7Ask any villager: Quests, then Side Quests. It is ticked off here when the story is over, however it ends. A story you fail stays open here.&r"]
+	quest.4857D4C6D4640CC3.title: "Covenant of the Four Lamps"
+	quest.4857D7E259C67E10.quest_desc: ["A rival smithing crew staked a claim over the village's richest iron vein and refuses to share ore without a patent.", "", "&6What opens it:&r finish \"The Miner Beneath the Ridge\" in the right way.", "", "&7Ask any villager: Quests, then Side Quests. It is ticked off here when the story is over, however it ends. A story you fail stays open here.&r"]
+	quest.4857D7E259C67E10.title: "Deep-Forge Patent & Ore Strike"
+	quest.4857E2A4E7CE840D.quest_desc: ["A merchant crew guarding a sealed relic crate stopped outside town, nervous about ambushers watching the road.", "", "&6What opens it:&r finish \"The Forged Heirloom\", or find its trace in a chest.", "", "&7Ask any villager: Quests, then Side Quests. It is ticked off here when the story is over, however it ends. A story you fail stays open here.&r"]
+	quest.4857E2A4E7CE840D.title: "The Stalled Relic Caravan"
+	quest.4857E4A05D255A38.quest_desc: ["An armed rival has claimed a scholar's missing manuscript and challenges the village to prove its authorship.", "", "&6What opens it:&r finish \"The Night-Ink Press\".", "", "&7Ask any villager: Quests, then Side Quests. It is ticked off here when the story is over, however it ends. A story you fail stays open here.&r"]
+	quest.4857E4A05D255A38.title: "Stars on Stolen Paper"
+	quest.4857EAED79B45CD0.quest_desc: ["A hungry band camped beyond the granary. Their hunter claims marsh beasts have driven them from the river.", "", "&7Ask any villager: Quests, then Side Quests. It is ticked off here when the story is over, however it ends. A story you fail stays open here.&r"]
+	quest.4857EAED79B45CD0.title: "Bread at the Waterline"
+	quest.4857F79B4F1D4CCA.quest_desc: ["A scholar fears a supposed planar relic is being used to cheat adventurers. A robed band is camped beyond the last lantern.", "", "&6What opens it:&r finish \"Stars on Stolen Paper\", or defeat one of these: naga, lich, hydra.", "", "&7Ask any villager: Quests, then World Quests. It is ticked off here when the story is over, however it ends. A story you fail stays open here.&r"]
+	quest.4857F79B4F1D4CCA.title: "A Mirror That Holds No Stars"
+	quest.4857F9745F165901.quest_desc: ["Raiders took somebody off the orchard trail and want a ransom by nightfall.", "", "&7Ask any villager: Quests, then Side Quests. It is ticked off here when the story is over, however it ends. A story you fail stays open here.&r"]
+	quest.4857F9745F165901.title: "A Cage Past the Ridge"
+	quest.4857FA37F7237582.quest_desc: ["An armed crew has choked the main road outside the village, charging merchants a heavy toll to cross.", "", "&6What opens it:&r finish \"The Goblin With a Name\" in the right way.", "", "&7Ask any villager: Quests, then Side Quests. It is ticked off here when the story is over, however it ends. A story you fail stays open here.&r"]
+	quest.4857FA37F7237582.title: "Ironclad Toll Crossing"
+	task.485703F0FBFF7316.title: "Bring it to an end"
+	task.48570FA7BB5902D5.title: "Bring it to an end"
+	task.485710A10BB3955A.title: "Bring it to an end"
+	task.4857184116E9BA71.title: "Bring it to an end"
+	task.4857184942B9382D.title: "Bring it to an end"
+	task.48572C27AF095395.title: "Bring it to an end"
+	task.485737D8849EF09E.title: "Bring it to an end"
+	task.485739D8ADD8A13E.title: "Bring it to an end"
+	task.485747B7A566389E.title: "Bring it to an end"
+	task.4857495AF7746885.title: "Bring it to an end"
+	task.48574CC6950E1FF8.title: "Bring it to an end"
+	task.48574FA51D2BD5F3.title: "Bring it to an end"
+	task.4857506AB8FD9B01.title: "Bring it to an end"
+	task.485750B5FDBBA7A9.title: "Bring it to an end"
+	task.4857519F24FE9316.title: "Bring it to an end"
+	task.4857708D460F773E.title: "Bring it to an end"
+	task.485770C9BCD5A46D.title: "Bring it to an end"
+	task.4857773A44A64F75.title: "Bring it to an end"
+	task.485779DD07828E5C.title: "Bring it to an end"
+	task.48577A9310A8D7C0.title: "Bring it to an end"
+	task.48577B62EE8E9CAE.title: "Bring it to an end"
+	task.48577B70C515C642.title: "Bring it to an end"
+	task.48577F878739E139.title: "Bring it to an end"
+	task.4857868851AF185F.title: "Bring it to an end"
+	task.4857969917B66204.title: "Bring it to an end"
+	task.48579F3293C9E6F7.title: "Bring it to an end"
+	task.4857A0B3CC5C0B8E.title: "Bring it to an end"
+	task.4857A37332DDB414.title: "Bring it to an end"
+	task.4857B8B2431CDF7F.title: "Bring it to an end"
+	task.4857C101DB395326.title: "Bring it to an end"
+	task.4857E072C65BA2E3.title: "Bring it to an end"
+	task.4857E4618CCFDC46.title: "Bring it to an end"
+	task.4857E53FF75760A6.title: "Bring it to an end"
+	task.4857F03AFB1C01E6.title: "Bring it to an end"
+	task.4857F32FA1925F99.title: "Bring it to an end"
+	task.4857F56B1814C72C.title: "Bring it to an end"
+	task.4857FACEC79F0AD7.title: "Bring it to an end"
+}

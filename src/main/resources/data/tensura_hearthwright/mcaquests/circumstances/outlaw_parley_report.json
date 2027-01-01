@@ -1,0 +1,19 @@
+{
+  "format_version": 2,
+  "id": "tensura_hearthwright:outlaw_parley_report",
+  "enabled": true,
+  "category": "safety",
+  "default_scope": "settlement",
+  "default_severity": 20,
+  "default_urgency": 30,
+  "default_duration_ticks": 72000,
+  "max_stage": 1,
+  "tags": [
+    "hearthwright",
+    "outlaw_parley",
+    "mcaoutlaws",
+    "safety"
+  ],
+  "title_key": "hearthwright.roleplay.outlaw_parley_report.title",
+  "description_key": "hearthwright.roleplay.outlaw_parley_report.notice"
+}

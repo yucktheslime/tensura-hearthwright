@@ -90,6 +90,12 @@ public class HollowDragonEggEntity extends Mob implements GeoEntity {
         }
     }
 
+    @Override
+    protected net.minecraft.world.InteractionResult mobInteract(Player player, net.minecraft.world.InteractionHand hand) {
+        var result = dev.yucktheslime.tensurahearthwright.modules.dragon.growth.DragonEggPickup.click(this, player, hand, keeperUuid);
+        return result == net.minecraft.world.InteractionResult.PASS ? super.mobInteract(player, hand) : result;
+    }
+
     public DragonHatchlingEntity hatch(ServerLevel sl) {
         boolean ritualChaos = isRitualChaosEgg();
         DragonHatchlingEntity hatchling = ModEntities.DRAGON_HATCHLING.get().create(sl);

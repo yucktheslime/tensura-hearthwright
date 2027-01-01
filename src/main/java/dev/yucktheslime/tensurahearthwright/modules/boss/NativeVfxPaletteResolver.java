@@ -45,13 +45,13 @@ public final class NativeVfxPaletteResolver {
         "frost", new ElementalVfxSpec(
             "frost", 0xFF93C5FD, 0xFFE0F2FE,
             List.of("tensura:snowflake", "tensura:snowflake_effect"),
-            List.of("irons_spellbooks:snowflake", "irons_spellbooks:icy_fog"),
+            List.of("irons_spellbooks:snowflake", "irons_spellbooks:snow_dust"),
             "minecraft:snowflake"
         ),
         "scorch", new ElementalVfxSpec(
             "scorch", 0xFFF97316, 0xFFFDE047,
             List.of("tensura:red_fire", "tensura:heat_effect"),
-            List.of("irons_spellbooks:ember", "irons_spellbooks:fire"),
+            List.of("irons_spellbooks:embers", "irons_spellbooks:fire"),
             "minecraft:flame"
         ),
         "wind", new ElementalVfxSpec(
@@ -69,13 +69,13 @@ public final class NativeVfxPaletteResolver {
         "earth", new ElementalVfxSpec(
             "earth", 0xFFD97706, 0xFFFDE68A,
             List.of("tensura:heat_effect", "tensura:soul"),
-            List.of("irons_spellbooks:acid", "irons_spellbooks:ember"),
+            List.of("irons_spellbooks:acid", "irons_spellbooks:embers"),
             "minecraft:campfire_cosy_smoke"
         ),
         "elemental", new ElementalVfxSpec(
             "elemental", 0xFF2DD4BF, 0xFFF0FDF4,
             List.of("tensura:plasma_fire", "tensura:solar_flash"),
-            List.of("irons_spellbooks:wisp", "irons_spellbooks:ember"),
+            List.of("irons_spellbooks:wisp", "irons_spellbooks:embers"),
             "minecraft:enchant"
         ),
         "chaos", new ElementalVfxSpec(

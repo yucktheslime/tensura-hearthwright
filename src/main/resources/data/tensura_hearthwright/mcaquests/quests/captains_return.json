@@ -1,0 +1,588 @@
+{
+ "format_version": 2,
+ "id": "tensura_hearthwright:captains_return",
+ "enabled": true,
+ "weight": 1,
+ "category": "story",
+ "difficulty": "hard",
+ "title": {
+  "translate": "story.tensura_hearthwright.captains_return.title"
+ },
+ "repeat": {
+  "type": "repeatable"
+ },
+ "giver": {
+  "adult_only": true,
+  "min_hearts": -20
+ },
+ "dialogue": {
+  "offer": {
+   "translate": "story.tensura_hearthwright.captains_return.offer",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "accept": {
+   "translate": "story.tensura_hearthwright.captains_return.accept"
+  },
+  "decline": {
+   "translate": "story.tensura_hearthwright.captains_return.decline"
+  },
+  "failed": {
+   "translate": "story.tensura_hearthwright.captains_return.failed",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.go_out": {
+   "translate": "story.tensura_hearthwright.captains_return.step.go_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.parley": {
+   "translate": "story.tensura_hearthwright.captains_return.step.go_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.duel_step": {
+   "translate": "story.tensura_hearthwright.captains_return.step.duel_step.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.fight": {
+   "translate": "story.tensura_hearthwright.captains_return.step.fight.giver"
+  },
+  "step.pardoned": {
+   "translate": "story.tensura_hearthwright.captains_return.end.pardoned.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "close.pardoned": {
+   "translate": "story.tensura_hearthwright.captains_return.end.pardoned.close"
+  },
+  "step.exiled_clean": {
+   "translate": "story.tensura_hearthwright.captains_return.end.exiled_clean.giver"
+  },
+  "close.exiled_clean": {
+   "translate": "story.tensura_hearthwright.captains_return.end.exiled_clean.close",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.honor_settled": {
+   "translate": "story.tensura_hearthwright.captains_return.end.honor_settled.giver"
+  },
+  "close.honor_settled": {
+   "translate": "story.tensura_hearthwright.captains_return.end.honor_settled.close"
+  },
+  "step.turned_in": {
+   "translate": "story.tensura_hearthwright.captains_return.end.turned_in.giver"
+  },
+  "close.turned_in": {
+   "translate": "story.tensura_hearthwright.captains_return.end.turned_in.close"
+  },
+  "step.mutiny_pact": {
+   "translate": "story.tensura_hearthwright.captains_return.end.mutiny_pact.giver"
+  },
+  "close.mutiny_pact": {
+   "translate": "story.tensura_hearthwright.captains_return.end.mutiny_pact.close"
+  },
+  "step.crew_broken": {
+   "translate": "story.tensura_hearthwright.captains_return.end.crew_broken.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "close.crew_broken": {
+   "translate": "story.tensura_hearthwright.captains_return.end.crew_broken.close"
+  },
+  "in_progress": {
+   "translate": "story.tensura_hearthwright.captains_return.step.go_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "ready": {
+   "translate": "story.tensura_hearthwright.captains_return.end.pardoned.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "complete": {
+   "translate": "story.tensura_hearthwright.captains_return.end.pardoned.close"
+  }
+ },
+ "objectives": [
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "captains_return",
+   "goal": "found",
+   "text": "story.tensura_hearthwright.captains_return.step.go_out.goal"
+  },
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "captains_return",
+   "goal": "leader_down",
+   "text": "story.tensura_hearthwright.captains_return.step.duel_step.goal"
+  },
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "captains_return",
+   "goal": "leader_down",
+   "text": "story.tensura_hearthwright.captains_return.step.fight.goal"
+  }
+ ],
+ "rewards": [
+  {
+   "type": "mcaquests:xp",
+   "amount": 15
+  }
+ ],
+ "reputation": {
+  "complete": {
+   "delta": 0
+  }
+ },
+ "turn_in": {
+  "mode": "original_giver"
+ },
+ "conditions": {
+  "type": "tensura_hearthwright:story_open",
+  "story": "captains_return"
+ },
+ "failure": {
+  "deadline_ticks": 48000,
+  "fail_on_giver_death": true,
+  "failure_hearts": -3
+ },
+ "narrative": {
+  "archetype": "tensura_hearthwright:captains_return",
+  "circumstance_category": "politics",
+  "lifestyle_tags": [
+   "story"
+  ],
+  "allow_random_direct_offer": false,
+  "allow_emergent_opportunity": true,
+  "ownership": "personal",
+  "discovery_channel": "conversation",
+  "graph": {
+   "entry": "go_out",
+   "allow_dynamic_substitution": false,
+   "nodes": [
+    {
+     "id": "go_out",
+     "objective_indices": [
+      0
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "captains_return",
+        "is": "hostile"
+       }
+      },
+      {
+       "target": "parley",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "captains_return",
+        "is": "found"
+       }
+      }
+     ]
+    },
+    {
+     "id": "parley",
+     "choices": [
+      {
+       "id": "reinstate",
+       "label_key": "story.tensura_hearthwright.captains_return.step.parley.reinstate",
+       "tooltip_key": "story.tensura_hearthwright.captains_return.step.parley.reinstate.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "captains_return",
+        "choice": "reinstate"
+       },
+       "next_node": "pardoned"
+      },
+      {
+       "id": "exile_oath",
+       "label_key": "story.tensura_hearthwright.captains_return.step.parley.exile_oath",
+       "tooltip_key": "story.tensura_hearthwright.captains_return.step.parley.exile_oath.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "captains_return",
+        "choice": "exile_oath"
+       },
+       "next_node": "exiled_clean"
+      },
+      {
+       "id": "duel_honor",
+       "label_key": "story.tensura_hearthwright.captains_return.step.parley.duel_honor",
+       "tooltip_key": "story.tensura_hearthwright.captains_return.step.parley.duel_honor.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "captains_return",
+        "choice": "duel_honor"
+       },
+       "next_node": "duel_step"
+      },
+      {
+       "id": "bounty_bluff",
+       "label_key": "story.tensura_hearthwright.captains_return.step.parley.bounty_bluff",
+       "tooltip_key": "story.tensura_hearthwright.captains_return.step.parley.bounty_bluff.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "captains_return",
+        "choice": "bounty_bluff"
+       },
+       "next_node": "turned_in"
+      },
+      {
+       "id": "secret_pact",
+       "label_key": "story.tensura_hearthwright.captains_return.step.parley.secret_pact",
+       "tooltip_key": "story.tensura_hearthwright.captains_return.step.parley.secret_pact.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "captains_return",
+        "choice": "secret_pact"
+       },
+       "next_node": "mutiny_pact"
+      },
+      {
+       "id": "attack",
+       "label_key": "story.tensura_hearthwright.captains_return.step.parley.attack",
+       "tooltip_key": "story.tensura_hearthwright.captains_return.step.parley.attack.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "captains_return",
+        "choice": "attack"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "captains_return",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "duel_step",
+     "objective_indices": [
+      1
+     ],
+     "transitions": [
+      {
+       "target": "honor_settled",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "captains_return",
+        "is": "leader_down"
+       }
+      }
+     ]
+    },
+    {
+     "id": "fight",
+     "objective_indices": [
+      2
+     ],
+     "transitions": [
+      {
+       "target": "crew_broken",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "captains_return",
+        "is": "leader_down"
+       }
+      }
+     ]
+    },
+    {
+     "id": "pardoned",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.pardoned",
+     "consequences": [
+      {
+       "reputation_delta": 16,
+       "outcome_tag": "pardoned"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 90
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 12
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "royal_authority",
+       "delta": 6
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "local_community",
+       "delta": 5
+      },
+      {
+       "type": "mcaquests:grant_title",
+       "title": "tensura_hearthwright:banner_reconciler",
+       "scope": "village"
+      }
+     ]
+    },
+    {
+     "id": "exiled_clean",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.exiled_clean",
+     "consequences": [
+      {
+       "reputation_delta": 10,
+       "outcome_tag": "exiled_clean"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 60
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 8
+      }
+     ]
+    },
+    {
+     "id": "honor_settled",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.honor_settled",
+     "consequences": [
+      {
+       "reputation_delta": 18,
+       "outcome_tag": "honor_settled"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 100
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 12
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "hard"
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "royal_authority",
+       "delta": 5
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "local_community",
+       "delta": 6
+      },
+      {
+       "type": "mcaquests:grant_title",
+       "title": "tensura_hearthwright:watch_champion",
+       "scope": "village"
+      }
+     ]
+    },
+    {
+     "id": "turned_in",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.turned_in",
+     "consequences": [
+      {
+       "reputation_delta": 14,
+       "outcome_tag": "turned_in"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 75
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 10
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "medium"
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "royal_authority",
+       "delta": 6
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "criminal_underworld",
+       "delta": -5
+      }
+     ]
+    },
+    {
+     "id": "mutiny_pact",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.mutiny_pact",
+     "consequences": [
+      {
+       "reputation_delta": -20,
+       "outcome_tag": "mutiny_pact"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 60
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "criminal_underworld",
+       "delta": 8
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "royal_authority",
+       "delta": -10
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "local_community",
+       "delta": -6
+      }
+     ]
+    },
+    {
+     "id": "crew_broken",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.crew_broken",
+     "consequences": [
+      {
+       "reputation_delta": 12,
+       "outcome_tag": "crew_broken"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 85
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 8
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "medium"
+      },
+      {
+       "type": "mcaquests:item_pool",
+       "entries": [
+        {
+         "item": "minecraft:iron_sword",
+         "count": 1
+        },
+        {
+         "item": "minecraft:emerald",
+         "count": 4
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

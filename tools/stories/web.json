@@ -1,0 +1,611 @@
+{
+ "schema": 1,
+ "stories": {
+  "goblin_names": {
+   "scope": "side"
+  },
+  "border_ransom": {
+   "scope": "side"
+  },
+  "midnight_wake": {
+   "scope": "side"
+  },
+  "gilded_scale": {
+   "scope": "side"
+  },
+  "two_houses_one_letter": {
+   "scope": "side"
+  },
+  "marshland_migration": {
+   "scope": "side"
+  },
+  "apprentice_forbidden_grimoire": {
+   "scope": "side"
+  },
+  "direwolf_pack_war": {
+   "scope": "side"
+  },
+  "heir_at_the_crossroads": {
+   "scope": "side"
+  },
+  "silk_canopy_swarm": {
+   "scope": "side"
+  },
+  "soul_spore_quarantine": {
+   "scope": "side"
+  },
+  "relic_commission": {
+   "scope": "side"
+  },
+  "ironclad_toll_bridge": {
+   "scope": "side",
+   "opens": [
+    {
+     "story": "goblin_names",
+     "ended": [
+      "truce_sealed",
+      "wardens_hired",
+      "tribute_taken"
+     ]
+    }
+   ],
+   "closed_by": [
+    {
+     "story": "goblin_names",
+     "ended": [
+      "true_name",
+      "charter_sworn",
+      "camp_broken",
+      "failed"
+     ]
+    }
+   ],
+   "omen": "The goblins kept their word, and the road is busy again. A busy road is worth robbing."
+  },
+  "rival_warlord_challenge": {
+   "scope": "side",
+   "opens": [
+    {
+     "any": [
+      {
+       "story": "goblin_names",
+       "ended": [
+        "true_name",
+        "camp_broken"
+       ]
+      },
+      {
+       "deed": [
+        "named"
+       ]
+      }
+     ]
+    }
+   ],
+   "omen": "Word of you has reached the hobgoblin camps. Somebody out there wants to know how strong you really are."
+  },
+  "charter_of_the_road": {
+   "scope": "side",
+   "opens": [
+    {
+     "story": "ironclad_toll_bridge"
+    }
+   ],
+   "closed_by": [
+    {
+     "story": "ironclad_toll_bridge",
+     "ended": [
+      "toll_racket",
+      "failed"
+     ]
+    }
+   ],
+   "omen": "The road is open, and now everybody wants to write its laws."
+  },
+  "captains_return": {
+   "scope": "side",
+   "opens": [
+    {
+     "story": "border_ransom"
+    }
+   ],
+   "closed_by": [
+    {
+     "story": "border_ransom",
+     "ended": [
+      "sold_out",
+      "failed"
+     ]
+    }
+   ],
+   "omen": "They are telling the tale of the cage past the ridge. An old guard captain has been listening."
+  },
+  "metal_slime_smugglers": {
+   "scope": "side",
+   "opens": [
+    {
+     "story": "gilded_scale"
+    }
+   ],
+   "omen": "The feathered trader had friends, and they carry heavier crates."
+  },
+  "miner_beneath_the_ridge": {
+   "scope": "side",
+   "opens": [
+    {
+     "any": [
+      {
+       "story": "metal_slime_smugglers"
+      },
+      {
+       "magicules": 4000
+      }
+     ]
+    }
+   ],
+   "omen": "Far below your feet something shifts. Old mine shafts don't knock by themselves."
+  },
+  "deep_forge_patent": {
+   "scope": "side",
+   "opens": [
+    {
+     "story": "miner_beneath_the_ridge",
+     "ended": [
+      "worker_released",
+      "worker_rescued",
+      "engineer_deal"
+     ]
+    }
+   ],
+   "closed_by": [
+    {
+     "story": "miner_beneath_the_ridge",
+     "ended": [
+      "salvage_taken",
+      "failed"
+     ]
+    }
+   ],
+   "omen": "The miner remembers who helped, and talks about the vein he found."
+  },
+  "forbidden_press": {
+   "scope": "side",
+   "opens": [
+    {
+     "story": "apprentice_forbidden_grimoire",
+     "ended": [
+      "book_returned",
+      "notes_copied",
+      "apprentice_humbled"
+     ]
+    }
+   ],
+   "closed_by": [
+    {
+     "story": "apprentice_forbidden_grimoire",
+     "ended": [
+      "book_seized",
+      "failed"
+     ]
+    }
+   ],
+   "omen": "A page from the stolen grimoire turns up nailed to a door. Somebody is printing them."
+  },
+  "stars_on_stolen_paper": {
+   "scope": "side",
+   "opens": [
+    {
+     "story": "forbidden_press"
+    }
+   ],
+   "closed_by": [
+    {
+     "story": "forbidden_press",
+     "ended": [
+      "press_broken",
+      "failed"
+     ]
+    }
+   ],
+   "omen": "The scholars know your name now. One of them needs somebody who can keep a secret."
+  },
+  "church_inquisition": {
+   "scope": "side",
+   "opens": [
+    {
+     "any": [
+      {
+       "story": "forbidden_press",
+       "ended": [
+        "secret_copy",
+        "press_licensed"
+       ]
+      },
+      {
+       "story": "apprentice_forbidden_grimoire",
+       "ended": [
+        "notes_copied"
+       ]
+      },
+      {
+       "deed": [
+        "evolved"
+       ],
+       "times": 3
+      }
+     ]
+    }
+   ],
+   "omen": "You feel watched. Somewhere a pen scratches your name onto a list."
+  },
+  "covenant_of_the_four_lamps": {
+   "scope": "side",
+   "opens": [
+    {
+     "story": "church_inquisition"
+    }
+   ],
+   "closed_by": [
+    {
+     "story": "church_inquisition",
+     "ended": [
+      "bribe_taken",
+      "failed"
+     ]
+    }
+   ],
+   "omen": "Four lamps burn in your dream, and none of them warms you."
+  },
+  "wanderer_without_a_price": {
+   "scope": "side",
+   "opens": [
+    {
+     "deed": [
+      "evolved"
+     ]
+    }
+   ],
+   "omen": "Your blood settles into its new shape. Somebody far off felt it happen."
+  },
+  "returned_widow_legend": {
+   "scope": "side",
+   "opens": [
+    {
+     "any": [
+      {
+       "story": "midnight_wake",
+       "ended": [
+        "warded",
+        "toll_paid",
+        "steered_away"
+       ]
+      },
+      {
+       "deed": [
+        "died"
+       ],
+       "times": 3
+      }
+     ]
+    }
+   ],
+   "closed_by": [
+    {
+     "story": "midnight_wake",
+     "ended": [
+      "harvested"
+     ]
+    }
+   ],
+   "omen": "The dead speak well of you. One of the living would like to hear what they said."
+  },
+  "ancient_foundry_abyssal": {
+   "scope": "side",
+   "opens": [
+    {
+     "magicules": 8000
+    },
+    {
+     "deed": [
+      "relic:ancient_foundry_abyssal"
+     ]
+    }
+   ],
+   "omen": "The broken compass turns in your pack. A surveyor in some village must be missing it.",
+   "relic": {
+    "item": "minecraft:compass",
+    "name": "The Surveyor's Broken Compass",
+    "lore": "The needle points down. Carry it to a village; somebody will know it."
+   }
+  },
+  "calamity_relic_caravan": {
+   "scope": "side",
+   "opens": [
+    {
+     "any": [
+      {
+       "story": "relic_commission"
+      },
+      {
+       "deed": [
+        "relic:calamity_relic_caravan"
+       ]
+      }
+     ]
+    }
+   ],
+   "omen": "The seal is warm in your hand, and somewhere a caravan has stopped moving.",
+   "relic": {
+    "item": "minecraft:amethyst_shard",
+    "name": "A Caravan Seal, Still Warm",
+    "lore": "The mark of a relic crate. Carry it to a village; somebody is waiting for it."
+   }
+  },
+  "wyvern_awakening_rumor": {
+   "scope": "side",
+   "opens": [
+    {
+     "any": [
+      {
+       "story": "direwolf_pack_war"
+      },
+      {
+       "magicules": 6000
+      }
+     ]
+    }
+   ],
+   "omen": "A shadow with wings crosses the sun and is gone before you look up."
+  },
+  "sky_shadow_pact": {
+   "scope": "world",
+   "opens": [
+    {
+     "any": [
+      {
+       "deed": [
+        "killed:iceandfire:fire_dragon",
+        "killed:iceandfire:ice_dragon",
+        "killed:iceandfire:lightning_dragon",
+        "killed:tensura_hearthwright:secondary_dragon",
+        "killed:tensura_hearthwright:true_dragon"
+       ]
+      },
+      {
+       "story": "wyvern_awakening_rumor"
+      }
+     ]
+    }
+   ],
+   "omen": "Something very old has noticed what you did to its kin, or for them.",
+   "news": "A great dragon has laid claim to the sky above every village.",
+   "dark": [
+    "tithe_racket"
+   ]
+  },
+  "daemon_gate_contract": {
+   "scope": "world",
+   "opens": [
+    {
+     "any": [
+      {
+       "magicules": 15000
+      },
+      {
+       "story": "midnight_wake",
+       "ended": [
+        "harvested"
+       ]
+      }
+     ]
+    }
+   ],
+   "omen": "The air tastes of cold iron. Something on the other side has learned to count your magicules.",
+   "news": "Cold candles have been lit in a ring. If the pact is sealed, all of you will pay for it.",
+   "dark": [
+    "tainted_purse"
+   ]
+  },
+  "orc_lord_famine_march": {
+   "scope": "world",
+   "opens": [
+    {
+     "any": [
+      {
+       "magicules": 25000
+      },
+      {
+       "deed": [
+        "killed:tensura:orc_lord",
+        "killed:tensura:orc_disaster"
+       ]
+      }
+     ]
+    },
+    {
+     "any": [
+      {
+       "story": "marshland_migration"
+      },
+      {
+       "deed": [
+        "killed:tensura:orc_lord",
+        "killed:tensura:orc_disaster"
+       ]
+      }
+     ]
+    }
+   ],
+   "omen": "Scouts report hungry travelers fleeing an orc host. The ground is trembling beyond the villages.",
+   "news": "The orc famine march has turned toward the villages.",
+   "dark": [
+    "scapegoat",
+    "force"
+   ]
+  },
+  "outer_boss_breach": {
+   "scope": "world",
+   "opens": [
+    {
+     "deed": [
+      "killed:cataclysm:ender_guardian",
+      "killed:cataclysm:ignis",
+      "killed:cataclysm:the_harbinger",
+      "killed:mowziesmobs:ferrous_wroughtnaut",
+      "killed:bosses_of_mass_destruction:lich",
+      "killed:bosses_of_mass_destruction:gauntlet",
+      "killed:bosses_of_mass_destruction:obsidilith",
+      "killed:bosses_of_mass_destruction:void_blossom",
+      "killed:minecraft:wither",
+      "killed:minecraft:warden"
+     ]
+    }
+   ],
+   "omen": "What you killed was guarding the way. Now nothing is.",
+   "news": "Something enormous has crossed the border ridge.",
+   "dark": [
+    "pass_abandoned"
+   ]
+  },
+  "megalodon_charybdis": {
+   "scope": "world",
+   "opens": [
+    {
+     "deed": [
+      "killed:minecraft:elder_guardian",
+      "killed:iceandfire:sea_serpent",
+      "killed:tensura:charybdis",
+      "killed:cataclysm:the_leviathan"
+     ]
+    }
+   ],
+   "omen": "The sea has gone quiet, the way a room does when somebody walks in.",
+   "news": "Something huge has passed overhead, and it came from the sea.",
+   "dark": [
+    "salvage",
+    "false_chart"
+   ]
+  },
+  "twilight_mirror_breach": {
+   "scope": "world",
+   "opens": [
+    {
+     "any": [
+      {
+       "story": "stars_on_stolen_paper"
+      },
+      {
+       "deed": [
+        "killed:twilightforest:naga",
+        "killed:twilightforest:lich",
+        "killed:twilightforest:hydra"
+       ]
+      }
+     ]
+    }
+   ],
+   "omen": "For a moment your reflection was late.",
+   "news": "A mirror that holds no stars has been opened somewhere between the worlds.",
+   "dark": [
+    "exploit"
+   ]
+  },
+  "sun_cult_frost_giant": {
+   "scope": "side",
+   "opens": [
+    {
+     "any": [
+      {
+       "story": "charter_of_the_road"
+      },
+      {
+       "deed": [
+        "killed:mowziesmobs:umvuthi",
+        "killed:mowziesmobs:frostmaw"
+       ]
+      }
+     ]
+    }
+   ],
+   "omen": "Snow falls out of a clear and burning sky."
+  },
+  "conclave_broken_seal": {
+   "scope": "world",
+   "opens": [
+    {
+     "any": [
+      {
+       "story": "captains_return",
+       "ended": [
+        "pardoned",
+        "honor_settled"
+       ]
+      },
+      {
+       "story": "church_inquisition",
+       "ended": [
+        "warrant_dismissed",
+        "warrant_torn"
+       ]
+      },
+      {
+       "story": "orc_lord_famine_march",
+       "ended": [
+        "agreed"
+       ]
+      }
+     ]
+    },
+    {
+     "magicules": 20000
+    }
+   ],
+   "omen": "A crow drops a scrap of red wax at your feet. Powerful people are writing about you.",
+   "news": "The great powers have been called to a conclave, and one of the seals is broken.",
+   "dark": [
+    "silence_sold"
+   ]
+  },
+  "star_king_returns": {
+   "scope": "world",
+   "opens": [
+    {
+     "mod": "tensura_veldanava"
+    },
+    {
+     "world": [
+      "dragon:storm",
+      "dragon:frost",
+      "dragon:scorch",
+      "dragon:chaos",
+      "dragon:elemental_earth",
+      "dragon:elemental_wind",
+      "dragon:elemental_sky",
+      "dragon:elemental_water"
+     ]
+    },
+    {
+     "any": [
+      {
+       "deed": [
+        "demon_lord",
+        "hero"
+       ]
+      },
+      {
+       "world": [
+        "demon_lord",
+        "hero"
+       ]
+      }
+     ]
+    }
+   ],
+   "omen": "For one breath, every magicule in your body turned toward the sky, like grass toward the sun.",
+   "news": "The Star-King is awake. Veldanava has come back to claim everything he has given.",
+   "dark": [
+    "knelt"
+   ]
+  }
+ }
+}

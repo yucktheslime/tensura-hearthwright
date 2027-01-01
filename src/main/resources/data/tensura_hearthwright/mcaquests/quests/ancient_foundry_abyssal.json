@@ -1,0 +1,460 @@
+{
+ "format_version": 2,
+ "id": "tensura_hearthwright:ancient_foundry_abyssal",
+ "enabled": true,
+ "weight": 1,
+ "category": "story",
+ "difficulty": "hard",
+ "title": {
+  "translate": "story.tensura_hearthwright.ancient_foundry_abyssal.title"
+ },
+ "repeat": {
+  "type": "repeatable"
+ },
+ "giver": {
+  "adult_only": true,
+  "min_hearts": -20
+ },
+ "dialogue": {
+  "offer": {
+   "translate": "story.tensura_hearthwright.ancient_foundry_abyssal.offer",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "accept": {
+   "translate": "story.tensura_hearthwright.ancient_foundry_abyssal.accept"
+  },
+  "decline": {
+   "translate": "story.tensura_hearthwright.ancient_foundry_abyssal.decline"
+  },
+  "failed": {
+   "translate": "story.tensura_hearthwright.ancient_foundry_abyssal.failed"
+  },
+  "step.search": {
+   "translate": "story.tensura_hearthwright.ancient_foundry_abyssal.step.search.giver"
+  },
+  "step.parley": {
+   "translate": "story.tensura_hearthwright.ancient_foundry_abyssal.step.search.giver"
+  },
+  "step.archive": {
+   "translate": "story.tensura_hearthwright.ancient_foundry_abyssal.step.search.giver"
+  },
+  "step.fight": {
+   "translate": "story.tensura_hearthwright.ancient_foundry_abyssal.step.fight.giver"
+  },
+  "step.returned": {
+   "translate": "story.tensura_hearthwright.ancient_foundry_abyssal.end.returned.giver"
+  },
+  "close.returned": {
+   "translate": "story.tensura_hearthwright.ancient_foundry_abyssal.end.returned.close"
+  },
+  "step.council": {
+   "translate": "story.tensura_hearthwright.ancient_foundry_abyssal.end.council.giver"
+  },
+  "close.council": {
+   "translate": "story.tensura_hearthwright.ancient_foundry_abyssal.end.council.close"
+  },
+  "step.bought": {
+   "translate": "story.tensura_hearthwright.ancient_foundry_abyssal.end.bought.giver"
+  },
+  "close.bought": {
+   "translate": "story.tensura_hearthwright.ancient_foundry_abyssal.end.bought.close"
+  },
+  "step.fraud": {
+   "translate": "story.tensura_hearthwright.ancient_foundry_abyssal.end.fraud.giver"
+  },
+  "close.fraud": {
+   "translate": "story.tensura_hearthwright.ancient_foundry_abyssal.end.fraud.close"
+  },
+  "step.force": {
+   "translate": "story.tensura_hearthwright.ancient_foundry_abyssal.end.force.giver"
+  },
+  "close.force": {
+   "translate": "story.tensura_hearthwright.ancient_foundry_abyssal.end.force.close"
+  },
+  "in_progress": {
+   "translate": "story.tensura_hearthwright.ancient_foundry_abyssal.step.search.giver"
+  },
+  "ready": {
+   "translate": "story.tensura_hearthwright.ancient_foundry_abyssal.end.returned.giver"
+  },
+  "complete": {
+   "translate": "story.tensura_hearthwright.ancient_foundry_abyssal.end.returned.close"
+  }
+ },
+ "objectives": [
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "ancient_foundry_abyssal",
+   "goal": "found",
+   "text": "story.tensura_hearthwright.ancient_foundry_abyssal.step.search.goal"
+  },
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "ancient_foundry_abyssal",
+   "goal": "leader_down",
+   "text": "story.tensura_hearthwright.ancient_foundry_abyssal.step.fight.goal"
+  }
+ ],
+ "rewards": [
+  {
+   "type": "mcaquests:xp",
+   "amount": 15
+  }
+ ],
+ "reputation": {
+  "complete": {
+   "delta": 0
+  }
+ },
+ "turn_in": {
+  "mode": "original_giver"
+ },
+ "conditions": {
+  "type": "tensura_hearthwright:story_open",
+  "story": "ancient_foundry_abyssal"
+ },
+ "failure": {
+  "deadline_ticks": 96000,
+  "fail_on_giver_death": true,
+  "failure_hearts": -3
+ },
+ "narrative": {
+  "archetype": "tensura_hearthwright:ancient_foundry_abyssal",
+  "circumstance_category": "scholarship",
+  "lifestyle_tags": [
+   "story"
+  ],
+  "allow_random_direct_offer": false,
+  "allow_emergent_opportunity": true,
+  "ownership": "personal",
+  "discovery_channel": "conversation",
+  "graph": {
+   "entry": "search",
+   "allow_dynamic_substitution": false,
+   "nodes": [
+    {
+     "id": "search",
+     "objective_indices": [
+      0
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "ancient_foundry_abyssal",
+        "is": "hostile"
+       }
+      },
+      {
+       "target": "parley",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "ancient_foundry_abyssal",
+        "is": "found"
+       }
+      }
+     ]
+    },
+    {
+     "id": "parley",
+     "choices": [
+      {
+       "id": "archive",
+       "label_key": "story.tensura_hearthwright.ancient_foundry_abyssal.step.parley.archive",
+       "tooltip_key": "story.tensura_hearthwright.ancient_foundry_abyssal.step.parley.archive.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "ancient_foundry_abyssal",
+        "choice": "archive"
+       },
+       "next_node": "archive"
+      },
+      {
+       "id": "council",
+       "label_key": "story.tensura_hearthwright.ancient_foundry_abyssal.step.parley.council",
+       "tooltip_key": "story.tensura_hearthwright.ancient_foundry_abyssal.step.parley.council.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "ancient_foundry_abyssal",
+        "choice": "council"
+       },
+       "next_node": "council"
+      },
+      {
+       "id": "buy",
+       "label_key": "story.tensura_hearthwright.ancient_foundry_abyssal.step.parley.buy",
+       "tooltip_key": "story.tensura_hearthwright.ancient_foundry_abyssal.step.parley.buy.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "ancient_foundry_abyssal",
+        "choice": "buy"
+       },
+       "next_node": "bought"
+      },
+      {
+       "id": "rival",
+       "label_key": "story.tensura_hearthwright.ancient_foundry_abyssal.step.parley.rival",
+       "tooltip_key": "story.tensura_hearthwright.ancient_foundry_abyssal.step.parley.rival.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "ancient_foundry_abyssal",
+        "choice": "rival"
+       },
+       "next_node": "fraud"
+      },
+      {
+       "id": "force",
+       "label_key": "story.tensura_hearthwright.ancient_foundry_abyssal.step.parley.force",
+       "tooltip_key": "story.tensura_hearthwright.ancient_foundry_abyssal.step.parley.force.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "ancient_foundry_abyssal",
+        "choice": "force"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "ancient_foundry_abyssal",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "archive",
+     "choices": [
+      {
+       "id": "paper",
+       "label_key": "story.tensura_hearthwright.ancient_foundry_abyssal.step.archive.paper",
+       "tooltip_key": "story.tensura_hearthwright.ancient_foundry_abyssal.step.archive.paper.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "ancient_foundry_abyssal",
+        "choice": "paper"
+       },
+       "next_node": "returned"
+      },
+      {
+       "id": "other",
+       "label_key": "story.tensura_hearthwright.ancient_foundry_abyssal.step.archive.other",
+       "tooltip_key": "story.tensura_hearthwright.ancient_foundry_abyssal.step.archive.other.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "ancient_foundry_abyssal",
+        "choice": "other"
+       },
+       "next_node": "council"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "ancient_foundry_abyssal",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "fight",
+     "objective_indices": [
+      1
+     ],
+     "transitions": [
+      {
+       "target": "force",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "ancient_foundry_abyssal",
+        "is": "leader_down"
+       }
+      }
+     ]
+    },
+    {
+     "id": "returned",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.returned",
+     "consequences": [
+      {
+       "reputation_delta": 16,
+       "outcome_tag": "returned"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 85
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 10
+      },
+      {
+       "type": "mcaquests:item_pool",
+       "entries": [
+        {
+         "item": "minecraft:compass",
+         "weight": 5
+        },
+        {
+         "item": "minecraft:spyglass",
+         "weight": 4
+        },
+        {
+         "item": "minecraft:diamond",
+         "weight": 1
+        }
+       ]
+      },
+      {
+       "type": "mcaquests:grant_title",
+       "title": "tensura_hearthwright:relic_archivist",
+       "scope": "village"
+      }
+     ]
+    },
+    {
+     "id": "council",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.council",
+     "consequences": [
+      {
+       "reputation_delta": 10,
+       "outcome_tag": "council"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 60
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 7
+      }
+     ]
+    },
+    {
+     "id": "bought",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.bought",
+     "consequences": [
+      {
+       "reputation_delta": 5,
+       "outcome_tag": "bought"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 45
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 4
+      },
+      {
+       "type": "mcaquests:item_pool",
+       "entries": [
+        {
+         "item": "minecraft:iron_pickaxe",
+         "weight": 7
+        },
+        {
+         "item": "minecraft:compass",
+         "weight": 5
+        },
+        {
+         "item": "minecraft:diamond_pickaxe",
+         "weight": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "fraud",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.fraud",
+     "consequences": [
+      {
+       "reputation_delta": -15,
+       "outcome_tag": "fraud"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 40
+      }
+     ]
+    },
+    {
+     "id": "force",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.force",
+     "consequences": [
+      {
+       "reputation_delta": 9,
+       "outcome_tag": "force"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 90
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 7
+      },
+      {
+       "type": "mcaquests:item_pool",
+       "entries": [
+        {
+         "item": "minecraft:iron_sword",
+         "weight": 6
+        },
+        {
+         "item": "minecraft:diamond",
+         "weight": 3
+        },
+        {
+         "item": "minecraft:enchanted_golden_apple",
+         "weight": 1
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

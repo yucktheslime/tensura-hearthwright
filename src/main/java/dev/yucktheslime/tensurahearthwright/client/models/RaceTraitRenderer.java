@@ -20,6 +20,13 @@ import java.util.Map;
  */
 public final class RaceTraitRenderer {
     private final Map<String, ModelPart> models = TraitModelRegistry.bakeAll();
+    private dev.yucktheslime.tensurahearthwright.client.reptile.ReptileVisuals.Kind reptileKind=dev.yucktheslime.tensurahearthwright.client.reptile.ReptileVisuals.Kind.NONE;
+    public void setReptileKind(dev.yucktheslime.tensurahearthwright.client.reptile.ReptileVisuals.Kind k){reptileKind=k;}
+    private dev.yucktheslime.tensurahearthwright.modules.race.flight.RacialFlightPolicy.Pose wingMotion=dev.yucktheslime.tensurahearthwright.modules.race.flight.RacialFlightPolicy.Pose.GROUND;
+    private boolean hideHorns;
+    /** Worn Cross Reverie horns take the place of racial horns for this one draw. */
+    public void setHideHorns(boolean hide){hideHorns=hide;}
+    public void setWingMotion(dev.yucktheslime.tensurahearthwright.modules.race.flight.RacialFlightPolicy.Pose motion){wingMotion=motion;}
 
     /** Legacy overload retained for migration compatibility. */
     public void render(HumanoidModel<?> model, PoseStack pose, MultiBufferSource buffers,
@@ -48,6 +55,7 @@ public final class RaceTraitRenderer {
                 case "body" -> { if (model.body.visible) draw(spec, model.body, HearthwrightAnchorMath.AnchorOffset.ZERO, pose, buffers, light, overlay, skin, hair, eye, accent, ticks, gliding); }
                 case "limbs" -> {
                     for (ModelPart part : List.of(model.leftArm, model.rightArm, model.leftLeg, model.rightLeg)) {
+                        if (spec.slot().startsWith("feet") && (part == model.leftArm || part == model.rightArm)) continue; // feet_ parts
                         if (part.visible) draw(spec, part, HearthwrightAnchorMath.AnchorOffset.ZERO, pose, buffers, light, overlay, skin, hair, eye, accent, ticks, gliding);
                     }
                 }
@@ -93,8 +101,27 @@ public final class RaceTraitRenderer {
                               int skin, int hair, int eye, int accent, float ticks, boolean gliding, boolean helmet,
                               HearthwrightBodyProfile.Geometry liveMorphedGeometry, boolean bodySwapped,
                               boolean allowBeard) {
+        renderModular(model,pose,buffers,light,overlay,race,subtype,secondary,humanoid,adult,appearance,skin,hair,eye,accent,
+                ticks,gliding,helmet,liveMorphedGeometry,bodySwapped,allowBeard,hair);
+    }
+    /** Displayed hair color is provided by native MCA's hair layer; isolated from other trait colors. */
+    public void renderModular(HumanoidModel<?> model, PoseStack pose, MultiBufferSource buffers,
+                              int light, int overlay, String race, String subtype, String secondary,
+                              boolean humanoid, boolean adult, ModularAppearance appearance,
+                              int skin, int hair, int eye, int accent, float ticks, boolean gliding, boolean helmet,
+                              HearthwrightBodyProfile.Geometry liveMorphedGeometry, boolean bodySwapped,
+                              boolean allowBeard,int displayHair) {
         List<String> ids = ModularTraitCatalog.resolve(race, subtype, secondary, humanoid, adult,
                 appearance.selected(), appearance.nativeHair(), appearance.nativeHairId());
+        // Restrict only undead overlay slots; never cancel native MCA or equipment layers.
+        if(dev.yucktheslime.tensurahearthwright.data.UndeadAppearance.skeletal(
+                dev.yucktheslime.tensurahearthwright.data.UndeadAppearance.kind(race))
+                ||dev.yucktheslime.tensurahearthwright.data.UndeadAppearance.lich(race))
+            ids=ids.stream().filter(id->dev.yucktheslime.tensurahearthwright.data.UndeadAppearance.visibleModularSlot(
+                race, ModularTraitCatalog.slot(id))).toList();
+        if(reptileKind!=dev.yucktheslime.tensurahearthwright.client.reptile.ReptileVisuals.Kind.NONE)
+            ids=ids.stream().filter(id->!id.equals("face_dragon_scales")&&!id.equals("face_lizard_eyes")&&!id.equals("crest_lizard_ridges")).toList();
+        else if (allowBeard) ids = dragonewtMen(ids); // allowBeard is only true for grown men
         boolean blob = ids.contains("slime_blob_core");
         if (blob) {
             pose.pushPose();
@@ -109,21 +136,33 @@ public final class RaceTraitRenderer {
             if (spec == null) continue;
             if (helmet && List.of("hair", "gel", "ears").contains(spec.slot())) continue;
             if (!allowBeard && "beard".equals(spec.slot())) continue;
+            if (reptileKind == dev.yucktheslime.tensurahearthwright.client.reptile.ReptileVisuals.Kind.FULL_REPTILE && "hair".equals(spec.slot())) continue;
+            float stageScale=dev.yucktheslime.tensurahearthwright.data.BaseRaceStageAppearance.partScale(race,spec.slot());
+            int tails=(subtype.equals("beastfolk:fox")&&(spec.slot().equals("tail")||spec.slot().equals("tail_detail")))
+                    ?dev.yucktheslime.tensurahearthwright.data.AscensionAppearance.tailCount(race):1;
             int color = appearance.tintFor(id, skin, hair, eye, accent);
+            if (spec.slot().equals("tail") || spec.slot().equals("tail_detail")) {
+                // Scaled species have skin, not a fur/hair tail. Match the same coordinated
+                // scale dye used by the integrated head/limb anatomy. All hairy and other
+                // established tails continue to use the native MCA displayed hair color.
+                color = reptileKind != dev.yucktheslime.tensurahearthwright.client.reptile.ReptileVisuals.Kind.NONE
+                        ? 0xff000000 | (appearance.scaleRgb() & 0xffffff)
+                        : TailHairColor.match(id,displayHair);
+            }
             if (blob) {
-                drawColor(spec, null, HearthwrightAnchorMath.AnchorOffset.ZERO, pose, buffers, light, overlay, color, ticks, gliding);
+                drawColor(spec, null, HearthwrightAnchorMath.AnchorOffset.ZERO, pose, buffers, light, overlay, color, ticks, gliding,stageScale,tails);
                 continue;
             }
             switch (spec.anchor()) {
                 case "head" -> {
                     if (model.head.visible) {
-                        drawColor(spec, model.head, HearthwrightAnchorMath.AnchorOffset.ZERO, pose, buffers, light, overlay, color, ticks, gliding);
+                        drawColor(spec, model.head, HearthwrightAnchorMath.AnchorOffset.ZERO, pose, buffers, light, overlay, color, ticks, gliding,stageScale,tails);
                     }
                 }
                 case "body" -> {
                     if (HearthwrightAnchorMath.shouldRenderAnchor(model.body.visible, bodySwapped, false)) {
                         var offset = HearthwrightAnchorMath.computeBodyTraitOffset(liveMorphedGeometry, spec.slot(), spec.id());
-                        drawColor(spec, model.body, offset, pose, buffers, light, overlay, color, ticks, gliding);
+                        drawColor(spec, model.body, offset, pose, buffers, light, overlay, color, ticks, gliding,stageScale,tails);
                     }
                 }
                 case "limbs" -> {
@@ -132,7 +171,7 @@ public final class RaceTraitRenderer {
                     drawLimbIfVisible(spec, model.leftLeg, true, false, liveMorphedGeometry, bodySwapped, pose, buffers, light, overlay, color, ticks, gliding);
                     drawLimbIfVisible(spec, model.rightLeg, false, false, liveMorphedGeometry, bodySwapped, pose, buffers, light, overlay, color, ticks, gliding);
                 }
-                default -> drawColor(spec, null, HearthwrightAnchorMath.AnchorOffset.ZERO, pose, buffers, light, overlay, color, ticks, gliding);
+                default -> drawColor(spec, null, HearthwrightAnchorMath.AnchorOffset.ZERO, pose, buffers, light, overlay, color, ticks, gliding,stageScale,tails);
             }
         }
         if (blob) pose.popPose();
@@ -191,6 +230,7 @@ public final class RaceTraitRenderer {
                                    HearthwrightBodyProfile.Geometry g, boolean bodySwapped,
                                    PoseStack pose, MultiBufferSource buffers, int light, int overlay,
                                    int color, float ticks, boolean gliding) {
+        if (isArm && spec.slot().startsWith("feet")) return; // feet_ parts go on legs only
         if (!HearthwrightAnchorMath.shouldRenderAnchor(part.visible, bodySwapped, false)) return;
         var offset = HearthwrightAnchorMath.computeLimbTraitOffset(g, leftSide, isArm);
         drawColor(spec, part, offset, pose, buffers, light, overlay, color, ticks, gliding);
@@ -206,9 +246,17 @@ public final class RaceTraitRenderer {
     private void drawColor(TraitModelRegistry.Spec spec, ModelPart anchor, HearthwrightAnchorMath.AnchorOffset offset,
                            PoseStack pose, MultiBufferSource buffers, int light, int overlay,
                            int argb, float ticks, boolean gliding) {
+        drawColor(spec,anchor,offset,pose,buffers,light,overlay,argb,ticks,gliding,1,1);
+    }
+    private void drawColor(TraitModelRegistry.Spec spec, ModelPart anchor, HearthwrightAnchorMath.AnchorOffset offset,
+                           PoseStack pose, MultiBufferSource buffers, int light, int overlay,
+                           int argb, float ticks, boolean gliding,float stageScale,int tailCopies) {
         ModelPart part = models.get(spec.id());
         if (part == null) return;
-        TraitModelRegistry.animate(spec, part, ticks, gliding);
+        if (hideHorns && "horns".equals(spec.slot())) return;
+        if(wingMotion==dev.yucktheslime.tensurahearthwright.modules.race.flight.RacialFlightPolicy.Pose.GROUND)
+            TraitModelRegistry.animate(spec,part,ticks,gliding);
+        else TraitModelRegistry.animate(spec,part,ticks,gliding,wingMotion);
         pose.pushPose();
         if (anchor != null) anchor.translateAndRotate(pose);
         if (offset != null && (offset.dxPx() != 0f || offset.dyPx() != 0f || offset.dzPx() != 0f)) {
@@ -218,7 +266,66 @@ public final class RaceTraitRenderer {
                 ? RenderType.entityTranslucentCull(spec.texture())
                 : RenderType.entityCutoutNoCull(spec.texture());
         if (spec.id().equals("slime_blob_core")) argb = slimeCoreColor(argb);
-        part.render(pose, buffers.getBuffer(type), light, overlay, argb);
-        pose.popPose();
+        // Scale each existing native root at its attachment pivot, not the whole player body.
+        // Tail detail follows the same pivot and factor as its matching base model.
+        var scaled=new java.util.ArrayList<ModelPart>();var original=new java.util.ArrayList<float[]>();
+        if(stageScale!=1f){
+            String[] roots=switch(spec.slot()){
+                case "tail","tail_detail"->new String[]{"tail_0"};
+                case "horns"->new String[]{"horn_r_0","horn_l_0","horn_c_0"};
+                case "wings"->new String[]{"wing_r_0","wing_l_0"};
+                case "ears"->new String[]{"ear_r","ear_l"};
+                default->new String[0];
+            };
+            for(String root:roots)if(part.hasChild(root)){
+                ModelPart child=part.getChild(root);
+                scaled.add(child);original.add(new float[]{child.xScale,child.yScale,child.zScale});
+                child.xScale*=stageScale;child.yScale*=stageScale;child.zScale*=stageScale;
+            }
+        }
+        try{
+            if(tailCopies>1&&part.hasChild("tail_0")){
+                // Reuse the same original pixel mesh and color. Fan tails at their local
+                // root pivot, not around the entire actor. Base and tip passes match.
+                ModelPart tail=part.getChild("tail_0");
+                float yaw=tail.yRot,pitch=tail.xRot,rootX=tail.x,rootY=tail.y;
+                float xs=tail.xScale,ys=tail.yScale,zs=tail.zScale;
+                try{
+                    int n=Math.min(9,tailCopies);
+                    // A compact fur fan: preserve full base tail on ordinary foxes, progressively
+                    // thin the multiple tails and lift interior prongs. Every tip uses the
+                    // identical transform; no copied color or independently animated tip.
+                    float width=n<=3?.83f:n<=6?.62f:.48f;
+                    int lower=n<=3?n:n==6?4:5;
+                    for(int i=0;i<n;i++){
+                        boolean upper=i>=lower;
+                        int count=upper?n-lower:lower, index=upper?i-lower:i;
+                        float f=count<=1?0:2f*index/(count-1)-1f,center=1f-Math.abs(f);
+                        // Separate long, upright inner tails from wider, outward lower tails.
+                        // The alternating root offsets form real distinct prongs, not extra bodies.
+                        tail.yRot=yaw+f*(upper?.80f:1.33f);
+                        tail.xRot=pitch+(upper?.95f:.10f)+(upper?.08f:.29f)*center;
+                        tail.x=rootX+f*(upper?1.0f:1.7f);tail.y=rootY-(upper?.8f:0f);
+                        tail.xScale=xs*width;tail.yScale=ys*width;
+                        tail.zScale=zs*(upper?1.04f:.83f+center*.06f);
+                        part.render(pose,buffers.getBuffer(type),light,overlay,argb);
+                    }
+                }finally{tail.yRot=yaw;tail.xRot=pitch;tail.x=rootX;tail.y=rootY;
+                    tail.xScale=xs;tail.yScale=ys;tail.zScale=zs;}
+            }else part.render(pose, buffers.getBuffer(type), light, overlay, argb);
+        }
+        finally{for(int i=0;i<scaled.size();i++){ModelPart child=scaled.get(i);float[] old=original.get(i);child.xScale=old[0];child.yScale=old[1];child.zScale=old[2];}pose.popPose();}
+    }
+
+    /** Grown dragonewt men stay lizard-headed and only gain wings. Women keep the human look with horns, wings and tail. */
+    static List<String> dragonewtMen(List<String> ids) {
+        if (!ids.contains("horns_dragon_swept") || !ids.contains("tail_dragon_scaled")) return ids;
+        List<String> out = new java.util.ArrayList<>(List.of("crest_lizard_ridges", "face_lizard_eyes", "feet_lizard_webbed"));
+        for (String id : ids) {
+            var spec = TraitModelRegistry.specs().get(id);
+            if (spec != null && !id.startsWith("horns_dragon_swept") && !List.of("hair", "gel", "ears", "beard", "markings").contains(spec.slot()) && !out.contains(id)) out.add(id);
+        }
+        if (!out.contains("wings_dragon_leathery")) out.add("wings_dragon_leathery");
+        return out;
     }
 }

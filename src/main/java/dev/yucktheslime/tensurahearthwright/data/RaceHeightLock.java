@@ -24,16 +24,17 @@ public final class RaceHeightLock {
         public float center() { return (min + max) * 0.5f; }
     }
 
+    // Matched to the sizes in Tensura: Reincarnated, where a person is 2 blocks. Orcs are 3 there; here about 2.4, big but not giant.
     public static final Band GOBLIN = new Band("goblin", 0.72f, 0.765f);
-    public static final Band DWARF = new Band("dwarf", 0.768f, 0.80f);
-    public static final Band SLIME = new Band("slime_humanoid", 0.88f, 0.94f);
+    public static final Band DWARF = new Band("dwarf", 0.61f, 0.65f);
+    public static final Band SLIME = new Band("slime_humanoid", 0.91f, 0.95f);
     public static final Band SLIME_BLOB = new Band("slime_blob", 0.55f, 0.62f);
     public static final Band HARPY = new Band("harpy", 0.95f, 1.01f);
     public static final Band HUMANOID = new Band("humanoid", 0.96f, 1.04f);
     public static final Band HOBGOBLIN = new Band("hobgoblin", 1.00f, 1.06f);
-    public static final Band TALL = new Band("tall_commanding", 1.04f, 1.10f);
-    public static final Band LIZARDMAN = new Band("lizardman", 1.10f, 1.16f);
-    public static final Band OGRE = new Band("ogre", 1.14f, 1.20f);
+    public static final Band TALL = new Band("tall_commanding", 0.98f, 1.05f);
+    public static final Band LIZARDMAN = new Band("lizardman", 0.98f, 1.04f);
+    public static final Band OGRE = new Band("ogre", 1.00f, 1.05f);
     public static final Band ORC = new Band("orc", 1.16f, 1.26f);
     public static final Band GIANT = new Band("giant", 1.35f, 1.50f);
 
@@ -49,6 +50,8 @@ public final class RaceHeightLock {
     public static Band bandFor(String raceId, String subtypeId, boolean humanoidForm) {
         String race = norm(raceId);
         String sub = norm(subtypeId);
+        if(AscensionAppearance.ids().contains(race)){float h=AscensionAppearance.height(race);return new Band("ascension",h*.97f,h*1.03f);}
+        if(CultivationAppearance.ids().contains(race)){float h=CultivationAppearance.height(race);return new Band("cultivation",h*.97f,h*1.03f);}
         if (sub.startsWith("slime:")) {
             if (sub.equals("slime:blob") || !humanoidForm) return SLIME_BLOB;
             return SLIME;

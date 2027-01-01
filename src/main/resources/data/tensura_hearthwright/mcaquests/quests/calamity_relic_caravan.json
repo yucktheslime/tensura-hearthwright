@@ -1,0 +1,415 @@
+{
+ "format_version": 2,
+ "id": "tensura_hearthwright:calamity_relic_caravan",
+ "enabled": true,
+ "weight": 1,
+ "category": "story",
+ "difficulty": "medium",
+ "title": {
+  "translate": "story.tensura_hearthwright.calamity_relic_caravan.title"
+ },
+ "repeat": {
+  "type": "repeatable"
+ },
+ "giver": {
+  "adult_only": true,
+  "min_hearts": -20
+ },
+ "dialogue": {
+  "offer": {
+   "translate": "story.tensura_hearthwright.calamity_relic_caravan.offer",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "accept": {
+   "translate": "story.tensura_hearthwright.calamity_relic_caravan.accept",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "decline": {
+   "translate": "story.tensura_hearthwright.calamity_relic_caravan.decline"
+  },
+  "failed": {
+   "translate": "story.tensura_hearthwright.calamity_relic_caravan.failed"
+  },
+  "step.go_out": {
+   "translate": "story.tensura_hearthwright.calamity_relic_caravan.step.go_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.parley": {
+   "translate": "story.tensura_hearthwright.calamity_relic_caravan.step.go_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.fight": {
+   "translate": "story.tensura_hearthwright.calamity_relic_caravan.step.fight.giver"
+  },
+  "step.cargo_safe": {
+   "translate": "story.tensura_hearthwright.calamity_relic_caravan.end.cargo_safe.giver"
+  },
+  "close.cargo_safe": {
+   "translate": "story.tensura_hearthwright.calamity_relic_caravan.end.cargo_safe.close"
+  },
+  "step.caravan_cleared": {
+   "translate": "story.tensura_hearthwright.calamity_relic_caravan.end.caravan_cleared.giver"
+  },
+  "close.caravan_cleared": {
+   "translate": "story.tensura_hearthwright.calamity_relic_caravan.end.caravan_cleared.close"
+  },
+  "step.toll_taken": {
+   "translate": "story.tensura_hearthwright.calamity_relic_caravan.end.toll_taken.giver"
+  },
+  "close.toll_taken": {
+   "translate": "story.tensura_hearthwright.calamity_relic_caravan.end.toll_taken.close"
+  },
+  "step.cargo_taken": {
+   "translate": "story.tensura_hearthwright.calamity_relic_caravan.end.cargo_taken.giver"
+  },
+  "close.cargo_taken": {
+   "translate": "story.tensura_hearthwright.calamity_relic_caravan.end.cargo_taken.close"
+  },
+  "in_progress": {
+   "translate": "story.tensura_hearthwright.calamity_relic_caravan.step.go_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "ready": {
+   "translate": "story.tensura_hearthwright.calamity_relic_caravan.end.cargo_safe.giver"
+  },
+  "complete": {
+   "translate": "story.tensura_hearthwright.calamity_relic_caravan.end.cargo_safe.close"
+  }
+ },
+ "objectives": [
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "calamity_relic_caravan",
+   "goal": "found",
+   "text": "story.tensura_hearthwright.calamity_relic_caravan.step.go_out.goal"
+  },
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "calamity_relic_caravan",
+   "goal": "leader_down",
+   "text": "story.tensura_hearthwright.calamity_relic_caravan.step.fight.goal"
+  }
+ ],
+ "rewards": [
+  {
+   "type": "mcaquests:xp",
+   "amount": 15
+  }
+ ],
+ "reputation": {
+  "complete": {
+   "delta": 0
+  }
+ },
+ "turn_in": {
+  "mode": "original_giver"
+ },
+ "conditions": {
+  "type": "tensura_hearthwright:story_open",
+  "story": "calamity_relic_caravan"
+ },
+ "failure": {
+  "deadline_ticks": 48000,
+  "fail_on_giver_death": true,
+  "failure_hearts": -3
+ },
+ "narrative": {
+  "archetype": "tensura_hearthwright:calamity_relic_caravan",
+  "circumstance_category": "economy",
+  "lifestyle_tags": [
+   "story"
+  ],
+  "allow_random_direct_offer": false,
+  "allow_emergent_opportunity": true,
+  "ownership": "personal",
+  "discovery_channel": "conversation",
+  "graph": {
+   "entry": "go_out",
+   "allow_dynamic_substitution": false,
+   "nodes": [
+    {
+     "id": "go_out",
+     "objective_indices": [
+      0
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "calamity_relic_caravan",
+        "is": "hostile"
+       }
+      },
+      {
+       "target": "parley",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "calamity_relic_caravan",
+        "is": "found"
+       }
+      }
+     ]
+    },
+    {
+     "id": "parley",
+     "choices": [
+      {
+       "id": "pay_escort",
+       "label_key": "story.tensura_hearthwright.calamity_relic_caravan.step.parley.pay_escort",
+       "tooltip_key": "story.tensura_hearthwright.calamity_relic_caravan.step.parley.pay_escort.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "calamity_relic_caravan",
+        "choice": "pay_escort"
+       },
+       "next_node": "cargo_safe"
+      },
+      {
+       "id": "bluff_clear",
+       "label_key": "story.tensura_hearthwright.calamity_relic_caravan.step.parley.bluff_clear",
+       "tooltip_key": "story.tensura_hearthwright.calamity_relic_caravan.step.parley.bluff_clear.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "calamity_relic_caravan",
+        "choice": "bluff_clear"
+       },
+       "next_node": "caravan_cleared"
+      },
+      {
+       "id": "skim_toll",
+       "label_key": "story.tensura_hearthwright.calamity_relic_caravan.step.parley.skim_toll",
+       "tooltip_key": "story.tensura_hearthwright.calamity_relic_caravan.step.parley.skim_toll.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "calamity_relic_caravan",
+        "choice": "skim_toll"
+       },
+       "next_node": "toll_taken"
+      },
+      {
+       "id": "seize_crate",
+       "label_key": "story.tensura_hearthwright.calamity_relic_caravan.step.parley.seize_crate",
+       "tooltip_key": "story.tensura_hearthwright.calamity_relic_caravan.step.parley.seize_crate.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "calamity_relic_caravan",
+        "choice": "seize_crate"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "calamity_relic_caravan",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "fight",
+     "objective_indices": [
+      1
+     ],
+     "transitions": [
+      {
+       "target": "cargo_taken",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "calamity_relic_caravan",
+        "is": "leader_down"
+       }
+      }
+     ]
+    },
+    {
+     "id": "cargo_safe",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.cargo_safe",
+     "consequences": [
+      {
+       "reputation_delta": 16,
+       "outcome_tag": "cargo_safe"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 80
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 11
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "medium"
+      },
+      {
+       "type": "mcaquests:item_pool",
+       "entries": [
+        {
+         "item": "minecraft:iron_sword",
+         "count": 1
+        },
+        {
+         "item": "minecraft:diamond",
+         "count": 1
+        }
+       ]
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "artisan_guild",
+       "delta": 5
+      }
+     ]
+    },
+    {
+     "id": "caravan_cleared",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.caravan_cleared",
+     "consequences": [
+      {
+       "reputation_delta": 18,
+       "outcome_tag": "caravan_cleared"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 90
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 12
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "easy"
+      },
+      {
+       "type": "mcaquests:item_pool",
+       "entries": [
+        {
+         "item": "minecraft:diamond",
+         "count": 1
+        },
+        {
+         "item": "minecraft:emerald",
+         "count": 4
+        }
+       ]
+      },
+      {
+       "type": "mcaquests:grant_title",
+       "title": "tensura_hearthwright:caravan_shield",
+       "scope": "village"
+      }
+     ]
+    },
+    {
+     "id": "toll_taken",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.toll_taken",
+     "consequences": [
+      {
+       "reputation_delta": -8,
+       "outcome_tag": "toll_taken"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 45
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "criminal_underworld",
+       "delta": 4
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "artisan_guild",
+       "delta": -5
+      }
+     ]
+    },
+    {
+     "id": "cargo_taken",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.cargo_taken",
+     "consequences": [
+      {
+       "reputation_delta": -10,
+       "outcome_tag": "cargo_taken"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 75
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "criminal_underworld",
+       "delta": 5
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

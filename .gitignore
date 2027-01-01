@@ -3,3 +3,12 @@ build/
 run/
 out/
 *.log
+*.class
+*.class.tmp
+jars/
+libs/
+optional_jars/
+/tools/
+.env
+.env.*
+!gradle/wrapper/gradle-wrapper.jar

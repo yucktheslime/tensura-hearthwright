@@ -1,0 +1,169 @@
+{
+ "schema": 1,
+ "id": "daemon_gate_contract",
+ "quest": "tensura_hearthwright:daemon_gate_contract",
+ "circumstance": "tensura_hearthwright:daemon_gate_contract",
+ "category": "conflict",
+ "title": "story.tensura_hearthwright.daemon_gate_contract.title",
+ "when": {
+  "time": "night",
+  "weight": 5,
+  "rest_days": 10,
+  "likelier_after": {
+   "goblin_raid": 1.4
+  }
+ },
+ "site": {
+  "near": 44,
+  "far": 76,
+  "fire": "minecraft:soul_campfire"
+ },
+ "party": {
+  "leader": {
+   "kind": "outlaw",
+   "holds": "minecraft:netherite_sword",
+   "health": 90,
+   "names": [
+    "Malakor Cinder-Vow",
+    "Vespera Salt-Seal",
+    "Darius Ash-Clause",
+    "Nyx Wax-Oath",
+    "Kaelen Rift-Tongue",
+    "Sable Ink-Bond",
+    "Thorn Gate-Caller",
+    "Cyrus Bell-Toll"
+   ]
+  },
+  "others": [
+   {
+    "kind": "outlaw",
+    "count": 4,
+    "holds": "minecraft:crossbow"
+   }
+  ]
+ },
+ "days_to_finish": 2,
+ "lines": {
+  "hook": "story.tensura_hearthwright.daemon_gate_contract.hook",
+  "offer": "story.tensura_hearthwright.daemon_gate_contract.offer",
+  "accept": "story.tensura_hearthwright.daemon_gate_contract.accept",
+  "decline": "story.tensura_hearthwright.daemon_gate_contract.decline",
+  "failed": "story.tensura_hearthwright.daemon_gate_contract.failed",
+  "hostile": "story.tensura_hearthwright.daemon_gate_contract.hostile",
+  "busy": "story.tensura_hearthwright.daemon_gate_contract.busy",
+  "poor": "story.tensura_hearthwright.daemon_gate_contract.poor"
+ },
+ "start": "go_out",
+ "steps": {
+  "go_out": {
+   "giver": "story.tensura_hearthwright.daemon_gate_contract.step.go_out.giver",
+   "goal": "found"
+  },
+  "parley": {
+   "giver": "story.tensura_hearthwright.daemon_gate_contract.step.go_out.giver",
+   "line": "story.tensura_hearthwright.daemon_gate_contract.step.parley.leader",
+   "choices": [
+    {
+     "id": "seal_with_stone",
+     "label": "story.tensura_hearthwright.daemon_gate_contract.step.parley.seal_with_stone",
+     "hint": "story.tensura_hearthwright.daemon_gate_contract.step.parley.seal_with_stone.hint",
+     "price": {
+      "item": "tensura:magic_stone",
+      "count": 1
+     }
+    },
+    {
+     "id": "bluff_authority",
+     "label": "story.tensura_hearthwright.daemon_gate_contract.step.parley.bluff_authority",
+     "hint": "story.tensura_hearthwright.daemon_gate_contract.step.parley.bluff_authority.hint",
+     "needs": "stronger_or_known"
+    },
+    {
+     "id": "duel_herald",
+     "label": "story.tensura_hearthwright.daemon_gate_contract.step.parley.duel_herald",
+     "hint": "story.tensura_hearthwright.daemon_gate_contract.step.parley.duel_herald.hint"
+    },
+    {
+     "id": "take_contract",
+     "label": "story.tensura_hearthwright.daemon_gate_contract.step.parley.take_contract",
+     "hint": "story.tensura_hearthwright.daemon_gate_contract.step.parley.take_contract.hint"
+    },
+    {
+     "id": "break_ring",
+     "label": "story.tensura_hearthwright.daemon_gate_contract.step.parley.break_ring",
+     "hint": "story.tensura_hearthwright.daemon_gate_contract.step.parley.break_ring.hint"
+    }
+   ]
+  },
+  "duel_step": {
+   "giver": "story.tensura_hearthwright.daemon_gate_contract.step.duel_step.giver",
+   "goal": "leader_down",
+   "party": "duel"
+  },
+  "fight": {
+   "giver": "story.tensura_hearthwright.daemon_gate_contract.step.fight.giver",
+   "goal": "leader_down",
+   "party": "fight"
+  },
+  "ring_sealed": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.daemon_gate_contract.end.ring_sealed.giver",
+   "close": "story.tensura_hearthwright.daemon_gate_contract.end.ring_sealed.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.daemon_gate_contract.end.ring_sealed.leader",
+   "truce_days": 14
+  },
+  "herald_retreated": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.daemon_gate_contract.end.herald_retreated.giver",
+   "close": "story.tensura_hearthwright.daemon_gate_contract.end.herald_retreated.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.daemon_gate_contract.end.herald_retreated.leader"
+  },
+  "duel_broken": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.daemon_gate_contract.end.duel_broken.giver",
+   "close": "story.tensura_hearthwright.daemon_gate_contract.end.duel_broken.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.daemon_gate_contract.end.duel_broken.leader"
+  },
+  "tainted_purse": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.daemon_gate_contract.end.tainted_purse.giver",
+   "close": "story.tensura_hearthwright.daemon_gate_contract.end.tainted_purse.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.daemon_gate_contract.end.tainted_purse.leader",
+   "spoils": [
+    {
+     "item": "minecraft:emerald",
+     "count": 6
+    },
+    {
+     "item": "minecraft:gold_ingot",
+     "count": 4
+    }
+   ],
+   "giver_hearts": -10,
+   "village_hearts": -5
+  },
+  "ring_shattered": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.daemon_gate_contract.end.ring_shattered.giver",
+   "close": "story.tensura_hearthwright.daemon_gate_contract.end.ring_shattered.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.daemon_gate_contract.end.ring_shattered.leader"
+  },
+  "dawn_missed": {
+   "ending": true,
+   "party": "leave"
+  },
+  "dawn_held": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.daemon_gate_contract.end.dawn_held.giver",
+   "close": "story.tensura_hearthwright.daemon_gate_contract.end.dawn_held.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.daemon_gate_contract.end.dawn_held.leader",
+   "giver_hearts": 3
+  }
+ }
+}

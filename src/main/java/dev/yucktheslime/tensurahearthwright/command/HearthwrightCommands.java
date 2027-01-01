@@ -62,9 +62,19 @@ public final class HearthwrightCommands {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("hearthwright")
+            .then(dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowCommands.slime())
+            .then(dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowCommands.shadow())
             .then(Commands.literal("refresh-visuals")
                 .requires(src -> src.hasPermission(2))
                 .executes(ctx -> refreshVisuals(ctx.getSource())))
+            .then(Commands.literal("worthy")
+                .requires(src -> src.hasPermission(2))
+                .executes(ctx -> worthy(ctx.getSource(), List.of(ctx.getSource().getPlayerOrException()), true))
+                .then(Commands.argument("players", net.minecraft.commands.arguments.EntityArgument.players())
+                    .executes(ctx -> worthy(ctx.getSource(), net.minecraft.commands.arguments.EntityArgument.getPlayers(ctx, "players"), true))
+                    .then(Commands.argument("yes", com.mojang.brigadier.arguments.BoolArgumentType.bool())
+                        .executes(ctx -> worthy(ctx.getSource(), net.minecraft.commands.arguments.EntityArgument.getPlayers(ctx, "players"),
+                            com.mojang.brigadier.arguments.BoolArgumentType.getBool(ctx, "yes"))))))
             .then(Commands.literal("nemesis")
                 .requires(src -> src.hasPermission(2))
                 .then(Commands.literal("status")
@@ -72,10 +82,9 @@ public final class HearthwrightCommands {
                 .then(Commands.literal("return")
                     .executes(ctx -> nemesisReturn(ctx.getSource()))))
             .then(Commands.literal("legend")
-                .requires(src -> src.hasPermission(2))
-                .then(Commands.literal("list")
+                .then(Commands.literal("list").requires(src -> src.hasPermission(2))
                     .executes(ctx -> legendList(ctx.getSource())))
-                .then(Commands.literal("resurface")
+                .then(Commands.literal("resurface").requires(src -> src.hasPermission(2))
                     .executes(ctx -> legendResurface(ctx.getSource()))))
             .then(Commands.literal("reawaken")
                 .requires(src -> src.hasPermission(2))
@@ -426,6 +435,15 @@ public final class HearthwrightCommands {
             + "mca_colony_integration=" + ModCompat.isMcaColonyIntegrationLoaded()
         ), false);
         return 1;
+    }
+
+    /** Whether the Dragon Sword of Reinhard lets them draw it. */
+    private static int worthy(CommandSourceStack source, java.util.Collection<ServerPlayer> players, boolean yes) {
+        for (ServerPlayer p : players) {
+            dev.yucktheslime.tensurahearthwright.modules.boss.mercy.Worthy.set(p, yes);
+            source.sendSuccess(() -> Component.literal("[Hearthwright] " + p.getGameProfile().getName() + (yes ? " is worthy of the Dragon Sword now." : " needs a Hero Egg and enough EP for the Dragon Sword again.")), true);
+        }
+        return players.size();
     }
 
     private static int goblinCamp(CommandSourceStack source) {

@@ -111,14 +111,16 @@ public final class BossTacticalBrain {
         if (state == null) return Optional.empty();
 
         // Phase transition guarantees an immediate cinematic roar shockwave!
-        if (consumePendingPhaseTransitionRoar()) {
+        if (pendingPhaseTransitionRoar && isActionEligible(BossAction.ULTIMATE_ROAR_CAST,state)
+            && Double.isFinite(distanceFor.applyAsDouble(BossAction.ULTIMATE_ROAR_CAST))
+            && consumePendingPhaseTransitionRoar()) {
             commitAction(BossAction.ULTIMATE_ROAR_CAST, state.phase());
             return Optional.of(BossAction.ULTIMATE_ROAR_CAST);
         }
 
         // Phase 3 Catastrophe combo follow-up
         if (queuedComboAction != null && state.phase() == BossPhase.CATASTROPHE
-                && !isOnCooldown(queuedComboAction) && state.mana() >= queuedComboAction.manaCost()
+                && isActionEligible(queuedComboAction,state)
                 && Double.isFinite(distanceFor.applyAsDouble(queuedComboAction))) {
             BossAction combo = queuedComboAction;
             queuedComboAction = null;
@@ -217,6 +219,8 @@ public final class BossTacticalBrain {
             case BREATH_SWEEP -> {
                 score += (dist >= 5.0 && dist <= 22.0) ? 16.0 : 4.0;
             }
+            case FOCUSED_BREATH_RAY -> score += dist>=8&&dist<=30?24:-18;
+            case STARDUST_NOVA_CAST -> score += state.phase()==BossPhase.CATASTROPHE&&dist>=10?30:-24;
             case TAKEOFF_REPOSITION -> {
                 score += state.phase().tier() >= 2 ? 12.0 : -20.0;
                 if (state.nearbyAttackerCount() >= 3) score += 18.0;

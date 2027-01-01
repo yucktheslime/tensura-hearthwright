@@ -5,6 +5,8 @@ import dev.yucktheslime.tensurahearthwright.entity.dragon.DragonHatchlingEntity;
 import dev.yucktheslime.tensurahearthwright.entity.dragon.TrueDragonEntity;
 import dev.yucktheslime.tensurahearthwright.modules.boss.PactPath;
 import dev.yucktheslime.tensurahearthwright.registry.ModEntities;
+import dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig;
+import dev.yucktheslime.tensurahearthwright.modules.dragon.DragonThrones;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
@@ -47,6 +49,8 @@ public final class DragonGrowthHandler {
         int age = (data.contains(TAG) ? data.getCompound(TAG).getInt("age") : baby.getGrowthTicks()) + DragonGrowth.STEP;
         // Without anyone to look after it, it waits: a full-grown wild True Dragon next to a village is a boss fight.
         if (baby.getImprintedOwner() == null) age = Math.min(age, DragonGrowth.YOUNG - DragonGrowth.STEP);
+        // The world has room for one True Dragon of each kind. It stays small until that one is gone.
+        if (age >= DragonGrowth.YOUNG && DragonThrones.takenBy(level, baby.getElementId(), baby.getUUID()) != null) age = DragonGrowth.YOUNG - DragonGrowth.STEP;
         CompoundTag t = new CompoundTag();
         t.putInt("age", age);
         data.put(TAG, t);
@@ -97,6 +101,7 @@ public final class DragonGrowthHandler {
     static void growYoung(TrueDragonEntity dragon) {
         if (!dragon.isAlive() || !(dragon.level() instanceof ServerLevel level)) return;
         CompoundTag t = dragon.getPersistentData().getCompound(TAG);
+        t.putDouble("health", Math.max(t.getDouble("health"), SuperPatchConfig.TRUE_DRAGON_HEALTH.get())); // from before dragons got tougher
         int age = Math.min(DragonGrowth.GROWN, t.getInt("age") + DragonGrowth.STEP);
         String name = t.getString("name"), current = dragon.getCustomName() == null ? "" : dragon.getCustomName().getString();
         apply(dragon, t, age);

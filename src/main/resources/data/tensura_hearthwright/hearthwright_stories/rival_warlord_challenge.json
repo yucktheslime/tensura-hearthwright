@@ -1,0 +1,142 @@
+{
+ "schema": 1,
+ "id": "rival_warlord_challenge",
+ "quest": "tensura_hearthwright:rival_warlord_challenge",
+ "circumstance": "tensura_hearthwright:rival_warlord_challenge",
+ "category": "conflict",
+ "title": "story.tensura_hearthwright.rival_warlord_challenge.title",
+ "when": {
+  "time": "day",
+  "weight": 6,
+  "rest_days": 9,
+  "likelier_after": {
+   "goblin_raid": 1.5
+  }
+ },
+ "site": {
+  "near": 42,
+  "far": 72,
+  "fire": "minecraft:campfire"
+ },
+ "party": {
+  "leader": {
+   "kind": "hobgoblin",
+   "holds": "minecraft:netherite_sword",
+   "health": 95,
+   "named": "warlord_named",
+   "names": [
+    "Gorr Scar-Banner",
+    "Krag Iron-Tusk",
+    "Durn Broken-Shield",
+    "Vexis Red-Ridge",
+    "Torg War-Drum",
+    "Hesk Ash-Jaw",
+    "Bram Bone-Helm",
+    "Solk Gate-Breaker"
+   ]
+  },
+  "others": [
+   {
+    "kind": "outlaw",
+    "count": 4,
+    "holds": "minecraft:iron_axe"
+   }
+  ]
+ },
+ "days_to_finish": 2,
+ "lines": {
+  "hook": "story.tensura_hearthwright.rival_warlord_challenge.hook",
+  "offer": "story.tensura_hearthwright.rival_warlord_challenge.offer",
+  "accept": "story.tensura_hearthwright.rival_warlord_challenge.accept",
+  "decline": "story.tensura_hearthwright.rival_warlord_challenge.decline",
+  "failed": "story.tensura_hearthwright.rival_warlord_challenge.failed",
+  "hostile": "story.tensura_hearthwright.rival_warlord_challenge.hostile",
+  "busy": "story.tensura_hearthwright.rival_warlord_challenge.busy",
+  "poor": "story.tensura_hearthwright.rival_warlord_challenge.poor"
+ },
+ "start": "go_out",
+ "steps": {
+  "go_out": {
+   "giver": "story.tensura_hearthwright.rival_warlord_challenge.step.go_out.giver",
+   "goal": "found"
+  },
+  "parley": {
+   "giver": "story.tensura_hearthwright.rival_warlord_challenge.step.go_out.giver",
+   "line": "story.tensura_hearthwright.rival_warlord_challenge.step.parley.leader",
+   "choices": [
+    {
+     "id": "buy_truce",
+     "label": "story.tensura_hearthwright.rival_warlord_challenge.step.parley.buy_truce",
+     "hint": "story.tensura_hearthwright.rival_warlord_challenge.step.parley.buy_truce.hint",
+     "price": {
+      "item": "minecraft:emerald",
+      "count": 5
+     }
+    },
+    {
+     "id": "bluff_army",
+     "label": "story.tensura_hearthwright.rival_warlord_challenge.step.parley.bluff_army",
+     "hint": "story.tensura_hearthwright.rival_warlord_challenge.step.parley.bluff_army.hint",
+     "needs": "stronger_or_known"
+    },
+    {
+     "id": "duel_warlord",
+     "label": "story.tensura_hearthwright.rival_warlord_challenge.step.parley.duel_warlord",
+     "hint": "story.tensura_hearthwright.rival_warlord_challenge.step.parley.duel_warlord.hint"
+    },
+    {
+     "id": "break_banner",
+     "label": "story.tensura_hearthwright.rival_warlord_challenge.step.parley.break_banner",
+     "hint": "story.tensura_hearthwright.rival_warlord_challenge.step.parley.break_banner.hint"
+    }
+   ]
+  },
+  "duel_step": {
+   "giver": "story.tensura_hearthwright.rival_warlord_challenge.step.duel_step.giver",
+   "goal": "leader_down",
+   "party": "duel"
+  },
+  "fight": {
+   "giver": "story.tensura_hearthwright.rival_warlord_challenge.step.fight.giver",
+   "goal": "leader_down",
+   "party": "fight"
+  },
+  "truce_bought": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.rival_warlord_challenge.end.truce_bought.giver",
+   "close": "story.tensura_hearthwright.rival_warlord_challenge.end.truce_bought.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.rival_warlord_challenge.end.truce_bought.leader",
+   "truce_days": 12
+  },
+  "warlord_backed_off": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.rival_warlord_challenge.end.warlord_backed_off.giver",
+   "close": "story.tensura_hearthwright.rival_warlord_challenge.end.warlord_backed_off.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.rival_warlord_challenge.end.warlord_backed_off.leader"
+  },
+  "warlord_named": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.rival_warlord_challenge.end.warlord_named.giver",
+   "close": "story.tensura_hearthwright.rival_warlord_challenge.end.warlord_named.close",
+   "party": "ally",
+   "line": "story.tensura_hearthwright.rival_warlord_challenge.end.warlord_named.leader",
+   "truce_days": 18
+  },
+  "duel_crowned": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.rival_warlord_challenge.end.duel_crowned.giver",
+   "close": "story.tensura_hearthwright.rival_warlord_challenge.end.duel_crowned.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.rival_warlord_challenge.end.duel_crowned.leader"
+  },
+  "banner_shattered": {
+   "ending": true,
+   "giver": "story.tensura_hearthwright.rival_warlord_challenge.end.banner_shattered.giver",
+   "close": "story.tensura_hearthwright.rival_warlord_challenge.end.banner_shattered.close",
+   "party": "leave",
+   "line": "story.tensura_hearthwright.rival_warlord_challenge.end.banner_shattered.leader"
+  }
+ }
+}

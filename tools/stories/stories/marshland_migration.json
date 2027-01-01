@@ -1,0 +1,256 @@
+{
+  "id": "marshland_migration",
+  "event": 27,
+  "prose": "Event 27: native monster-migration pressure is represented by a grounded refugee and granary dispute. Actual herd movement and harvest simulation remain adapter work.",
+  "title": "Bread at the Waterline",
+  "notice": "A hungry band camped beyond the granary. Their hunter claims marsh beasts have driven them from the river.",
+  "category": "migration",
+  "difficulty": "medium",
+  "when": {
+    "time": "day",
+    "weight": 7,
+    "rest_days": 8
+  },
+  "site": {
+    "near": 44,
+    "far": 76,
+    "fire": "minecraft:campfire"
+  },
+  "party": {
+    "leader": {
+      "kind": "outlaw",
+      "holds": "minecraft:iron_hoe",
+      "health": 50,
+      "names": [
+        "Sedge Rowan",
+        "Kell Reedfoot",
+        "Mara Fenwick",
+        "Tavin Mudcloak",
+        "Ysra Silt",
+        "Deren Willow",
+        "Bessa Rain",
+        "Orrin Drift"
+      ]
+    },
+    "others": [
+      {
+        "kind": "outlaw",
+        "count": 4,
+        "holds": "minecraft:wooden_hoe"
+      }
+    ]
+  },
+  "days_to_finish": 2,
+  "giver": {
+    "hook": "Our granary has one sack left, {player_name}.",
+    "offer": "A party of travelers came out of the marsh at dawn. {leader_name} says leech-lizards and a flooded bank drove their folk from good land. The granary keeper wants to bar the door. Find the camp {direction}; see if these people need help or mean to take our wheat.",
+    "accept": "Talk before you draw steel. Empty hands aren't quite proof of an empty stomach.",
+    "decline": "I cannot promise there'll be enough for everyone if we wait.",
+    "failed": "The hearths have gone cold at the marsh camp. The travelers left without a bargain."
+  },
+  "leader": {
+    "hostile": "No one else gets to take a bite from our mouths!",
+    "busy": "Wait your turn. {player_name} speaks for the village just now.",
+    "poor": "We need something we can eat, not promises."
+  },
+  "start": "search",
+  "steps": {
+    "search": {
+      "giver": "Look along the old trail for a cook-fire.",
+      "goal": {
+        "is": "found",
+        "text": "Find the displaced travelers' camp"
+      },
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        },
+        {
+          "if": "found",
+          "go": "parley"
+        }
+      ]
+    },
+    "parley": {
+      "leader": "I haven't seen bread like yours in a fortnight. Some of us were hunters and some were farmers; now everyone is hungry. Will {settlement_name} trade with us, or send us back into the marsh?",
+      "choices": [
+        {
+          "id": "share",
+          "say": "Feed them from my own stores.",
+          "hint": "Give 12 bread to the displaced people.",
+          "go": "fed",
+          "price": {
+            "item": "minecraft:bread",
+            "count": 12
+          }
+        },
+        {
+          "id": "ration",
+          "say": "Let's arrange equal rations.",
+          "hint": "Talk about a fair provision agreement.",
+          "go": "ration"
+        },
+        {
+          "id": "crossing",
+          "say": "Take the dry track past the marsh.",
+          "hint": "Offer them a safer departure with provisions.",
+          "go": "dry_track",
+          "price": {
+            "item": "minecraft:wheat",
+            "count": 6
+          }
+        },
+        {
+          "id": "gouge",
+          "say": "I'll sell food at a premium.",
+          "hint": "They surrender their valuables for the chance to eat.",
+          "go": "gouge"
+        },
+        {
+          "id": "force",
+          "say": "You will not seize our granary.",
+          "hint": "Prepare for a fight if you cannot agree.",
+          "go": "fight"
+        }
+      ],
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        }
+      ]
+    },
+    "ration": {
+      "leader": "A fair share? Your folk have the mill, ours have the nets. We can trade, but we'll need seed to make a beginning.",
+      "choices": [
+        {
+          "id": "seed",
+          "say": "Here is seed for the first ration.",
+          "hint": "Give 8 wheat seeds and settle on a truce.",
+          "go": "rationed",
+          "price": {
+            "item": "minecraft:wheat_seeds",
+            "count": 8
+          }
+        },
+        {
+          "id": "withdraw",
+          "say": "I cannot promise the village's grain.",
+          "hint": "Offer a dry track instead.",
+          "go": "dry_track",
+          "price": {
+            "item": "minecraft:wheat",
+            "count": 6
+          }
+        }
+      ],
+      "then": [
+        {
+          "if": "hostile",
+          "go": "fight"
+        }
+      ]
+    },
+    "fight": {
+      "party": "fight",
+      "giver": "If they turn on you, stop the attack without mistaking the hungry for a whole invading army.",
+      "goal": {
+        "is": "leader_down",
+        "text": "Defeat the armed camp leader"
+      },
+      "then": [
+        {
+          "if": "leader_down",
+          "go": "force"
+        }
+      ]
+    }
+  },
+  "endings": {
+    "fed": {
+      "outcome": "success",
+      "party": "leave",
+      "leader": "A warm meal. That's all we wanted. Come, bring the little ones a share.",
+      "giver": "You put your own food on the table? Word reached the mill before you did.",
+      "close": "When there is a spare loaf in {settlement_name}, it'll be yours.",
+      "standing": 14,
+      "hearts": 12,
+      "xp": 50,
+      "title": {
+        "id": "silt_feeder",
+        "name": "Silt Feeder"
+      },
+      "truce_days": 8
+    },
+    "rationed": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "Seed for a future harvest. Very well. We'll move on and leave the storehouse untouched.",
+      "giver": "The granary keeper says a ration agreement sounds better than a locked door.",
+      "close": "There will be a place to bargain again if they return.",
+      "standing": 10,
+      "hearts": 8,
+      "xp": 55,
+      "money": "medium",
+      "truce_days": 8
+    },
+    "dry_track": {
+      "outcome": "partial_success",
+      "party": "leave",
+      "leader": "The dry track? We'll take it. At least those sacks aren't empty.",
+      "giver": "The travelers struck their camp. I hope the track stays dry for their sake.",
+      "close": "They carry grain instead of grudges. That's a beginning.",
+      "standing": 5,
+      "hearts": 5,
+      "xp": 35,
+      "truce_days": 6
+    },
+    "gouge": {
+      "outcome": "negotiated",
+      "party": "leave",
+      "leader": "Here. Take my fishing silver. Just let us go.",
+      "giver": "You took advantage of hunger. Don't tell me it was good business.",
+      "close": "Eat your supper somewhere else tonight.",
+      "spoils": [
+        {
+          "item": "minecraft:gold_ingot",
+          "count": 3
+        },
+        {
+          "item": "minecraft:emerald",
+          "count": 2
+        }
+      ],
+      "standing": -15,
+      "giver_hearts": -14,
+      "xp": 35,
+      "audiences": {
+        "criminal_underworld": 5
+      }
+    },
+    "force": {
+      "outcome": "partial_success",
+      "party": "leave",
+      "giver": "The camp broke apart. No one reached the granary, but there's a bitter taste to dinner.",
+      "close": "The grain is safe. We still owe ourselves an honest reckoning.",
+      "standing": 2,
+      "hearts": 2,
+      "xp": 65,
+      "one_of": [
+        {
+          "item": "minecraft:shield",
+          "weight": 5
+        },
+        {
+          "item": "minecraft:iron_axe",
+          "weight": 3
+        },
+        {
+          "item": "minecraft:diamond",
+          "weight": 1
+        }
+      ]
+    }
+  }
+}

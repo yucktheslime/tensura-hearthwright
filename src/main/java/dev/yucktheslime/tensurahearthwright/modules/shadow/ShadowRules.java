@@ -1,0 +1,117 @@
+package dev.yucktheslime.tensurahearthwright.modules.shadow;
+
+/** The numbers of the Shadow Slime. No Minecraft in here, so they can be checked by themselves. */
+public final class ShadowRules {
+    private ShadowRules() {}
+
+    /** Where black stands among Tensura's slime colors. */
+    public static final int BLACK = 1;
+    /** This part of the health or less is the edge of death, and this much or less wakes the hidden strength of the slow path. */
+    public static final double BRINK = 0.15, LATENT = 0.30;
+    /** What the slow path earns, one step for every fight that nearly killed and was won anyway. */
+    public static final int BLADE = 1, SUIT = 2, QUIET = 3, ATOMIC = 4, WHOLE = 5;
+
+    /**
+     * The big ones. charge: ticks until it is full. radius: how far it reaches, where no setting says otherwise. factor: how hard it hits.
+     * cost: part of the magicules one can hold. rest: seconds before the next one.
+     */
+    public enum Strike {
+        /** Folded small, for the slow path's third step. */
+        QUIET(30, 6, 0.35, 0.15, 25),
+        ATOMIC(50, 14, 1.0, 0.40, 60),
+        /** The same light, turned to healing. */
+        RECOVERY(110, 14, 0, 0.35, 90),
+        /** All-Range, controlled: a box nobody gets out of, and all of the force stays in it. */
+        BOX(60, 16, 4.0, 0.60, 150),
+        /** All-Range, full release: a pillar of light that grows and grows until the land around it is gone. */
+        BIOME(80, 96, 3.0, 0.90, 600);
+
+        public final int charge, rest;
+        public final double radius, factor, cost;
+
+        Strike(int charge, double radius, double factor, double cost, int rest) {
+            this.charge = charge;
+            this.radius = radius;
+            this.factor = factor;
+            this.cost = cost;
+            this.rest = rest;
+        }
+
+        /** These start at the one who does it and go all the way around. */
+        public boolean around() { return this == BOX || this == BIOME || this == RECOVERY; }
+    }
+
+    /** The dark does not always answer. Every time it stays silent it listens a little closer. */
+    public static double chance(double first, int silent) { return first <= 0 ? 0 : Math.min(0.95, first + 0.15 * Math.max(0, silent)); }
+
+    public static boolean brink(double left, double most) { return left <= most * BRINK; }
+
+    private static double root(double maxMagicules) { return Double.isFinite(maxMagicules) ? Math.sqrt(Math.max(0, maxMagicules)) : 0; }
+
+    /** 0 while it was let go too early, then from half to the whole strength. */
+    public static double charged(Strike strike, int held) {
+        int least = strike.charge / 3;
+        return held < least ? 0 : 0.5 + 0.5 * Math.min(1, (held - least) / (double) (strike.charge - least));
+    }
+
+    /** What one enemy takes. Tensura's own strongest attacks lie between 300 and 1000. */
+    public static double damage(Strike strike, double maxMagicules, double charged, boolean wholeSlowPath) {
+        return (200 + 4 * root(maxMagicules)) * strike.factor * charged * (wholeSlowPath ? 1.25 : 1);
+    }
+
+    /** How much of the effect a player has: all of it at once with Full Release, little by little and in the end more on the slow path. */
+    public static double share(boolean full, int growth) { return full ? 1 : new double[] {0.05, 0.15, 0.35, 0.6, 0.9, 1.3}[Math.max(0, Math.min(WHOLE, growth))]; }
+
+    public static double blade(double maxMagicules, boolean wholeSlowPath) { return Math.min(60, (6 + 0.045 * root(maxMagicules)) * (wholeSlowPath ? 1.2 : 1)); }
+
+    public static double armor(double maxMagicules) { return Math.min(24, 8 + 0.02 * root(maxMagicules)); }
+
+    public static double toughness(double maxMagicules) { return Math.min(12, 3 + 0.01 * root(maxMagicules)); }
+
+    // ---- the order of things after the key was let go, in ticks. Server, pictures, sounds and the words on the screen all follow it. ----
+
+    /** All speech stages follow the exact user-recorded separate cue lengths at 20 ticks/s. */
+    public static final int I = 0;
+    public static boolean allRange(Strike s) { return s == Strike.BOX || s == Strike.BIOME; }
+    public static int am(Strike s) { return allRange(s) ? 16 : s == Strike.ATOMIC ? 10 : 14; }
+    public static int range(Strike s) { return allRange(s) ? 39 : s == Strike.RECOVERY ? 42 : -1; }
+    public static int compression(Strike s) { return allRange(s) ? 89 : s == Strike.RECOVERY ? 89 : 29; }
+    /** Visual contraction; the sound bed is ducked under speech but never wholly muted. */
+    public static int silence(Strike s) { return s == Strike.QUIET ? 1 : compression(s); }
+    public static int whisper(Strike s) { return s == Strike.QUIET ? 3 : allRange(s) ? 96 : s == Strike.RECOVERY ? 96 : 36; }
+    public static boolean speaks(Strike s) { return s == Strike.ATOMIC || allRange(s) || s == Strike.RECOVERY; }
+    public static int firstDuration(Strike s) { return allRange(s) ? 9 : s == Strike.RECOVERY ? 14 : 10; }
+    public static int amDuration(Strike s) { return allRange(s) ? 16 : s == Strike.RECOVERY ? 15 : 13; }
+    public static int middleDuration(Strike s) { return allRange(s) ? 50 : s == Strike.RECOVERY ? 21 : 0; }
+    /** Charging audibly persists, ducked by a speech envelope, from the start until the impact. */
+    public static double bedGain(Strike s, double age) {
+        if (age < 0 || age >= wait(s,true)) return 0;
+        if (age >= whisper(s)-1) return .25;
+        if (age < firstDuration(s) || age >= am(s)-1 && age < am(s)+amDuration(s)
+              || range(s)>=0 && age>=range(s)-1 && age<range(s)+middleDuration(s)) return .48;
+        return .76;
+    }
+    /** The part of the picture that belongs to the blast itself starts this long before it opens. */
+    public static int lead(Strike s) { return switch (s) { case BOX -> 16; case BIOME -> 26; case RECOVERY -> 12; default -> 13; }; }
+    /** From letting go until it opens; fixed sound asset lengths end just before impact. */
+    public static int wait(Strike s, boolean speech) { return !speech ? lead(s) : s == Strike.QUIET ? 26 : allRange(s) ? 116 : s == Strike.RECOVERY ? 124 : 58; }
+
+    /** Ticks its edge needs to get to the end. */
+    public static int spread(Strike strike) { return switch (strike) { case BOX -> 14; case BIOME -> 200; case RECOVERY -> 16; default -> 13; }; }
+
+    /** When each of the three surges of the full release begins, as part of its whole way. */
+    public static final double[] SURGE = {0, 0.28, 0.60};
+    private static final double[] LASTS = {0.34, 0.40, 0.40}, MORE = {0.16, 0.29, 0.55};
+
+    /** How far the edge of a blast has come. t: 0 to 1 over its whole way. The full release gets bigger, and bigger, and bigger. */
+    public static double front(Strike strike, double t) {
+        t = Math.max(0, Math.min(1, t));
+        if (strike != Strike.BIOME) return 1 - (1 - t) * (1 - t);
+        double far = 0;
+        for (int i = 0; i < SURGE.length; i++) {
+            double q = Math.max(0, Math.min(1, (t - SURGE[i]) / LASTS[i]));
+            far += MORE[i] * (0.8 * (1 - Math.pow(1 - q, 2.6)) + 0.2 * q);
+        }
+        return far;
+    }
+}

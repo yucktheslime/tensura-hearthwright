@@ -159,6 +159,7 @@ public final class CorpseRescueHandler {
         }
 
         List<ItemStack> captured = new ArrayList<>();
+        List<CompoundTag> capturedTags = new ArrayList<>();
         Iterator<ItemEntity> it = drops.iterator();
         while (it.hasNext()) {
             ItemEntity ie = it.next();
@@ -169,7 +170,15 @@ public final class CorpseRescueHandler {
                 // Leave Soulbound / Curios KEEP items untouched in drops
                 continue;
             }
+            // Only take what can really be written down and read back. Anything else drops as normal, so nothing is lost.
+            var written = NemesisHandler.TagHelper.saveStack(level, st);
+            if (written.isEmpty() || !ItemStack.matches(st, ItemStack.parseOptional(level.registryAccess(), written.get()))) {
+                TensuraHearthwrightMod.LOGGER.warn("[CorpseRescue] Left {} on the ground: it can't be saved exactly", st);
+                continue;
+            }
             captured.add(st.copy());
+            // Preserve the exact validated snapshot. Do not serialize a second time after removing a drop.
+            capturedTags.add(written.get().copy());
             it.remove(); // Remove captured stack from drops to guarantee zero duplication
         }
         if (captured.isEmpty()) return Optional.empty();
@@ -181,7 +190,9 @@ public final class CorpseRescueHandler {
 
         boolean betrayed = false;
         List<ItemStack> stolenStacks = new ArrayList<>();
+        List<CompoundTag> stolenTags = new ArrayList<>();
         List<ItemStack> returningStacks = new ArrayList<>(captured);
+        List<CompoundTag> returnTags = new ArrayList<>(capturedTags);
 
         if (SuperPatchConfig.CORPSE_RESCUE_BETRAYAL_THEFT_ENABLED.get() && resentful) {
             double roll = theftRollOverride >= 0.0 ? theftRollOverride : rescuer.getRandom().nextDouble();
@@ -190,15 +201,14 @@ public final class CorpseRescueHandler {
                 int bestIdx = pickBestGearIndex(returningStacks);
                 if (bestIdx >= 0) {
                     stolenStacks.add(returningStacks.remove(bestIdx));
+                    stolenTags.add(returnTags.remove(bestIdx));
                 }
             }
         }
 
         if (betrayed && !stolenStacks.isEmpty()) {
-            List<CompoundTag> stolenTags = new ArrayList<>();
             for (ItemStack st : stolenStacks) {
                 WeaponLegendHandler.markNemesisIfAwakened(level, st);
-                NemesisHandler.TagHelper.saveStack(level, st).ifPresent(stolenTags::add);
             }
             NemesisData betrayedData = nemesis.withBetrayal(player.getUUID(), "corpse_theft");
             rescuer.setData(ModAttachments.NEMESIS_DATA.get(), betrayedData);
@@ -210,11 +220,6 @@ public final class CorpseRescueHandler {
         } else {
             player.sendSystemMessage(Component.literal(rescuerName + " recovered your belongings from your corpse and is bringing them to you...")
                 .withStyle(ChatFormatting.AQUA));
-        }
-
-        List<CompoundTag> returnTags = new ArrayList<>();
-        for (ItemStack st : returningStacks) {
-            NemesisHandler.TagHelper.saveStack(level, st).ifPresent(returnTags::add);
         }
 
         long readyTick = level.getServer().overworld().getGameTime() + SuperPatchConfig.CORPSE_RESCUE_DELAY_TICKS.get();
@@ -311,6 +316,8 @@ public final class CorpseRescueHandler {
                         player.drop(stack, false);
                     }
                     count++;
+                } else {
+                    TensuraHearthwrightMod.LOGGER.error("[CorpseRescue] Could not read back an item of {}: {}", player.getGameProfile().getName(), tag);
                 }
             }
             saved.markCompleted(job.jobId());

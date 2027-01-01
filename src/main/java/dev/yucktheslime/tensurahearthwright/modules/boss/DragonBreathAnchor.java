@@ -1,5 +1,6 @@
 package dev.yucktheslime.tensurahearthwright.modules.boss;
 
+import dev.yucktheslime.tensurahearthwright.modules.dragon.flight.FlightPlan;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -78,8 +79,10 @@ public final class DragonBreathAnchor {
             return new AnchorPose(AnchorKind.HUMANOID_HANDS, origin, dir, headYawDeg, pitchDeg);
         } else {
             // Dragon form: energy converges from chest/neck and erupts directly from jaws/mouth
-            double forward = (trueDragonRig ? DRAGON_MOUTH_FORWARD : 2.60) * scale;
-            double yOff = trueDragonRig ? DRAGON_MOUTH_HEIGHT * scale : eyeHeight - 0.15 * scale;
+            // On our own dragons the head turns with the breath (TrueDragonModel), which moves the mouth along.
+            float bend = Math.max(-FlightPlan.MAX_PITCH, Math.min(FlightPlan.MAX_PITCH, pitchDeg));
+            double forward = (trueDragonRig ? FlightPlan.mouthForward(bend) : 2.60) * scale;
+            double yOff = trueDragonRig ? FlightPlan.mouthHeight(bend) * scale : eyeHeight - 0.15 * scale;
             // The new rig's mouth pose is in body space; pitching the ray must
             // not shorten the mouth offset or detach the muzzle from the snout.
             double yawRad = Math.toRadians(headYawDeg);

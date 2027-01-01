@@ -1,0 +1,19 @@
+{
+  "format_version": 2,
+  "id": "tensura_hearthwright:wandering_trader_supply",
+  "enabled": true,
+  "category": "economy",
+  "default_scope": "settlement",
+  "default_severity": 20,
+  "default_urgency": 25,
+  "default_duration_ticks": 72000,
+  "max_stage": 1,
+  "tags": [
+    "hearthwright",
+    "wandering_trader",
+    "road_merchant",
+    "economy"
+  ],
+  "title_key": "hearthwright.roleplay.wandering_trader_supply.title",
+  "description_key": "hearthwright.roleplay.wandering_trader_supply.notice"
+}

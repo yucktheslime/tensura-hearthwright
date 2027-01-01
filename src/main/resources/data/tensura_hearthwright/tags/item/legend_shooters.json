@@ -1,0 +1,29 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "#c:tools/ranged_weapon",
+      "required": false
+    },
+    {
+      "id": "#c:tools/bow",
+      "required": false
+    },
+    {
+      "id": "#c:tools/crossbow",
+      "required": false
+    },
+    {
+      "id": "#tensura:spell_cast_weapons",
+      "required": false
+    },
+    {
+      "id": "#tensura:ranged_enchantable",
+      "required": false
+    },
+    {
+      "id": "#irons_spellbooks:staff",
+      "required": false
+    }
+  ]
+}

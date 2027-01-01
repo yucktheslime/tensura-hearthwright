@@ -1,0 +1,21 @@
+--- a/src/main/resources/assets/tensura_hearthwright/lang/en_us.json
++++ b/src/main/resources/assets/tensura_hearthwright/lang/en_us.json
+@@ -110,6 +110,18 @@
+   "weapon_trait.tensura_hearthwright.oathbound.desc": "Stronger while someone you named fights beside you.",
+   "weapon_trait.tensura_hearthwright.kingslayer": "Kingslayer",
+   "weapon_trait.tensura_hearthwright.kingslayer.desc": "Hits bosses harder.",
++  "weapon_trait.tensura_hearthwright.genocide": "Genocide",
++  "weapon_trait.tensura_hearthwright.genocide.desc": "A genuine critical killing blow instantly slays nearby enemies of the exact same entity type and dragon variant.",
++  "weapon_trait.tensura_hearthwright.true_edge": "True Edge",
++  "weapon_trait.tensura_hearthwright.true_edge.desc": "Direct melee strikes bypass armor, protection enchantments and resistance.",
++  "weapon_trait.tensura_hearthwright.sovereign_vitality": "Sovereign Vitality",
++  "weapon_trait.tensura_hearthwright.sovereign_vitality.desc": "While wielded: Strength X and Regeneration VI.",
++  "weapon_trait.tensura_hearthwright.life_reaver": "Life Reaver",
++  "weapon_trait.tensura_hearthwright.life_reaver.desc": "Direct melee kills of enemies restore 40% of your maximum health.",
++  "weapon_trait.tensura_hearthwright.skyfall": "Skyfall",
++  "weapon_trait.tensura_hearthwright.skyfall.desc": "While wielded: Speed IV, Haste IV, and Jump Boost II.",
++  "weapon_trait.tensura_hearthwright.abyssal_feast": "Abyssal Feast",
++  "weapon_trait.tensura_hearthwright.abyssal_feast.desc": "Direct melee kills restore up to 25% of slain enemy native magicules, capped at 2,500.",
+   "spelltalk.tensura_hearthwright.watching": "I'm watching... %s, was it? (%s of %s)",
+   "spelltalk.tensura_hearthwright.learned": "I've got it! I can cast %s now!",
+   "spelltalk.tensura_hearthwright.found": "Look what I found! This scroll taught me %s.",

@@ -8,17 +8,17 @@ public final class ModularTraitCatalog {
     private static final Map<String,List<String>> RACES=new LinkedHashMap<>(), SUBTYPES=new LinkedHashMap<>(),
         EXTRAS=new LinkedHashMap<>(), VARIANTS=new LinkedHashMap<>();
     private static final Map<String,String> SLOTS=new LinkedHashMap<>(), TINTS=new LinkedHashMap<>();
-    public static final List<String> EDITABLE_SLOTS=List.of("ears","tail","horns","wings","beard");
+    public static final List<String> EDITABLE_SLOTS=List.of("ears","tail","horns","wings","beard","crest","mantle","scale_pattern",ReptileEyePlacement.SLOT);
     public static final List<String> BEARDS=List.of("none", "beard_stubble", "beard_goatee", "beard_moustache", "beard_short_full", "beard_long_full", "beard_sideburns", "beard_dwarf_braided");
     static {
         RACES.put("tensura:slime", List.of("slime:humanoid", "slime:blob"));
         RACES.put("tensura:metal_slime", List.of("slime:humanoid", "slime:blob"));
         RACES.put("tensura:demon_slime", List.of("slime:humanoid", "slime:blob"));
         RACES.put("tensura:god_slime", List.of("slime:humanoid", "slime:blob"));
-        RACES.put("tensura:beastfolk", List.of("beastfolk:wolf", "beastfolk:lion", "beastfolk:tiger", "beastfolk:panther", "beastfolk:fox", "beastfolk:snake", "beastfolk:bear", "beastfolk:rabbit", "beastfolk:bird"));
-        RACES.put("tensura:beast_lord", List.of("beastfolk:wolf", "beastfolk:lion", "beastfolk:tiger", "beastfolk:panther", "beastfolk:fox", "beastfolk:snake", "beastfolk:bear", "beastfolk:rabbit", "beastfolk:bird"));
-        RACES.put("tensura:spirit_beast", List.of("beastfolk:wolf", "beastfolk:lion", "beastfolk:tiger", "beastfolk:panther", "beastfolk:fox", "beastfolk:snake", "beastfolk:bear", "beastfolk:rabbit", "beastfolk:bird"));
-        RACES.put("tensura:divine_beast", List.of("beastfolk:wolf", "beastfolk:lion", "beastfolk:tiger", "beastfolk:panther", "beastfolk:fox", "beastfolk:snake", "beastfolk:bear", "beastfolk:rabbit", "beastfolk:bird"));
+        RACES.put("tensura:beastfolk", List.of("beastfolk:wolf", "beastfolk:lion", "beastfolk:tiger", "beastfolk:panther", "beastfolk:fox", "beastfolk:snake", "beastfolk:bear", "beastfolk:rabbit", "beastfolk:bird", "beastfolk:cat"));
+        RACES.put("tensura:beast_lord", List.of("beastfolk:wolf", "beastfolk:lion", "beastfolk:tiger", "beastfolk:panther", "beastfolk:fox", "beastfolk:snake", "beastfolk:bear", "beastfolk:rabbit", "beastfolk:bird", "beastfolk:cat"));
+        RACES.put("tensura:spirit_beast", List.of("beastfolk:wolf", "beastfolk:lion", "beastfolk:tiger", "beastfolk:panther", "beastfolk:fox", "beastfolk:snake", "beastfolk:bear", "beastfolk:rabbit", "beastfolk:bird", "beastfolk:cat"));
+        RACES.put("tensura:divine_beast", List.of("beastfolk:wolf", "beastfolk:lion", "beastfolk:tiger", "beastfolk:panther", "beastfolk:fox", "beastfolk:snake", "beastfolk:bear", "beastfolk:rabbit", "beastfolk:bird", "beastfolk:cat"));
         RACES.put("tensura:harpy", List.of("harpy:feathered"));
         RACES.put("tensura:harpy_queen", List.of("harpy:feathered"));
         RACES.put("tensura:spirit_bird", List.of("harpy:feathered"));
@@ -85,6 +85,7 @@ public final class ModularTraitCatalog {
         SUBTYPES.put("beastfolk:lion", List.of("ears_lion_rounded", "mane_lion_layered", "tail_lion_tufted", "tail_lion_tufted_tip"));
         SUBTYPES.put("beastfolk:tiger", List.of("ears_tiger_rounded", "tail_tiger_striped", "face_tiger_stripes"));
         SUBTYPES.put("beastfolk:panther", List.of("ears_panther_sleek", "tail_panther_whip"));
+        SUBTYPES.put("beastfolk:cat", List.of("ears_panther_sleek", "tail_panther_whip"));
         SUBTYPES.put("beastfolk:fox", List.of("ears_fox_tall", "tail_fox_flared", "tail_fox_flared_tip"));
         SUBTYPES.put("beastfolk:snake", List.of("crest_snake_temple", "tail_snake_scaled"));
         SUBTYPES.put("beastfolk:bear", List.of("ears_bear_rounded", "tail_bear_bobtail"));
@@ -99,7 +100,7 @@ public final class ModularTraitCatalog {
         SUBTYPES.put("orc:boar_humanoid", List.of("ears_orc_pointed", "face_orc_boar_snout", "face_orc_tusks"));
         SUBTYPES.put("lizardman:scaled", List.of("crest_lizard_ridges", "tail_dragon_scaled", "face_dragon_scales"));
         SUBTYPES.put("dragonewt:winged", List.of("horns_dragon_swept", "wings_dragon_leathery", "tail_dragon_scaled", "face_dragon_scales"));
-        SUBTYPES.put("dragonewt:humanoid", List.of("horns_dragon_swept", "tail_dragon_scaled", "face_dragon_scales"));
+        SUBTYPES.put("dragonewt:humanoid", List.of("horns_dragon_swept", "wings_dragon_leathery", "tail_dragon_scaled", "face_dragon_scales"));
         SUBTYPES.put("merfolk:fin_humanoid", List.of("ears_merfolk_fins", "limbs_merfolk_fin_ridges"));
         SUBTYPES.put("elf:high_humanoid", List.of("ears_elf_tapered"));
         SUBTYPES.put("human:standard", List.of());
@@ -196,6 +197,9 @@ public final class ModularTraitCatalog {
         SLOTS.put("shoulders_giant_wraps", "shoulders"); TINTS.put("shoulders_giant_wraps", "accent");
         SLOTS.put("limbs_merfolk_fin_ridges", "limb_fin"); TINTS.put("limbs_merfolk_fin_ridges", "accent");
         SLOTS.put("halo_saint_radiance", "halo"); TINTS.put("halo_saint_radiance", "neutral");
+        for(String beard:List.of("beard_dwarf_split_braid","beard_dwarf_forked","beard_dwarf_heavy_fan","beard_dwarf_royal_braid")){
+            SLOTS.put(beard,"beard");TINTS.put(beard,"hair");
+        }
         SLOTS.put("beard_dwarf_braided", "beard"); TINTS.put("beard_dwarf_braided", "hair");
         SLOTS.put("aura_wight_wisps", "aura"); TINTS.put("aura_wight_wisps", "accent");
         SLOTS.put("mantle_wight_ornamental", "mantle"); TINTS.put("mantle_wight_ornamental", "neutral");
@@ -371,6 +375,42 @@ public final class ModularTraitCatalog {
         SLOTS.put("beard_long_full", "beard"); TINTS.put("beard_long_full", "hair");
         SLOTS.put("beard_sideburns", "beard"); TINTS.put("beard_sideburns", "hair");
     }
+    static {
+        SUBTYPES.put("cultivation:monkey", List.of("ears_cultivation_monkey","tail_cultivation_monkey"));
+        SUBTYPES.put("cultivation:six_eared", List.of("ears_cultivation_six","tail_cultivation_monkey"));
+        SUBTYPES.put("cultivation:human", List.of());
+        for(String id:CultivationAppearance.ids()){
+            RACES.put(id,List.of(CultivationAppearance.subtype(id)));
+            EXTRAS.put(id,CultivationAppearance.extra(id));
+        }
+        SUBTYPES.put("ascension:frog",List.of("face_lizard_eyes","limbs_merfolk_fin_ridges"));
+        SUBTYPES.put("ascension:gazer",List.of("face_lizard_eyes","crest_lizard_ridges"));
+        for(String id:AscensionAppearance.ids()){
+            RACES.put(id,List.of(AscensionAppearance.subtype(id)));
+            EXTRAS.put(id,AscensionAppearance.extra(id));
+        }
+        SUBTYPES.putAll(AddonTraitParts.subtypes());
+        AddonTraitParts.parts().forEach((id,part)->{
+            SLOTS.put(id,part.slot());TINTS.put(id,part.tint());
+            if(!id.contains("__"))VARIANTS.put(id,AddonTraitParts.variants(id));
+        });
+        for(String id:AddonRaceAppearance.ids()){
+            RACES.put(id,id.equals("trorigins:ultimate_slime")?List.of("slime:humanoid","slime:blob"):List.of(AddonRaceAppearance.subtype(id)));
+            EXTRAS.put(id,AddonRaceAppearance.extra(id));
+        }
+        cultivationVariants("ears_cultivation_monkey","ears","hair","compact","tall","wide","swept","droop");
+        cultivationVariants("ears_cultivation_six","ears","hair","compact","tall","wide","swept","droop");
+        cultivationVariants("tail_cultivation_monkey","tail","hair","compact","long","full","curled");
+        cultivationVariants("cultivation_headband","crest","accent","thin","knotted","engraved");
+        cultivationVariants("cultivation_circlet","crest","accent","thin","knotted","engraved");
+        cultivationVariants("cultivation_shoulders","mantle","accent","compact","broad","layered");
+    }
+    private static void cultivationVariants(String id,String slot,String tint,String... variants){
+        List<String> ids=new ArrayList<>();
+        ids.add(id);for(String name:variants)ids.add(id+"__"+name);
+        VARIANTS.put(id,List.copyOf(ids));
+        for(String model:ids){SLOTS.put(model,slot);TINTS.put(model,tint);}
+    }
     public static Set<String> raceIds(){return Collections.unmodifiableSet(RACES.keySet());}
     public static List<String> subtypes(String race){return RACES.getOrDefault(race,List.of("human:standard"));}
     public static String primary(String race,String requested,boolean humanoid){
@@ -383,9 +423,15 @@ public final class ModularTraitCatalog {
     public static String slot(String model){return SLOTS.getOrDefault(model,"");}
     public static String tint(String model){return TINTS.getOrDefault(model,"neutral");}
     public static List<String> variants(String model){return VARIANTS.getOrDefault(model,List.of(model));}
+    private static List<String> extras(String race){
+        var all=new LinkedHashSet<>(EXTRAS.getOrDefault(race,List.of()));
+        all.addAll(BaseRaceStageAppearance.accents(race));
+        return List.copyOf(all);
+    }
     public static Map<String,List<String>> options(String race,String primary,String secondary,boolean humanoid,boolean adult){
+        if(!AddonRaceAppearance.acceptsForm(race,humanoid))return Map.of();
         Map<String,LinkedHashSet<String>> o=new LinkedHashMap<>();
-        for(String key:EDITABLE_SLOTS)o.put(key,new LinkedHashSet<>());
+        for(String key:EDITABLE_SLOTS)if(CultivationAppearance.ids().contains(race)||AscensionAppearance.ids().contains(race)||AddonRaceAppearance.ids().contains(race)||BaseRaceStageAppearance.rank(race)>0||(!key.equals("crest")&&!key.equals("mantle")))o.put(key,new LinkedHashSet<>());
         primary=primary(race,primary,humanoid);
         if(primary.equals("slime:blob"))return Map.of();
         for(String sub:List.of(primary, validSecondary(secondary)?secondary:"")){
@@ -394,24 +440,33 @@ public final class ModularTraitCatalog {
                 if(o.containsKey(slot)&&!slot.equals("beard"))o.get(slot).addAll(variants(id));
             }
         }
-        for(String id:EXTRAS.getOrDefault(race,List.of())){
+        for(String id:extras(race)){
             String slot=slot(id);
             if(o.containsKey(slot))o.get(slot).addAll(variants(id));
         }
-        if(adult)o.get("beard").addAll(BEARDS);
+        if(adult){
+            o.get("beard").addAll(BEARDS);
+            if(primary.startsWith("dwarf:"))o.get("beard").addAll(List.of("beard_dwarf_split_braid","beard_dwarf_forked","beard_dwarf_heavy_fan","beard_dwarf_royal_braid"));
+        }
+        if(primary.startsWith("lizardman:")||primary.startsWith("dragonewt:")){
+            o.put("scale_pattern",new LinkedHashSet<>(List.of("scales_fine","scales_ridged","scales_diamond")));
+            if(humanoid)o.put(ReptileEyePlacement.SLOT,new LinkedHashSet<>(ReptileEyePlacement.OPTIONS));
+        }
         Map<String,List<String>> result=new LinkedHashMap<>();
         for(var e:o.entrySet())if(!e.getValue().isEmpty()){
             // Traits aren't gameplay capabilities: a visual absence doesn't remove race mechanics.
-            e.getValue().add("none");result.put(e.getKey(),List.copyOf(e.getValue()));
+            if(!e.getKey().equals(ReptileEyePlacement.SLOT))e.getValue().add("none");
+            result.put(e.getKey(),List.copyOf(e.getValue()));
         }
         return Collections.unmodifiableMap(result);
     }
     public static List<String> resolve(String race,String primary,String secondary,boolean humanoid,boolean adult,Map<String,String> selected,boolean useNativeHair,String nativeHair){
         primary=primary(race,primary,humanoid);
+        if(!AddonRaceAppearance.acceptsForm(race,humanoid))return List.of();
         if(primary.equals("slime:blob"))return SUBTYPES.get(primary);
         Map<String,String> modelBySlot=new LinkedHashMap<>();
         for(String id:SUBTYPES.getOrDefault(primary,List.of()))modelBySlot.putIfAbsent(slot(id),id);
-        for(String id:EXTRAS.getOrDefault(race,List.of()))modelBySlot.putIfAbsent(slot(id),id);
+        for(String id:extras(race))modelBySlot.putIfAbsent(slot(id),id);
         if(validSecondary(secondary)){
             for(String id:SUBTYPES.get(secondary)){
                 String s=slot(id);
@@ -421,6 +476,7 @@ public final class ModularTraitCatalog {
         }
         Map<String,List<String>> options=options(race,primary,secondary,humanoid,adult);
         for(String s:EDITABLE_SLOTS){
+            if(s.equals("scale_pattern")||s.equals(ReptileEyePlacement.SLOT))continue; // anatomy/texture choices, not freestanding meshes
             List<String> allowed=options.getOrDefault(s,List.of());
             String choice=selected.get(s);
             if(choice!=null && allowed.contains(choice)){

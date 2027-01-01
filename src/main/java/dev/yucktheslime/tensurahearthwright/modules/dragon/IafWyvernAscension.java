@@ -90,7 +90,9 @@ public final class IafWyvernAscension {
         double factor=target*0.35;
         double half=e.getType().getDimensions().width()*factor/2.0;
         double h=e.getType().getDimensions().height()*factor;
-        AABB space=new AABB(e.getX()-half,e.getY(),e.getZ()-half,e.getX()+half,e.getY()+h,e.getZ()+half);
+        // Room for the body itself. Wings and tail may reach over a hill or a tree, or it would only ever work on flat ground.
+        half*=0.4;
+        AABB space=new AABB(e.getX()-half,e.getY()+Math.min(2.5,h*0.3),e.getZ()-half,e.getX()+half,e.getY()+h*0.8,e.getZ()+half);
         return e.level().noCollision(e,space);
     }
     public static boolean tryCommitAscension(LivingEntity e){
@@ -99,6 +101,7 @@ public final class IafWyvernAscension {
             ||!IafSoftAccess.aliveDragon(e)||DragonState.ascension(e)!=Ascension.CHOSEN||IafSoftAccess.stage(e)<5)return false;
         // Never claim a large dragon if the optional geometry hooks could not apply.
         if(!(e instanceof WyvernGeometryAccess access)||!access.hearthwright$geometryReady())return false;
+        if(DragonThrones.takenBy((ServerLevel)e.level(),DragonState.species(e).affinity,e.getUUID())!=null)return false; // waits its turn
         float size=(float)p.renderSize();
         if(!roomToGrow(e,size))return false;
         CompoundTag d=DragonState.read(e);
@@ -113,8 +116,25 @@ public final class IafWyvernAscension {
         DragonHumanizationService.ensureAptitude(e);
         applyBuffs(e,true);
         DragonHumanizationService.recordAscensionForSocialGate(e);
+        DragonThrones.claim((ServerLevel)e.level(),DragonState.species(e).affinity,e);
         SyncWyvernAscensionPayload.broadcast(e);
         return true;
+    }
+    /** Only for the operator command: grows it to stage 5 and skips the 1 in 100. Null when it worked, otherwise what is in the way. */
+    public static String ascendForTesting(LivingEntity e){
+        if(!(e.level() instanceof ServerLevel level)||!isIafWyvern(e)||!IafSoftAccess.aliveDragon(e))return "That isn't a living Ice and Fire dragon.";
+        if(IafSoftAccess.stage(e)<5){
+            try{e.getClass().getMethod("setAgeInDays",int.class).invoke(e,125);}
+            catch(ReflectiveOperationException|RuntimeException x){return "It could not be grown to stage 5: "+x;}
+            e.refreshDimensions();
+        }
+        if(IafSoftAccess.stage(e)<5)return "It is still stage "+IafSoftAccess.stage(e)+". It has to be 5.";
+        var seat=DragonThrones.takenBy(level,DragonState.species(e).affinity,e.getUUID());
+        if(seat!=null)return "There already is a True Dragon of that kind: "+seat.name()+". Use /hearthwright dragon thrones clear "+DragonState.species(e).affinity;
+        var d=DragonState.read(e);d.putString("ascension",Ascension.CHOSEN.name());DragonState.write(e,d);
+        if(tryCommitAscension(e))return null;
+        if(!(e instanceof WyvernGeometryAccess access)||!access.hearthwright$geometryReady())return "This Ice and Fire version doesn't let us change its size. Try again in a few seconds.";
+        return e.onGround()?"There isn't enough open space around it.":"It has to stand on the ground.";
     }
     private static void modifier(LivingEntity e, Holder<Attribute> attribute,String key,double amount,boolean enabled) {
         var instance=e.getAttribute(attribute);if(instance==null)return;
@@ -148,7 +168,6 @@ public final class IafWyvernAscension {
         }
         // Sync after spawn/late tracking/reloads and changed config; no gameplay evidence is sent.
         if(e.tickCount%100==0)SyncWyvernAscensionPayload.broadcast(e);
-        IafTrueDragonBreath.tick(e);
     }
     @SubscribeEvent public static void tracking(PlayerEvent.StartTracking event){
         if(event.getEntity() instanceof ServerPlayer p&&event.getTarget() instanceof LivingEntity e&&isIafWyvern(e))

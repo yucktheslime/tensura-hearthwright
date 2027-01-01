@@ -1,0 +1,453 @@
+{
+ "format_version": 2,
+ "id": "tensura_hearthwright:marshland_migration",
+ "enabled": true,
+ "weight": 1,
+ "category": "story",
+ "difficulty": "medium",
+ "title": {
+  "translate": "story.tensura_hearthwright.marshland_migration.title"
+ },
+ "repeat": {
+  "type": "repeatable"
+ },
+ "giver": {
+  "adult_only": true,
+  "min_hearts": -20
+ },
+ "dialogue": {
+  "offer": {
+   "translate": "story.tensura_hearthwright.marshland_migration.offer",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "accept": {
+   "translate": "story.tensura_hearthwright.marshland_migration.accept"
+  },
+  "decline": {
+   "translate": "story.tensura_hearthwright.marshland_migration.decline"
+  },
+  "failed": {
+   "translate": "story.tensura_hearthwright.marshland_migration.failed"
+  },
+  "step.search": {
+   "translate": "story.tensura_hearthwright.marshland_migration.step.search.giver"
+  },
+  "step.parley": {
+   "translate": "story.tensura_hearthwright.marshland_migration.step.search.giver"
+  },
+  "step.ration": {
+   "translate": "story.tensura_hearthwright.marshland_migration.step.search.giver"
+  },
+  "step.fight": {
+   "translate": "story.tensura_hearthwright.marshland_migration.step.fight.giver"
+  },
+  "step.fed": {
+   "translate": "story.tensura_hearthwright.marshland_migration.end.fed.giver"
+  },
+  "close.fed": {
+   "translate": "story.tensura_hearthwright.marshland_migration.end.fed.close",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.rationed": {
+   "translate": "story.tensura_hearthwright.marshland_migration.end.rationed.giver"
+  },
+  "close.rationed": {
+   "translate": "story.tensura_hearthwright.marshland_migration.end.rationed.close"
+  },
+  "step.dry_track": {
+   "translate": "story.tensura_hearthwright.marshland_migration.end.dry_track.giver"
+  },
+  "close.dry_track": {
+   "translate": "story.tensura_hearthwright.marshland_migration.end.dry_track.close"
+  },
+  "step.gouge": {
+   "translate": "story.tensura_hearthwright.marshland_migration.end.gouge.giver"
+  },
+  "close.gouge": {
+   "translate": "story.tensura_hearthwright.marshland_migration.end.gouge.close"
+  },
+  "step.force": {
+   "translate": "story.tensura_hearthwright.marshland_migration.end.force.giver"
+  },
+  "close.force": {
+   "translate": "story.tensura_hearthwright.marshland_migration.end.force.close"
+  },
+  "in_progress": {
+   "translate": "story.tensura_hearthwright.marshland_migration.step.search.giver"
+  },
+  "ready": {
+   "translate": "story.tensura_hearthwright.marshland_migration.end.fed.giver"
+  },
+  "complete": {
+   "translate": "story.tensura_hearthwright.marshland_migration.end.fed.close",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  }
+ },
+ "objectives": [
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "marshland_migration",
+   "goal": "found",
+   "text": "story.tensura_hearthwright.marshland_migration.step.search.goal"
+  },
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "marshland_migration",
+   "goal": "leader_down",
+   "text": "story.tensura_hearthwright.marshland_migration.step.fight.goal"
+  }
+ ],
+ "rewards": [
+  {
+   "type": "mcaquests:xp",
+   "amount": 15
+  }
+ ],
+ "reputation": {
+  "complete": {
+   "delta": 0
+  }
+ },
+ "turn_in": {
+  "mode": "original_giver"
+ },
+ "conditions": {
+  "type": "tensura_hearthwright:story_open",
+  "story": "marshland_migration"
+ },
+ "failure": {
+  "deadline_ticks": 48000,
+  "fail_on_giver_death": true,
+  "failure_hearts": -3
+ },
+ "narrative": {
+  "archetype": "tensura_hearthwright:marshland_migration",
+  "circumstance_category": "migration",
+  "lifestyle_tags": [
+   "story"
+  ],
+  "allow_random_direct_offer": false,
+  "allow_emergent_opportunity": true,
+  "ownership": "personal",
+  "discovery_channel": "conversation",
+  "graph": {
+   "entry": "search",
+   "allow_dynamic_substitution": false,
+   "nodes": [
+    {
+     "id": "search",
+     "objective_indices": [
+      0
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "marshland_migration",
+        "is": "hostile"
+       }
+      },
+      {
+       "target": "parley",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "marshland_migration",
+        "is": "found"
+       }
+      }
+     ]
+    },
+    {
+     "id": "parley",
+     "choices": [
+      {
+       "id": "share",
+       "label_key": "story.tensura_hearthwright.marshland_migration.step.parley.share",
+       "tooltip_key": "story.tensura_hearthwright.marshland_migration.step.parley.share.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "marshland_migration",
+        "choice": "share"
+       },
+       "next_node": "fed"
+      },
+      {
+       "id": "ration",
+       "label_key": "story.tensura_hearthwright.marshland_migration.step.parley.ration",
+       "tooltip_key": "story.tensura_hearthwright.marshland_migration.step.parley.ration.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "marshland_migration",
+        "choice": "ration"
+       },
+       "next_node": "ration"
+      },
+      {
+       "id": "crossing",
+       "label_key": "story.tensura_hearthwright.marshland_migration.step.parley.crossing",
+       "tooltip_key": "story.tensura_hearthwright.marshland_migration.step.parley.crossing.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "marshland_migration",
+        "choice": "crossing"
+       },
+       "next_node": "dry_track"
+      },
+      {
+       "id": "gouge",
+       "label_key": "story.tensura_hearthwright.marshland_migration.step.parley.gouge",
+       "tooltip_key": "story.tensura_hearthwright.marshland_migration.step.parley.gouge.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "marshland_migration",
+        "choice": "gouge"
+       },
+       "next_node": "gouge"
+      },
+      {
+       "id": "force",
+       "label_key": "story.tensura_hearthwright.marshland_migration.step.parley.force",
+       "tooltip_key": "story.tensura_hearthwright.marshland_migration.step.parley.force.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "marshland_migration",
+        "choice": "force"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "marshland_migration",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "ration",
+     "choices": [
+      {
+       "id": "seed",
+       "label_key": "story.tensura_hearthwright.marshland_migration.step.ration.seed",
+       "tooltip_key": "story.tensura_hearthwright.marshland_migration.step.ration.seed.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "marshland_migration",
+        "choice": "seed"
+       },
+       "next_node": "rationed"
+      },
+      {
+       "id": "withdraw",
+       "label_key": "story.tensura_hearthwright.marshland_migration.step.ration.withdraw",
+       "tooltip_key": "story.tensura_hearthwright.marshland_migration.step.ration.withdraw.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "marshland_migration",
+        "choice": "withdraw"
+       },
+       "next_node": "dry_track"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "marshland_migration",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "fight",
+     "objective_indices": [
+      1
+     ],
+     "transitions": [
+      {
+       "target": "force",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "marshland_migration",
+        "is": "leader_down"
+       }
+      }
+     ]
+    },
+    {
+     "id": "fed",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.fed",
+     "consequences": [
+      {
+       "reputation_delta": 14,
+       "outcome_tag": "fed"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 50
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 12
+      },
+      {
+       "type": "mcaquests:grant_title",
+       "title": "tensura_hearthwright:silt_feeder",
+       "scope": "village"
+      }
+     ]
+    },
+    {
+     "id": "rationed",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.rationed",
+     "consequences": [
+      {
+       "reputation_delta": 10,
+       "outcome_tag": "rationed"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 55
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 8
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "medium"
+      }
+     ]
+    },
+    {
+     "id": "dry_track",
+     "terminal_outcome": "partial_success",
+     "complete_dialogue_key": "close.dry_track",
+     "consequences": [
+      {
+       "reputation_delta": 5,
+       "outcome_tag": "dry_track"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 35
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 5
+      }
+     ]
+    },
+    {
+     "id": "gouge",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.gouge",
+     "consequences": [
+      {
+       "reputation_delta": -15,
+       "outcome_tag": "gouge"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 35
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "criminal_underworld",
+       "delta": 5
+      }
+     ]
+    },
+    {
+     "id": "force",
+     "terminal_outcome": "partial_success",
+     "complete_dialogue_key": "close.force",
+     "consequences": [
+      {
+       "reputation_delta": 2,
+       "outcome_tag": "force"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 65
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 2
+      },
+      {
+       "type": "mcaquests:item_pool",
+       "entries": [
+        {
+         "item": "minecraft:shield",
+         "weight": 5
+        },
+        {
+         "item": "minecraft:iron_axe",
+         "weight": 3
+        },
+        {
+         "item": "minecraft:diamond",
+         "weight": 1
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

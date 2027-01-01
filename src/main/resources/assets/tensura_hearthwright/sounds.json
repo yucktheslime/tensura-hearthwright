@@ -1,0 +1,939 @@
+{
+  "shadow.voice_i": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.voice_i",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/voice_i",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "shadow.voice_am": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.voice_am",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/voice_am",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "shadow.voice_range": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.voice_range",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/voice_range",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "shadow.whisper": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.whisper",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/whisper",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "shadow.charge": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.charge",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/charge",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "shadow.pull": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.pull",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/pull",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "shadow.atomic": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.atomic",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/atomic",
+        "attenuation_distance": 220
+      }
+    ]
+  },
+  "shadow.box": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.box",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/box",
+        "attenuation_distance": 80
+      }
+    ]
+  },
+  "shadow.box_blast": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.box_blast",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/box_blast",
+        "attenuation_distance": 110
+      }
+    ]
+  },
+  "shadow.release": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.release",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/release",
+        "attenuation_distance": 640,
+        "stream": true
+      }
+    ]
+  },
+  "shadow.heal": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.heal",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/heal",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "shadow.blade": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.blade",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/blade",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "shadow.cut": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.cut",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/cut",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "shadow.whirl": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.whirl",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/whirl",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "shadow.bullet": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.bullet",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/bullet",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "shadow.chains": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.chains",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/chains",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "shadow.threads": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.threads",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/threads",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "shadow.dragons": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.dragons",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/dragons",
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "shadow.wings": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.wings",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/wings",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "shadow.slow": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.slow",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/slow",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "shadow.afterimage": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.afterimage",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/afterimage",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "shadow.vanish": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.vanish",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/vanish",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "shadow.sense": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.sense",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/sense",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "shadow.rise": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.rise",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/rise",
+        "attenuation_distance": 128
+      }
+    ]
+  },
+  "shadow.cocoon": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.cocoon",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/cocoon",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "shadow.latent": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.latent",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/latent",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "shadow.hush": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.hush",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/hush",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "shadow.ready": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.ready",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/ready",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "shadow.voice_recovery": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.voice_recovery",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/voice_recovery",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "shadow.voice_standard_i": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.voice_i",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/voice_standard_i",
+        "stream": false
+      }
+    ]
+  },
+  "shadow.voice_standard_am": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.voice_am",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/voice_standard_am",
+        "stream": false
+      }
+    ]
+  },
+  "shadow.voice_standard_final": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.whisper",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/voice_standard_final",
+        "stream": false
+      }
+    ]
+  },
+  "shadow.voice_all_range_i": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.voice_i",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/voice_all_range_i",
+        "stream": false
+      }
+    ]
+  },
+  "shadow.voice_all_range_am": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.voice_am",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/voice_all_range_am",
+        "stream": false
+      }
+    ]
+  },
+  "shadow.voice_all_range_middle": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.voice_range",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/voice_all_range_middle",
+        "stream": false
+      }
+    ]
+  },
+  "shadow.voice_all_range_final": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.whisper",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/voice_all_range_final",
+        "stream": false
+      }
+    ]
+  },
+  "shadow.voice_recovery_i": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.voice_i",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/voice_recovery_i",
+        "stream": false
+      }
+    ]
+  },
+  "shadow.voice_recovery_am": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.voice_am",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/voice_recovery_am",
+        "stream": false
+      }
+    ]
+  },
+  "shadow.voice_recovery_middle": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.voice_recovery",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/voice_recovery_middle",
+        "stream": false
+      }
+    ]
+  },
+  "shadow.voice_recovery_final": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.whisper",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/voice_recovery_final",
+        "stream": false
+      }
+    ]
+  },
+  "shadow.atomic_charge_loop": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.charge",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/atomic_charge_loop",
+        "stream": false
+      }
+    ]
+  },
+  "shadow.atomic_charge_bed": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.charge",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/atomic_charge_bed",
+        "stream": false
+      }
+    ]
+  },
+  "shadow.atomic_charge_standard": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.charge",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/atomic_charge_standard",
+        "stream": false
+      }
+    ]
+  },
+  "shadow.atomic_charge_all_range": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.charge",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/atomic_charge_all_range",
+        "stream": false
+      }
+    ]
+  },
+  "shadow.atomic_charge_recovery": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.charge",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/atomic_charge_recovery",
+        "stream": false
+      }
+    ]
+  },
+  "shadow.atomic_compression_choo": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.charge",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/atomic_compression_choo",
+        "stream": false
+      }
+    ]
+  },
+  "shadow.atomic_blast_standard": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.atomic",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/atomic_blast_standard",
+        "stream": false
+      }
+    ]
+  },
+  "shadow.atomic_blast_controlled": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.atomic",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/atomic_blast_controlled",
+        "stream": false
+      }
+    ]
+  },
+  "shadow.atomic_blast_full": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.atomic",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/atomic_blast_full",
+        "stream": false
+      }
+    ]
+  },
+  "shadow.atomic_wave_recovery": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.heal",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/atomic_wave_recovery",
+        "stream": false
+      }
+    ]
+  },
+  "shadow.voice_standard_i_am_smooth": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.voice_standard_i_am",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/voice_standard_i_am_smooth",
+        "stream": false
+      }
+    ]
+  },
+  "shadow.atomic_charge_standard_smooth": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.charge",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/atomic_charge_standard_smooth",
+        "stream": false
+      }
+    ]
+  },
+  "shadow.atomic_charge_recovery_longer": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.charge",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/atomic_charge_recovery_longer",
+        "stream": false
+      }
+    ]
+  },
+  "shadow.atomic_charge_recovery_pre": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.charge",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/atomic_charge_recovery_pre",
+        "stream": false
+      }
+    ]
+  },
+  "shadow.voice_recovery_i_am_longer": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.voice_i",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/voice_recovery_i_am_longer",
+        "stream": false
+      }
+    ]
+  },
+  "shadow.voice_recovery_middle_longer": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.voice_recovery",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/voice_recovery_middle_longer",
+        "stream": false
+      }
+    ]
+  },
+  "shadow.voice_recovery_final_longer": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.whisper",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/voice_recovery_final_longer",
+        "stream": false
+      }
+    ]
+  },
+  "diablo_dark_arc_seek_charge": {
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:cross_reverie/dark_arc_seek_charge",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "diablo_dark_arc_seek_release": {
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:cross_reverie/dark_arc_seek_release",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "diablo_dark_arc_seek_impact": {
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:cross_reverie/dark_arc_seek_impact",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "diablo_black_hole_arrow_charge": {
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:cross_reverie/black_hole_arrow_charge",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "diablo_black_hole_arrow_release": {
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:cross_reverie/black_hole_arrow_release",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "diablo_black_hole_arrow_impact": {
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:cross_reverie/black_hole_arrow_impact",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "diablo_magic_mine_charge": {
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "diablo_magic_mine_release": {
+    "sounds": [
+      {
+        "name": "minecraft:block.beacon.activate",
+        "type": "event",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "diablo_magic_mine_impact": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.generic.explode",
+        "type": "event",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "diablo_freeze_zone_charge": {
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "diablo_freeze_zone_release": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.snowball.throw",
+        "type": "event",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "diablo_freeze_zone_impact": {
+    "sounds": [
+      {
+        "name": "minecraft:block.glass.break",
+        "type": "event",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "diablo_cross_blizzard_charge": {
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.resonate",
+        "type": "event",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "diablo_cross_blizzard_release": {
+    "sounds": [
+      {
+        "name": "minecraft:block.glass.break",
+        "type": "event",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "diablo_cross_blizzard_impact": {
+    "sounds": [
+      {
+        "name": "minecraft:block.powder_snow.break",
+        "type": "event",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "diablo_absolute_zero_charge": {
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:cross_reverie/absolute_zero_charge",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "diablo_absolute_zero_release": {
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:cross_reverie/absolute_zero_release",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "diablo_absolute_zero_impact": {
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:cross_reverie/absolute_zero_impact",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "diablo_flare_burst_charge": {
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:cross_reverie/flare_burst_charge",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "diablo_flare_burst_release": {
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:cross_reverie/flare_burst_release",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "diablo_flare_burst_impact": {
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:cross_reverie/flare_burst_impact",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "diablo_gravity_abyss_charge": {
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:cross_reverie/gravity_abyss_charge",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "diablo_gravity_abyss_release": {
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:cross_reverie/gravity_abyss_release",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "diablo_gravity_abyss_impact": {
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:cross_reverie/gravity_abyss_impact",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "diablo_dark_press_charge": {
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:cross_reverie/dark_press_charge",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "diablo_dark_press_release": {
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:cross_reverie/dark_press_release",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "diablo_dark_press_impact": {
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:cross_reverie/dark_press_impact",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "diablo_naraku_charge": {
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:cross_reverie/naraku_charge",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "diablo_naraku_release": {
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:cross_reverie/naraku_release",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "diablo_naraku_impact": {
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:cross_reverie/naraku_impact",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "diablo_shining_lance_charge": {
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:cross_reverie/shining_lance_charge",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "diablo_shining_lance_release": {
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:cross_reverie/shining_lance_release",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "diablo_shining_lance_impact": {
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:cross_reverie/shining_lance_impact",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "diablo_darkness_lance_charge": {
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:cross_reverie/darkness_lance_charge",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "diablo_darkness_lance_release": {
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:cross_reverie/darkness_lance_release",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "diablo_darkness_lance_impact": {
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:cross_reverie/darkness_lance_impact",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "diablo_annihilation_sphere_charge": {
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:cross_reverie/annihilation_sphere_charge",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "diablo_annihilation_sphere_release": {
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:cross_reverie/annihilation_sphere_release",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "diablo_annihilation_sphere_impact": {
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:cross_reverie/annihilation_sphere_impact",
+        "attenuation_distance": 112
+      }
+    ]
+  },
+  "diablo_infinity_detonation_charge": {
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:cross_reverie/infinity_detonation_charge",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "diablo_infinity_detonation_release": {
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:cross_reverie/infinity_detonation_release",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "diablo_infinity_detonation_impact": {
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:cross_reverie/infinity_detonation_impact",
+        "attenuation_distance": 112
+      }
+    ]
+  },
+  "diablo_abyssal_throne_charge": {"sounds":[{"name":"minecraft:block.beacon.activate","type":"event","stream":false}]},
+  "diablo_abyssal_throne_release": {"sounds":[{"name":"minecraft:entity.wither.spawn","type":"event","stream":false}]},
+  "diablo_abyssal_throne_impact": {"sounds":[{"name":"minecraft:block.glass.break","type":"event","stream":false}]},
+  "diablo_black_well_charge": {"sounds":[{"name":"tensura_hearthwright:cross_reverie/gravity_abyss_charge","attenuation_distance":32}]},
+  "diablo_black_well_release": {"sounds":[{"name":"tensura_hearthwright:cross_reverie/gravity_abyss_release","attenuation_distance":32}]},
+  "diablo_black_well_impact": {"sounds":[{"name":"tensura_hearthwright:cross_reverie/gravity_abyss_impact","attenuation_distance":64}]},
+  "diablo_multiplex_magic_charge": {"sounds":[{"name":"minecraft:block.beacon.activate","type":"event","stream":false}]},
+  "diablo_multiplex_magic_release": {"sounds":[{"name":"minecraft:entity.warden.sonic_charge","type":"event","stream":false}]},
+  "diablo_multiplex_magic_impact": {"sounds":[{"name":"minecraft:entity.generic.explode","type":"event","stream":false}]},
+  "diablo_matoi_izuna_charge": {"sounds":[{"name":"minecraft:block.beacon.power_select","type":"event","stream":false}]},
+  "diablo_matoi_izuna_release": {"sounds":[{"name":"minecraft:entity.lightning_bolt.impact","type":"event","stream":false}]},
+  "diablo_matoi_izuna_impact": {"sounds":[{"name":"minecraft:entity.lightning_bolt.thunder","type":"event","stream":false}]},
+  "diablo_heavens_fall_release": {"sounds":[{"name":"minecraft:block.stone.place","type":"event","stream":false}]},
+  "diablo_heavens_fall_impact": {"sounds":[{"name":"minecraft:block.stone.break","type":"event","stream":false}]},
+  "diablo_dark_bullet_release": {
+    "sounds": [
+      {"name": "tensura_hearthwright:cross_reverie/dark_arc_seek_release", "stream": false}
+    ]
+  },
+  "diablo_dark_bullet_impact": {
+    "sounds": [
+      {"name": "tensura_hearthwright:cross_reverie/dark_arc_seek_impact", "stream": false}
+    ]
+  },
+  "diablo_apocalypse_abyss_charge": {
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:cross_reverie/apocalypse_abyss_charge",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "diablo_apocalypse_abyss_release": {
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:cross_reverie/apocalypse_abyss_release",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "diablo_apocalypse_abyss_impact": {
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:cross_reverie/apocalypse_abyss_impact",
+        "attenuation_distance": 112
+      }
+    ]
+  },
+  "diablo_white_nova_charge": {
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:cross_reverie/white_nova_charge",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "diablo_white_nova_release": {
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:cross_reverie/white_nova_release",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "diablo_white_nova_impact": {
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:cross_reverie/white_nova_impact",
+        "attenuation_distance": 112
+      }
+    ]
+  },
+ "diablo_lightning_bullet_charge": {"sounds":[{"name":"minecraft:block.beacon.power_select","type":"event","stream":false}]},
+ "diablo_lightning_bullet_release": {"sounds":[{"name":"minecraft:entity.firework_rocket.launch","type":"event","stream":false}]},
+ "diablo_lightning_bullet_impact": {"sounds":[{"name":"minecraft:entity.lightning_bolt.impact","type":"event","stream":false}]},
+ "diablo_aero_shredder_charge": {"sounds":[{"name":"minecraft:block.beacon.ambient","type":"event","stream":false}]},
+ "diablo_aero_shredder_release": {"sounds":[{"name":"minecraft:entity.ender_dragon.flap","type":"event","stream":false}]},
+ "diablo_aero_shredder_impact": {"sounds":[{"name":"minecraft:entity.generic.explode","type":"event","stream":false}]}
+}

@@ -1,0 +1,543 @@
+{
+ "format_version": 2,
+ "id": "tensura_hearthwright:metal_slime_smugglers",
+ "enabled": true,
+ "weight": 1,
+ "category": "story",
+ "difficulty": "medium",
+ "title": {
+  "translate": "story.tensura_hearthwright.metal_slime_smugglers.title"
+ },
+ "repeat": {
+  "type": "repeatable"
+ },
+ "giver": {
+  "adult_only": true,
+  "min_hearts": -20
+ },
+ "dialogue": {
+  "offer": {
+   "translate": "story.tensura_hearthwright.metal_slime_smugglers.offer",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "accept": {
+   "translate": "story.tensura_hearthwright.metal_slime_smugglers.accept"
+  },
+  "decline": {
+   "translate": "story.tensura_hearthwright.metal_slime_smugglers.decline"
+  },
+  "failed": {
+   "translate": "story.tensura_hearthwright.metal_slime_smugglers.failed"
+  },
+  "step.go_out": {
+   "translate": "story.tensura_hearthwright.metal_slime_smugglers.step.go_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.parley": {
+   "translate": "story.tensura_hearthwright.metal_slime_smugglers.step.go_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.expose_step": {
+   "translate": "story.tensura_hearthwright.metal_slime_smugglers.step.go_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.fight": {
+   "translate": "story.tensura_hearthwright.metal_slime_smugglers.step.fight.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.exposed": {
+   "translate": "story.tensura_hearthwright.metal_slime_smugglers.end.exposed.giver"
+  },
+  "close.exposed": {
+   "translate": "story.tensura_hearthwright.metal_slime_smugglers.end.exposed.close",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.licensed_smugglers": {
+   "translate": "story.tensura_hearthwright.metal_slime_smugglers.end.licensed_smugglers.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "close.licensed_smugglers": {
+   "translate": "story.tensura_hearthwright.metal_slime_smugglers.end.licensed_smugglers.close"
+  },
+  "step.smuggler_cut": {
+   "translate": "story.tensura_hearthwright.metal_slime_smugglers.end.smuggler_cut.giver"
+  },
+  "close.smuggler_cut": {
+   "translate": "story.tensura_hearthwright.metal_slime_smugglers.end.smuggler_cut.close"
+  },
+  "step.confiscated": {
+   "translate": "story.tensura_hearthwright.metal_slime_smugglers.end.confiscated.giver"
+  },
+  "close.confiscated": {
+   "translate": "story.tensura_hearthwright.metal_slime_smugglers.end.confiscated.close"
+  },
+  "step.cache_seized": {
+   "translate": "story.tensura_hearthwright.metal_slime_smugglers.end.cache_seized.giver"
+  },
+  "close.cache_seized": {
+   "translate": "story.tensura_hearthwright.metal_slime_smugglers.end.cache_seized.close"
+  },
+  "in_progress": {
+   "translate": "story.tensura_hearthwright.metal_slime_smugglers.step.go_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "ready": {
+   "translate": "story.tensura_hearthwright.metal_slime_smugglers.end.exposed.giver"
+  },
+  "complete": {
+   "translate": "story.tensura_hearthwright.metal_slime_smugglers.end.exposed.close",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  }
+ },
+ "objectives": [
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "metal_slime_smugglers",
+   "goal": "found",
+   "text": "story.tensura_hearthwright.metal_slime_smugglers.step.go_out.goal"
+  },
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "metal_slime_smugglers",
+   "goal": "leader_down",
+   "text": "story.tensura_hearthwright.metal_slime_smugglers.step.fight.goal"
+  }
+ ],
+ "rewards": [
+  {
+   "type": "mcaquests:xp",
+   "amount": 15
+  }
+ ],
+ "reputation": {
+  "complete": {
+   "delta": 0
+  }
+ },
+ "turn_in": {
+  "mode": "original_giver"
+ },
+ "conditions": {
+  "type": "tensura_hearthwright:story_open",
+  "story": "metal_slime_smugglers"
+ },
+ "failure": {
+  "deadline_ticks": 48000,
+  "fail_on_giver_death": true,
+  "failure_hearts": -3
+ },
+ "narrative": {
+  "archetype": "tensura_hearthwright:metal_slime_smugglers",
+  "circumstance_category": "crime",
+  "lifestyle_tags": [
+   "story"
+  ],
+  "allow_random_direct_offer": false,
+  "allow_emergent_opportunity": true,
+  "ownership": "personal",
+  "discovery_channel": "conversation",
+  "graph": {
+   "entry": "go_out",
+   "allow_dynamic_substitution": false,
+   "nodes": [
+    {
+     "id": "go_out",
+     "objective_indices": [
+      0
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "metal_slime_smugglers",
+        "is": "hostile"
+       }
+      },
+      {
+       "target": "parley",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "metal_slime_smugglers",
+        "is": "found"
+       }
+      }
+     ]
+    },
+    {
+     "id": "parley",
+     "choices": [
+      {
+       "id": "inspect",
+       "label_key": "story.tensura_hearthwright.metal_slime_smugglers.step.parley.inspect",
+       "tooltip_key": "story.tensura_hearthwright.metal_slime_smugglers.step.parley.inspect.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "metal_slime_smugglers",
+        "choice": "inspect"
+       },
+       "next_node": "expose_step"
+      },
+      {
+       "id": "license",
+       "label_key": "story.tensura_hearthwright.metal_slime_smugglers.step.parley.license",
+       "tooltip_key": "story.tensura_hearthwright.metal_slime_smugglers.step.parley.license.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "metal_slime_smugglers",
+        "choice": "license"
+       },
+       "next_node": "licensed_smugglers"
+      },
+      {
+       "id": "quiet_cut",
+       "label_key": "story.tensura_hearthwright.metal_slime_smugglers.step.parley.quiet_cut",
+       "tooltip_key": "story.tensura_hearthwright.metal_slime_smugglers.step.parley.quiet_cut.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "metal_slime_smugglers",
+        "choice": "quiet_cut"
+       },
+       "next_node": "smuggler_cut"
+      },
+      {
+       "id": "bluff_seize",
+       "label_key": "story.tensura_hearthwright.metal_slime_smugglers.step.parley.bluff_seize",
+       "tooltip_key": "story.tensura_hearthwright.metal_slime_smugglers.step.parley.bluff_seize.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "metal_slime_smugglers",
+        "choice": "bluff_seize"
+       },
+       "next_node": "confiscated"
+      },
+      {
+       "id": "attack",
+       "label_key": "story.tensura_hearthwright.metal_slime_smugglers.step.parley.attack",
+       "tooltip_key": "story.tensura_hearthwright.metal_slime_smugglers.step.parley.attack.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "metal_slime_smugglers",
+        "choice": "attack"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "metal_slime_smugglers",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "expose_step",
+     "choices": [
+      {
+       "id": "turn_in",
+       "label_key": "story.tensura_hearthwright.metal_slime_smugglers.step.expose_step.turn_in",
+       "tooltip_key": "story.tensura_hearthwright.metal_slime_smugglers.step.expose_step.turn_in.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "metal_slime_smugglers",
+        "choice": "turn_in"
+       },
+       "next_node": "exposed"
+      },
+      {
+       "id": "tax_anyway",
+       "label_key": "story.tensura_hearthwright.metal_slime_smugglers.step.expose_step.tax_anyway",
+       "tooltip_key": "story.tensura_hearthwright.metal_slime_smugglers.step.expose_step.tax_anyway.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "metal_slime_smugglers",
+        "choice": "tax_anyway"
+       },
+       "next_node": "licensed_smugglers"
+      },
+      {
+       "id": "fight_now",
+       "label_key": "story.tensura_hearthwright.metal_slime_smugglers.step.expose_step.fight_now",
+       "tooltip_key": "story.tensura_hearthwright.metal_slime_smugglers.step.expose_step.fight_now.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "metal_slime_smugglers",
+        "choice": "fight_now"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "metal_slime_smugglers",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "fight",
+     "objective_indices": [
+      1
+     ],
+     "transitions": [
+      {
+       "target": "cache_seized",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "metal_slime_smugglers",
+        "is": "leader_down"
+       }
+      }
+     ]
+    },
+    {
+     "id": "exposed",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.exposed",
+     "consequences": [
+      {
+       "reputation_delta": 16,
+       "outcome_tag": "exposed"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 85
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 10
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "medium"
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "artisan_guild",
+       "delta": 6
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "criminal_underworld",
+       "delta": -5
+      },
+      {
+       "type": "mcaquests:grant_title",
+       "title": "tensura_hearthwright:forge_assayer",
+       "scope": "village"
+      }
+     ]
+    },
+    {
+     "id": "licensed_smugglers",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.licensed_smugglers",
+     "consequences": [
+      {
+       "reputation_delta": 9,
+       "outcome_tag": "licensed_smugglers"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 60
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 7
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "artisan_guild",
+       "delta": 5
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "criminal_underworld",
+       "delta": -3
+      }
+     ]
+    },
+    {
+     "id": "smuggler_cut",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.smuggler_cut",
+     "consequences": [
+      {
+       "reputation_delta": -12,
+       "outcome_tag": "smuggler_cut"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 50
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "criminal_underworld",
+       "delta": 6
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "artisan_guild",
+       "delta": -6
+      }
+     ]
+    },
+    {
+     "id": "confiscated",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.confiscated",
+     "consequences": [
+      {
+       "reputation_delta": 12,
+       "outcome_tag": "confiscated"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 65
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 8
+      }
+     ]
+    },
+    {
+     "id": "cache_seized",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.cache_seized",
+     "consequences": [
+      {
+       "reputation_delta": 14,
+       "outcome_tag": "cache_seized"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 75
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 8
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "medium"
+      },
+      {
+       "type": "mcaquests:item_pool",
+       "entries": [
+        {
+         "item": "minecraft:iron_ingot",
+         "count": 5
+        },
+        {
+         "item": "minecraft:gold_ingot",
+         "count": 2
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

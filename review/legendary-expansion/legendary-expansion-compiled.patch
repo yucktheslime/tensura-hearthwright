@@ -1,0 +1,671 @@
+diff --git a/src/main/java/dev/yucktheslime/tensurahearthwright/command/HearthwrightCommands.java b/src/main/java/dev/yucktheslime/tensurahearthwright/command/HearthwrightCommands.java
+index 6d83ef9..f567e22 100644
+--- a/src/main/java/dev/yucktheslime/tensurahearthwright/command/HearthwrightCommands.java
++++ b/src/main/java/dev/yucktheslime/tensurahearthwright/command/HearthwrightCommands.java
+@@ -72,10 +72,9 @@ public final class HearthwrightCommands {
+                 .then(Commands.literal("return")
+                     .executes(ctx -> nemesisReturn(ctx.getSource()))))
+             .then(Commands.literal("legend")
+-                .requires(src -> src.hasPermission(2))
+-                .then(Commands.literal("list")
++                .then(Commands.literal("list").requires(src -> src.hasPermission(2))
+                     .executes(ctx -> legendList(ctx.getSource())))
+-                .then(Commands.literal("resurface")
++                .then(Commands.literal("resurface").requires(src -> src.hasPermission(2))
+                     .executes(ctx -> legendResurface(ctx.getSource()))))
+             .then(Commands.literal("reawaken")
+                 .requires(src -> src.hasPermission(2))
+diff --git a/src/main/java/dev/yucktheslime/tensurahearthwright/modules/weapons/LegacyWeaponRules.java b/src/main/java/dev/yucktheslime/tensurahearthwright/modules/weapons/LegacyWeaponRules.java
+index 9d67dbf..f20c2ae 100644
+--- a/src/main/java/dev/yucktheslime/tensurahearthwright/modules/weapons/LegacyWeaponRules.java
++++ b/src/main/java/dev/yucktheslime/tensurahearthwright/modules/weapons/LegacyWeaponRules.java
+@@ -10,18 +10,32 @@ import java.util.UUID;
+  */
+ public final class LegacyWeaponRules {
+     private LegacyWeaponRules() {}
+-    public static final List<String> MAJOR_IDS = List.of(
++    public static final List<String> ORIGINAL_IDS = List.of(
+         "genocide", "true_edge", "sovereign_vitality", "life_reaver", "skyfall", "abyssal_feast");
++    public static final List<String> EXPANDED_IDS = List.of(
++        "death_sentence", "glacial_prison", "storm_vortex", "inferno_eruption", "thunder_chain",
++        "void_rift", "seismic_pulse", "tidal_cage", "echo_strike", "adaptive_aegis", "death_ward", "sovereign_rally");
++    public static final List<String> MAJOR_IDS = java.util.stream.Stream.concat(ORIGINAL_IDS.stream(), EXPANDED_IDS.stream()).toList();
++    private static final int[] WEIGHTS = {3,6,8,12,13,10, 4,7,8,9,9,6,9,8,8,10,4,8};
+ 
+     public static boolean isMajor(String id) { return id != null && MAJOR_IDS.contains(id); }
+ 
+-    /** Deterministic, rare powers: Wither naturally favors True Edge. No invented boss kill for admin-awakened weapons. */
++    /** Every new UUID makes a weighted random roll; names, victim types and variants are LORE ONLY. */
+     public static String select(UUID legendId, String exactVictimType, String exactVariant) {
+-        if ("minecraft:wither".equals(exactVictimType)) return "true_edge";
+-        if ("minecraft:ender_dragon".equals(exactVictimType)) return "genocide";
+-        int roll = Math.floorMod((legendId.toString() + "|" + exactVictimType + "|" + exactVariant).hashCode(), 100);
+-        return roll < 5 ? "genocide" : roll < 17 ? "true_edge" : roll < 32 ? "sovereign_vitality"
+-             : roll < 54 ? "life_reaver" : roll < 77 ? "skyfall" : "abyssal_feast";
++        return select(legendId, true);
++    }
++    public static String select(UUID legendId, boolean expanded) {
++        int count = expanded ? MAJOR_IDS.size() : ORIGINAL_IDS.size();
++        int total = 0;
++        for (int i=0; i<count; i++) total += WEIGHTS[i];
++        // UUIDs originate from UUID.randomUUID; mix both halves before reducing.
++        long mixed=legendId.getMostSignificantBits() ^ Long.rotateLeft(legendId.getLeastSignificantBits(),23);
++        int roll=(int)Math.floorMod(mixed,total);
++        for (int i=0;i<count;i++) {
++            roll-=WEIGHTS[i];
++            if(roll<0)return MAJOR_IDS.get(i);
++        }
++        throw new AssertionError("weight table");
+     }
+ 
+     public static String displayName(String id) {
+@@ -32,6 +46,18 @@ public final class LegacyWeaponRules {
+             case "life_reaver" -> "Life Reaver";
+             case "skyfall" -> "Skyfall";
+             case "abyssal_feast" -> "Abyssal Feast";
++            case "death_sentence" -> "Death Sentence";
++            case "glacial_prison" -> "Glacial Prison";
++            case "storm_vortex" -> "Storm Vortex";
++            case "inferno_eruption" -> "Inferno Eruption";
++            case "thunder_chain" -> "Thunder Chain";
++            case "void_rift" -> "Void Rift";
++            case "seismic_pulse" -> "Seismic Pulse";
++            case "tidal_cage" -> "Tidal Cage";
++            case "echo_strike" -> "Echo Strike";
++            case "adaptive_aegis" -> "Adaptive Aegis";
++            case "death_ward" -> "Death Ward";
++            case "sovereign_rally" -> "Sovereign Rally";
+             default -> "Legend";
+         };
+     }
+@@ -44,6 +70,18 @@ public final class LegacyWeaponRules {
+             case "life_reaver" -> "Direct melee kills of enemies restore 40% of your maximum health.";
+             case "skyfall" -> "Gain Speed IV, Haste IV and Jump Boost II while holding this weapon.";
+             case "abyssal_feast" -> "Direct melee kills return a substantial portion of the slain enemy's native magicules.";
++            case "death_sentence" -> "The second damaging strike on a marked enemy by the same wielder and legend executes it.";
++            case "glacial_prison" -> "Damaging strikes imprison enemies in frost: severe slowness, weakness and freezing.";
++            case "storm_vortex" -> "Damaging strikes lift and pull nearby enemies into the vortex.";
++            case "inferno_eruption" -> "Damaging strikes erupt with burning magic against nearby enemies.";
++            case "thunder_chain" -> "Damaging strikes arc lightning through nearby enemies.";
++            case "void_rift" -> "Damaging strikes open a gravity rift: nearby enemies are dragged in and blasted.";
++            case "seismic_pulse" -> "Damaging strikes send a heavy shockwave knocking nearby enemies away.";
++            case "tidal_cage" -> "Damaging strikes trap enemies in a heavy magical tide with exhaustion and slowed movement.";
++            case "echo_strike" -> "Damaging melee strikes deliver a second magical blow equal to the original health damage.";
++            case "adaptive_aegis" -> "While wielding, incoming combat damage is reduced by 75%.";
++            case "death_ward" -> "While wielding, survive a fatal blow and restore half health once every 60 seconds.";
++            case "sovereign_rally" -> "While wielding, nearby allies receive immense strength, speed and regeneration.";
+             default -> "";
+         };
+     }
+diff --git a/src/main/java/dev/yucktheslime/tensurahearthwright/modules/weapons/LegendarySignaturePowers.java b/src/main/java/dev/yucktheslime/tensurahearthwright/modules/weapons/LegendarySignaturePowers.java
+new file mode 100644
+index 0000000..0f42208
+--- /dev/null
++++ b/src/main/java/dev/yucktheslime/tensurahearthwright/modules/weapons/LegendarySignaturePowers.java
+@@ -0,0 +1,262 @@
++package dev.yucktheslime.tensurahearthwright.modules.weapons;
++
++import dev.yucktheslime.tensurahearthwright.compat.TensuraBridge;
++import dev.yucktheslime.tensurahearthwright.registry.ModDataComponents;
++import net.minecraft.core.Holder;
++import net.minecraft.core.particles.ParticleOptions;
++import net.minecraft.core.particles.ParticleTypes;
++import net.minecraft.server.MinecraftServer;
++import net.minecraft.server.level.ServerLevel;
++import net.minecraft.world.effect.MobEffect;
++import net.minecraft.world.damagesource.DamageSource;
++import net.minecraft.world.item.ItemStack;
++import net.neoforged.neoforge.common.damagesource.DamageContainer;
++import net.minecraft.world.effect.MobEffectInstance;
++import net.minecraft.world.effect.MobEffects;
++import net.minecraft.world.entity.LivingEntity;
++import net.minecraft.world.entity.TamableAnimal;
++import net.minecraft.world.level.entity.EntityTypeTest;
++import net.minecraft.world.phys.Vec3;
++import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
++import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
++import java.util.ArrayDeque;
++import java.util.ArrayList;
++import java.util.UUID;
++
++/**
++ * Original server-authoritative signature powers. No optional-mod linkage, secondary mana,
++ * block destruction, terrain placement, or client classes. Trigger only from confirmed
++ * positive direct melee health damage. Execute derived actions after the outer damage call,
++ * so they cannot re-enter the same damage transaction or inflate weapon kill progression.
++ */
++final class LegendarySignaturePowers {
++    private LegendarySignaturePowers(){}
++    private static final int MAX_TARGETS=24, MAX_QUEUED=512;
++    private static final String SENTENCE="hearthwright_death_sentence", WARD="hearthwright_death_ward_ready";
++    private record Attack(ServerLevel level,LivingEntity holder,LivingEntity victim,UUID legendId,String power,float amount,boolean execute){}
++    private static final ArrayDeque<Attack> PENDING=new ArrayDeque<>();
++
++    private record StrikeProof(LivingEntity holder,ItemStack weapon,UUID legendId,String power) {}
++    private static final ThreadLocal<ElementalEdgeSettlement.Ledger<DamageContainer,LivingEntity,DamageSource,StrikeProof>>
++        PROOFS=new ThreadLocal<>();
++
++    /** Capture the actual held identity before later Pre subscribers can swap weapons. Uncharged nested hits
++     * still get a marker when an outer strike is pending, using the existing proven LIFO pairing algorithm. */
++    static void capture(LivingDamageEvent.Pre event){
++        if(!(event.getEntity().level() instanceof ServerLevel level)||!level.getServer().isSameThread())return;
++        var ledger=PROOFS.get();
++        ElementalEdgeSettlement.Frame<DamageContainer,LivingEntity,DamageSource,StrikeProof> frame=null;
++        if(ledger!=null){
++            if(ledger.find(event.getContainer())!=null)return;
++            frame=ledger.begin(event.getContainer(),event.getEntity(),event.getSource(),event.getOriginalDamage());
++        }
++        if(!WeaponTraitHandler.majorEnabled()||WeaponTraitHandler.chaining()
++                ||!(event.getSource().getEntity() instanceof LivingEntity holder)
++                ||!WeaponTraitHandler.isDirectMelee(event.getSource(),holder))return;
++        var weapon=holder.getMainHandItem();
++        var legend=weapon.get(ModDataComponents.WEAPON_LEGEND.get());
++        var traits=WeaponTraitHandler.active(weapon);
++        if(legend==null||traits==null)return;
++        String power=LegacyWeaponRules.existingMajor(traits.traits());
++        if(!isStrike(power))return;
++        if(ledger==null){
++            ledger=new ElementalEdgeSettlement.Ledger<>();PROOFS.set(ledger);
++            frame=ledger.begin(event.getContainer(),event.getEntity(),event.getSource(),event.getOriginalDamage());
++        }
++        frame.trySettle();frame.reserve(new StrikeProof(holder,weapon,legend.legendId(),power));
++    }
++    static void confirmedHit(LivingDamageEvent.Post event) {
++        if(!(event.getEntity().level() instanceof ServerLevel level)||!level.getServer().isSameThread())return;
++        var ledger=PROOFS.get();if(ledger==null)return;
++        var frame=ledger.finish(event.getEntity(),event.getSource(),event.getOriginalDamage());
++        if(frame==null)return;
++        var proof=frame.takePayment();if(ledger.isEmpty())PROOFS.remove();
++        if(proof==null||!WeaponTraitHandler.majorEnabled()||WeaponTraitHandler.chaining()
++                ||!Float.isFinite(event.getNewDamage())||event.getNewDamage()<=0)return;
++        LivingEntity holder=proof.holder(),victim=event.getEntity();
++        if(holder.getMainHandItem()!=proof.weapon())return;
++        var legend=proof.weapon().get(ModDataComponents.WEAPON_LEGEND.get());
++        var traits=WeaponTraitHandler.active(proof.weapon());
++        String power=proof.power();
++        if(legend==null||traits==null||!proof.legendId().equals(legend.legendId())
++                ||traits.level(power)<=0||!WeaponTraitHandler.eligibleEnemy(holder,victim))return;
++        boolean execute=false;
++        if("death_sentence".equals(power) && victim.isAlive()){
++            String key=holder.getUUID()+":"+legend.legendId();
++            var data=victim.getPersistentData();
++            if(key.equals(data.getString(SENTENCE))) {
++                if(PENDING.size()>=MAX_QUEUED)return; // retain mark; never silently consume execution
++                data.remove(SENTENCE);execute=true;
++            } else {
++                data.putString(SENTENCE,key);
++                particles(level,victim,ParticleTypes.SOUL,12);
++                return;
++            }
++        }
++        if(PENDING.size()>=MAX_QUEUED)return;
++        PENDING.addLast(new Attack(level,holder,victim,legend.legendId(),power,event.getNewDamage(),execute));
++    }
++    private static boolean isStrike(String id) {
++        return switch(id){
++            case "death_sentence","glacial_prison","storm_vortex","inferno_eruption","thunder_chain",
++                 "void_rift","seismic_pulse","tidal_cage","echo_strike" -> true;
++            default -> false;
++        };
++    }
++    static void flush(MinecraftServer server) {
++        PROOFS.remove(); // interrupted/unofficial sequences retain no entity or stack references
++        while(!PENDING.isEmpty()){
++            Attack a=PENDING.removeFirst();
++            if(a.level().getServer()!=server||a.holder().level()!=a.level()||!a.holder().isAlive()
++                    ||a.victim().level()!=a.level()||!WeaponTraitHandler.majorEnabled())continue;
++            // Keep all secondary effects on enemies only; even a death/ownership change in the
++            // same tick cannot turn a formerly hostile target into collateral damage.
++            if(!WeaponTraitHandler.eligibleEnemy(a.holder(),a.victim()))continue;
++            WeaponTraitHandler.withChain(()->apply(a));
++        }
++    }
++    private static void apply(Attack a) {
++        var target=a.victim();
++        var level=a.level();
++        float scale=a.amount();
++        switch(a.power()){
++            case "death_sentence" -> {
++                if(a.execute()&&target.isAlive()){particles(level,target,ParticleTypes.SOUL_FIRE_FLAME,20);target.kill();}
++            }
++            case "glacial_prison" -> {
++                if(target.isAlive()){
++                    effect(target,MobEffects.MOVEMENT_SLOWDOWN,160,8);
++                    effect(target,MobEffects.WEAKNESS,160,4);
++                    target.setTicksFrozen(Math.max(target.getTicksFrozen(),target.getTicksRequiredToFreeze()+100));
++                    particles(level,target,ParticleTypes.SNOWFLAKE,26);
++                }
++            }
++            case "storm_vortex" -> {
++                for(var other:nearby(a,12,true)){
++                    pushToward(other,target,.85,.65);
++                    effect(other,MobEffects.LEVITATION,35,1);
++                    particles(level,other,ParticleTypes.CLOUD,9);
++                }
++            }
++            case "inferno_eruption" -> {
++                for(var other:nearby(a,9,true)){
++                    other.igniteForSeconds(8f);
++                    magicDamage(a,other,Math.max(18f,multiply(scale,2f)));
++                    particles(level,other,ParticleTypes.FLAME,14);
++                }
++            }
++            case "thunder_chain" -> {
++                for(var other:nearby(a,16,false)){
++                    magicDamage(a,other,Math.max(12f,multiply(scale,1.5f)));
++                    particles(level,other,ParticleTypes.ELECTRIC_SPARK,14);
++                }
++            }
++            case "void_rift" -> {
++                for(var other:nearby(a,14,true)){
++                    pushToward(other,target,1.1,.06);
++                    effect(other,MobEffects.MOVEMENT_SLOWDOWN,100,4);
++                    magicDamage(a,other,Math.max(15f,multiply(scale,1.75f)));
++                    particles(level,other,ParticleTypes.PORTAL,14);
++                }
++            }
++            case "seismic_pulse" -> {
++                for(var other:nearby(a,12,true)){
++                    pushToward(other,target,-1.2,.45);
++                    magicDamage(a,other,Math.max(10f,scale));
++                    particles(level,other,ParticleTypes.POOF,10);
++                }
++            }
++            case "tidal_cage" -> {
++                for(var other:nearby(a,8,true)){
++                    effect(other,MobEffects.MOVEMENT_SLOWDOWN,140,5);
++                    effect(other,MobEffects.DIG_SLOWDOWN,140,5);
++                    effect(other,MobEffects.DARKNESS,100,0);
++                    Vec3 v=other.getDeltaMovement();other.setDeltaMovement(v.x*.15,Math.min(v.y,-.3),v.z*.15);
++                    other.hurtMarked=true;
++                    particles(level,other,ParticleTypes.SPLASH,18);
++                }
++            }
++            case "echo_strike" -> {
++                if(target.isAlive()) {
++                    magicDamage(a,target,scale);
++                    particles(level,target,ParticleTypes.SONIC_BOOM,1);
++                }
++            }
++            default -> {}
++        }
++    }
++    private static float multiply(float amount,float multiplier) {
++        return (float)Math.min(Float.MAX_VALUE,(double)amount*multiplier);
++    }
++    private static ArrayList<LivingEntity> nearby(Attack a,double radius,boolean primary) {
++        var out=new ArrayList<LivingEntity>(MAX_TARGETS);
++        // The native bounded overload stops scanning after MAX_TARGETS matches; no whole-level enumeration.
++        a.level().getEntities(EntityTypeTest.forClass(LivingEntity.class),a.victim().getBoundingBox().inflate(radius),
++            e->e.isAlive()&&(primary||e!=a.victim())&&e.distanceToSqr(a.victim())<=radius*radius
++              &&WeaponTraitHandler.eligibleEnemy(a.holder(),e),out,MAX_TARGETS);
++        return out;
++    }
++    private static void magicDamage(Attack a,LivingEntity target,float amount) {
++        if(!target.isAlive()||!Float.isFinite(amount)||amount<=0||!WeaponTraitHandler.eligibleEnemy(a.holder(),target))return;
++        // Vanilla hurt invulnerability can suppress an equal-sized follow-up in the same tick.
++        // For this explicit magic echo/eruption only, bypass that window for one call; restore
++        // the old protection afterwards rather than canceling normal hurt immunity indefinitely.
++        int prior=target.invulnerableTime;
++        target.invulnerableTime=0;
++        try{target.hurt(a.level().damageSources().indirectMagic(a.holder(),a.holder()),amount);}
++        finally{target.invulnerableTime=Math.max(prior,target.invulnerableTime);}
++    }
++    private static void pushToward(LivingEntity entity,LivingEntity center,double horizontal,double lift) {
++        Vec3 direction=new Vec3(center.getX()-entity.getX(),0,center.getZ()-entity.getZ());
++        Vec3 delta=direction.lengthSqr()>1e-6?direction.normalize().scale(horizontal):Vec3.ZERO;
++        Vec3 old=entity.getDeltaMovement();
++        entity.setDeltaMovement(old.add(delta.x,lift,delta.z));
++        entity.hurtMarked=true;
++    }
++    private static void particles(ServerLevel level,LivingEntity target,ParticleOptions kind,int count) {
++        level.sendParticles(kind,target.getX(),target.getY()+target.getBbHeight()*.5,target.getZ(),count,.35,.45,.35,.025);
++    }
++    private static void effect(LivingEntity target,Holder<MobEffect> status,int duration,int amplifier) {
++        target.addEffect(new MobEffectInstance(status,duration,amplifier,false,false,true));
++    }
++    static void mitigate(LivingDamageEvent.Pre event) {
++        if(!WeaponTraitHandler.majorEnabled()||event.getEntity().level().isClientSide
++                ||event.getSource().getEntity()==null||!Float.isFinite(event.getNewDamage())||event.getNewDamage()<=0)return;
++        var traits=WeaponTraitHandler.active(event.getEntity().getMainHandItem());
++        if(traits!=null&&traits.level("adaptive_aegis")>0)event.setNewDamage(event.getNewDamage()*.25f);
++    }
++    static void deathWard(LivingDeathEvent event) {
++        LivingEntity holder=event.getEntity();
++        if(!WeaponTraitHandler.majorEnabled()||WeaponTraitHandler.chaining()||event.isCanceled()
++                ||!(holder.level() instanceof ServerLevel level))return;
++        var traits=WeaponTraitHandler.active(holder.getMainHandItem());
++        if(traits==null||traits.level("death_ward")==0)return;
++        long now=level.getServer().overworld().getGameTime();
++        var data=holder.getPersistentData();
++        if(data.getLong(WARD)>now)return;
++        data.putLong(WARD,now+1200);
++        holder.setHealth(Math.max(1f,holder.getMaxHealth()*.5f));
++        event.setCanceled(true);
++        particles(level,holder,ParticleTypes.TOTEM_OF_UNDYING,30);
++    }
++    private static void refresh(LivingEntity target,Holder<MobEffect> status,int duration,int amplifier) {
++        MobEffectInstance prior=target.getEffect(status);
++        if(prior==null||prior.getAmplifier()<amplifier
++                ||prior.getAmplifier()==amplifier&&prior.getDuration()<=5)effect(target,status,duration,amplifier);
++    }
++    static void rally(LivingEntity holder) {
++        if(!(holder.level() instanceof ServerLevel level)||holder.tickCount%20!=0)return;
++        var allies=new ArrayList<LivingEntity>(MAX_TARGETS);
++        level.getEntities(EntityTypeTest.forClass(LivingEntity.class),holder.getBoundingBox().inflate(12),
++            e->e.isAlive()&&e!=holder&&e.distanceToSqr(holder)<=144
++              &&(holder.isAlliedTo(e)||e.isAlliedTo(holder)
++                 ||e instanceof TamableAnimal pet&&holder.getUUID().equals(pet.getOwnerUUID())
++                 ||TensuraBridge.isNamedBy(e,holder.getUUID())),allies,MAX_TARGETS);
++        allies.add(holder);
++        for(var ally:allies){
++            refresh(ally,MobEffects.DAMAGE_BOOST,25,5);
++            refresh(ally,MobEffects.MOVEMENT_SPEED,25,2);
++            refresh(ally,MobEffects.REGENERATION,25,3);
++        }
++    }
++}
+diff --git a/src/main/java/dev/yucktheslime/tensurahearthwright/modules/weapons/WeaponLegendHandler.java b/src/main/java/dev/yucktheslime/tensurahearthwright/modules/weapons/WeaponLegendHandler.java
+index 5dd483d..c867230 100644
+--- a/src/main/java/dev/yucktheslime/tensurahearthwright/modules/weapons/WeaponLegendHandler.java
++++ b/src/main/java/dev/yucktheslime/tensurahearthwright/modules/weapons/WeaponLegendHandler.java
+@@ -2,6 +2,7 @@ package dev.yucktheslime.tensurahearthwright.modules.weapons;
+ 
+ import dev.yucktheslime.tensurahearthwright.TensuraHearthwrightMod;
+ import dev.yucktheslime.tensurahearthwright.compat.McaBridge;
++import dev.yucktheslime.tensurahearthwright.compat.TensuraBridge;
+ import dev.yucktheslime.tensurahearthwright.compat.ModCompat;
+ import dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig;
+ import dev.yucktheslime.tensurahearthwright.modules.nemesis.NemesisData;
+@@ -60,6 +61,9 @@ public final class WeaponLegendHandler {
+     private static final Map<UUID, Long> RECENT_EXPLODED_ITEMS = new ConcurrentHashMap<>();
+     private static final Map<UUID, Long> VILLAGER_REACTION_COOLDOWN = new ConcurrentHashMap<>();
+     private static int tickCounter = 0;
++    // Item expiration can be extended by other subscribers. Do not expose a live/extended item as a LOST legend.
++    private record PendingExpiry(ServerLevel level, ItemExpireEvent event, UUID legendId) {}
++    private static final java.util.ArrayDeque<PendingExpiry> PENDING_EXPIRY=new java.util.ArrayDeque<>();
+ 
+     private WeaponLegendHandler() {}
+ 
+@@ -102,7 +106,10 @@ public final class WeaponLegendHandler {
+         int threshold = SuperPatchConfig.WEAPON_LEGENDS_AWAKEN_KILLS.get();
+         boolean justAwakened = false;
+ 
+-        if (!updated.awakened() && updated.kills() >= threshold) {
++        boolean rareBossAwakening = !updated.awakened() && victim != null && directMelee
++            && WeaponTraitHandler.boss(victim) && WeaponTraitHandler.eligibleEnemy(holder,victim)
++            && level.random.nextDouble() < WeaponTraitConfig.BOSS_AWAKEN_CHANCE.get();
++        if (!updated.awakened() && (updated.kills() >= threshold || rareBossAwakening)) {
+             // Authentically preserve the identity of the threshold-crossing victim in the permanent title.
+             updated=awakenWeapon(level,holder,weapon,updated,victim,false,"");
+             justAwakened=true;
+@@ -117,14 +124,15 @@ public final class WeaponLegendHandler {
+ 
+     private static WeaponLegendComponent awakenWeapon(ServerLevel level, LivingEntity holder, ItemStack weapon,
+             WeaponLegendComponent current, LivingEntity victim, boolean admin, String requestedPower) {
++        if(current.legendId().equals(WeaponLegendComponent.ZERO_UUID))
++            current=new WeaponLegendComponent(UUID.randomUUID(),current.kills(),current.bossKills(),current.awakened(),
++                current.legendTitle(),current.alignment(),current.originalOwnerName(),current.lastHolderName());
+         var existing=weapon.getOrDefault(ModDataComponents.WEAPON_TRAITS.get(),WeaponTraitsComponent.EMPTY);
+         String power=LegacyWeaponRules.existingMajor(existing.traits());
+         // Automatic powers obey the ordinary trait-progression toggle; explicit OP selection is a test override.
+         if (power.isEmpty() && WeaponTraitHandler.majorEnabled()
+             && (WeaponTraitConfig.get(WeaponTraitConfig.PROGRESSION) || admin && !requestedPower.isEmpty())) {
+-            String type = victim == null ? "" : WeaponTraitHandler.exactType(victim);
+-            String variant = victim == null ? "" : WeaponTraitHandler.exactVariant(victim);
+-            String selected=requestedPower.isEmpty()?LegacyWeaponRules.select(current.legendId(),type,variant):requestedPower;
++            String selected=requestedPower.isEmpty()?LegacyWeaponRules.select(current.legendId(),WeaponTraitConfig.get(WeaponTraitConfig.EXPANDED_POWERS)):requestedPower;
+             if (WeaponTraitHandler.grantMajor(holder,weapon,current,selected)) power=selected;
+         }
+         String title=LegacyWeaponRules.title(WeaponLegendComponent.defaultTitleFor(current.alignment()),power,
+@@ -164,12 +172,83 @@ public final class WeaponLegendHandler {
+     @SubscribeEvent
+     public static void registerLegendAwaken(RegisterCommandsEvent event) {
+         event.getDispatcher().register(Commands.literal("hearthwright")
+-            .then(Commands.literal("legend").requires(src->src.hasPermission(2))
+-                .then(Commands.literal("awaken")
++            .then(Commands.literal("legend")
++                .then(Commands.literal("awaken").requires(src->src.hasPermission(2))
+                     .executes(ctx->commandAwaken(ctx.getSource(),""))
+                     .then(Commands.argument("power",StringArgumentType.word())
+                         .suggests((ctx,builder)->SharedSuggestionProvider.suggest(LegacyWeaponRules.MAJOR_IDS,builder))
+-                        .executes(ctx->commandAwaken(ctx.getSource(),StringArgumentType.getString(ctx,"power")))))));
++                        .executes(ctx->commandAwaken(ctx.getSource(),StringArgumentType.getString(ctx,"power")))))
++                .then(Commands.literal("forge")
++                    .executes(ctx->commandForge(ctx.getSource(),false))
++                    .then(Commands.literal("confirm").executes(ctx->commandForge(ctx.getSource(),true))))));
++    }
++
++    /** Player-initiated gamble. Preview is free, every valid confirmed attempt spends only native magicules. */
++    private static int commandForge(CommandSourceStack source, boolean confirm) {
++        if (!(source.getEntity() instanceof ServerPlayer player) || player.isSpectator()) {
++            source.sendFailure(Component.literal("Forge as a player holding a single named weapon.")); return 0;
++        }
++        if (!SuperPatchConfig.WEAPON_LEGENDS_ENABLED.get() || !WeaponTraitConfig.get(WeaponTraitConfig.FORGE_ENABLED)
++                || !WeaponTraitHandler.majorEnabled() || !WeaponTraitConfig.get(WeaponTraitConfig.PROGRESSION)) {
++            source.sendFailure(Component.literal("Legendary magicule forging or trait progression is disabled.")); return 0;
++        }
++        double cost=WeaponTraitConfig.FORGE_COST.get(), chance=WeaponTraitConfig.FORGE_CHANCE.get();
++        double available=TensuraBridge.getMagicules(player).orElse(-1d);
++        if (!confirm) {
++            source.sendSuccess(()->Component.literal("Forge gamble: costs "+(long)cost+" native magicules per attempt; "
++                +(chance*100d)+"% awakening chance. Current magicules: "+(available<0?"unavailable":Long.toString((long)available))
++                +". Hold one named unawakened weapon and run /hearthwright legend forge confirm. Failures consume the cost."),false);
++            return 1;
++        }
++        ItemStack weapon=player.getMainHandItem();
++        if (weapon.getCount()!=1 || !WeaponLegendComponent.isEligibleNamedWeapon(weapon)
++                || weapon.getItem() instanceof net.minecraft.world.item.ArmorItem) {
++            source.sendFailure(Component.literal("Hold one eligible custom-named weapon.")); return 0;
++        }
++        WeaponLegendComponent current=weapon.get(ModDataComponents.WEAPON_LEGEND.get());
++        if(current!=null && current.awakened()) {
++            source.sendFailure(Component.literal("This legend is already awakened; forging cannot reroll it.")); return 0;
++        }
++        var existing=weapon.getOrDefault(ModDataComponents.WEAPON_TRAITS.get(),WeaponTraitsComponent.EMPTY);
++        if(existing.traits().size()>=WeaponTraitsComponent.MAX_TRAITS
++                &&LegacyWeaponRules.existingMajor(existing.traits()).isEmpty()) {
++            source.sendFailure(Component.literal("This weapon has no available major-power slot; no magicules consumed."));return 0;
++        }
++        // Validate exact original serialization before the irreversible in-game cost.
++        ServerLevel level=player.serverLevel();
++        if(NemesisHandler.TagHelper.saveStack(level,weapon).isEmpty()) {
++            source.sendFailure(Component.literal("Weapon cannot be serialized; no magicules consumed.")); return 0;
++        }
++        if (!Double.isFinite(available) || available<cost || !TensuraBridge.spendMagicules(player,cost)) {
++            source.sendFailure(Component.literal("Not enough native Tensura magicules (requires "+(long)cost+"), or native API unavailable.")); return 0;
++        }
++        double after=TensuraBridge.getMagicules(player).orElse(Double.NaN);
++        double debited=available-after;
++        // A reflective setter reporting success is not proof of a real native sacrifice.
++        // Confirm it synchronously before any random reward; refund only observed partial debit.
++        double tolerance=Math.min(cost*.001d,Math.max(1e-6,Math.ulp(available)*4d));
++        if(!Double.isFinite(debited)||debited<=0||Math.abs(debited-cost)>tolerance){
++            if(Double.isFinite(debited)&&debited>0)TensuraBridge.restoreMagicules(player,debited);
++            source.sendFailure(Component.literal("Native magicule debit could not be verified; no weapon awakened."));
++            return 0;
++        }
++        if (level.random.nextDouble()>=chance) {
++            source.sendFailure(Component.literal("The forge failed. "+(long)cost+" native magicules sacrificed; your weapon and kill history remain intact."));
++            return 0;
++        }
++        if(current==null)current=WeaponLegendComponent.fresh(ReawakeningHandler.stripTitlePrefix(player.getDisplayName().getString()));
++        ItemStack candidate=weapon.copy();
++        // Forge has no imaginary final victim or administrative decree.
++        var result=awakenWeapon(level,player,candidate,current,null,false,"");
++        if(!persistLegend(level,player,candidate,result)) {
++            TensuraBridge.restoreMagicules(player,cost);
++            source.sendFailure(Component.literal("Recovery snapshot failed; no weapon changed; native cost refunded within capacity."));
++            return 0;
++        }
++        player.setItemSlot(EquipmentSlot.MAINHAND,candidate);
++        announceAwakening(level,player,candidate,result);
++        source.sendSuccess(()->Component.literal("Forge succeeded; "+(long)cost+" native magicules sacrificed. Real kills: "+result.kills()),false);
++        return 1;
+     }
+ 
+     private static int commandAwaken(CommandSourceStack source,String power) {
+@@ -252,7 +331,24 @@ public final class WeaponLegendHandler {
+         ItemEntity ie = event.getEntity();
+         if (!(ie.level() instanceof ServerLevel level)) return;
+         if (!SuperPatchConfig.WEAPON_LEGENDS_ENABLED.get()) return;
+-        markLostIfAwakened(level, ie.getItem());
++        var comp=ie.getItem().get(ModDataComponents.WEAPON_LEGEND.get());
++        if(comp!=null&&comp.awakened())PENDING_EXPIRY.addLast(new PendingExpiry(level,event,comp.legendId()));
++    }
++
++    private static void settleExpirations(MinecraftServer server){
++        while(!PENDING_EXPIRY.isEmpty()){
++            var pending=PENDING_EXPIRY.removeFirst();
++            var entity=pending.event().getEntity();
++            if(pending.level().getServer()!=server || (pending.event().getExtraLife()>0 && entity.getAge()<entity.lifespan) || !entity.isRemoved()
++                    || entity.getRemovalReason()!=Entity.RemovalReason.DISCARDED)continue;
++            var stack=entity.getItem();
++            var comp=stack.get(ModDataComponents.WEAPON_LEGEND.get());
++            if(stack.isEmpty()||comp==null||!comp.awakened()||!pending.legendId().equals(comp.legendId()))continue;
++            long now=server.overworld().getGameTime();
++            Long picked=RECENT_PICKUPS.get(comp.legendId());
++            if(picked!=null&&now-picked<=5L)continue;
++            markLostIfAwakened(pending.level(),stack);
++        }
+     }
+ 
+     /**
+@@ -369,7 +465,8 @@ public final class WeaponLegendHandler {
+ 
+         WeaponLegendRegistry.LegendRecord rec = claimed.get();
+         ItemStack stack = ItemStack.parseOptional(level.registryAccess(), rec.itemSnapshot());
+-        if (stack.isEmpty()) {
++        var storedLegend=stack.get(ModDataComponents.WEAPON_LEGEND.get());
++        if (stack.isEmpty() || storedLegend==null || !storedLegend.awakened() || !storedLegend.legendId().equals(rec.legendId())) {
+             reg.markLost(rec.legendId(), level.getServer().overworld().getGameTime());
+             return Optional.empty();
+         }
+@@ -387,8 +484,27 @@ public final class WeaponLegendHandler {
+         return claimed;
+     }
+ 
++    @SubscribeEvent
++    public static void onRareLegendCarrier(net.neoforged.neoforge.event.tick.EntityTickEvent.Post event) {
++        if (!(event.getEntity() instanceof net.minecraft.world.entity.Mob mob)
++                || !(mob instanceof net.minecraft.world.entity.monster.Enemy)
++                || !(mob.level() instanceof ServerLevel level) || !mob.isAlive() || mob.tickCount>2
++                || !SuperPatchConfig.WEAPON_LEGENDS_ENABLED.get()
++                || !WeaponTraitConfig.get(WeaponTraitConfig.LOST_ENEMY_ENABLED)
++                || !mob.getMainHandItem().isEmpty() || McaBridge.isMcaVillager(mob)
++                || mob instanceof net.minecraft.world.entity.TamableAnimal
++                || WeaponTraitHandler.dragon(mob)) return;
++        var data=mob.getPersistentData();
++        if(data.getBoolean("hearthwright_lost_carrier_checked"))return;
++        data.putBoolean("hearthwright_lost_carrier_checked",true);
++        if(mob.getRandom().nextDouble()>=WeaponTraitConfig.LOST_ENEMY_CHANCE.get())return;
++        // Already spawned on the authoritative server, and no occupied hand to overwrite.
++        tryResurfaceOnNpc(level,mob,true).ifPresent(rec->mob.setDropChance(EquipmentSlot.MAINHAND,2f));
++    }
++
+     @SubscribeEvent
+     public static void onServerTick(ServerTickEvent.Post event) {
++        settleExpirations(event.getServer());
+         if (!SuperPatchConfig.WEAPON_LEGENDS_ENABLED.get() || !ModCompat.isMcaLoaded()) return;
+         tickCounter++;
+         if (tickCounter % 40 != 0) return;
+diff --git a/src/main/java/dev/yucktheslime/tensurahearthwright/modules/weapons/WeaponTraitConfig.java b/src/main/java/dev/yucktheslime/tensurahearthwright/modules/weapons/WeaponTraitConfig.java
+index 208be03..900a280 100644
+--- a/src/main/java/dev/yucktheslime/tensurahearthwright/modules/weapons/WeaponTraitConfig.java
++++ b/src/main/java/dev/yucktheslime/tensurahearthwright/modules/weapons/WeaponTraitConfig.java
+@@ -3,14 +3,21 @@ import net.neoforged.neoforge.common.ModConfigSpec;
+ public final class WeaponTraitConfig {
+     private WeaponTraitConfig(){}
+     public static final ModConfigSpec SPEC;
+-    public static final ModConfigSpec.BooleanValue ENABLED,PROGRESSION,INFUSION,APOTHEOSIS,L2,MAJOR_POWERS;
+-    public static final ModConfigSpec.DoubleValue DAMAGE_CAP, AFFIX_CAP, TRANSFER, GENOCIDE_RADIUS;
++    public static final ModConfigSpec.BooleanValue ENABLED,PROGRESSION,INFUSION,APOTHEOSIS,L2,MAJOR_POWERS,EXPANDED_POWERS,FORGE_ENABLED,LOST_ENEMY_ENABLED;
++    public static final ModConfigSpec.DoubleValue DAMAGE_CAP, AFFIX_CAP, TRANSFER, GENOCIDE_RADIUS,BOSS_AWAKEN_CHANCE,FORGE_COST,FORGE_CHANCE,LOST_ENEMY_CHANCE;
+     static {
+         var b=new ModConfigSpec.Builder();
+         ENABLED=b.comment("Enable independent Hearthwright legendary weapon traits. Never removes enchantments or affixes.").define("enabled",true);
+         PROGRESSION=b.define("automaticTraitProgression",true);
+         MAJOR_POWERS=b.comment("Grant a distinctive major power at awakening in addition to progressive ordinary traits. Existing major powers remain saved when disabled.")
+             .define("majorLegendaryPowers",true);
++        EXPANDED_POWERS=b.comment("Include original expanded signature powers in new weighted rolls. Does not remove saved powers.").define("expandedLegendaryPowers",true);
++        BOSS_AWAKEN_CHANCE=b.comment("Rare immediate awakening after a direct killing blow against a qualifying hostile boss; normal kill progress still counts once.").defineInRange("bossAwakeningChance",0.05d,0d,1d);
++        FORGE_ENABLED=b.comment("Enable explicit /hearthwright legend forge confirm native magicule sacrifice.").define("magiculeForgeEnabled",true);
++        FORGE_COST=b.defineInRange("magiculeForgeCost",100000d,1d,1000000000d);
++        FORGE_CHANCE=b.defineInRange("magiculeForgeChance",0.10d,0d,1d);
++        LOST_ENEMY_ENABLED=b.comment("Rare natural hostile enemy can carry an existing strictly LOST registered legend.").define("lostLegendEnemyEnabled",true);
++        LOST_ENEMY_CHANCE=b.defineInRange("lostLegendEnemyChance",0.001d,0d,1d);
+         GENOCIDE_RADIUS=b.comment("Critical killing blow effect: instant death of nearby loaded enemies of the exact type/variant; no cooldown or damage cap.")
+             .defineInRange("genocideRadius",32d,1d,96d);
+         INFUSION=b.comment("Sneak + right-click air with awakened elemental-edge weapon and empty offhand to transfer your existing native magicules.").define("nativeMagiculeInfusion",true);
+diff --git a/src/main/java/dev/yucktheslime/tensurahearthwright/modules/weapons/WeaponTraitHandler.java b/src/main/java/dev/yucktheslime/tensurahearthwright/modules/weapons/WeaponTraitHandler.java
+index 4804e4b..67c0e1f 100644
+--- a/src/main/java/dev/yucktheslime/tensurahearthwright/modules/weapons/WeaponTraitHandler.java
++++ b/src/main/java/dev/yucktheslime/tensurahearthwright/modules/weapons/WeaponTraitHandler.java
+@@ -84,11 +84,21 @@ public final class WeaponTraitHandler {
+     private static boolean directMelee(DamageSource source,LivingEntity attacker){
+         return source.getDirectEntity()==attacker&&(source.is(DamageTypes.PLAYER_ATTACK)||source.is(DamageTypes.MOB_ATTACK)||source.is(DamageTypes.MOB_ATTACK_NO_AGGRO));
+     }
+-    private static WeaponTraitsComponent active(ItemStack stack){
++    static WeaponTraitsComponent active(ItemStack stack){
+         WeaponLegendComponent l=stack.get(ModDataComponents.WEAPON_LEGEND.get());
+         return l!=null&&l.awakened()&&stack.getCount()==1?stack.get(ModDataComponents.WEAPON_TRAITS.get()):null;
+     }
+     static boolean chaining() { return CHAINING.get(); }
++    static void withChain(Runnable task) {
++        boolean prior=CHAINING.get(); CHAINING.set(true);
++        try { task.run(); } finally { if(prior) CHAINING.set(true); else CHAINING.remove(); }
++    }
++    @SubscribeEvent(priority=EventPriority.HIGHEST)
++    public static void onDeathWard(LivingDeathEvent event){ LegendarySignaturePowers.deathWard(event); }
++    @SubscribeEvent(priority=EventPriority.LOWEST)
++    public static void onSignatureHit(LivingDamageEvent.Post event){ LegendarySignaturePowers.confirmedHit(event); }
++    @SubscribeEvent(priority=EventPriority.HIGH)
++    public static void onSignatureMitigation(LivingDamageEvent.Pre event){ LegendarySignaturePowers.capture(event); LegendarySignaturePowers.mitigate(event); }
+ 
+     static String exactType(LivingEntity victim) {
+         return BuiltInRegistries.ENTITY_TYPE.getKey(victim.getType()).toString();
+@@ -186,6 +196,7 @@ public final class WeaponTraitHandler {
+     @SubscribeEvent
+     public static void onConfirmedKills(ServerTickEvent.Post event) {
+         abortUnconfirmedEdgeTransactions();
++        LegendarySignaturePowers.flush(event.getServer());
+         while (!PENDING_GENOCIDE.isEmpty()) {
+             PendingGenocide pending=PENDING_GENOCIDE.removeFirst();
+             LivingEntity victim=pending.death().getEntity();
+@@ -246,6 +257,7 @@ public final class WeaponTraitHandler {
+             pulseEffect(holder,MobEffects.DAMAGE_BOOST,9);
+             pulseEffect(holder,MobEffects.REGENERATION,5);
+         }
++        if (traits.level("sovereign_rally")>0) LegendarySignaturePowers.rally(holder);
+         if (traits.level("skyfall")>0) {
+             pulseEffect(holder,MobEffects.MOVEMENT_SPEED,3);
+             pulseEffect(holder,MobEffects.DIG_SPEED,3);
+diff --git a/verification/weapon-traits/LegacyWeaponRulesTest.java b/verification/weapon-traits/LegacyWeaponRulesTest.java
+index 69c5127..a7e43d2 100644
+--- a/verification/weapon-traits/LegacyWeaponRulesTest.java
++++ b/verification/weapon-traits/LegacyWeaponRulesTest.java
+@@ -15,8 +15,9 @@ public final class LegacyWeaponRulesTest {
+             ok(LegacyWeaponRules.isMajor(power),"known major");
+             ok(power.equals(LegacyWeaponRules.select(id,"minecraft:zombie","")),"stable identity");
+             rolls.merge(power,1,Integer::sum);
+-            ok(LegacyWeaponRules.select(id,"minecraft:wither","").equals("true_edge"),"wither power");
+-            ok(LegacyWeaponRules.select(id,"minecraft:ender_dragon","").equals("genocide"),"dragon power");
++            ok(LegacyWeaponRules.select(id,"minecraft:wither","").equals(power),"wither cannot force roll");
++            ok(LegacyWeaponRules.select(id,"minecraft:ender_dragon","storm").equals(power),"dragon type/variant cannot force roll");
++            ok(LegacyWeaponRules.ORIGINAL_IDS.contains(LegacyWeaponRules.select(id,false)),"expansion off keeps original pool");
+             Map<String,Integer> traits=LegacyWeaponRules.grant(Map.of("bloodrush",3),power);
+             ok(traits.get(power)==1&&traits.get("bloodrush")==3,"grant preserves old");
+             ok(LegacyWeaponRules.grant(traits,"true_edge").equals(traits),"one immutable major");
+@@ -26,9 +27,9 @@ public final class LegacyWeaponRulesTest {
+             Map<String,Integer> next=WeaponTraitRules.advance(traits,id,50,50,true,false,false,0,true);
+             ok(next.get(power)==1&&next.get("bloodrush")>=3&&next.size()<=6,"ordinary progression keeps major");
+         }
+-        ok(rolls.size()==6,"all six powers reachable");
+-        ok(rolls.get("genocide")>=4000&&rolls.get("genocide")<=6000,"rare five-percent genocide");
+-        ok(rolls.get("true_edge")>=11000&&rolls.get("true_edge")<=13000,"rare twelve-percent true edge");
++        ok(rolls.size()==18,"all eighteen powers reachable");
++        ok(rolls.get("genocide")>=1500&&rolls.get("genocide")<=3000,"rare three-weight genocide");
++        ok(rolls.get("true_edge")>=3000&&rolls.get("true_edge")<=5500,"rare six-weight true edge");
+         ok(LegacyWeaponRules.grant(Map.of("bloodrush",1,"soul_drinker",1,"kingslayer",1,"oathbound",2,
+             "elemental_edge",1,"guard_breaker",2),"genocide").size()==6,"do not evict old slots");
+         ok(!LegacyWeaponRules.isMajor(null),"null safe");

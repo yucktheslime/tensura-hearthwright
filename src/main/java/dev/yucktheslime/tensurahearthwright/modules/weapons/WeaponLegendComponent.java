@@ -7,11 +7,7 @@ import io.netty.buffer.ByteBuf;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ProjectileWeaponItem;
-import net.minecraft.world.item.SwordItem;
-import net.minecraft.world.item.TridentItem;
 
 import java.util.UUID;
 
@@ -141,11 +137,10 @@ public record WeaponLegendComponent(
 
     public static boolean isEligibleNamedWeapon(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return false;
-        if (!stack.has(DataComponents.CUSTOM_NAME)) return false;
-        return stack.isDamageableItem()
-            || stack.getItem() instanceof SwordItem
-            || stack.getItem() instanceof AxeItem
-            || stack.getItem() instanceof TridentItem
-            || stack.getItem() instanceof ProjectileWeaponItem;
+        if (!stack.has(DataComponents.CUSTOM_NAME) && !LegendWeapons.summonable(stack)) return false;
+        // Unbreakable legendary items can report isDamageableItem() == false even though
+        // their original weapon has durability; keep named modded weapons eligible after awakening.
+        return LegendWeapons.isWeapon(stack);
     }
 }
+

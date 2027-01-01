@@ -1,0 +1,449 @@
+{
+ "format_version": 2,
+ "id": "tensura_hearthwright:outer_boss_breach",
+ "enabled": true,
+ "weight": 1,
+ "category": "story",
+ "difficulty": "hard",
+ "title": {
+  "translate": "story.tensura_hearthwright.outer_boss_breach.title"
+ },
+ "repeat": {
+  "type": "repeatable"
+ },
+ "giver": {
+  "adult_only": true,
+  "min_hearts": -20
+ },
+ "dialogue": {
+  "offer": {
+   "translate": "story.tensura_hearthwright.outer_boss_breach.offer",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "accept": {
+   "translate": "story.tensura_hearthwright.outer_boss_breach.accept",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "decline": {
+   "translate": "story.tensura_hearthwright.outer_boss_breach.decline"
+  },
+  "failed": {
+   "translate": "story.tensura_hearthwright.outer_boss_breach.failed",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.go_out": {
+   "translate": "story.tensura_hearthwright.outer_boss_breach.step.go_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.parley": {
+   "translate": "story.tensura_hearthwright.outer_boss_breach.step.go_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.fight": {
+   "translate": "story.tensura_hearthwright.outer_boss_breach.step.fight.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.line_held": {
+   "translate": "story.tensura_hearthwright.outer_boss_breach.end.line_held.giver"
+  },
+  "close.line_held": {
+   "translate": "story.tensura_hearthwright.outer_boss_breach.end.line_held.close"
+  },
+  "step.watch_steadied": {
+   "translate": "story.tensura_hearthwright.outer_boss_breach.end.watch_steadied.giver"
+  },
+  "close.watch_steadied": {
+   "translate": "story.tensura_hearthwright.outer_boss_breach.end.watch_steadied.close"
+  },
+  "step.pass_abandoned": {
+   "translate": "story.tensura_hearthwright.outer_boss_breach.end.pass_abandoned.giver"
+  },
+  "close.pass_abandoned": {
+   "translate": "story.tensura_hearthwright.outer_boss_breach.end.pass_abandoned.close"
+  },
+  "step.pass_secured": {
+   "translate": "story.tensura_hearthwright.outer_boss_breach.end.pass_secured.giver"
+  },
+  "close.pass_secured": {
+   "translate": "story.tensura_hearthwright.outer_boss_breach.end.pass_secured.close"
+  },
+  "in_progress": {
+   "translate": "story.tensura_hearthwright.outer_boss_breach.step.go_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "ready": {
+   "translate": "story.tensura_hearthwright.outer_boss_breach.end.line_held.giver"
+  },
+  "complete": {
+   "translate": "story.tensura_hearthwright.outer_boss_breach.end.line_held.close"
+  }
+ },
+ "objectives": [
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "outer_boss_breach",
+   "goal": "found",
+   "text": "story.tensura_hearthwright.outer_boss_breach.step.go_out.goal"
+  },
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "outer_boss_breach",
+   "goal": "leader_down",
+   "text": "story.tensura_hearthwright.outer_boss_breach.step.fight.goal"
+  }
+ ],
+ "rewards": [
+  {
+   "type": "mcaquests:xp",
+   "amount": 15
+  }
+ ],
+ "reputation": {
+  "complete": {
+   "delta": 0
+  }
+ },
+ "turn_in": {
+  "mode": "original_giver"
+ },
+ "conditions": {
+  "type": "tensura_hearthwright:story_open",
+  "story": "outer_boss_breach"
+ },
+ "failure": {
+  "deadline_ticks": 48000,
+  "fail_on_giver_death": true,
+  "failure_hearts": -3
+ },
+ "narrative": {
+  "archetype": "tensura_hearthwright:outer_boss_breach",
+  "circumstance_category": "safety",
+  "lifestyle_tags": [
+   "story"
+  ],
+  "allow_random_direct_offer": false,
+  "allow_emergent_opportunity": true,
+  "ownership": "personal",
+  "discovery_channel": "conversation",
+  "graph": {
+   "entry": "go_out",
+   "allow_dynamic_substitution": false,
+   "nodes": [
+    {
+     "id": "go_out",
+     "objective_indices": [
+      0
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "outer_boss_breach",
+        "is": "hostile"
+       }
+      },
+      {
+       "target": "parley",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "outer_boss_breach",
+        "is": "found"
+       }
+      }
+     ]
+    },
+    {
+     "id": "parley",
+     "choices": [
+      {
+       "id": "fund_line",
+       "label_key": "story.tensura_hearthwright.outer_boss_breach.step.parley.fund_line",
+       "tooltip_key": "story.tensura_hearthwright.outer_boss_breach.step.parley.fund_line.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "outer_boss_breach",
+        "choice": "fund_line"
+       },
+       "next_node": "line_held"
+      },
+      {
+       "id": "bluff_relief",
+       "label_key": "story.tensura_hearthwright.outer_boss_breach.step.parley.bluff_relief",
+       "tooltip_key": "story.tensura_hearthwright.outer_boss_breach.step.parley.bluff_relief.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "outer_boss_breach",
+        "choice": "bluff_relief"
+       },
+       "next_node": "watch_steadied"
+      },
+      {
+       "id": "sell_pass",
+       "label_key": "story.tensura_hearthwright.outer_boss_breach.step.parley.sell_pass",
+       "tooltip_key": "story.tensura_hearthwright.outer_boss_breach.step.parley.sell_pass.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "outer_boss_breach",
+        "choice": "sell_pass"
+       },
+       "next_node": "pass_abandoned"
+      },
+      {
+       "id": "clear_camp",
+       "label_key": "story.tensura_hearthwright.outer_boss_breach.step.parley.clear_camp",
+       "tooltip_key": "story.tensura_hearthwright.outer_boss_breach.step.parley.clear_camp.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "outer_boss_breach",
+        "choice": "clear_camp"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "outer_boss_breach",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "fight",
+     "objective_indices": [
+      1
+     ],
+     "transitions": [
+      {
+       "target": "pass_secured",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "outer_boss_breach",
+        "is": "leader_down"
+       }
+      }
+     ]
+    },
+    {
+     "id": "line_held",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.line_held",
+     "consequences": [
+      {
+       "reputation_delta": 22,
+       "outcome_tag": "line_held"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 110
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 14
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "medium"
+      },
+      {
+       "type": "mcaquests:item_pool",
+       "entries": [
+        {
+         "item": "minecraft:diamond",
+         "count": 1
+        },
+        {
+         "item": "minecraft:golden_apple",
+         "count": 2
+        }
+       ]
+      },
+      {
+       "type": "mcaquests:grant_title",
+       "title": "tensura_hearthwright:border_anchor",
+       "scope": "village"
+      }
+     ]
+    },
+    {
+     "id": "watch_steadied",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.watch_steadied",
+     "consequences": [
+      {
+       "reputation_delta": 18,
+       "outcome_tag": "watch_steadied"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 95
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 12
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "easy"
+      },
+      {
+       "type": "mcaquests:item_pool",
+       "entries": [
+        {
+         "item": "minecraft:golden_apple",
+         "count": 2
+        },
+        {
+         "item": "minecraft:emerald",
+         "count": 5
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "pass_abandoned",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.pass_abandoned",
+     "consequences": [
+      {
+       "reputation_delta": -12,
+       "outcome_tag": "pass_abandoned"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 50
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "criminal_underworld",
+       "delta": 5
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "royal_authority",
+       "delta": -5
+      }
+     ]
+    },
+    {
+     "id": "pass_secured",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.pass_secured",
+     "consequences": [
+      {
+       "reputation_delta": 16,
+       "outcome_tag": "pass_secured"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 100
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 11
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "medium"
+      },
+      {
+       "type": "mcaquests:item_pool",
+       "entries": [
+        {
+         "item": "minecraft:diamond_axe",
+         "count": 1
+        },
+        {
+         "item": "minecraft:diamond",
+         "count": 1
+        }
+       ]
+      },
+      {
+       "type": "mcaquests:grant_title",
+       "title": "tensura_hearthwright:ridge_cleaner",
+       "scope": "village"
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

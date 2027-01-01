@@ -1,0 +1,475 @@
+{
+ "format_version": 2,
+ "id": "tensura_hearthwright:returned_widow_legend",
+ "enabled": true,
+ "weight": 1,
+ "category": "story",
+ "difficulty": "medium",
+ "title": {
+  "translate": "story.tensura_hearthwright.returned_widow_legend.title"
+ },
+ "repeat": {
+  "type": "repeatable"
+ },
+ "giver": {
+  "adult_only": true,
+  "min_hearts": -20
+ },
+ "dialogue": {
+  "offer": {
+   "translate": "story.tensura_hearthwright.returned_widow_legend.offer",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "accept": {
+   "translate": "story.tensura_hearthwright.returned_widow_legend.accept",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "decline": {
+   "translate": "story.tensura_hearthwright.returned_widow_legend.decline"
+  },
+  "failed": {
+   "translate": "story.tensura_hearthwright.returned_widow_legend.failed",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.go_out": {
+   "translate": "story.tensura_hearthwright.returned_widow_legend.step.go_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.parley": {
+   "translate": "story.tensura_hearthwright.returned_widow_legend.step.go_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.duel_step": {
+   "translate": "story.tensura_hearthwright.returned_widow_legend.step.duel_step.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.fight": {
+   "translate": "story.tensura_hearthwright.returned_widow_legend.step.fight.giver"
+  },
+  "step.peace_made": {
+   "translate": "story.tensura_hearthwright.returned_widow_legend.end.peace_made.giver"
+  },
+  "close.peace_made": {
+   "translate": "story.tensura_hearthwright.returned_widow_legend.end.peace_made.close"
+  },
+  "step.mourner_convinced": {
+   "translate": "story.tensura_hearthwright.returned_widow_legend.end.mourner_convinced.giver"
+  },
+  "close.mourner_convinced": {
+   "translate": "story.tensura_hearthwright.returned_widow_legend.end.mourner_convinced.close"
+  },
+  "step.duel_settled": {
+   "translate": "story.tensura_hearthwright.returned_widow_legend.end.duel_settled.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "close.duel_settled": {
+   "translate": "story.tensura_hearthwright.returned_widow_legend.end.duel_settled.close"
+  },
+  "step.debt_broken": {
+   "translate": "story.tensura_hearthwright.returned_widow_legend.end.debt_broken.giver"
+  },
+  "close.debt_broken": {
+   "translate": "story.tensura_hearthwright.returned_widow_legend.end.debt_broken.close"
+  },
+  "in_progress": {
+   "translate": "story.tensura_hearthwright.returned_widow_legend.step.go_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "ready": {
+   "translate": "story.tensura_hearthwright.returned_widow_legend.end.peace_made.giver"
+  },
+  "complete": {
+   "translate": "story.tensura_hearthwright.returned_widow_legend.end.peace_made.close"
+  }
+ },
+ "objectives": [
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "returned_widow_legend",
+   "goal": "found",
+   "text": "story.tensura_hearthwright.returned_widow_legend.step.go_out.goal"
+  },
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "returned_widow_legend",
+   "goal": "leader_down",
+   "text": "story.tensura_hearthwright.returned_widow_legend.step.duel_step.goal"
+  },
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "returned_widow_legend",
+   "goal": "leader_down",
+   "text": "story.tensura_hearthwright.returned_widow_legend.step.fight.goal"
+  }
+ ],
+ "rewards": [
+  {
+   "type": "mcaquests:xp",
+   "amount": 15
+  }
+ ],
+ "reputation": {
+  "complete": {
+   "delta": 0
+  }
+ },
+ "turn_in": {
+  "mode": "original_giver"
+ },
+ "conditions": {
+  "type": "tensura_hearthwright:story_open",
+  "story": "returned_widow_legend"
+ },
+ "failure": {
+  "deadline_ticks": 48000,
+  "fail_on_giver_death": true,
+  "failure_hearts": -3
+ },
+ "narrative": {
+  "archetype": "tensura_hearthwright:returned_widow_legend",
+  "circumstance_category": "family",
+  "lifestyle_tags": [
+   "story"
+  ],
+  "allow_random_direct_offer": false,
+  "allow_emergent_opportunity": true,
+  "ownership": "personal",
+  "discovery_channel": "conversation",
+  "graph": {
+   "entry": "go_out",
+   "allow_dynamic_substitution": false,
+   "nodes": [
+    {
+     "id": "go_out",
+     "objective_indices": [
+      0
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "returned_widow_legend",
+        "is": "hostile"
+       }
+      },
+      {
+       "target": "parley",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "returned_widow_legend",
+        "is": "found"
+       }
+      }
+     ]
+    },
+    {
+     "id": "parley",
+     "choices": [
+      {
+       "id": "pay_honor_debt",
+       "label_key": "story.tensura_hearthwright.returned_widow_legend.step.parley.pay_honor_debt",
+       "tooltip_key": "story.tensura_hearthwright.returned_widow_legend.step.parley.pay_honor_debt.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "returned_widow_legend",
+        "choice": "pay_honor_debt"
+       },
+       "next_node": "peace_made"
+      },
+      {
+       "id": "bluff_records",
+       "label_key": "story.tensura_hearthwright.returned_widow_legend.step.parley.bluff_records",
+       "tooltip_key": "story.tensura_hearthwright.returned_widow_legend.step.parley.bluff_records.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "returned_widow_legend",
+        "choice": "bluff_records"
+       },
+       "next_node": "mourner_convinced"
+      },
+      {
+       "id": "honor_duel",
+       "label_key": "story.tensura_hearthwright.returned_widow_legend.step.parley.honor_duel",
+       "tooltip_key": "story.tensura_hearthwright.returned_widow_legend.step.parley.honor_duel.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "returned_widow_legend",
+        "choice": "honor_duel"
+       },
+       "next_node": "duel_step"
+      },
+      {
+       "id": "take_blade",
+       "label_key": "story.tensura_hearthwright.returned_widow_legend.step.parley.take_blade",
+       "tooltip_key": "story.tensura_hearthwright.returned_widow_legend.step.parley.take_blade.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "returned_widow_legend",
+        "choice": "take_blade"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "returned_widow_legend",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "duel_step",
+     "objective_indices": [
+      1
+     ],
+     "transitions": [
+      {
+       "target": "duel_settled",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "returned_widow_legend",
+        "is": "leader_down"
+       }
+      }
+     ]
+    },
+    {
+     "id": "fight",
+     "objective_indices": [
+      2
+     ],
+     "transitions": [
+      {
+       "target": "debt_broken",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "returned_widow_legend",
+        "is": "leader_down"
+       }
+      }
+     ]
+    },
+    {
+     "id": "peace_made",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.peace_made",
+     "consequences": [
+      {
+       "reputation_delta": 20,
+       "outcome_tag": "peace_made"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 100
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 15
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "medium"
+      },
+      {
+       "type": "mcaquests:item_pool",
+       "entries": [
+        {
+         "item": "minecraft:diamond_sword",
+         "count": 1
+        },
+        {
+         "item": "minecraft:golden_apple",
+         "count": 2
+        }
+       ]
+      },
+      {
+       "type": "mcaquests:grant_title",
+       "title": "tensura_hearthwright:debt_mender",
+       "scope": "village"
+      }
+     ]
+    },
+    {
+     "id": "mourner_convinced",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.mourner_convinced",
+     "consequences": [
+      {
+       "reputation_delta": 16,
+       "outcome_tag": "mourner_convinced"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 80
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 11
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "easy"
+      },
+      {
+       "type": "mcaquests:item_pool",
+       "entries": [
+        {
+         "item": "minecraft:diamond",
+         "count": 1
+        },
+        {
+         "item": "minecraft:emerald",
+         "count": 4
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "duel_settled",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.duel_settled",
+     "consequences": [
+      {
+       "reputation_delta": 18,
+       "outcome_tag": "duel_settled"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 105
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 13
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "medium"
+      },
+      {
+       "type": "mcaquests:item_pool",
+       "entries": [
+        {
+         "item": "minecraft:diamond",
+         "count": 2
+        },
+        {
+         "item": "minecraft:golden_apple",
+         "count": 2
+        }
+       ]
+      },
+      {
+       "type": "mcaquests:grant_title",
+       "title": "tensura_hearthwright:grave_second",
+       "scope": "village"
+      }
+     ]
+    },
+    {
+     "id": "debt_broken",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.debt_broken",
+     "consequences": [
+      {
+       "reputation_delta": -4,
+       "outcome_tag": "debt_broken"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 70
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

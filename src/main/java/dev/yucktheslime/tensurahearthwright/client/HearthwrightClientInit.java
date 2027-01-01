@@ -39,10 +39,36 @@ public final class HearthwrightClientInit {
         RaceVisualHooks.setMakeshiftDefaultActive(false);
 
         modEventBus.addListener(HearthwrightClientInit::onAddLayers);
+        modEventBus.addListener(RecallKey::register);
+        NeoForge.EVENT_BUS.addListener(RecallKey::tick);
+        dev.yucktheslime.tensurahearthwright.client.shadow.ShadowClient.init(modEventBus);
+        NeoForge.EVENT_BUS.addListener(dev.yucktheslime.tensurahearthwright.client.shadow.ShadowGlow::onRenderLevelStage);
+        NeoForge.EVENT_BUS.addListener(dev.yucktheslime.tensurahearthwright.client.shadow.ShadowGlow::onCamera);
+        // every setting of the mod, in the list of mods
+        net.neoforged.fml.ModLoadingContext.get().getActiveContainer().registerExtensionPoint(net.neoforged.neoforge.client.gui.IConfigScreenFactory.class, net.neoforged.neoforge.client.gui.ConfigurationScreen::new);
+        modEventBus.addListener(dev.yucktheslime.tensurahearthwright.client.dragon.DragonSpawnEggColors::register);
         modEventBus.addListener(HearthwrightClientInit::onRegisterEntityRenderers);
+        modEventBus.addListener(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent.class, e -> e.enqueueWork(dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieGearView::register));
         SyncSpellCirclePayload.setClientCueReceiver(SpellCircleClientRenderer::acceptCue);
         NeoForge.EVENT_BUS.addListener(SpellCircleClientRenderer::onRenderLevelStage);
+        dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieCue.setReceiver(cue -> {
+            if(dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieCombatVfx.gateArrow(cue))return;
+            if(dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieCombatVfx.copyCue(cue)){dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieCinematics.split(cue);return;}
+            dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieCastPose.receive(cue);
+            dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieCombatVfx.receive(cue);
+            dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieCinematics.receive(cue);
+            dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieSpellAudio.receive(cue);
+        });
+        dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieCinematics.register();
+        dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieSpellAudio.register();
+        NeoForge.EVENT_BUS.addListener(dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieCombatVfx::render);
+        dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieHitCue.setReceiver(dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieHitVfx::receive);
+        dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieReflectionCue.setReceiver(dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieReflectionVfx::receive);
+        NeoForge.EVENT_BUS.addListener(dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieReflectionVfx::render);
+        NeoForge.EVENT_BUS.addListener(dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieHitVfx::render);
         NeoForge.EVENT_BUS.addListener(BossVfxClientRenderer::onRenderLevelStage);
+        dev.yucktheslime.tensurahearthwright.network.LegendVfxPayload.setClientReceiver(dev.yucktheslime.tensurahearthwright.client.weapon.LegendVfxRenderer::accept);
+        NeoForge.EVENT_BUS.addListener(dev.yucktheslime.tensurahearthwright.client.weapon.LegendVfxRenderer::onRenderLevelStage);
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.RenderLivingEvent.Pre.class, HearthwrightBodyLayer::onRenderLivingPre);
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.RenderLivingEvent.Post.class, HearthwrightBodyLayer::onRenderLivingPost);
         // v0.6.3 unified spring-damper body physics (OG MCA / TOI torso response; Hearthwright voxel body consumes the solver via HearthwrightMotionBridge)
@@ -72,6 +98,7 @@ public final class HearthwrightClientInit {
             if (raw instanceof PlayerRenderer playerRenderer) {
                 playerRenderer.addLayer(new HearthwrightBodyLayer(playerRenderer));
                 playerRenderer.addLayer(new RaceTraitRenderLayer(playerRenderer));
+                playerRenderer.addLayer(new dev.yucktheslime.tensurahearthwright.client.shadow.ShadowSuitLayer<>(playerRenderer));
                 attachedCount++;
             }
         }
@@ -95,3 +122,4 @@ public final class HearthwrightClientInit {
         );
     }
 }
+

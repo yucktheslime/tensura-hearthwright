@@ -1,6 +1,8 @@
 package dev.yucktheslime.tensurahearthwright.client.body;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import dev.yucktheslime.tensurahearthwright.client.ShadowRenderPose;
+import dev.yucktheslime.tensurahearthwright.client.AnimationDiagnostics;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import dev.yucktheslime.tensurahearthwright.body.HearthwrightAgeGate;
@@ -41,17 +43,32 @@ public final class HearthwrightBodyLayer<T extends LivingEntity, M extends Human
     public static Guard renderScope(LivingEntity entity) {
         ActiveBodySwap previous=ACTIVE_SWAP.get();
         Map<ModelPart,Boolean> before=SAVED_VISIBILITY.get();
+        // A nested render can reuse the same renderer/model. Suspend only our outer visibility
+        // changes so a canceled nested Pre or a different model lane cannot inherit hidden limbs.
+        Map<ModelPart,Boolean> suspended=before==null?null:new IdentityHashMap<>();
+        if(before!=null) before.forEach((part,visible)->{
+            suspended.put(part,part.visible);
+            part.visible=visible;
+        });
         ACTIVE_SWAP.remove();
         SAVED_VISIBILITY.remove();
         return () -> {
             restoreVisibility();
+            if(suspended!=null) suspended.forEach((part,visible)->part.visible=visible);
             if(previous!=null) ACTIVE_SWAP.set(previous);
             if(before!=null) SAVED_VISIBILITY.set(before);
+            if(AnimationDiagnostics.ENABLED && (ACTIVE_SWAP.get()!=previous || SAVED_VISIBILITY.get()!=before
+                || suspended!=null&&suspended.entrySet().stream().anyMatch(e->e.getKey().visible!=e.getValue())))
+                AnimationDiagnostics.visibilityMismatch();
         };
     }
     private static void restoreVisibility() {
         Map<ModelPart,Boolean> saved=SAVED_VISIBILITY.get();
-        if(saved!=null) saved.forEach((part,visible)->part.visible=visible);
+        if(saved!=null) {
+            saved.forEach((part,visible)->part.visible=visible);
+            if(AnimationDiagnostics.ENABLED&&saved.entrySet().stream().anyMatch(e->e.getKey().visible!=e.getValue()))
+                AnimationDiagnostics.visibilityMismatch();
+        }
         SAVED_VISIBILITY.remove();
         ACTIVE_SWAP.remove();
     }
@@ -92,7 +109,7 @@ public final class HearthwrightBodyLayer<T extends LivingEntity, M extends Human
     }
 
     public static boolean shouldUseHearthwright(LivingEntity entity) {
-        if (entity == null || entity.isInvisible() || !HearthwrightAgeGate.isShapeableAdult(entity)) {
+        if (entity == null || entity.isInvisible() || !HearthwrightAgeGate.isShapeableAdult(entity) || dev.yucktheslime.tensurahearthwright.client.reptile.ReptileVisuals.nativeSkin(entity) || dev.yucktheslime.tensurahearthwright.client.UndeadVisuals.usesNativeAnatomy(entity)) {
             return false;
         }
         if (!entity.hasData(ModAttachments.HEARTHWRIGHT_BODY.get())) {
@@ -153,9 +170,12 @@ public final class HearthwrightBodyLayer<T extends LivingEntity, M extends Human
         int overlay = LivingEntityRenderer.getOverlayCoords(entity, 0f);
         VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucent(tex));
         M model = getParentModel();
+        // Keep our procedural body transforms out of the shared entity stack.
+        pose = ShadowRenderPose.copy(pose);
 
         // 1. Torso (inner clothing/skin + outer jacket wear)
         pose.pushPose();
+        try {
         model.body.translateAndRotate(pose);
         HearthwrightVoxelMesh.draw(pose, vc, packedLight, overlay, 0xFFFFFFFF,
                 g.torso(), HearthwrightVoxelMesh.Part.TORSO, resolved.innerDilation(), 0f, motion, false);
@@ -165,7 +185,7 @@ public final class HearthwrightBodyLayer<T extends LivingEntity, M extends Human
                 g.bust(), resolved.innerDilation(), motion, false);
         HearthwrightVoxelMesh.drawBustPair(pose, vc, packedLight, overlay, 0xFFFFFFFF,
                 g.bust(), resolved.outerWearDilation(), motion, true);
-        pose.popPose();
+        } finally { pose.popPose(); }
 
         // 2. Arms (anchored flush to posed shoulder bones with outward hip-clearance tilt)
         float armTilt = g.armTiltDegrees();
@@ -186,6 +206,7 @@ public final class HearthwrightBodyLayer<T extends LivingEntity, M extends Human
                                 HearthwrightBodyProfile.Ring[] rings, HearthwrightVoxelMesh.Part part,
                                 HearthwrightMorphState.Resolved resolved, float targetX, float tiltDeg) {
         pose.pushPose();
+        try {
         float deltaX = (targetX - armPart.x) / 16f;
         pose.translate(deltaX, 0f, 0f);
         armPart.translateAndRotate(pose);
@@ -194,7 +215,7 @@ public final class HearthwrightBodyLayer<T extends LivingEntity, M extends Human
                 rings, part, resolved.innerDilation(), -2f, HearthwrightMotionBridge.STILL, false);
         HearthwrightVoxelMesh.draw(pose, vc, light, overlay, 0xFFFFFFFF,
                 rings, part, resolved.outerWearDilation(), -2f, HearthwrightMotionBridge.STILL, true);
-        pose.popPose();
+        } finally { pose.popPose(); }
     }
 
     private static void drawLeg(PoseStack pose, VertexConsumer vc, int light, int overlay,
@@ -202,6 +223,7 @@ public final class HearthwrightBodyLayer<T extends LivingEntity, M extends Human
                                 HearthwrightBodyProfile.Ring[] rings, HearthwrightVoxelMesh.Part part,
                                 HearthwrightMorphState.Resolved resolved, float targetX) {
         pose.pushPose();
+        try {
         float deltaX = (targetX - legPart.x) / 16f;
         pose.translate(deltaX, 0f, 0f);
         legPart.translateAndRotate(pose);
@@ -209,6 +231,6 @@ public final class HearthwrightBodyLayer<T extends LivingEntity, M extends Human
                 rings, part, resolved.innerDilation(), 0f, HearthwrightMotionBridge.STILL, false);
         HearthwrightVoxelMesh.draw(pose, vc, light, overlay, 0xFFFFFFFF,
                 rings, part, resolved.outerWearDilation(), 0f, HearthwrightMotionBridge.STILL, true);
-        pose.popPose();
+        } finally { pose.popPose(); }
     }
 }

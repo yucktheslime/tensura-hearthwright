@@ -1,0 +1,791 @@
+{
+ "format_version": 2,
+ "id": "tensura_hearthwright:border_ransom",
+ "enabled": true,
+ "weight": 1,
+ "category": "story",
+ "difficulty": "hard",
+ "title": {
+  "translate": "story.tensura_hearthwright.border_ransom.title"
+ },
+ "repeat": {
+  "type": "repeatable"
+ },
+ "giver": {
+  "adult_only": true,
+  "min_hearts": -20
+ },
+ "dialogue": {
+  "offer": {
+   "translate": "story.tensura_hearthwright.border_ransom.offer",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "accept": {
+   "translate": "story.tensura_hearthwright.border_ransom.accept",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "decline": {
+   "translate": "story.tensura_hearthwright.border_ransom.decline",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "failed": {
+   "translate": "story.tensura_hearthwright.border_ransom.failed",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.track": {
+   "translate": "story.tensura_hearthwright.border_ransom.step.track.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.parley": {
+   "translate": "story.tensura_hearthwright.border_ransom.step.track.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.bargain": {
+   "translate": "story.tensura_hearthwright.border_ransom.step.track.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.duel": {
+   "translate": "story.tensura_hearthwright.border_ransom.step.duel.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.fight": {
+   "translate": "story.tensura_hearthwright.border_ransom.step.fight.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.chief_named": {
+   "translate": "story.tensura_hearthwright.border_ransom.end.chief_named.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "close.chief_named": {
+   "translate": "story.tensura_hearthwright.border_ransom.end.chief_named.close",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.paid_free": {
+   "translate": "story.tensura_hearthwright.border_ransom.end.paid_free.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "close.paid_free": {
+   "translate": "story.tensura_hearthwright.border_ransom.end.paid_free.close"
+  },
+  "step.sworn_free": {
+   "translate": "story.tensura_hearthwright.border_ransom.end.sworn_free.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "close.sworn_free": {
+   "translate": "story.tensura_hearthwright.border_ransom.end.sworn_free.close",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.duel_won": {
+   "translate": "story.tensura_hearthwright.border_ransom.end.duel_won.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "close.duel_won": {
+   "translate": "story.tensura_hearthwright.border_ransom.end.duel_won.close",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.cage_broken": {
+   "translate": "story.tensura_hearthwright.border_ransom.end.cage_broken.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "close.cage_broken": {
+   "translate": "story.tensura_hearthwright.border_ransom.end.cage_broken.close"
+  },
+  "step.fallen": {
+   "translate": "story.tensura_hearthwright.border_ransom.end.fallen.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "close.fallen": {
+   "translate": "story.tensura_hearthwright.border_ransom.end.fallen.close"
+  },
+  "step.sold_out": {
+   "translate": "story.tensura_hearthwright.border_ransom.end.sold_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "close.sold_out": {
+   "translate": "story.tensura_hearthwright.border_ransom.end.sold_out.close"
+  },
+  "in_progress": {
+   "translate": "story.tensura_hearthwright.border_ransom.step.track.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "ready": {
+   "translate": "story.tensura_hearthwright.border_ransom.end.chief_named.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "complete": {
+   "translate": "story.tensura_hearthwright.border_ransom.end.chief_named.close",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  }
+ },
+ "objectives": [
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "border_ransom",
+   "goal": "found",
+   "text": "story.tensura_hearthwright.border_ransom.step.track.goal"
+  },
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "border_ransom",
+   "goal": "leader_down",
+   "text": "story.tensura_hearthwright.border_ransom.step.duel.goal"
+  },
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "border_ransom",
+   "goal": "leader_down",
+   "text": "story.tensura_hearthwright.border_ransom.step.fight.goal"
+  }
+ ],
+ "rewards": [
+  {
+   "type": "mcaquests:xp",
+   "amount": 15
+  }
+ ],
+ "reputation": {
+  "complete": {
+   "delta": 0
+  }
+ },
+ "turn_in": {
+  "mode": "original_giver"
+ },
+ "conditions": {
+  "type": "tensura_hearthwright:story_open",
+  "story": "border_ransom"
+ },
+ "failure": {
+  "deadline_ticks": 24000,
+  "fail_on_giver_death": true,
+  "failure_hearts": -3
+ },
+ "narrative": {
+  "archetype": "tensura_hearthwright:border_ransom",
+  "circumstance_category": "crime",
+  "lifestyle_tags": [
+   "story"
+  ],
+  "allow_random_direct_offer": false,
+  "allow_emergent_opportunity": true,
+  "ownership": "personal",
+  "discovery_channel": "conversation",
+  "graph": {
+   "entry": "track",
+   "allow_dynamic_substitution": false,
+   "nodes": [
+    {
+     "id": "track",
+     "objective_indices": [
+      0
+     ],
+     "transitions": [
+      {
+       "target": "chief_named",
+       "trigger": "condition_met",
+       "priority": 110,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "border_ransom",
+        "is": "named"
+       }
+      },
+      {
+       "target": "fallen",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "border_ransom",
+        "is": "captive_dead"
+       }
+      },
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "border_ransom",
+        "is": "hostile"
+       }
+      },
+      {
+       "target": "parley",
+       "trigger": "condition_met",
+       "priority": 80,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "border_ransom",
+        "is": "found"
+       }
+      }
+     ]
+    },
+    {
+     "id": "parley",
+     "choices": [
+      {
+       "id": "pay",
+       "label_key": "story.tensura_hearthwright.border_ransom.step.parley.pay",
+       "tooltip_key": "story.tensura_hearthwright.border_ransom.step.parley.pay.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "border_ransom",
+        "choice": "pay"
+       },
+       "next_node": "paid_free"
+      },
+      {
+       "id": "swap",
+       "label_key": "story.tensura_hearthwright.border_ransom.step.parley.swap",
+       "tooltip_key": "story.tensura_hearthwright.border_ransom.step.parley.swap.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "border_ransom",
+        "choice": "swap"
+       },
+       "next_node": "bargain"
+      },
+      {
+       "id": "duel",
+       "label_key": "story.tensura_hearthwright.border_ransom.step.parley.duel",
+       "tooltip_key": "story.tensura_hearthwright.border_ransom.step.parley.duel.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "border_ransom",
+        "choice": "duel"
+       },
+       "next_node": "duel"
+      },
+      {
+       "id": "sell_out",
+       "label_key": "story.tensura_hearthwright.border_ransom.step.parley.sell_out",
+       "tooltip_key": "story.tensura_hearthwright.border_ransom.step.parley.sell_out.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "border_ransom",
+        "choice": "sell_out"
+       },
+       "next_node": "sold_out"
+      },
+      {
+       "id": "attack",
+       "label_key": "story.tensura_hearthwright.border_ransom.step.parley.attack",
+       "tooltip_key": "story.tensura_hearthwright.border_ransom.step.parley.attack.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "border_ransom",
+        "choice": "attack"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "chief_named",
+       "trigger": "condition_met",
+       "priority": 110,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "border_ransom",
+        "is": "named"
+       }
+      },
+      {
+       "target": "fallen",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "border_ransom",
+        "is": "captive_dead"
+       }
+      },
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "border_ransom",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "bargain",
+     "choices": [
+      {
+       "id": "swear",
+       "label_key": "story.tensura_hearthwright.border_ransom.step.bargain.swear",
+       "tooltip_key": "story.tensura_hearthwright.border_ransom.step.bargain.swear.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "border_ransom",
+        "choice": "swear"
+       },
+       "next_node": "sworn_free"
+      },
+      {
+       "id": "attack",
+       "label_key": "story.tensura_hearthwright.border_ransom.step.bargain.attack",
+       "tooltip_key": "story.tensura_hearthwright.border_ransom.step.bargain.attack.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "border_ransom",
+        "choice": "attack"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "chief_named",
+       "trigger": "condition_met",
+       "priority": 110,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "border_ransom",
+        "is": "named"
+       }
+      },
+      {
+       "target": "fallen",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "border_ransom",
+        "is": "captive_dead"
+       }
+      },
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "border_ransom",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "duel",
+     "objective_indices": [
+      1
+     ],
+     "transitions": [
+      {
+       "target": "chief_named",
+       "trigger": "condition_met",
+       "priority": 110,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "border_ransom",
+        "is": "named"
+       }
+      },
+      {
+       "target": "fallen",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "border_ransom",
+        "is": "captive_dead"
+       }
+      },
+      {
+       "target": "duel_won",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "border_ransom",
+        "is": "leader_down"
+       }
+      }
+     ]
+    },
+    {
+     "id": "fight",
+     "objective_indices": [
+      2
+     ],
+     "transitions": [
+      {
+       "target": "chief_named",
+       "trigger": "condition_met",
+       "priority": 110,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "border_ransom",
+        "is": "named"
+       }
+      },
+      {
+       "target": "fallen",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "border_ransom",
+        "is": "captive_dead"
+       }
+      },
+      {
+       "target": "cage_broken",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "border_ransom",
+        "is": "leader_down"
+       }
+      }
+     ]
+    },
+    {
+     "id": "chief_named",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.chief_named",
+     "consequences": [
+      {
+       "reputation_delta": 16,
+       "outcome_tag": "chief_named"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 70
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 15
+      }
+     ]
+    },
+    {
+     "id": "paid_free",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.paid_free",
+     "consequences": [
+      {
+       "reputation_delta": 16,
+       "outcome_tag": "paid_free"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 55
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 15
+      }
+     ]
+    },
+    {
+     "id": "sworn_free",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.sworn_free",
+     "consequences": [
+      {
+       "reputation_delta": 12,
+       "outcome_tag": "sworn_free"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 55
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 15
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "criminal_underworld",
+       "delta": 3
+      }
+     ]
+    },
+    {
+     "id": "duel_won",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.duel_won",
+     "consequences": [
+      {
+       "reputation_delta": 22,
+       "outcome_tag": "duel_won"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 90
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 18
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "medium"
+      },
+      {
+       "type": "mcaquests:grant_title",
+       "title": "tensura_hearthwright:cage_breaker",
+       "scope": "village"
+      }
+     ]
+    },
+    {
+     "id": "cage_broken",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.cage_broken",
+     "consequences": [
+      {
+       "reputation_delta": 20,
+       "outcome_tag": "cage_broken"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 85
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 18
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "medium"
+      }
+     ]
+    },
+    {
+     "id": "fallen",
+     "terminal_outcome": "partial_success",
+     "complete_dialogue_key": "close.fallen",
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 30
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 2
+      }
+     ]
+    },
+    {
+     "id": "sold_out",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.sold_out",
+     "consequences": [
+      {
+       "reputation_delta": -25,
+       "outcome_tag": "sold_out"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 40
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "criminal_underworld",
+       "delta": 15
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

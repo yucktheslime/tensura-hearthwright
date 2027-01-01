@@ -2,6 +2,8 @@ package dev.yucktheslime.tensurahearthwright.modules.boss;
 
 import dev.yucktheslime.tensurahearthwright.compat.ModCompat;
 import dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig;
+import dev.yucktheslime.tensurahearthwright.modules.dragon.attack.ScarredLand;
+import dev.yucktheslime.tensurahearthwright.modules.dragon.attack.TrueDamage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -231,6 +233,8 @@ public final class DragonBreathController {
         );
         List<LivingEntity> candidates = level.getEntitiesOfClass(LivingEntity.class, scanBox,
             e -> e.isAlive() && e != caster && !caster.isAlliedTo(e)
+                && !(caster instanceof dev.yucktheslime.tensurahearthwright.entity.dragon.TrueDragonEntity td
+                    && dev.yucktheslime.tensurahearthwright.compat.learned.SpellLearningEvents.isProtected(td,e))
                 && !dev.yucktheslime.tensurahearthwright.modules.dragon.IafTrueDragonBreath.isProtectedTarget(caster, e)
                 && !(e instanceof Player p && (p.isCreative() || p.isSpectator())));
 
@@ -243,7 +247,7 @@ public final class DragonBreathController {
             if (!tryClaimAuthoritativeHit(castId, victim.getUUID())) {
                 continue; // Single authoritative damage event guarantee
             }
-            applyAuthoritativeProfileHit(level, caster, victim, anchor, profile, authDamage, coherence);
+            applyAuthoritativeProfileHit(level, caster, victim, anchor, profile, authDamage, coherence, TrueDamage.breath(caster, mode));
             hitCount++;
         }
 
@@ -254,6 +258,14 @@ public final class DragonBreathController {
         boolean griefApplied = false;
         if (isTerrainGriefingAllowed(cfgGrief, mobGrief)) {
             griefApplied = applyOptionalTerrainEffect(level, anchor, elem, mode, range);
+        }
+
+        if (caster instanceof dev.yucktheslime.tensurahearthwright.entity.dragon.TrueDragonEntity td && !humanoidForm) {
+            // where the breath meets the ground, or its far end
+            Vec3 end = level.clip(new net.minecraft.world.level.ClipContext(anchor.origin(), anchor.origin().add(anchor.direction().scale(range)),
+                net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.ANY, caster)).getLocation();
+            ScarredLand.wreck(level, td, end, mode == BreathAttackMode.WIDE_SUSTAINED_BREATH ? 5 : 3);
+            ScarredLand.at(level, td, end, mode == BreathAttackMode.WIDE_SUSTAINED_BREATH ? 5 : 3);
         }
 
         // Clean up cast hit set to avoid unbounded growth
@@ -267,10 +279,12 @@ public final class DragonBreathController {
 
     private static void applyAuthoritativeProfileHit(ServerLevel level, LivingEntity caster, LivingEntity victim,
                                                      DragonBreathAnchor.AnchorPose anchor,
-                                                     DragonBreathProfile profile, double baseDamage, double coherence) {
+                                                     DragonBreathProfile profile, double baseDamage, double coherence, boolean trueDamage) {
         // Compute effective damage with armor/resistance-piercing component for focused/scorch/stardust
         double effectiveDmg = baseDamage * (1.0 + profile.armorPierceFraction() * 0.35 * Math.min(1.3, coherence));
-        if (profile.bypassesStandardElementalResist()) {
+        if (trueDamage) {
+            TrueDamage.hurt(caster, victim, effectiveDmg);
+        } else if (profile.bypassesStandardElementalResist()) {
             victim.hurt(level.damageSources().magic(), (float) effectiveDmg);
         } else {
             victim.hurt(level.damageSources().mobAttack(caster), (float) effectiveDmg);

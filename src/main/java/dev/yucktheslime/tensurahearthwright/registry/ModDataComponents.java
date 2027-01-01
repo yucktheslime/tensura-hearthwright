@@ -30,6 +30,14 @@ public final class ModDataComponents {
                 .networkSynchronized(WeaponLegendComponent.STREAM_CODEC)
         );
 
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<dev.yucktheslime.tensurahearthwright.modules.weapons.WeaponTraitsComponent>> WEAPON_TRAITS =
+        DATA_COMPONENTS.registerComponentType(
+            "weapon_traits",
+            builder -> builder
+                .persistent(dev.yucktheslime.tensurahearthwright.modules.weapons.WeaponTraitsComponent.CODEC)
+                .networkSynchronized(dev.yucktheslime.tensurahearthwright.modules.weapons.WeaponTraitsComponent.STREAM_CODEC)
+        );
+
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<MissingPersonData>> MISSING_PERSON =
         DATA_COMPONENTS.registerComponentType(
             "missing_person",

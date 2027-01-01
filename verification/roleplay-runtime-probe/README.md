@@ -1,0 +1,5 @@
+# Actual Minecraft roleplay probe
+Java 21 / NeoForge 21.1.268, Minecraft 1.21.1. Uses native game tests, a real placed MCA home and adult resident, actual native quest opportunity, three actual mob deaths from an official FakePlayer fixture, and 15 XP payout. The second payout must be rejected. Other tests check native story loading, command and registry presence, actual Born in Chaos boss death vs ordinary sheep, and real bounded NBT state round-trip. No client GUI, full 239-project pack, or all story endings are tested here.
+Run from this directory with official Gradle 8.12.1 and Java 21:
+    gradle runGameTestServer -PhearthwrightProbeJar=/absolute/path/to/combined.jar -PprobeDependencies=/absolute/path/to/pinned/runtime-deps
+Dependencies: MCA Reborn 7.7.36-beta.3, MCA Quests 2.0.6, MCA Conversations 2.1.3, GeckoLib 4.9.6, Born in Chaos 1.7.6. Do not include the fixture jar in the installed modpack. The test floor template is the original project fixture in ../runtime-probe resources.

@@ -1,0 +1,469 @@
+{
+ "format_version": 2,
+ "id": "tensura_hearthwright:church_inquisition",
+ "enabled": true,
+ "weight": 1,
+ "category": "story",
+ "difficulty": "medium",
+ "title": {
+  "translate": "story.tensura_hearthwright.church_inquisition.title"
+ },
+ "repeat": {
+  "type": "repeatable"
+ },
+ "giver": {
+  "adult_only": true,
+  "min_hearts": -20
+ },
+ "dialogue": {
+  "offer": {
+   "translate": "story.tensura_hearthwright.church_inquisition.offer",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "accept": {
+   "translate": "story.tensura_hearthwright.church_inquisition.accept",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "decline": {
+   "translate": "story.tensura_hearthwright.church_inquisition.decline"
+  },
+  "failed": {
+   "translate": "story.tensura_hearthwright.church_inquisition.failed",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.go_out": {
+   "translate": "story.tensura_hearthwright.church_inquisition.step.go_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.parley": {
+   "translate": "story.tensura_hearthwright.church_inquisition.step.go_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.fight": {
+   "translate": "story.tensura_hearthwright.church_inquisition.step.fight.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "step.bond_posted": {
+   "translate": "story.tensura_hearthwright.church_inquisition.end.bond_posted.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "close.bond_posted": {
+   "translate": "story.tensura_hearthwright.church_inquisition.end.bond_posted.close"
+  },
+  "step.warrant_dismissed": {
+   "translate": "story.tensura_hearthwright.church_inquisition.end.warrant_dismissed.giver"
+  },
+  "close.warrant_dismissed": {
+   "translate": "story.tensura_hearthwright.church_inquisition.end.warrant_dismissed.close"
+  },
+  "step.bribe_taken": {
+   "translate": "story.tensura_hearthwright.church_inquisition.end.bribe_taken.giver"
+  },
+  "close.bribe_taken": {
+   "translate": "story.tensura_hearthwright.church_inquisition.end.bribe_taken.close"
+  },
+  "step.warrant_torn": {
+   "translate": "story.tensura_hearthwright.church_inquisition.end.warrant_torn.giver"
+  },
+  "close.warrant_torn": {
+   "translate": "story.tensura_hearthwright.church_inquisition.end.warrant_torn.close",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "in_progress": {
+   "translate": "story.tensura_hearthwright.church_inquisition.step.go_out.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "ready": {
+   "translate": "story.tensura_hearthwright.church_inquisition.end.bond_posted.giver",
+   "with": [
+    "{player}",
+    "the stranger",
+    "the village",
+    "the prisoner",
+    "the price",
+    "that way",
+    "me"
+   ]
+  },
+  "complete": {
+   "translate": "story.tensura_hearthwright.church_inquisition.end.bond_posted.close"
+  }
+ },
+ "objectives": [
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "church_inquisition",
+   "goal": "found",
+   "text": "story.tensura_hearthwright.church_inquisition.step.go_out.goal"
+  },
+  {
+   "type": "tensura_hearthwright:story_goal",
+   "story": "church_inquisition",
+   "goal": "leader_down",
+   "text": "story.tensura_hearthwright.church_inquisition.step.fight.goal"
+  }
+ ],
+ "rewards": [
+  {
+   "type": "mcaquests:xp",
+   "amount": 15
+  }
+ ],
+ "reputation": {
+  "complete": {
+   "delta": 0
+  }
+ },
+ "turn_in": {
+  "mode": "original_giver"
+ },
+ "conditions": {
+  "type": "tensura_hearthwright:story_open",
+  "story": "church_inquisition"
+ },
+ "failure": {
+  "deadline_ticks": 48000,
+  "fail_on_giver_death": true,
+  "failure_hearts": -3
+ },
+ "narrative": {
+  "archetype": "tensura_hearthwright:church_inquisition",
+  "circumstance_category": "religion",
+  "lifestyle_tags": [
+   "story"
+  ],
+  "allow_random_direct_offer": false,
+  "allow_emergent_opportunity": true,
+  "ownership": "personal",
+  "discovery_channel": "conversation",
+  "graph": {
+   "entry": "go_out",
+   "allow_dynamic_substitution": false,
+   "nodes": [
+    {
+     "id": "go_out",
+     "objective_indices": [
+      0
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "church_inquisition",
+        "is": "hostile"
+       }
+      },
+      {
+       "target": "parley",
+       "trigger": "condition_met",
+       "priority": 90,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "church_inquisition",
+        "is": "found"
+       }
+      }
+     ]
+    },
+    {
+     "id": "parley",
+     "choices": [
+      {
+       "id": "pay_sanction",
+       "label_key": "story.tensura_hearthwright.church_inquisition.step.parley.pay_sanction",
+       "tooltip_key": "story.tensura_hearthwright.church_inquisition.step.parley.pay_sanction.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "church_inquisition",
+        "choice": "pay_sanction"
+       },
+       "next_node": "bond_posted"
+      },
+      {
+       "id": "bluff_council",
+       "label_key": "story.tensura_hearthwright.church_inquisition.step.parley.bluff_council",
+       "tooltip_key": "story.tensura_hearthwright.church_inquisition.step.parley.bluff_council.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "church_inquisition",
+        "choice": "bluff_council"
+       },
+       "next_node": "warrant_dismissed"
+      },
+      {
+       "id": "take_bounty",
+       "label_key": "story.tensura_hearthwright.church_inquisition.step.parley.take_bounty",
+       "tooltip_key": "story.tensura_hearthwright.church_inquisition.step.parley.take_bounty.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "church_inquisition",
+        "choice": "take_bounty"
+       },
+       "next_node": "bribe_taken"
+      },
+      {
+       "id": "reject_warrant",
+       "label_key": "story.tensura_hearthwright.church_inquisition.step.parley.reject_warrant",
+       "tooltip_key": "story.tensura_hearthwright.church_inquisition.step.parley.reject_warrant.hint",
+       "condition": {
+        "type": "tensura_hearthwright:story_talk",
+        "story": "church_inquisition",
+        "choice": "reject_warrant"
+       },
+       "next_node": "fight"
+      }
+     ],
+     "transitions": [
+      {
+       "target": "fight",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "church_inquisition",
+        "is": "hostile"
+       }
+      }
+     ]
+    },
+    {
+     "id": "fight",
+     "objective_indices": [
+      1
+     ],
+     "transitions": [
+      {
+       "target": "warrant_torn",
+       "trigger": "condition_met",
+       "priority": 100,
+       "condition": {
+        "type": "tensura_hearthwright:story_is",
+        "story": "church_inquisition",
+        "is": "leader_down"
+       }
+      }
+     ]
+    },
+    {
+     "id": "bond_posted",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.bond_posted",
+     "consequences": [
+      {
+       "reputation_delta": 16,
+       "outcome_tag": "bond_posted"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 80
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 12
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "religious_institution",
+       "delta": 4
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "royal_authority",
+       "delta": 3
+      }
+     ]
+    },
+    {
+     "id": "warrant_dismissed",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.warrant_dismissed",
+     "consequences": [
+      {
+       "reputation_delta": 20,
+       "outcome_tag": "warrant_dismissed"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 95
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 13
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "medium"
+      },
+      {
+       "type": "mcaquests:item_pool",
+       "entries": [
+        {
+         "item": "minecraft:diamond",
+         "count": 1
+        },
+        {
+         "item": "minecraft:emerald",
+         "count": 5
+        }
+       ]
+      },
+      {
+       "type": "mcaquests:grant_title",
+       "title": "tensura_hearthwright:law_keeper",
+       "scope": "village"
+      }
+     ]
+    },
+    {
+     "id": "bribe_taken",
+     "terminal_outcome": "negotiated",
+     "complete_dialogue_key": "close.bribe_taken",
+     "consequences": [
+      {
+       "reputation_delta": -14,
+       "outcome_tag": "bribe_taken"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 50
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "criminal_underworld",
+       "delta": 5
+      },
+      {
+       "type": "mcaquests:audience_standing",
+       "audience": "religious_institution",
+       "delta": 3
+      }
+     ]
+    },
+    {
+     "id": "warrant_torn",
+     "terminal_outcome": "success",
+     "complete_dialogue_key": "close.warrant_torn",
+     "consequences": [
+      {
+       "reputation_delta": 16,
+       "outcome_tag": "warrant_torn"
+      }
+     ],
+     "outcome_rewards": [
+      {
+       "type": "mcaquests:xp",
+       "amount": 90
+      },
+      {
+       "type": "mcaquests:hearts",
+       "amount": 11
+      },
+      {
+       "type": "mcaquests:currency",
+       "difficulty": "medium"
+      },
+      {
+       "type": "mcaquests:item_pool",
+       "entries": [
+        {
+         "item": "minecraft:golden_apple",
+         "count": 2
+        },
+        {
+         "item": "minecraft:emerald",
+         "count": 4
+        }
+       ]
+      },
+      {
+       "type": "mcaquests:grant_title",
+       "title": "tensura_hearthwright:town_shield",
+       "scope": "village"
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

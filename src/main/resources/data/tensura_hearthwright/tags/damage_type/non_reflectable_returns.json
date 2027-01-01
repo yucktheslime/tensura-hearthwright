@@ -1,0 +1,21 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "l2hostility:reflect",
+      "required": false
+    },
+    {
+      "id": "tensura:reflected",
+      "required": false
+    },
+    {
+      "id": "paladin_spells:redirect",
+      "required": false
+    },
+    {
+      "id": "mysticism:repeated",
+      "required": false
+    }
+  ]
+}
