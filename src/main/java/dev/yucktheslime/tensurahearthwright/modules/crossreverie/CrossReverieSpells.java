@@ -232,6 +232,8 @@ public final class CrossReverieSpells {
         gate.arrows.add(new GateArrow(arrow,targets,time+PORTAL_FLIGHT));
         gate.crossed.add(UUID.randomUUID());gate.copies+=targets.size();
         CrossReverieCue.send(p,Page.DARK_ARC_SEEK,gate.nonce^nonce,CrossReverieCue.IMPACT,gate.at,14,(float)BOW_GATE_RADIUS);
+        for(UUID id:targets)if(gate.level.getEntity(id) instanceof LivingEntity e)
+            CrossReverieCue.send(p,Page.DARK_ARC_SEEK,nonce^0x6A09E667,CrossReverieCue.IMPACT,new Vec3(e.getId(),0,0),PORTAL_FLIGHT,GATE_ARROW_COPY);
         return true;
     }
     /** Aimed target first, then the nearest visible enemies within seek range. */
@@ -407,7 +409,10 @@ public final class CrossReverieSpells {
         return flat.normalize();
     }
     private static Aim bowAim(ServerPlayer p){
-        Vec3 eye=p.getEyePosition(),heading=horizontalForward(p),at=eye.add(heading.scale(FORWARD_GATE_DISTANCE));
+        Vec3 eye=p.getEyePosition(),heading=horizontalForward(p),ahead=eye.add(heading.scale(FORWARD_GATE_DISTANCE));
+        if(!loaded(p.serverLevel(),ahead)||!clearLine(p,eye,ahead))return null;
+        var ground=p.serverLevel().clip(new ClipContext(ahead,ahead.add(0,-8,0),ClipContext.Block.COLLIDER,ClipContext.Fluid.ANY,p));
+        Vec3 at=new Vec3(ahead.x,forwardGateY(eye.y,ground.getType()==HitResult.Type.MISS?Double.NEGATIVE_INFINITY:ground.getLocation().y),ahead.z);
         if(!loaded(p.serverLevel(),at)||!clearLine(p,eye,at)||!p.serverLevel().mayInteract(p,BlockPos.containing(at)))return null;
         Ray target=trace(p,eye,eye.add(heading.scale(28)),.25,Page.DARK_ARC_SEEK);
         Vec3 destination=target.victim()!=null?middle(target.victim()):eye.add(heading.scale(28));

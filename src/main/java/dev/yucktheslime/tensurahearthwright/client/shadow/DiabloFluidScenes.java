@@ -303,6 +303,7 @@ public final class DiabloFluidScenes extends GlowPieces {
     public double[][] copies=new double[0][];
     public double sinceSplit=-1;
     public boolean virtualCopies;
+    public double[][] gateArrows;
     /** Live cloned projectiles: head, a point behind it, then older trail points. */
     public double[][][] liveCopies=new double[0][][];
     /** Sky vortex anchor above the caster, shared with the seal renderer and cameras. */
@@ -920,6 +921,13 @@ public final class DiabloFluidScenes extends GlowPieces {
         }
         double[] sky=skyVortex(ax,ay,az,forward[0],forward[2]);
         double SR=CrossReverieAttackProfiles.SKY_VORTEX_RADIUS;
+        if(page==Page.DARK_ARC_SEEK&&phase==3&&radius==CrossReverieAttackProfiles.GATE_ARROW_COPY){
+            if(gateArrows!=null)for(int i=1;i<gateArrows.length;i++){
+                double[] from=gateArrows[0],to=gateArrows[i];
+                jaggedArrow(lerp(from,to,safe(age/Math.max(1,ticks))),unit(sub(to,from)),1.1,1);
+            }
+            return;
+        }
         if(page==Page.DARK_ARC_SEEK){
             double[] gate=phase==2?target:CrossReverieAttackProfiles.chainGate(ax,ay,az,ax+forward[0],az+forward[2]);
             double[] N=Math.hypot(x-ax,z-az)<1e-3?forward:unit(p(x-ax,0,z-az)),R=p(-N[2],0,N[0]),V=p(0,1,0);

@@ -79,7 +79,7 @@ public final class DiabloFluidRenderer {
             SCENE.throneVictims=c.phase()==CrossReverieCue.DESCENT&&mc.level!=null?throneVictims(mc.level,c,event.getPartialTick().getGameTimeDeltaPartialTick(false)):new double[0][];
         }
         Vec3 aimAt=new Vec3(c.x(),c.y(),c.z());
-        if(c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.DARK_ARC_SEEK&&c.phase()==CrossReverieCue.IMPACT&&c.radius()>0&&c.radius()<2&&mc.level!=null){
+        if(c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.DARK_ARC_SEEK&&c.phase()==CrossReverieCue.IMPACT&&c.radius()>0&&c.radius()<2&&!dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieCombatVfx.isGateArrow(c)&&mc.level!=null){
             double best=36;Vec3 fixed=aimAt;
             for(var e:mc.level.entitiesForRendering()){
                 if(!(e instanceof net.minecraft.world.entity.monster.Enemy)||!e.isAlive())continue;
@@ -92,6 +92,7 @@ public final class DiabloFluidRenderer {
         SCENE.virtualCopies=dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieCombatVfx.virtualCopies(c.caster(),c.nonce());
         SCENE.liveCopies=c.page()==dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.MULTIPLEX_MAGIC&&c.phase()!=CrossReverieCue.CHARGE?dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieCombatVfx.liveCopies(c.caster(),c.nonce(),event.getPartialTick().getGameTimeDeltaPartialTick(false)):new double[0][][];
         SCENE.ladderRelease=c.phase()==CrossReverieCue.DESCENT&&dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieCombatVfx.ladderRelease(c.caster(),c.nonce());
+        SCENE.gateArrows=dev.yucktheslime.tensurahearthwright.client.crossreverie.CrossReverieCombatVfx.gateArrows(c,event.getPartialTick().getGameTimeDeltaPartialTick(false));
         SCENE.draw(c.page(),c.phase(),c.nonce(),age,c.ticks(),c.radius(),actor.x,actor.y,actor.z,flat.x,flat.z,aimAt.x,aimAt.y,aimAt.z);
         SIGIL_MESH.clear();
         SIGILS.camX=cam.x;SIGILS.camY=cam.y;SIGILS.camZ=cam.z;
