@@ -138,8 +138,11 @@ public final class HerSummonCombat {
                 int rotation=Math.floorMod(c.cursor,7);
                 if(rotation==0&&energy(actor,3500)&&actor.getSensing().hasLineOfSight(enemy)){
                     LearnedMove move=null;
-                    if(actor.distanceToSqr(enemy)<=24*24&&equipLegendary(actor))move=LearnedMove.MAGICAL_BLADE;
-                    else if(actor.distanceToSqr(enemy)<=6*6)move=LearnedMove.MANA_STRIKE;
+                    // Close up he strikes with his bare hand when the sword is not drawn, and every second time anyway.
+                    boolean close=actor.distanceToSqr(enemy)<=6*6,drawn=actor.getMainHandItem().is(HerSummonNative.LEGENDARY_SWORDS);
+                    if(close&&(!drawn||Math.floorDiv(c.cursor,7)%2!=0))move=LearnedMove.MANA_STRIKE;
+                    else if(actor.distanceToSqr(enemy)<=24*24&&equipLegendary(actor))move=LearnedMove.MAGICAL_BLADE;
+                    else if(close)move=LearnedMove.MANA_STRIKE;
                     if(move!=null){
                         McaBridge.clearAttackTargetIfMatches(actor,enemy.getUUID());
                         actor.getNavigation().stop();actor.getLookControl().setLookAt(enemy,30,30);
