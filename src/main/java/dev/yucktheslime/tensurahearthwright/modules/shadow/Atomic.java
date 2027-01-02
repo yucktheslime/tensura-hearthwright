@@ -1,6 +1,7 @@
 package dev.yucktheslime.tensurahearthwright.modules.shadow;
 
 import dev.yucktheslime.tensurahearthwright.TensuraHearthwrightMod;
+import dev.yucktheslime.tensurahearthwright.compat.TensuraBridge;
 import dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig;
 import dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.ShadowDestruction;
 import dev.yucktheslime.tensurahearthwright.modules.luminous.LuminousTalk;
@@ -72,7 +73,7 @@ public final class Atomic {
             this.seen=level.getGameTime();this.progress=Math.max(0,held);
         }
     }
-    private static double cueRadius(Strike strike) { return strike == Strike.BIOME ? 3 : strike == Strike.RECOVERY ? 2.5 : strike.around() ? 2 : 1; }
+    private static double cueRadius(Strike strike) { return strike.land() ? 3 : strike == Strike.RECOVERY ? 2.5 : strike.around() ? 2 : 1; }
     /** Existing payload: HELD carries stable session seed and monotonic held ticks in height;
      * SECOND closes precisely that session. No wire fields or gameplay effects added. */
     private static void chargeCue(ServerPlayer p, ChargeVisual visual, boolean end) {
@@ -115,10 +116,11 @@ public final class Atomic {
             case RECOVERY -> Move.RECOVERY.open(s);
             case BOX -> Move.ALL_RANGE.open(s);
             case BIOME -> Move.ALL_RANGE_RELEASE.open(s);
+            case WORLD -> Move.ALMIGHTY.open(s);
         };
     }
 
-    public static double radius(Strike strike) { return switch (strike) { case BOX -> SuperPatchConfig.SHADOW_BOX.get(); case BIOME -> SuperPatchConfig.SHADOW_BIOME_SIZE.get(); default -> strike.radius; }; }
+    public static double radius(Strike strike) { return switch (strike) { case BOX -> SuperPatchConfig.SHADOW_BOX.get(); case BIOME -> SuperPatchConfig.SHADOW_BIOME_SIZE.get(); case WORLD -> SuperPatchConfig.SHADOW_WORLD_SIZE.get(); default -> strike.radius; }; }
 
     /** Every tick while the key is held. False ends it. */
     public static boolean charge(ServerPlayer p, Strike strike, int held) {
@@ -135,7 +137,7 @@ public final class Atomic {
             visual.readySent=true;
             ShadowSlime.sound(p, "ready", 1, 1);
             p.displayClientMessage(ShadowSlime.text("ready").withStyle(ChatFormatting.LIGHT_PURPLE), true);
-        } else if (visual!=null && strike == Strike.BIOME && held == full / 2 && !visual.halfSent) {
+        } else if (visual!=null && strike.land() && held == full / 2 && !visual.halfSent) {
             visual.halfSent=true;
             p.displayClientMessage(ShadowSlime.text("release.soon." + breaks(strike).name().toLowerCase(Locale.ROOT)).withStyle(ChatFormatting.LIGHT_PURPLE), true);
         }
@@ -151,7 +153,7 @@ public final class Atomic {
 
     /** What the server lets it destroy. */
     public static ShadowDestruction breaks(Strike strike) {
-        return switch (strike) { case ATOMIC -> SuperPatchConfig.SHADOW_DESTRUCTION.get(); case BIOME -> SuperPatchConfig.SHADOW_RELEASE_DESTRUCTION.get(); default -> ShadowDestruction.OFF; };
+        return switch (strike) { case ATOMIC -> SuperPatchConfig.SHADOW_DESTRUCTION.get(); case BIOME -> SuperPatchConfig.SHADOW_RELEASE_DESTRUCTION.get(); case WORLD -> SuperPatchConfig.SHADOW_WORLD_DESTRUCTION.get(); default -> ShadowDestruction.OFF; };
     }
 
     /** Not this time: the box falls. */
@@ -205,11 +207,17 @@ public final class Atomic {
         ShadowDestruction how = breaks(strike);
         if (how != ShadowDestruction.OFF) CRATERS.add(strike == Strike.ATOMIC ? new Crater(p, at, SuperPatchConfig.SHADOW_ATOMIC_SIZE.get() * size, 0.45, how, strike, wait) : new Crater(p, at, radius, 0.27, how, strike, wait));
         BLASTS.add(new Blast(p, at, radius, damage, strike, box, how != ShadowDestruction.OFF, wait));
-        ShadowSlime.shelter(p, wait + (strike == Strike.BIOME ? spread + 80 : 20));
-        String effect = switch (strike) { case QUIET -> "shadow_quiet"; case ATOMIC -> "shadow_atomic"; case RECOVERY -> "shadow_recovery"; case BOX -> "shadow_box_blast"; case BIOME -> "shadow_biome"; };
-        ShadowSlime.open(p, effect, at, radius, wait);
+        ShadowSlime.shelter(p, wait + (strike.land() ? spread + 80 : 20));
+        String effect = switch (strike) { case QUIET -> "shadow_quiet"; case ATOMIC -> "shadow_atomic"; case RECOVERY -> "shadow_recovery"; case BOX -> "shadow_box_blast"; case BIOME -> "shadow_biome"; case WORLD -> "shadow_world"; };
+        List<Vec3> foes = List.of();
+        if (strike == Strike.WORLD) { // the strings find the nearest of them
+            List<LivingEntity> all = new ArrayList<>(p.level().getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(Math.min(64, radius)), e -> ShadowSlime.enemy(p, e)));
+            all.sort(java.util.Comparator.comparingDouble(e -> e.distanceToSqr(at)));
+            foes = all.stream().limit(LegendVfxCue.MAX_POINTS).map(e -> e.getBoundingBox().getCenter()).toList();
+        }
+        ShadowSlime.open(p, effect, at, radius, wait, foes);
         if (strike != Strike.QUIET && (!words || !ShadowRules.speaks(strike)))
-            p.displayClientMessage(ShadowSlime.text("strike." + switch (strike) { case RECOVERY -> "recovery"; case BOX -> "box"; case BIOME -> "biome"; default -> "atomic"; }).withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.BOLD), true);
+            p.displayClientMessage(ShadowSlime.text("strike." + switch (strike) { case RECOVERY -> "recovery"; case BOX -> "box"; case BIOME -> "biome"; case WORLD -> "almighty"; default -> "atomic"; }).withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.BOLD), true);
     }
 
     static DamageSource source(ServerPlayer by) { return new DamageSource(by.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(KIND), by, by); }
@@ -225,6 +233,8 @@ public final class Atomic {
         final int wait, spread;
         final Set<UUID> hit = new HashSet<>();
         int age;
+        /** The world buster hits harder with what it took from everybody. */
+        double gathered = 1;
 
         Blast(ServerPlayer by, Vec3 at, double radius, double damage, Strike strike, LightBox box, boolean digs, int wait) {
             this.by = by;
@@ -244,7 +254,7 @@ public final class Atomic {
             age++;
             if (by.isRemoved() || by.level() != level) return false;
             if (age < wait) { before(); return true; }
-            boolean biome = strike == Strike.BIOME;
+            boolean biome = strike.land();
             if (age == wait && digs) for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(radius + 8), e -> !ShadowSlime.enemy(by, e)))
                 e.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, spread + 240, 0, false, false)); // the ground goes, everybody else floats down
             if (biome) hover(age - wait);
@@ -259,7 +269,7 @@ public final class Atomic {
                 hit.add(e.getUUID());
                 e.invulnerableTime = 0;
                 double part = box != null ? 1 : 1 - 0.35 * Math.min(1, far / radius);
-                if (!e.hurt(source, (float) (damage * part)) || strike == Strike.QUIET) continue;
+                if (!e.hurt(source, (float) (damage * gathered * part)) || strike == Strike.QUIET) continue;
                 Vec3 away = new Vec3(e.getX() - at.x, 0, e.getZ() - at.z).normalize();
                 double push = biome ? 2.2 : 1.1;
                 e.push(away.x * push, biome ? 0.9 : 0.45, away.z * push);
@@ -273,7 +283,18 @@ public final class Atomic {
             int left = wait - age;
             if (strike == Strike.RECOVERY) return;
             if (strike != Strike.QUIET && left > ShadowRules.lead(strike) && age % 10 == 1) gather(by, strike);
-            if (age % 5 == 1) for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(Math.min(HUSH, radius * 1.2)), e -> ShadowSlime.enemy(by, e))) SlowWorld.hold(e, Math.min(6, left));
+            if (age % 5 == 1) for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(strike == Strike.WORLD ? radius : Math.min(HUSH, radius * 1.2)), e -> ShadowSlime.enemy(by, e))) SlowWorld.hold(e, Math.min(6, left));
+            if (strike == Strike.WORLD && age == (wait > ShadowRules.lead(strike) + 2 ? ShadowRules.WORLD_PULL + 20 : 2)) pull();
+        }
+
+        /** The strings take a part of the magicules of every enemy; only their number makes the blast stronger, nothing of it comes back to him. */
+        private void pull() {
+            int n = 0;
+            for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(radius), e -> ShadowSlime.enemy(by, e))) {
+                TensuraBridge.spendMagicules(e, TensuraBridge.getMagicules(e).orElse(0) * ShadowRules.WORLD_TAKES);
+                n++;
+            }
+            gathered = ShadowRules.gathered(n);
         }
 
         /** In the middle of the full release he hangs in the air, and only then goes down to what is left. */

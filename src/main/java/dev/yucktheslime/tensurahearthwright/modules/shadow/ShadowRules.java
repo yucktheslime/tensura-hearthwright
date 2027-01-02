@@ -24,7 +24,9 @@ public final class ShadowRules {
         /** All-Range, controlled: a box nobody gets out of, and all of the force stays in it. */
         BOX(60, 16, 4.0, 0.60, 150),
         /** All-Range, full release: a pillar of light that grows and grows until the land around it is gone. */
-        BIOME(80, 96, 3.0, 0.90, 600);
+        BIOME(80, 96, 3.0, 0.90, 600),
+        /** The world buster: his strings draw every energy around him up into space, he says who he is, and lets all of it fall. */
+        WORLD(100, 120, 4.5, 0.95, 900);
 
         public final int charge, rest;
         public final double radius, factor, cost;
@@ -38,7 +40,9 @@ public final class ShadowRules {
         }
 
         /** These start at the one who does it and go all the way around. */
-        public boolean around() { return this == BOX || this == BIOME || this == RECOVERY; }
+        public boolean around() { return this == BOX || this == BIOME || this == RECOVERY || this == WORLD; }
+        /** These take the land itself, and leave their master hanging in the air over what is left. */
+        public boolean land() { return this == BIOME || this == WORLD; }
     }
 
     /** The dark does not always answer. Every time it stays silent it listens a little closer. */
@@ -73,13 +77,23 @@ public final class ShadowRules {
     /** All speech stages follow the exact user-recorded separate cue lengths at 20 ticks/s. */
     public static final int I = 0;
     public static boolean allRange(Strike s) { return s == Strike.BOX || s == Strike.BIOME; }
+    /**
+     * The world buster, in ticks: the strings go out, they pull, all of it rises, he is up there with it, three lines, and then who he is. At DROP he lets go.
+     */
+    public static final int WORLD_PULL = 44, WORLD_RISE = 84, WORLD_SPACE = 116, WORLD_I = 240, WORLD_AM = 252, WORLD_NAME = 276, WORLD_HUSH = 302, WORLD_WHISPER = 308, WORLD_DROP = 332, WORLD_OPENS = 362;
+    /** When each line of the speech begins, and how long it stays. */
+    public static final int[] WORLD_LINES = {126, 163, 200};
+    public static final int WORLD_LINE = 36;
+    /** What the energy of one enemy adds to the blast, and the most that all of them add. What they lose of their own. */
+    public static final double WORLD_EACH = 0.04, WORLD_MOST = 0.5, WORLD_TAKES = 0.25;
+    public static double gathered(int foes) { return 1 + Math.min(WORLD_MOST, WORLD_EACH * Math.max(0, foes)); }
     public static int am(Strike s) { return allRange(s) ? 16 : s == Strike.ATOMIC ? 10 : 14; }
     public static int range(Strike s) { return allRange(s) ? 39 : s == Strike.RECOVERY ? 42 : -1; }
-    public static int compression(Strike s) { return allRange(s) ? 89 : s == Strike.RECOVERY ? 89 : 29; }
+    public static int compression(Strike s) { return s == Strike.WORLD ? WORLD_HUSH : allRange(s) ? 89 : s == Strike.RECOVERY ? 89 : 29; }
     /** Visual contraction; the sound bed is ducked under speech but never wholly muted. */
     public static int silence(Strike s) { return s == Strike.QUIET ? 1 : compression(s); }
-    public static int whisper(Strike s) { return s == Strike.QUIET ? 3 : allRange(s) ? 96 : s == Strike.RECOVERY ? 96 : 36; }
-    public static boolean speaks(Strike s) { return s == Strike.ATOMIC || allRange(s) || s == Strike.RECOVERY; }
+    public static int whisper(Strike s) { return s == Strike.WORLD ? WORLD_WHISPER : s == Strike.QUIET ? 3 : allRange(s) ? 96 : s == Strike.RECOVERY ? 96 : 36; }
+    public static boolean speaks(Strike s) { return s == Strike.ATOMIC || allRange(s) || s == Strike.RECOVERY || s == Strike.WORLD; }
     public static int firstDuration(Strike s) { return allRange(s) ? 9 : s == Strike.RECOVERY ? 14 : 10; }
     public static int amDuration(Strike s) { return allRange(s) ? 16 : s == Strike.RECOVERY ? 15 : 13; }
     public static int middleDuration(Strike s) { return allRange(s) ? 50 : s == Strike.RECOVERY ? 21 : 0; }
@@ -92,12 +106,12 @@ public final class ShadowRules {
         return .76;
     }
     /** The part of the picture that belongs to the blast itself starts this long before it opens. */
-    public static int lead(Strike s) { return switch (s) { case BOX -> 16; case BIOME -> 26; case RECOVERY -> 12; default -> 13; }; }
+    public static int lead(Strike s) { return switch (s) { case BOX -> 16; case BIOME -> 26; case WORLD -> WORLD_OPENS - WORLD_DROP; case RECOVERY -> 12; default -> 13; }; }
     /** From letting go until it opens; fixed sound asset lengths end just before impact. */
-    public static int wait(Strike s, boolean speech) { return !speech ? lead(s) : s == Strike.QUIET ? 26 : allRange(s) ? 116 : s == Strike.RECOVERY ? 124 : 58; }
+    public static int wait(Strike s, boolean speech) { return !speech ? lead(s) : s == Strike.WORLD ? WORLD_OPENS : s == Strike.QUIET ? 26 : allRange(s) ? 116 : s == Strike.RECOVERY ? 124 : 58; }
 
     /** Ticks its edge needs to get to the end. */
-    public static int spread(Strike strike) { return switch (strike) { case BOX -> 14; case BIOME -> 200; case RECOVERY -> 16; default -> 13; }; }
+    public static int spread(Strike strike) { return switch (strike) { case BOX -> 14; case BIOME -> 200; case WORLD -> 110; case RECOVERY -> 16; default -> 13; }; }
 
     /** When each of the three surges of the full release begins, as part of its whole way. */
     public static final double[] SURGE = {0, 0.28, 0.60};
@@ -106,6 +120,7 @@ public final class ShadowRules {
     /** How far the edge of a blast has come. t: 0 to 1 over its whole way. The full release gets bigger, and bigger, and bigger. */
     public static double front(Strike strike, double t) {
         t = Math.max(0, Math.min(1, t));
+        if (strike == Strike.WORLD) return 1 - Math.pow(1 - t, 1.7); // one breath, never stopping
         if (strike != Strike.BIOME) return 1 - (1 - t) * (1 - t);
         double far = 0;
         for (int i = 0; i < SURGE.length; i++) {

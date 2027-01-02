@@ -140,7 +140,9 @@ public final class ShadowSlime {
     static void show(ServerPlayer p, String effect, Vec3 at, double radius, List<Vec3> places) { show(p, effect, false, at, radius, p.getBbHeight(), places); }
 
     /** One of the Atomics, from the moment the key was let go. wait: ticks until it opens; words, sounds and light all count from here. */
-    static void open(ServerPlayer p, String effect, Vec3 at, double radius, int wait) { show(p, effect, false, at, radius, wait, List.of()); }
+    static void open(ServerPlayer p, String effect, Vec3 at, double radius, int wait) { open(p, effect, at, radius, wait, List.of()); }
+    /** places: everybody whose energy is taken. */
+    static void open(ServerPlayer p, String effect, Vec3 at, double radius, int wait, List<Vec3> places) { show(p, effect, false, at, radius, wait, places); }
 
     private static void show(ServerPlayer p, String effect, boolean follow, Vec3 at, double radius, float height, List<Vec3> places) {
         Vec3 look = p.getLookAngle();
@@ -153,7 +155,7 @@ public final class ShadowSlime {
         }
         LegendVfxPayload.sendNear(p.serverLevel(), new LegendVfxCue(effect, LegendVfxCue.HIT, p.getId(), follow ? p.getId() : -1, p.getX(), p.getY(), p.getZ(), p.getBbHeight(),
             at.x, at.y, at.z, height, p.getBbWidth(), (float) radius, (float) Math.toDegrees(Math.atan2(look.z, look.x)), p.getRandom().nextInt(), points),
-            effect.equals("shadow_biome") || effect.equals("shadow_charge") && radius >= 3 ? 640 : 80 + radius);
+            effect.equals("shadow_biome") || effect.equals("shadow_world") || effect.equals("shadow_charge") && radius >= 3 ? 640 : 80 + radius);
     }
 
     /** Someone the shadow may strike: a real enemy, never a player, a villager, or anybody who belongs to a player. */

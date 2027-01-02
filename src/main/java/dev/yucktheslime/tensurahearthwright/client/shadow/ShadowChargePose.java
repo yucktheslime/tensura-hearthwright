@@ -41,9 +41,20 @@ public final class ShadowChargePose {
     /** Native model pose and native item-in-hand layer use the same arm. */
     public static boolean applyModel(HumanoidModel<?> model, LivingEntity entity){
         if(!(entity instanceof Player p))return false;
+        if(almighty(model,p))return true;
         HumanoidArm arm=bladeArm(p);double t=age(p);
         if(arm==null||t<0||t>=LENGTH)return false;
         apply(model,p,arm,t);
+        return true;
+    }
+    /** The world buster: his arms hold the strings, then the ball over him, then the point, and then let go. Same arms for both player models. */
+    private static boolean almighty(HumanoidModel<?> model, Player p){
+        double[] a=ShadowStage.almighty(p,Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false));
+        if(a==null||a[4]<=0)return false;
+        float k=(float)a[4];
+        model.rightArm.xRot+=((float)a[0]-model.rightArm.xRot)*k;model.rightArm.yRot*=1-k;model.rightArm.zRot+=((float)a[1]-model.rightArm.zRot)*k;
+        model.leftArm.xRot+=((float)a[2]-model.leftArm.xRot)*k;model.leftArm.yRot*=1-k;model.leftArm.zRot+=(-(float)a[3]-model.leftArm.zRot)*k;
+        if(model instanceof PlayerModel<?> m){m.rightSleeve.copyFrom(model.rightArm);m.leftSleeve.copyFrom(model.leftArm);}
         return true;
     }
     private static void apply(HumanoidModel<?> model, Player p, HumanoidArm arm, double t){

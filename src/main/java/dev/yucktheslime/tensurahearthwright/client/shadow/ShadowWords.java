@@ -26,6 +26,7 @@ public final class ShadowWords {
     /** wait: ticks from letting go until it opens. */
     public static List<Word> at(Strike s, double age, double wait) {
         List<Word> out = new ArrayList<>();
+        if (s == Strike.WORLD) return world(age, wait);
         if (s == null || wait < ShadowRules.lead(s) + 2) return out;
         double quiet = ShadowRules.silence(s), whisper = ShadowRules.whisper(s);
         boolean lesson = s == Strike.BOX || s == Strike.BIOME;
@@ -52,6 +53,45 @@ public final class ShadowWords {
         return out;
     }
 
+    /** I AM stands over everything, then the name, which is in the other picture, and then the last word as quietly as ever. */
+    private static List<Word> world(double age, double wait) {
+        List<Word> out = new ArrayList<>();
+        if (wait < ShadowRules.lead(Strike.WORLD) + 2) return out;
+        double cut = 1 - clamp(age - ShadowRules.WORLD_HUSH), aside = ease((age - ShadowRules.WORLD_NAME + 4) / 7), size = .30 * (1 - .42 * aside), up = -.05 - .20 * aside;
+        if (cut > 0) {
+            slam(out, 0, 256, age - ShadowRules.WORLD_I, -.33 * (1 - .42 * aside), up, size, cut);
+            slam(out, 256, 768, age - ShadowRules.WORLD_AM, .10 * (1 - .42 * aside), up, size, cut);
+        }
+        double q = age - ShadowRules.WORLD_WHISPER;
+        if (q >= 0) {
+            double come = .28 + .72 * clamp(q / 12), burn = clamp((age - ShadowRules.WORLD_DROP) / 8), high = .19 * (1 + .35 * burn), aspect = 1024 / 192.0;
+            int w = (int) Math.round(1024 * come);
+            if (burn < 1) out.add(new Word(0, 384, w, 192, -high * aspect / 2 + high * aspect * come / 2, .24, high, ease(q / 3) * .95 * (1 - burn)));
+        }
+        return out;
+    }
+
+    /** The speech of the world buster, from the picture textures/gui/shadow/speech.png: three lines, each coming while it is said, and THE ALMIGHTY. */
+    public static final int SPEECH_WIDE = 1024, SPEECH_HIGH = 512;
+    public static List<Word> speech(Strike s, double age, double wait) {
+        List<Word> out = new ArrayList<>();
+        if (s != Strike.WORLD || wait < ShadowRules.lead(s) + 2) return out;
+        for (int i = 0; i < ShadowRules.WORLD_LINES.length; i++) {
+            double q = age - ShadowRules.WORLD_LINES[i];
+            if (q < 0 || q >= ShadowRules.WORLD_LINE) continue;
+            double come = .06 + .94 * clamp(q / (i == 0 ? 21 : 16)), high = .125, aspect = SPEECH_WIDE / 96.0;
+            int w = (int) Math.round(SPEECH_WIDE * come);
+            out.add(new Word(0, i * 96, w, 96, -high * aspect / 2 + high * aspect * come / 2, .33, high, ease(q / 4) * (1 - ease((q - ShadowRules.WORLD_LINE + 6) / 6))));
+        }
+        double q = age - ShadowRules.WORLD_NAME, cut = 1 - clamp(age - ShadowRules.WORLD_HUSH);
+        if (q >= 0 && cut > 0) {
+            double grow = 1 + .9 * Math.exp(-q / 1.3), shake = .012 * Math.exp(-q / 5);
+            out.add(new Word(0, 288, SPEECH_WIDE, 224, shake * Math.sin(q * 5.3), .10 + shake * Math.cos(q * 6.1), .27 * grow, clamp(.4 + q) * cut));
+            if (q < 14) out.add(new Word(0, 288, SPEECH_WIDE, 224, 0, .10, .27 * (1 + .035 * q), .45 * (1 - q / 14) * cut)); // and it rings
+        }
+        return out;
+    }
+
     private static void slam(List<Word> out, int u, int w, double t, double x, double y, double size, double alpha) {
         if (t < 0) return;
         double grow = 1 + .55 * Math.exp(-t / 1.1), shake = .016 * Math.exp(-t / 5) + .0016;
@@ -61,7 +101,7 @@ public final class ShadowWords {
     /** The black bars above and below, as part of the screen height. life: how long the whole effect goes on. */
     public static double bars(Strike s, double age, double wait, double life) {
         if (s == null || !ShadowRules.speaks(s) || wait < ShadowRules.lead(s) + 2) return 0;
-        double out = s == Strike.BIOME ? life - 24 : wait + 18;
+        double out = s.land() ? life - 24 : wait + 18;
         return .095 * ease(age / 9) * (1 - ease((age - out) / 14));
     }
 }

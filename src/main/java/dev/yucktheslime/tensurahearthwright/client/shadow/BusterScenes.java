@@ -284,7 +284,7 @@ public final class BusterScenes extends GlowPieces {
     }
     private static double[] globe(double[] c, double r, double f, double g) { return p(c[0] + Math.cos(g) * Math.cos(f) * r, c[1] + Math.sin(f) * r, c[2] + Math.sin(g) * Math.cos(f) * r); }
     // ---- planets out of blocks ----
-    private static double wave3(double x, double y, double z, int k) { return Math.sin(x * 2.3 + k * 1.7) * Math.cos(z * 2.9 - k) + .7 * Math.sin(y * 3.7 + x * 1.9 + k * 2.3) + .45 * Math.cos(z * 6.1 + y * 4.3 + k) * Math.sin(x * 5.7); }
+    static double wave3(double x, double y, double z, int k) { return Math.sin(x * 2.3 + k * 1.7) * Math.cos(z * 2.9 - k) + .7 * Math.sin(y * 3.7 + x * 1.9 + k * 2.3) + .45 * Math.cos(z * 6.1 + y * 4.3 + k) * Math.sin(x * 5.7); }
     /** One big cube of n blocks a side that turns slowly. eat: how much of it the dark has taken, block by block. kind 0 is home. */
     private void cube(double[] C, double s, int kind, double eat, int n) {
         double yaw = clock * .010 + .55 + kind * 1.3, tip = .42 + .12 * Math.sin(kind * 2.1), cy = Math.cos(yaw), sy = Math.sin(yaw), ct = Math.cos(tip), st = Math.sin(tip); double[][] ax = {turned(1, 0, 0, cy, sy, ct, st), turned(0, 1, 0, cy, sy, ct, st), turned(0, 0, 1, cy, sy, ct, st)}; double[] sun = unit(add(add(p(0, 0, 0), ax[1], 0), p(-rx * .55 + ux * .65, -ry * .55 + uy * .65, -rz * .55 + uz * .65), 1)), toward = unit(sub(cam(), C)); sun = unit(add(sun, toward, .55));

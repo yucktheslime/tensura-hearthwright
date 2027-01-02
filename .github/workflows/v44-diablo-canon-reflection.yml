@@ -1,7 +1,7 @@
 name: Tensura Darkness and Hypnos native reflection
 on:
   push:
-    branches: [rodwave/v50-tensura-status-native, cursor/diablo-visual-rework-9732, claude/diablo-cutscenes]
+    branches: [rodwave/v50-tensura-status-native, cursor/diablo-visual-rework-9732, claude/diablo-cutscenes, claude/slime-world-buster]
   pull_request:
     branches: [main]
 permissions:
@@ -107,6 +107,8 @@ jobs:
           "$JAVA_HOME/bin/java" -cp "$RUNNER_TEMP/diablo-rules" dev.yucktheslime.tensurahearthwright.client.shadow.DiabloFluidSceneTest
           "$JAVA_HOME/bin/javac" -d "$RUNNER_TEMP/diablo-rules" -cp "$RUNNER_TEMP/diablo-rules" "$d/client/shadow/BusterCamera.java" "$d/client/shadow/BusterScenes.java" verification/diablo-combat-v31/BusterFilmTest.java
           "$JAVA_HOME/bin/java" -cp "$RUNNER_TEMP/diablo-rules" dev.yucktheslime.tensurahearthwright.client.shadow.BusterFilmTest
+          "$JAVA_HOME/bin/javac" -d "$RUNNER_TEMP/diablo-rules" -cp "$RUNNER_TEMP/diablo-rules" "$d/modules/weapons/LegendVfxCue.java" "$d"/client/shadow/{AlmightyCamera,AlmightyScenes,ShadowWords}.java verification/diablo-combat-v31/AlmightyTest.java
+          "$JAVA_HOME/bin/java" -cp "$RUNNER_TEMP/diablo-rules" dev.yucktheslime.tensurahearthwright.client.shadow.AlmightyTest
           "$JAVA_HOME/bin/java" -cp "$RUNNER_TEMP/diablo-rules" dev.yucktheslime.tensurahearthwright.modules.crossreverie.DiabloTerrainOrderTest
           "$JAVA_HOME/bin/java" -cp "$RUNNER_TEMP/diablo-rules" dev.yucktheslime.tensurahearthwright.client.shadow.DiabloHitSceneTest
           "$JAVA_HOME/bin/java" -cp "$RUNNER_TEMP/diablo-rules" dev.yucktheslime.tensurahearthwright.client.shadow.DiabloSigilSceneTest

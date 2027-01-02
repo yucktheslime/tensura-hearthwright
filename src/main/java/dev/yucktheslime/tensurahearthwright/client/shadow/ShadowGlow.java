@@ -78,6 +78,7 @@ public final class ShadowGlow {
     private static final Map<Player, float[]> WINGS = new WeakHashMap<>();
     private static final GlowMesh MESH = new GlowMesh();
     private static final GlowScenes SCENES = new GlowScenes(MESH);
+    private static final AlmightyScenes ALMIGHTY = new AlmightyScenes(MESH);
 
     /** Only to reach the game's own building blocks for render states. */
     private static final class Types extends RenderStateShard {
@@ -209,6 +210,7 @@ public final class ShadowGlow {
     }
 
     public static void onRenderLevelStage(RenderLevelStageEvent event) {
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_WEATHER) { almighty(event); return; }
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
         AnimationDiagnostics.frameBoundary();
         Minecraft mc = Minecraft.getInstance();
@@ -236,7 +238,7 @@ public final class ShadowGlow {
           if (pass == 1) for (Player p : mc.level.players()) stays(p, event.getCamera().getEntity() == p && eyes, partial, now, cam, full);
           for (int i = ACTIVE.size() - 1; i >= 0; i--) {
             Active a = ACTIVE.get(i);
-            if ((a.priority(local) >= 2) != (pass == 0)) continue;
+            if ((a.priority(local) >= 2) != (pass == 0) || a.cue.power().equals("shadow_world")) continue; // that one is drawn after the clouds
             float running = now - a.start + partial;
             double age = a.age(now + partial);
             Vec3 moved = Vec3.ZERO;
@@ -260,19 +262,72 @@ public final class ShadowGlow {
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         images(mc, pose, buffers, partial, now, cam);
         Matrix4f m = pose.last().pose();
-        for (int list = 0; list < GlowMesh.LISTS; list++) {
-            int count = MESH.quads[list] * 4;
-            if (count == 0) continue;
-            VertexConsumer out = buffers.getBuffer(Types.ALL[list]);
-            float[] p = MESH.at[list];
-            int[] c = MESH.argb[list];
-            for (int v = 0, i = 0; v < count; v++, i += 5) {
-                int a = c[v] >>> 24, k = list == GlowMesh.LIGHT ? a : 255; // light gets weaker by getting darker, see make_glow.py
-                out.addVertex(m, p[i], p[i + 1], p[i + 2]).setUv(p[i + 3], p[i + 4]).setColor((c[v] >> 16 & 255) * k / 255, (c[v] >> 8 & 255) * k / 255, (c[v] & 255) * k / 255, list == GlowMesh.LIGHT ? 255 : a);
-            }
-            buffers.endBatch(Types.ALL[list]);
-        }
+        for (int list = 0; list < GlowMesh.LISTS; list++) flush(buffers, m, list);
         diagnostic.complete();
+        }
+    }
+
+    private static void flush(MultiBufferSource.BufferSource buffers, Matrix4f m, int list) {
+        int count = MESH.quads[list] * 4;
+        if (count == 0) return;
+        VertexConsumer out = buffers.getBuffer(Types.ALL[list]);
+        float[] p = MESH.at[list];
+        int[] c = MESH.argb[list];
+        for (int v = 0, i = 0; v < count; v++, i += 5) {
+            int a = c[v] >>> 24, k = list == GlowMesh.LIGHT ? a : 255; // light gets weaker by getting darker, see make_glow.py
+            out.addVertex(m, p[i], p[i + 1], p[i + 2]).setUv(p[i + 3], p[i + 4]).setColor((c[v] >> 16 & 255) * k / 255, (c[v] >> 8 & 255) * k / 255, (c[v] & 255) * k / 255, list == GlowMesh.LIGHT ? 255 : a);
+        }
+        buffers.endBatch(Types.ALL[list]);
+    }
+
+    /** The world buster comes after the clouds, or they would lie over its stars. Out there he himself is drawn a second time, between the black and the light. */
+    private static void almighty(RenderLevelStageEvent event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || ACTIVE.isEmpty()) return;
+        float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        long now = mc.level.getGameTime();
+        Vec3 cam = event.getCamera().getPosition();
+        for (Active a : List.copyOf(ACTIVE)) {
+            if (!a.cue.power().equals("shadow_world") || a.expired(mc.level, now + partial)) continue;
+            double age = a.age(now + partial);
+            boolean film = ShadowStage.watches(a.cue), space = film && AlmightyCamera.space(age, a.cue.height());
+            if (!film && cam.distanceTo(new Vec3(a.cue.tx(), a.cue.ty(), a.cue.tz())) - a.cue.radius() > 700) continue;
+            Vector3f left = event.getCamera().getLeftVector(), up = event.getCamera().getUpVector();
+            int particles = mc.options.particles().get().getId();
+            MESH.clear();
+            ALMIGHTY.camX = cam.x; ALMIGHTY.camY = cam.y; ALMIGHTY.camZ = cam.z;
+            ALMIGHTY.rx = -left.x(); ALMIGHTY.ry = -left.y(); ALMIGHTY.rz = -left.z();
+            ALMIGHTY.ux = up.x(); ALMIGHTY.uy = up.y(); ALMIGHTY.uz = up.z();
+            ALMIGHTY.calm = mc.options.hideLightningFlash().get();
+            ALMIGHTY.cosmeticDebris = dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.SHADOW_DEBRIS.get();
+            ALMIGHTY.quality = particles == 0 ? 1 : particles == 1 ? .65 : .4;
+            ALMIGHTY.film = film; ALMIGHTY.space = space;
+            ALMIGHTY.draw(a.cue, a.floor, age);
+            MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+            Matrix4f m = event.getPoseStack().last().pose();
+            flush(buffers, m, GlowMesh.DARK);
+            flush(buffers, m, GlowMesh.SOLID);
+            if (space && mc.level.getEntity(a.cue.holder()) instanceof Player p) himself(mc, event.getPoseStack(), buffers, p, a.cue, cam, partial);
+            flush(buffers, m, GlowMesh.LIGHT);
+        }
+    }
+
+    private static void himself(Minecraft mc, PoseStack pose, MultiBufferSource.BufferSource buffers, Player p, LegendVfxCue cue, Vec3 cam, float partial) {
+        PoseStack local = ShadowRenderPose.copy(pose);
+        local.translate(cue.tx() - cam.x, cue.ty() + AlmightyCamera.HIGH - cam.y, cue.tz() - cam.z);
+        @SuppressWarnings("unchecked") EntityRenderer<Player> renderer = (EntityRenderer<Player>) mc.getEntityRenderDispatcher().getRenderer(p);
+        float yaw = cue.yaw() - 90, body = p.yBodyRot, bodyOld = p.yBodyRotO, head = p.yHeadRot, headOld = p.yHeadRotO, look = p.getXRot(), lookOld = p.xRotO;
+        p.yBodyRot = p.yBodyRotO = p.yHeadRot = p.yHeadRotO = yaw;
+        p.setXRot(0);
+        p.xRotO = 0;
+        try (var diagnostic = AnimationDiagnostics.begin("shadow-almighty", p, local, renderer)) {
+            renderer.render(p, yaw, partial, local, buffers, LightTexture.FULL_BRIGHT);
+            buffers.endBatch();
+            diagnostic.complete();
+        } finally {
+            p.yBodyRot = body; p.yBodyRotO = bodyOld; p.yHeadRot = head; p.yHeadRotO = headOld;
+            p.setXRot(look);
+            p.xRotO = lookOld;
         }
     }
 
@@ -358,6 +413,7 @@ public final class ShadowGlow {
                     for (double at : ShadowRules.SURGE) { double q = e - at * ShadowRules.spread(ShadowRules.Strike.BIOME); if (q >= 0) k = Math.max(k, (1.7 + 1.2 * at) * Math.exp(-q / 30)); }
                     yield k * Mth.clamp(1.15 - far / (r * 4), 0, 1);
                 }
+                case "shadow_world" -> ShadowStage.watches(a.cue) && AlmightyCamera.space(t, a.cue.height()) ? 0 : (e < 0 ? .25 * Mth.clamp((t - ShadowRules.WORLD_PULL) / 20, 0, 1) * Mth.clamp((ShadowRules.WORLD_HUSH - t) / 8, 0, 1) : 1.9 * Math.exp(-e / 46)) * Mth.clamp(1.15 - far / (r * 4), 0, 1);
                 case "shadow_box_blast" -> (e < 0 ? 0 : 1.3 * Math.exp(-e / 18)) * Mth.clamp(1.2 - far / (r * 3), 0, 1);
                 case "shadow_atomic" -> (e < 0 ? 0 : 1.1 * Math.exp(-e / 9)) * Mth.clamp(1.2 - far / (r * 4), 0, 1);
                 case "shadow_charge" -> a.cue.radius() >= 3 ? .35 * Mth.clamp((time - a.start) / 130, 0, 1) * (1 - SCENES.hush) * Mth.clamp(1.2 - far / 40, 0, 1) : 0;

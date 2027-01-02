@@ -858,28 +858,141 @@
       }
     ]
   },
-  "diablo_abyssal_throne_charge": {"sounds":[{"name":"minecraft:block.beacon.activate","type":"event","stream":false}]},
-  "diablo_abyssal_throne_release": {"sounds":[{"name":"tensura_hearthwright:cross_reverie/abyssal_throne_release","attenuation_distance":96}]},
-  "diablo_abyssal_throne_impact": {"sounds":[{"name":"tensura_hearthwright:cross_reverie/abyssal_throne_impact","attenuation_distance":96}]},
-  "diablo_black_well_charge": {"sounds":[{"name":"tensura_hearthwright:cross_reverie/gravity_abyss_charge","attenuation_distance":32}]},
-  "diablo_black_well_release": {"sounds":[{"name":"tensura_hearthwright:cross_reverie/gravity_abyss_release","attenuation_distance":32}]},
-  "diablo_black_well_impact": {"sounds":[{"name":"tensura_hearthwright:cross_reverie/gravity_abyss_impact","attenuation_distance":64}]},
-  "diablo_multiplex_magic_charge": {"sounds":[{"name":"minecraft:block.beacon.activate","type":"event","stream":false}]},
-  "diablo_multiplex_magic_release": {"sounds":[{"name":"minecraft:entity.warden.sonic_charge","type":"event","stream":false}]},
-  "diablo_multiplex_magic_impact": {"sounds":[{"name":"minecraft:entity.generic.explode","type":"event","stream":false}]},
-  "diablo_matoi_izuna_charge": {"sounds":[{"name":"minecraft:block.beacon.power_select","type":"event","stream":false}]},
-  "diablo_matoi_izuna_release": {"sounds":[{"name":"minecraft:entity.lightning_bolt.impact","type":"event","stream":false}]},
-  "diablo_matoi_izuna_impact": {"sounds":[{"name":"minecraft:entity.lightning_bolt.thunder","type":"event","stream":false}]},
-  "diablo_heavens_fall_release": {"sounds":[{"name":"minecraft:block.stone.place","type":"event","stream":false}]},
-  "diablo_heavens_fall_impact": {"sounds":[{"name":"minecraft:block.stone.break","type":"event","stream":false}]},
+  "diablo_abyssal_throne_charge": {
+    "sounds": [
+      {
+        "name": "minecraft:block.beacon.activate",
+        "type": "event",
+        "stream": false
+      }
+    ]
+  },
+  "diablo_abyssal_throne_release": {
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:cross_reverie/abyssal_throne_release",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "diablo_abyssal_throne_impact": {
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:cross_reverie/abyssal_throne_impact",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "diablo_black_well_charge": {
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:cross_reverie/gravity_abyss_charge",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "diablo_black_well_release": {
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:cross_reverie/gravity_abyss_release",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "diablo_black_well_impact": {
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:cross_reverie/gravity_abyss_impact",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "diablo_multiplex_magic_charge": {
+    "sounds": [
+      {
+        "name": "minecraft:block.beacon.activate",
+        "type": "event",
+        "stream": false
+      }
+    ]
+  },
+  "diablo_multiplex_magic_release": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.sonic_charge",
+        "type": "event",
+        "stream": false
+      }
+    ]
+  },
+  "diablo_multiplex_magic_impact": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.generic.explode",
+        "type": "event",
+        "stream": false
+      }
+    ]
+  },
+  "diablo_matoi_izuna_charge": {
+    "sounds": [
+      {
+        "name": "minecraft:block.beacon.power_select",
+        "type": "event",
+        "stream": false
+      }
+    ]
+  },
+  "diablo_matoi_izuna_release": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.lightning_bolt.impact",
+        "type": "event",
+        "stream": false
+      }
+    ]
+  },
+  "diablo_matoi_izuna_impact": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.lightning_bolt.thunder",
+        "type": "event",
+        "stream": false
+      }
+    ]
+  },
+  "diablo_heavens_fall_release": {
+    "sounds": [
+      {
+        "name": "minecraft:block.stone.place",
+        "type": "event",
+        "stream": false
+      }
+    ]
+  },
+  "diablo_heavens_fall_impact": {
+    "sounds": [
+      {
+        "name": "minecraft:block.stone.break",
+        "type": "event",
+        "stream": false
+      }
+    ]
+  },
   "diablo_dark_bullet_release": {
     "sounds": [
-      {"name": "tensura_hearthwright:cross_reverie/dark_arc_seek_release", "stream": false}
+      {
+        "name": "tensura_hearthwright:cross_reverie/dark_arc_seek_release",
+        "stream": false
+      }
     ]
   },
   "diablo_dark_bullet_impact": {
     "sounds": [
-      {"name": "tensura_hearthwright:cross_reverie/dark_arc_seek_impact", "stream": false}
+      {
+        "name": "tensura_hearthwright:cross_reverie/dark_arc_seek_impact",
+        "stream": false
+      }
     ]
   },
   "diablo_apocalypse_abyss_charge": {
@@ -930,10 +1043,121 @@
       }
     ]
   },
- "diablo_lightning_bullet_charge": {"sounds":[{"name":"minecraft:block.beacon.power_select","type":"event","stream":false}]},
- "diablo_lightning_bullet_release": {"sounds":[{"name":"minecraft:entity.firework_rocket.launch","type":"event","stream":false}]},
- "diablo_lightning_bullet_impact": {"sounds":[{"name":"minecraft:entity.lightning_bolt.impact","type":"event","stream":false}]},
- "diablo_aero_shredder_charge": {"sounds":[{"name":"minecraft:block.beacon.ambient","type":"event","stream":false}]},
- "diablo_aero_shredder_release": {"sounds":[{"name":"minecraft:entity.ender_dragon.flap","type":"event","stream":false}]},
- "diablo_aero_shredder_impact": {"sounds":[{"name":"minecraft:entity.generic.explode","type":"event","stream":false}]}
+  "diablo_lightning_bullet_charge": {
+    "sounds": [
+      {
+        "name": "minecraft:block.beacon.power_select",
+        "type": "event",
+        "stream": false
+      }
+    ]
+  },
+  "diablo_lightning_bullet_release": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.firework_rocket.launch",
+        "type": "event",
+        "stream": false
+      }
+    ]
+  },
+  "diablo_lightning_bullet_impact": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.lightning_bolt.impact",
+        "type": "event",
+        "stream": false
+      }
+    ]
+  },
+  "diablo_aero_shredder_charge": {
+    "sounds": [
+      {
+        "name": "minecraft:block.beacon.ambient",
+        "type": "event",
+        "stream": false
+      }
+    ]
+  },
+  "diablo_aero_shredder_release": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.ender_dragon.flap",
+        "type": "event",
+        "stream": false
+      }
+    ]
+  },
+  "diablo_aero_shredder_impact": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.generic.explode",
+        "type": "event",
+        "stream": false
+      }
+    ]
+  },
+  "shadow.almighty_strings": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.almighty_strings",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/almighty_strings",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "shadow.almighty_space": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.almighty_space",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/almighty_space",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "shadow.almighty_line": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.almighty_line",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/almighty_line",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "shadow.almighty_name": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.almighty_name",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/almighty_name",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "shadow.almighty_fall": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.almighty_fall",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/almighty_fall",
+        "attenuation_distance": 400
+      }
+    ]
+  },
+  "shadow.almighty_blast": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.almighty_blast",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/almighty_blast",
+        "attenuation_distance": 640
+      }
+    ]
+  },
+  "shadow.voice_all_range_the": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.voice_the",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/voice_all_range_the",
+        "stream": false
+      }
+    ]
+  }
 }

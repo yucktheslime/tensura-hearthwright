@@ -27,10 +27,13 @@ public enum Move {
     SLOW("slow", 0, 0.10, 40),
     VANISH("vanish", 0, 0.04, 30),
     SENSE("sense", ShadowRules.BLADE, 0.01, 10),
-    AFTERIMAGE("afterimage", ShadowRules.SUIT, 0.05, 25);
+    AFTERIMAGE("afterimage", ShadowRules.SUIT, 0.05, 25),
+
+    /** The world buster. Both paths have it once they are whole. Its place is the last one everywhere, so that no saved mode changes its meaning. */
+    ALMIGHTY("almighty", ShadowRules.WHOLE, Strike.WORLD);
 
     /** The three skills these are sorted into. */
-    public static final List<Move> LIGHT = List.of(ATOMIC, ALL_RANGE, ALL_RANGE_RELEASE, RECOVERY), SLIME = List.of(ARMS, FORM, WHIRL, BULLETS, CHAINS, THREADS, WINGS, DRAGONS), MIND = List.of(SLOW, AFTERIMAGE, VANISH, SENSE);
+    public static final List<Move> LIGHT = List.of(ATOMIC, ALL_RANGE, ALL_RANGE_RELEASE, RECOVERY, ALMIGHTY), SLIME = List.of(ARMS, FORM, WHIRL, BULLETS, CHAINS, THREADS, WINGS, DRAGONS), MIND = List.of(SLOW, AFTERIMAGE, VANISH, SENSE);
 
     public final String id;
     public final int step, rest;
