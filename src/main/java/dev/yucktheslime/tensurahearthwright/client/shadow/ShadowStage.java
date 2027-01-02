@@ -52,8 +52,12 @@ public final class ShadowStage {
     /** How near one has to be to have the words of somebody else on the screen. */
     private static final double READS = 64;
 
-    private record Running(LegendVfxCue cue, Strike strike, ClientLevel level, long start) {
-        double age(float partial) { return level.getGameTime() - start + partial; }
+    private static final class Running {
+        final LegendVfxCue cue; final Strike strike; final ClientLevel level;
+        /** Counted here and not read from the clock of the world, which the server may set back or forward: the words are heard in ticks, too. */
+        int ticks;
+        Running(LegendVfxCue cue, Strike strike, ClientLevel level) { this.cue = cue; this.strike = strike; this.level = level; }
+        double age(float partial) { return ticks + partial; }
         boolean mine() { return Minecraft.getInstance().player != null && cue.holder() == Minecraft.getInstance().player.getId(); }
     }
     private static final List<Running> RUNNING = new ArrayList<>();
@@ -88,7 +92,7 @@ public final class ShadowStage {
         Strike s = GlowScenes.strike(cue);
         Minecraft mc = Minecraft.getInstance();
         if (s == null || mc.player == null) return;
-        Running r = new Running(cue, s, level, level.getGameTime());
+        Running r = new Running(cue, s, level);
         RUNNING.add(r);
         boolean mine = r.mine();
         int wait = Math.round(cue.height());
@@ -370,8 +374,9 @@ public final class ShadowStage {
     public static void onTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         HUMS.entrySet().removeIf(e -> e.getKey().level()!=mc.level || e.getValue().isStopped());
+        if (mc.level != null && !mc.isPaused() && mc.level.tickRateManager().runsNormally()) { ShadowGlow.keep(mc.level); for (Running r : RUNNING) r.ticks++; }
         if (RUNNING.isEmpty() && film == null) return;
-        RUNNING.removeIf(r -> r.level != mc.level || r.age(0) < 0 || r.age(0) > r.cue.life());
+        RUNNING.removeIf(r -> r.level != mc.level || r.age(0) > r.cue.life());
         boolean sneaks = mc.options.keyShift.isDown();
         if (film != null && (film.strike == Strike.WORLD || film.strike == Strike.GALAXY) && film.age(0) >= film.cue.height() + (film.strike == Strike.WORLD ? AlmightyCamera.BACK : GalaxyCamera.BACK)) { back = film.cue; cut(); }
         if (film != null && (!RUNNING.contains(film) || mc.player == null || !mc.player.isAlive() || mc.getCameraEntity() != mc.player || sneaks && !sneaked)) cut();

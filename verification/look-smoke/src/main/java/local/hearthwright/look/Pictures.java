@@ -152,7 +152,8 @@ public final class Pictures {
             case 21 -> { if (t == 3) server(mc, Pictures::spirits); if (t == 1) server(mc, p -> { commands(p, "kill @e[type=!player]", "gamemode survival", "effect give @s minecraft:resistance 600 4 true"); p.teleportTo(p.serverLevel(), x, y, z, 0, 4); });
                 if (t == 60) { mc.options.hideGui = false; server(mc, p -> { for (int i = 0; i < 9; i++) stands(p, i % 2 == 0 ? "minecraft:husk" : "minecraft:skeleton", x + Math.cos(i * 2.4) * (7 + 3 * i), z + Math.sin(i * 2.4) * (7 + 3 * i), 180); stands(p, "minecraft:warden", x + 12, z + 14, 180); stands(p, "minecraft:cow", x - 10, z + 8, 0); stands(p, "minecraft:villager", x + 9, z - 7, 0); }); }
                 if (t == 90) { count(mc, "before"); film(mc, "almighty", 4); }
-                if (t == 94) server(mc, p -> dev.yucktheslime.tensurahearthwright.modules.shadow.Atomic.release(p, dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowRules.Strike.GALAXY, 1));
+                if (t == 94) server(mc, p -> { dev.yucktheslime.tensurahearthwright.modules.shadow.Atomic.release(p, dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowRules.Strike.GALAXY, 1);
+                    p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetTimePacket(p.level().getGameTime() - 6, p.level().getDayTime(), true)); say("the clock was set back"); }); // as a slow server does
                 if (t == 94 + 300) count(mc, "while he speaks"); if (t == 94 + 880) { count(mc, "after"); film(mc, null, 0); say("almighty filmed " + filmed + ", camera is " + mc.options.getCameraType()); }
                 if (t == 94 + 950) { say("he is at " + mc.player.position() + " health " + mc.player.getHealth()); picture(mc, "almighty-after"); say("FINISHED"); Runtime.getRuntime().halt(0); } }
             default -> { }

@@ -46,6 +46,8 @@ public final class ShadowGlow {
     private ShadowGlow() {}
 
     private static final int MOST = 32;
+    /** So far the clock may be set back without anything being over. */
+    private static final int JUMP = 100;
 
     private static final class Active {
         LegendVfxCue cue; ClientLevel level; Circuit floor;
@@ -54,10 +56,12 @@ public final class ShadowGlow {
         long start, renewal, finish = Long.MAX_VALUE;
         float held; long image; Vec3 last = Vec3.ZERO;
         int progress, flourishDirection;
+        /** Ticks it has really been there. The clock of the world is set by the server and may jump; what is seen and heard may not. */
+        long ticks;
         boolean charge() { return cue.power().equals("shadow_charge"); }
-        double age(double now) { return now - start - (charge() ? 0 : held); }
+        double age(double now) { return Math.max(0, now - start) - (charge() ? 0 : held); }
         double life() { return charge() ? Math.min(renewal - start + LegendVfxCue.life("shadow_charge",LegendVfxCue.HIT), finish == Long.MAX_VALUE ? Double.POSITIVE_INFINITY : finish - start) : cue.life(); }
-        boolean expired(ClientLevel current, double now) { return level != current || now < start || age(now) >= life(); }
+        boolean expired(ClientLevel current, double now) { return level != current || now < start - JUMP || age(now) >= life(); }
         int priority(int local) {
             int p = GlowScenes.strike(cue) != null ? 1 : 0;
             return cue.holder() == local && local >= 0 && (charge() || p > 0) ? 2 + p : p;
@@ -99,6 +103,18 @@ public final class ShadowGlow {
         }
 
         static final RenderType[] ALL = {make("veil", false, false), make("slime", false, true), make("light", true, true)};
+    }
+
+    /** Once in every tick of the game: when the server has set the clock, everything that runs moves with it. */
+    static void keep(ClientLevel level) {
+        long now = level.getGameTime();
+        for (Active a : ACTIVE) {
+            if (a.level != level) continue;
+            long by = now - ++a.ticks - a.start;
+            if (by == 0) continue;
+            a.start += by; a.renewal += by;
+            if (a.finish != Long.MAX_VALUE) a.finish += by;
+        }
     }
 
     public static void accept(ClientLevel level, LegendVfxCue cue) {
@@ -171,6 +187,7 @@ public final class ShadowGlow {
         boolean there = GlowScenes.atTarget(cue.power()), wide = r > 40;
         if (r > 0) a.floor = new Circuit(there ? cue.tx() : cue.fx(), there ? cue.ty() : cue.fy(), there ? cue.tz() : cue.fz(), r, GlowScenes.trunks(cue), cue.seed(), (x, y, z) -> wide ? land(level, x, y, z) : ground(level, x, y, z));
         if (cue.power().equals("shadow_galaxy")) a.caught = caught(level, cue);
+        a.ticks = now - a.start;
         ACTIVE.add(a);
         if (cue.power().equals("shadow_charge")) ShadowStage.gather(level, cue);
         else ShadowStage.begin(level, cue);
