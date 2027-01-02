@@ -1168,5 +1168,32 @@
         "attenuation_distance": 160
       }
     ]
+  },
+  "shadow.almighty_space_on": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.almighty_space_on",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/almighty_space_on",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "shadow.almighty_named": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.almighty_named",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/almighty_named",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "shadow.voice_almighty": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.voice_almighty",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/voice_almighty",
+        "attenuation_distance": 128
+      }
+    ]
   }
 }
