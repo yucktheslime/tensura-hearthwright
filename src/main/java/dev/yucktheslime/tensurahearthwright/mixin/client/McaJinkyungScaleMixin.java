@@ -17,7 +17,10 @@ public abstract class McaJinkyungScaleMixin {
     private void hearthwright$uniformHeight(Mob entity, PoseStack pose, float partial, CallbackInfo ci) {
         if (entity instanceof VillagerEntityMCA actor) {
             float f = HerSummonScale.factor(actor);
-            if (Math.abs(f - 1f) > 0.001f) pose.scale(f, f, f);
+            if (Math.abs(f - 1f) > 0.001f) {
+                float slim = dev.yucktheslime.tensurahearthwright.modules.hersummon.HerSummonModels.stage(actor.getSkin()) == 1 ? HerSummonScale.SLIM : 1f;
+                pose.scale(f * slim, f, f * slim);
+            }
         }
     }
 }

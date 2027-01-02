@@ -12,6 +12,8 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class HerSummonScale {
     public static final ModConfigSpec SPEC;
     public static final ModConfigSpec.DoubleValue HEIGHT;
+    /** Horizontal scale relative to height, so the MCA body reads tall and slender. */
+    public static final float SLIM = 0.85f;
     static {
         var b = new ModConfigSpec.Builder();
         b.comment("Jinkyung standing height in blocks. The MCA body is scaled uniformly.");
@@ -45,6 +47,7 @@ public final class HerSummonScale {
     public static EntityDimensions apply(VillagerEntityMCA actor, EntityDimensions base) {
         float f = factor(actor);
         if (Math.abs(f - 1f) < 0.001f) return base;
-        return base.scale(f);
+        float slim = HerSummonModels.stage(actor.getSkin()) == 1 ? SLIM : 1f;
+        return base.scale(f * slim, f);
     }
 }

@@ -98,7 +98,8 @@
     "client.McaJinkyungModelRendererMixin",
     "client.McaJinkyungItemLayerMixin",
     "client.McaJinkyungCombatPoseMixin",
-    "client.McaJinkyungScaleMixin"
+    "client.McaJinkyungScaleMixin",
+    "client.McaJinkyungProportionMixin"
   ],
   "injectors": {
     "defaultRequire": 0

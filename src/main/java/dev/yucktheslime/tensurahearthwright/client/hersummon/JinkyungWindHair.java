@@ -65,11 +65,11 @@ public final class JinkyungWindHair {
 
         // Shoulder-length messy locks. Uneven lengths, widths and rest angles so the silhouette is shaggy.
         Object[][] spec = {
-            {"fringe0", -3.0f, -7.6f, -4.65f, 2.8f, 7.4f, 1.05f, true, -0.10f,  0.12f,  0.18f},
-            {"fringe1", -1.4f, -8.0f, -4.95f, 3.2f, 8.4f, 1.15f, true, -0.06f, -0.05f, -0.08f},
-            {"fringe2",  0.15f, -8.1f, -5.05f, 3.3f, 8.6f, 1.20f, true, -0.05f,  0.04f,  0.10f},
-            {"fringe3",  1.8f, -7.8f, -4.85f, 2.8f, 7.8f, 1.10f, true, -0.08f, -0.10f, -0.16f},
-            {"fringe4",  3.2f, -7.4f, -4.60f, 2.4f, 6.8f, 1.00f, true, -0.12f,  0.16f,  0.22f},
+            {"fringe0", -3.0f, -7.7f, -4.55f, 2.6f, 4.3f, 0.85f, true, -0.10f,  0.12f,  0.18f},
+            {"fringe1", -1.5f, -8.0f, -4.70f, 2.8f, 4.8f, 0.90f, true, -0.06f, -0.05f, -0.08f},
+            {"fringe2",  0.2f, -8.05f, -4.75f, 2.9f, 5.0f, 0.95f, true, -0.05f,  0.04f,  0.10f},
+            {"fringe3",  1.8f, -7.85f, -4.65f, 2.7f, 4.6f, 0.90f, true, -0.08f, -0.10f, -0.16f},
+            {"fringe4",  3.15f, -7.5f, -4.50f, 2.3f, 4.0f, 0.80f, true, -0.12f,  0.16f,  0.22f},
             {"sideL0", -4.55f, -6.8f, -2.4f, 1.35f, 9.6f, 2.4f, false, -0.04f,  0.08f,  0.10f},
             {"sideL1", -4.85f, -6.2f,  0.4f, 1.45f, 9.2f, 2.6f, false,  0.02f, -0.06f,  0.16f},
             {"sideL2", -4.50f, -5.6f,  2.5f, 1.30f, 8.6f, 2.2f, false,  0.08f,  0.10f,  0.12f},
