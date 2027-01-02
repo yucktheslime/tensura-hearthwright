@@ -285,7 +285,7 @@ jobs:
           command('gamemode survival @a')
           results=[]
           native_audio_log_offset=pathlib.Path('client.log').stat().st_size
-          native_pages=['AERO_SHREDDER']
+          native_pages=['AERO_SHREDDER','GRAVITY_ABYSS','WHITE_NOVA']
           for page in native_pages:
               woundflag=pathlib.Path('graphics-client/cinematic-wound.flag'); woundflag.unlink(missing_ok=True)
               flag=pathlib.Path('graphics-client/cinematic-observer.flag')
@@ -363,9 +363,9 @@ jobs:
                       command('time set 6000') # daylight after the combat, to reveal the actual crater
                       time.sleep(3)
                       middle=command('execute if block 140 99 7 minecraft:air')
-                      magma=command('execute if block 160 95 7 minecraft:magma_block')
-                      source=command('execute if block 160 96 7 minecraft:lava[level=0]')
-                      flow=command('execute if block 161 96 7 minecraft:lava')
+                      magma=command('execute unless block 160 95 7 minecraft:magma_block')
+                      source=command('execute unless block 160 96 7 minecraft:lava')
+                      flow=command('execute unless block 161 96 7 minecraft:lava')
                       rim=command('execute unless block 160 96 9 minecraft:lava')
                       protected=command('execute if block 188 100 30 minecraft:chest')
                       outside=command('execute if block 90 99 7 minecraft:grass_block')

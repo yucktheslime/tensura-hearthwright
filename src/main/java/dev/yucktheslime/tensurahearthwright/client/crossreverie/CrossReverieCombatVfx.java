@@ -204,6 +204,8 @@ public final class CrossReverieCombatVfx {
     }
     /** The domain keeps its last picture this long while the server's end signal is on its way; the next phase replaces it. */
     private static int hold(CrossReverieCue c){return c.page()==Page.ABYSSAL_THRONE&&c.phase()==CrossReverieCue.DESCENT?10:0;}
+    /** The domain sky, and the arc over his head: both stand before the clouds and would be painted over by them. */
+    private static boolean overClouds(CrossReverieCue c){return c.page()==Page.ABYSSAL_THRONE||c.page()==Page.GRAVITY_ABYSS&&c.phase()!=CrossReverieCue.CHARGE;}
     public static void render(RenderLevelStageEvent event){
         if(event.getStage()==RenderLevelStageEvent.Stage.AFTER_WEATHER){
             // Drawn after the clouds so the domain sky covers them.
@@ -212,7 +214,7 @@ public final class CrossReverieCombatVfx {
             float partial=event.getPartialTick().getGameTimeDeltaPartialTick(false);
             for(Active active:ACTIVE.values()){
                 CrossReverieCue c=active.cue();
-                if(c.page()!=Page.ABYSSAL_THRONE||active.level()!=mc.level)continue;
+                if(!overClouds(c)||active.level()!=mc.level)continue;
                 float age=mc.level.getGameTime()-active.start()+partial;
                 var actor=mc.level.getEntity(c.caster());
                 if(actor==null||age<0||age>=DiabloFluidScenes.visualLife(c.page(),c.phase(),c.ticks())+hold(c))continue;
@@ -249,7 +251,7 @@ public final class CrossReverieCombatVfx {
             float age=mc.level.getGameTime()-active.start()+partial;
             int visualLife=DiabloFluidScenes.visualLife(c.page(),c.phase(),c.ticks())+hold(c);
             if(active.level()!=mc.level||age<0||age>=visualLife){it.remove();continue;}
-            if(c.page()==Page.ABYSSAL_THRONE)continue;
+            if(overClouds(c))continue;
             {
                 var actor=mc.level.getEntity(c.caster());
                 if(actor==null||!actor.isAlive()){it.remove();continue;}

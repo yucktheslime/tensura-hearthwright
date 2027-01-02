@@ -81,10 +81,10 @@ public final class Pictures {
 
     /** One cast: how long it charges, flies and stays, where it goes and how wide it is. */
     private record Cast(String name, Page page, int charge, int fly, int stay, double far, float wide) {}
-    private static final List<Cast> CASTS = List.of(new Cast("annihilation", Page.ANNIHILATION_SPHERE, 30, 80, 60, 15, 0), new Cast("throne", Page.ABYSSAL_THRONE, 40, 200, 84, 0, 48), new Cast("nova", Page.WHITE_NOVA, 50, 64, 96, 20, 64), new Cast("gravity", Page.GRAVITY_ABYSS, 65, 144, 130, 16, 8));
+    private static final List<Cast> CASTS = List.of(new Cast("annihilation", Page.ANNIHILATION_SPHERE, 30, 80, 60, 15, 0), new Cast("throne", Page.ABYSSAL_THRONE, 40, 200, 84, 0, 48), new Cast("gravity", Page.GRAVITY_ABYSS, 84, 144, 130, 16, 8), new Cast("nova", Page.WHITE_NOVA, 50, 64, 96, 20, 64));
     private int cast;
 
-    private void cue(Minecraft mc, Cast c, int phase, int ticks) { server(mc, p -> PacketDistributor.sendToPlayer(p, new CrossReverieCue(p.getId(), 700 + cast, c.page, phase, x, top(p, x, z + c.far) + (c.page == Page.GRAVITY_ABYSS ? 1.35 : 0), z + c.far, ticks, c.wide))); }
+    private void cue(Minecraft mc, Cast c, int phase, int ticks) { server(mc, p -> PacketDistributor.sendToPlayer(p, new CrossReverieCue(p.getId(), 700 + cast, c.page == Page.GRAVITY_ABYSS && phase == 0 ? Page.DARK_ARC_SEEK : c.page, phase, x, top(p, x, z + c.far) + (c.page == Page.GRAVITY_ABYSS ? 1.35 : 0), z + c.far, ticks, c.page == Page.GRAVITY_ABYSS && phase == 0 ? 4 : c.wide))); }
 
     /** The land White Nova leaves, made by the mod's own code. */
     private static void scar(ServerPlayer p, net.minecraft.world.phys.Vec3 at, int wide) {

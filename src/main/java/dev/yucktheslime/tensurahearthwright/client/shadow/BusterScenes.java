@@ -171,14 +171,14 @@ public final class BusterScenes extends GlowPieces {
     private static final int ROSE = 0xFF2050, PLUM = 0xA040FF;
     private void gravity(double T, double[] a, double[] b) {
         int second = CrossReverieAttackProfiles.ABYSS_ARROW, arrives = CrossReverieAttackProfiles.ABYSS_REAR, third = CrossReverieAttackProfiles.ABYSS_WELL, dive = CrossReverieAttackProfiles.ABYSS_DIVE, in = CrossReverieAttackProfiles.ABYSS_SWALLOW, beam = CrossReverieAttackProfiles.MULTIPLEX_BEAM, stab = CrossReverieAttackProfiles.CHAIN_EFFECT;
-        double al = calm ? .55 : 1, floor = Math.min(a[1], b[1] - 1) + .06; double[] G = CrossReverieAttackProfiles.chainGate(a[0], a[1], a[2], b[0], b[2]), W = BusterCamera.well(a, b), hand = add(add(a, UP, 2.3), S, .35);
+        double al = calm ? .55 : 1, floor = Math.min(a[1], b[1] - 1) + .06; double[] G = CrossReverieAttackProfiles.chainGate(a[0], a[1], a[2], b[0], b[2]), W = BusterCamera.well(a, b), hand = add(add(a, UP, 2.7), F, .9);
         dim(0x0C0214, .50 * ease((T - 58) / 12) * (1 - ease((T - 122) / 16)));
         // one: the arc above him. two: the arrow. three: the well
         sigil(1, 0, T, a, G, al); sigil(2, second, T, a, hand, al); sigil(3, third, T, a, W, al);
         double arc = Math.min(1, 1 - Math.pow(1 - clamp((T - 1) / 12), 3)), gone = 1 - ease((T - in) / 9);
         if (gone > 0 && arc > 0) { double fed = T >= arrives ? 1 - ease((T - arrives) / 12) : 0, boil = ease((T - arrives) / 14) * (1 - ease((T - dive - 4) / 8)); old.chainGate(G, F, arc * (1 + .10 * boil), gone, Math.max(fed, .0));
             if (boil > 0) { for (int i = 0; i < 7; i++) { double g = rnd(i, (int) (clock / 3) + 31) * 6.2832; bolt(add(G, UP, -.15), p(G[0] + Math.cos(g) * 3.6, G[1] - .3 - .8 * rnd(i, 32), G[2] + Math.sin(g) * 3.6), .6, .05, i % 2 == 0 ? ROSE : PLUM, al * boil, i); } dot(G[0], G[1] - .3, G[2], 2.8 * boil, 2.8 * boil, PLUM, al * .7 * boil); } }
-        if (T >= second && T < arrives) { double u = (T - second) / (arrives - second); double[] P = lerp(hand, add(G, UP, .3), u * u * .4 + u * .6); old.jaggedArrow(P, UP, .9, 1); beam(STREAK, hand, P, .5, ROSE, 0, al * .9); }
+        if (T >= second && T < arrives) { double u = (T - second) / (arrives - second); double[] P = lerp(add(hand, UP, .6), add(G, UP, .3), u * u * .4 + u * .6); old.jaggedArrow(P, UP, .6, 1); beam(STREAK, hand, P, .35, ROSE, 0, al * .9); }
         // the well, and everything that is not nailed down
         double opens = 1 - Math.pow(1 - clamp((T - third - 2) / 13), 3), shut = ease((T - in) / (beam - in - 1.0)), full = 3.1, r = full * opens * (1 - .93 * shut) * (1 + .05 * Math.sin(clock * .5));
         if (T > third && T < beam) { disc(W, F, Math.max(.3, r), 1.12, 2.6 - .9 * shut, .5 + 1.3 * shut, al * opens, 0xFF5A90, 0x6A1CD0); old.blackWell(W, F, Math.max(.25, r), 1, ease((T - dive - 6) / 20) * (1 - shut)); pulled(T, W, full * opens, floor, al, third + 4, beam); double grip = ease((T - third) / 20) * (1 - shut); flat(GlowMesh.SOLID, SHADE, W[0], floor, W[2], full * 3.4 * opens, 0x08020E, .75 * (1 - shut)); for (int i = 0; i < 3; i++) { double e = (clock * .045 + i / 3.0) % 1; ring(W[0], floor + .05, W[2], full * (3.6 - 2.7 * e), .10 + .12 * (1 - e), i % 2 == 0 ? PLUM : ROSE, al * grip * Math.sin(Math.PI * e)); } }
