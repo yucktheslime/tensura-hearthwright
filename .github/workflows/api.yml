@@ -1,0 +1,17 @@
+name: names of an interface
+on: {push: {branches: [claude/api-names]}}
+permissions: {contents: read}
+jobs:
+  names:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache@v5
+        with: {path: ~/mods, key: "look-${{ github.run_id }}", restore-keys: "look-"}
+      - run: |
+          python3 .github/scripts/fetch_mods.py ~/mods/pinned all > /dev/null 2>&1 || true
+          J=$(ls ~/mods/pinned/tensura-neoforge*.jar | head -1); echo "JAR $J"
+          unzip -l "$J" | awk '{print $4}' | grep -iE "spirit|elemental" | grep class | grep -viE "mixin|render|model|client" | head -120
+          export JAVA_HOME=$JAVA_HOME_21_X64
+          for c in $(unzip -l "$J" | awk '{print $4}' | grep -iE "(ISpirit|Spirits?Storage|MagicElemental|Elemental|SpiritualMagic|ElementalSpirit|IMagicule|TensuraStorages|SpiritLevel|IMagic[A-Z]?|MagicStorage)[A-Za-z]*\.class" | grep -viE "mixin|render|model|client|entity/" | head -24); do echo "== $c"; $JAVA_HOME/bin/javap -cp "$J" -public "${c%.class}" | grep -iE "class|interface|spirit|element|static final" | head -40; done
