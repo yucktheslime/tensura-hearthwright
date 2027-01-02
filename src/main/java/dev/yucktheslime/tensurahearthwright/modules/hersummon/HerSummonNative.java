@@ -131,7 +131,7 @@ public final class HerSummonNative {
             HerSummonCombat.initialize(actor);
         }
         if(!safeStanding(level,actor,position))return true;
-        actor.setSkin(HerSummonModels.skin(before.appearance()));actor.setSkinDye(0xffffffff);actor.setClothingLocked(true);
+        actor.setSkin(HerSummonModels.skin(before.appearance()));actor.setSkinDye(0xffffffff);actor.setClothingLocked(true);actor.refreshDimensions();
         actor.getPersistentData().putBoolean(ACTOR,true);actor.getPersistentData().putUUID(OWNER,caster.getUUID());
         actor.getPersistentData().putLong(GENERATION,before.generation()+1);
         actor.setNoAi(true);actor.noPhysics=true;
@@ -205,7 +205,7 @@ public final class HerSummonNative {
     }
     static void applyAppearance(VillagerEntityMCA actor,State state){
         int stage=state.appearance();
-        actor.setSkin(HerSummonModels.skin(stage));actor.setSkinDye(0xffffffff);actor.setClothingLocked(true);
+        actor.setSkin(HerSummonModels.skin(stage));actor.setSkinDye(0xffffffff);actor.setClothingLocked(true);actor.refreshDimensions();
         // Set native personality on a progression transition only; never overwrite later player edits every tick.
         if(actor.getPersistentData().getInt(APPEARANCE)!=stage){
             actor.getVillagerBrain().setPersonality(switch(stage){case 1->Personality.GLOOMY;case 2->Personality.INTROVERTED;case 3,4,5->Personality.FRIENDLY;default->Personality.UPBEAT;});

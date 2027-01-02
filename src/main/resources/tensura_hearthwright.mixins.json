@@ -53,6 +53,7 @@
     "TensuraElementalStatusReflectionMixin",
     "TensuraHerSummonMixin",
     "McaJinkyungSkinValidityMixin",
+    "McaJinkyungDimensionsMixin",
     "McaOnlyCitizenManagerMixin",
     "McaOnlyReproductionMixin",
     "McaOnlyTavernMixin",
@@ -96,7 +97,8 @@
     "client.McaJinkyungStitchedSkinMixin",
     "client.McaJinkyungModelRendererMixin",
     "client.McaJinkyungItemLayerMixin",
-    "client.McaJinkyungCombatPoseMixin"
+    "client.McaJinkyungCombatPoseMixin",
+    "client.McaJinkyungScaleMixin"
   ],
   "injectors": {
     "defaultRequire": 0

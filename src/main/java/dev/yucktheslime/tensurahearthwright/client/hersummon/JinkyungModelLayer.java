@@ -35,9 +35,10 @@ public final class JinkyungModelLayer extends RenderLayer<VillagerEntityMCA,Vill
     private final JinkyungStyleMesh[] styles=new JinkyungStyleMesh[dev.yucktheslime.tensurahearthwright.modules.hersummon.HerSummonContract.MAX_TIER];
     private final ModelPart authored;
     private final JinkyungStage1Model stage1;
+    private final JinkyungWindHair windHair;
     private static final java.util.Set<java.util.UUID> RENDERED=new java.util.HashSet<>();
     public JinkyungModelLayer(RenderLayerParent<VillagerEntityMCA,VillagerEntityModelMCA<VillagerEntityMCA>> parent){
-        super(parent);authored=bake();stage1=JinkyungStage1Model.create();int loaded=0;for(int i=0;i<styles.length;i++){styles[i]=JinkyungStyleMesh.load(i+1);if(styles[i]!=null)loaded|=1<<i;}if(stage1!=null)loaded|=1;styleMask=loaded;ready=authored!=null||stage1!=null||styles[0]!=null;
+        super(parent);authored=bake();stage1=JinkyungStage1Model.create();windHair=JinkyungWindHair.create();int loaded=0;for(int i=0;i<styles.length;i++){styles[i]=JinkyungStyleMesh.load(i+1);if(styles[i]!=null)loaded|=1<<i;}if(stage1!=null)loaded|=1;styleMask=loaded;ready=authored!=null||stage1!=null||styles[0]!=null;
     }
     public static boolean ready(){return ready;}
     public static boolean hasStyle(int stage){return stage>0&&stage<=stylesCount()&&(styleMask&(1<<(stage-1)))!=0;}
@@ -70,7 +71,19 @@ public final class JinkyungModelLayer extends RenderLayer<VillagerEntityMCA,Vill
         }
     }
     @Override public void render(PoseStack pose,MultiBufferSource buffer,int light,VillagerEntityMCA actor,float limb,float limbAmount,float delta,float age,float yaw,float pitch){
-        int stage=HerSummonModels.stage(actor.getSkin());if(stage==0||actor.isInvisible())return;boolean useStage1=stage==1&&stage1!=null;JinkyungStyleMesh style=useStage1?null:styles[stage-1];if(!useStage1&&style==null&&authored==null)return;
+        int stage=HerSummonModels.stage(actor.getSkin());if(stage==0||actor.isInvisible())return;
+        if(stage==1){
+            // Native MCA body and skin stay visible. Only the reusable wind hair is added.
+            var hairModel=getParentModel();
+            windHair.animate(actor, age, limbAmount, JinkyungWindHair.styleFor(stage));
+            pose.pushPose();
+            hairModel.head.translateAndRotate(pose);
+            var hairConsumer=buffer.getBuffer(RenderType.entityCutoutNoCull(JinkyungWindHair.TEXTURE));
+            windHair.render(pose, hairConsumer, light, LivingEntityRenderer.getOverlayCoords(actor,0));
+            pose.popPose();
+            return;
+        }
+        boolean useStage1=false;JinkyungStyleMesh style=styles[stage-1];if(style==null&&authored==null)return;
         if(RENDERED.add(actor.getUUID())) dev.yucktheslime.tensurahearthwright.TensuraHearthwrightMod.LOGGER.info("HER_SUMMON custom model rendered actor={}",actor.getUUID());
         var model=getParentModel();
         if(useStage1)stage1.animateHair(age,limb,limbAmount);

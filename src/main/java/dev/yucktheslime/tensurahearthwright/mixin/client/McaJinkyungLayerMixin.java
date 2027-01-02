@@ -19,6 +19,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class McaJinkyungLayerMixin {
     @Inject(method="render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/world/entity/LivingEntity;FFFFFF)V",at=@At("HEAD"),cancellable=true,require=1,remap=false)
     private void hearthwright$jinkyungLayer(PoseStack pose,MultiBufferSource buffer,int light,LivingEntity e,float limb,float speed,float tick,float age,float yaw,float pitch,CallbackInfo ci){
-        if(e instanceof VillagerEntityMCA v&&HerSummonModels.isJinkyung(v.getSkin())&&(dev.yucktheslime.tensurahearthwright.client.hersummon.JinkyungModelLayer.ready()||!((Object)this instanceof SkinLayer)))ci.cancel();
+        if(e instanceof VillagerEntityMCA v&&HerSummonModels.isJinkyung(v.getSkin())){
+            // Stage 1 uses the native MCA skin layer and body. Decorative clothing/hair layers stay off
+            // so the authored MCA-format skin is what shows. Later stages keep the previous custom mesh.
+            if(HerSummonModels.stage(v.getSkin())==1){
+                if(!((Object)this instanceof SkinLayer))ci.cancel();
+            }else if(dev.yucktheslime.tensurahearthwright.client.hersummon.JinkyungModelLayer.ready()||!((Object)this instanceof SkinLayer)){
+                ci.cancel();
+            }
+        }
     }
 }

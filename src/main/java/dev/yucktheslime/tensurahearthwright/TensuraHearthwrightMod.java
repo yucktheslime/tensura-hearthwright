@@ -60,6 +60,7 @@ public final class TensuraHearthwrightMod {
         if (ModCompat.isTensuraLoaded() && ModCompat.isMcaLoaded()) dev.yucktheslime.tensurahearthwright.modules.hersummon.HerSummonRegistration.register();
 
         modContainer.registerConfig(ModConfig.Type.SERVER, SuperPatchConfig.SPEC, "tensura_hearthwright-server.toml");
+        modContainer.registerConfig(ModConfig.Type.SERVER, dev.yucktheslime.tensurahearthwright.modules.hersummon.HerSummonScale.SPEC, "tensura_hearthwright-her-summon.toml");
         modContainer.registerConfig(ModConfig.Type.SERVER, dev.yucktheslime.tensurahearthwright.compat.learned.SpellLearningConfig.SPEC, "tensura_hearthwright-spell-learning.toml");
         modContainer.registerConfig(ModConfig.Type.SERVER, dev.yucktheslime.tensurahearthwright.modules.weapons.WeaponTraitConfig.SPEC, "tensura_hearthwright-weapon-traits.toml");
         modEventBus.addListener(this::onCommonSetup);
