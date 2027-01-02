@@ -19,10 +19,15 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 @Mixin(value=VillagerEntityBaseModelMCA.class,remap=false)
 public abstract class McaJinkyungCombatPoseMixin {
     @Unique private JinkyungCombatAnimator.BasePose hearthwright$basePose;
+    @Unique private dev.yucktheslime.tensurahearthwright.client.hersummon.JinkyungSlouchPose.Saved hearthwright$slouch;
     @Inject(method="setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V",
         at=@At("HEAD"),require=1,remap=false)
     private void hearthwright$restoreNativePose(LivingEntity entity,float limbAngle,float limbDistance,
             float animationProgress,float headYaw,float headPitch,CallbackInfo ci){
+        if(hearthwright$slouch!=null){
+            hearthwright$slouch.restore((VillagerEntityBaseModelMCA<?>)(Object)this);
+            hearthwright$slouch=null;
+        }
         if(hearthwright$basePose!=null){
             hearthwright$basePose.restore((VillagerEntityBaseModelMCA<?>)(Object)this);
             hearthwright$basePose=null;
@@ -36,6 +41,9 @@ public abstract class McaJinkyungCombatPoseMixin {
             int stage=HerSummonModels.stage(actor.getSkin());
             if(stage>0)hearthwright$basePose=JinkyungCombatAnimator.apply(
                 (VillagerEntityBaseModelMCA<?>)(Object)this,actor,stage,limbDistance);
+            if(stage==1&&HerSummonModels.isJinkyung(actor.getSkin()))
+                hearthwright$slouch=dev.yucktheslime.tensurahearthwright.client.hersummon.JinkyungSlouchPose.apply(
+                    (VillagerEntityBaseModelMCA<?>)(Object)this,actor,limbDistance);
         }
     }
     @Redirect(method="setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V",

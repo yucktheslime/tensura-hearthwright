@@ -6,7 +6,6 @@ import net.conczin.mca.entity.VillagerEntityMCA;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -19,19 +18,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(value = VillagerEntityBaseModelMCA.class, remap = false)
 public abstract class McaJinkyungProportionMixin {
-    @Unique private float hearthwright$headLift;
-
-    @Inject(method = "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V", at = @At("HEAD"), require = 1, remap = false)
-    private void hearthwright$restoreHeadPivot(LivingEntity entity, float limbAngle, float limbDistance,
-            float animationProgress, float headYaw, float headPitch, CallbackInfo ci) {
-        if (hearthwright$headLift != 0f) {
-            VillagerEntityBaseModelMCA<?> model = (VillagerEntityBaseModelMCA<?>) (Object) this;
-            model.head.y += hearthwright$headLift;
-            model.hat.copyFrom(model.head);
-            hearthwright$headLift = 0f;
-        }
-    }
-
     @Inject(method = "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V", at = @At("TAIL"), require = 1, remap = false)
     private void hearthwright$stage1Proportions(LivingEntity entity, float limbAngle, float limbDistance,
             float animationProgress, float headYaw, float headPitch, CallbackInfo ci) {
@@ -50,13 +36,11 @@ public abstract class McaJinkyungProportionMixin {
         scaleXZ(model.rightLeg, leg, 1f);
         scaleXZ(model.leftLeg, leg, 1f);
         if (stage1) {
-            // Raise the smaller head above a short neck, keeping the top at the previous height.
+            // Keep the smaller head, seated directly on the shoulders as in vanilla Minecraft.
             float headScale = dev.yucktheslime.tensurahearthwright.client.hersummon.JinkyungModelLayer.STAGE1_HEAD_SCALE;
             model.head.xScale = headScale;
             model.head.yScale = headScale;
             model.head.zScale = headScale;
-            hearthwright$headLift = dev.yucktheslime.tensurahearthwright.client.hersummon.JinkyungModelLayer.STAGE1_NECK_HEIGHT;
-            model.head.y -= hearthwright$headLift;
             model.hat.copyFrom(model.head);
             // Pull each leg slightly outward so a seam opens between them.
             model.rightLeg.x -= 0.18f;
