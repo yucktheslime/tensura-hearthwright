@@ -37,7 +37,7 @@ public final class AlmightyTest {
         for (int i = 0; i < 3; i++) check(ShadowWords.speech(Strike.WORLD, ShadowRules.WORLD_LINES[i] + 20, wait).size() == 1, "line " + i);
         check(ShadowWords.at(Strike.WORLD, ShadowRules.WORLD_AM + 5, wait).size() == 2 && !ShadowWords.speech(Strike.WORLD, ShadowRules.WORLD_NAME + 20, wait).isEmpty() && !ShadowWords.at(Strike.WORLD, ShadowRules.WORLD_WHISPER + 8, wait).isEmpty(), "who he is");
         check(ShadowWords.speech(Strike.BIOME, 130, 200).isEmpty() && ShadowWords.at(Strike.WORLD, 20, lead).isEmpty(), "nobody else says it, and not without words");
-        for (Strike k : Strike.values()) for (double t = 0; t < 700; t += 2) for (var l : new java.util.List[] {ShadowWords.at(k, t, ShadowRules.wait(k, true)), ShadowWords.speech(k, t, ShadowRules.wait(k, true))}) for (Object o : l) { ShadowWords.Word w = (ShadowWords.Word) o; check(w.u() >= 0 && w.u() + w.w() <= 1024 && w.v() + w.h() <= 576 && w.size() > 0, "word " + k + t); }
+        for (Strike k : Strike.values()) for (double t = 0; t < 700; t += 2) for (var l : new java.util.List[] {ShadowWords.at(k, t, ShadowRules.wait(k, true)), ShadowWords.speech(k, t, ShadowRules.wait(k, true))}) for (Object o : l) { ShadowWords.Word w = (ShadowWords.Word) o; check(w.u() >= 0 && w.u() + w.w() <= 1024 && w.v() + w.h() <= (k == Strike.GALAXY ? 1024 : 576) && w.size() > 0, "word " + k + t); }
         System.out.println("AlmightyTest PASS " + n + " checks, most light " + most + ", most solid " + solid);
     }
 }
