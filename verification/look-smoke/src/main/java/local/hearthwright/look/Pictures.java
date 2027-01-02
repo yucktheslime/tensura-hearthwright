@@ -69,7 +69,7 @@ public final class Pictures {
         if (film == null) return;
         try (var image = Screenshot.takeScreenshot(mc.getMainRenderTarget())) { image.writeToFile(Path.of("pictures", film, String.format("%04d.png", filmed++))); }
         catch (java.io.IOException e) { System.out.println("[LOOK] WRONG film " + e); }
-        if (filmed % 50 == 0) System.out.println("[LOOK] film " + film + " " + filmed + " ticks, " + drawn + " frames drawn, at " + mc.player.position() + " camera " + mc.gameRenderer.getMainCamera().getPosition());
+        if (filmed % 50 == 0) System.out.println("[LOOK] film " + film + " " + filmed + " ticks, " + drawn + " frames drawn, " + mc.levelRenderer.getSectionStatistics() + " fog " + com.mojang.blaze3d.systems.RenderSystem.getShaderFogStart() + ".." + com.mojang.blaze3d.systems.RenderSystem.getShaderFogEnd() + ", at " + mc.player.position() + " camera " + mc.gameRenderer.getMainCamera().getPosition());
     }
 
     private static double top(ServerPlayer p, double x, double z) {

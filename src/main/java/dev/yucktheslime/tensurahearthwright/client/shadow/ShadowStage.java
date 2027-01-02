@@ -62,6 +62,8 @@ public final class ShadowStage {
     private static Running film;
     private static CameraType before;
     private static boolean forcedThirdPerson;
+    /** Whether the bars of the game and of other mods were hidden by this film, and not by the player. */
+    private static boolean hidBars;
     private static boolean wordsDrawnInPre;
     private static boolean sneaked;
     private static double lift, lifted;
@@ -117,6 +119,8 @@ public final class ShadowStage {
         if (!mine || !s.land() || !GlowScenes.speaks(cue) || !SuperPatchConfig.SHADOW_CINEMA.get() || mc.getCameraEntity() != mc.player) return;
         cut();
         film = r;
+        hidBars = !mc.options.hideGui;
+        mc.options.hideGui = true; // the words are drawn all the same, see onHud
         before = mc.options.getCameraType();
         // Existing cinematic option authorizes the temporary detached view. Keep an already
         // chosen third-person perspective (front or back), and restore only our own change.
@@ -240,10 +244,6 @@ public final class ShadowStage {
 
     // ---- what is written ----
 
-    /** Before anybody else: other mods draw their bars in the same event, unless it is over already. */
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void onFilmHud(RenderGuiEvent.Pre event) { if (film != null) event.setCanceled(true); }
-
     /** With the film on, nothing else is on the screen. */
     @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
     public static void onHud(RenderGuiEvent.Pre event) {
@@ -326,6 +326,8 @@ public final class ShadowStage {
         Minecraft mc = Minecraft.getInstance();
         if (forcedThirdPerson && mc.options.getCameraType() == CameraType.THIRD_PERSON_BACK && before != null) mc.options.setCameraType(before);
         forcedThirdPerson = false;
+        if (hidBars) mc.options.hideGui = false;
+        hidBars = false;
         mc.levelRenderer.needsUpdate();
     }
 
@@ -338,6 +340,8 @@ public final class ShadowStage {
         boolean sneaks = mc.options.keyShift.isDown();
         if (film != null && (!RUNNING.contains(film) || mc.player == null || !mc.player.isAlive() || mc.getCameraEntity() != mc.player || sneaks && !sneaked)) cut();
         sneaked = sneaks;
+        // the land is changed far away from the player, who is not where the camera is: look again at what can be seen
+        if (film != null && film.strike == Strike.WORLD && film.age(0) >= film.cue.height() && mc.level.getGameTime() % 4 == 0) mc.levelRenderer.needsUpdate();
     }
 
     /** Where the camera is now, or null when it is nobody's business. Asked by TalkCameraMixin. */
