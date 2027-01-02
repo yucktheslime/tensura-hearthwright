@@ -656,8 +656,8 @@ public final class DiabloFluidScenes extends GlowPieces {
             double k=grow==null?1:grow[c-1];
             if(k<=0)continue;
             int slot=c-first;
-            double r=(.6+.45*(c-1))*(.35+.65*k)*(1+.3*fire);
-            double[] C=add(base,F,.8*slot+1.2*fire);
+            double r=CrossReverieAttackProfiles.ladderSize(Math.min(3,c))*(.35+.65*k)*(1+.3*fire);
+            double[] C=add(add(base,F,.8*slot+1.2*fire),V,CrossReverieAttackProfiles.ladderHeight(c)-2.1);
             demonSigil(c,C,U,V,r,a*k);
             if(fire>0){
                 double[] tip=add(C,F,3+5*fire);
@@ -877,8 +877,8 @@ public final class DiabloFluidScenes extends GlowPieces {
                 if(n>3){
                     double[] U=p(-forward[2],0,forward[0]),V=p(0,1,0);
                     for(int c=1;c<=3;c++){
-                        double[] C=add(add(feet,V,2.1),forward,1.8+.8*(c-1));double r=.6+.45*(c-1),beat=.5+.5*Math.sin(age*.5-c*1.2);
-                        hoop(C,U,V,r*1.14,.10,0xFF1030,scale*grow[3]*(.5+.5*beat));hoop(C,U,V,r*(1.9-.76*((age*.06+c*.3)%1)),.05,0xFF6090,scale*grow[3]*((age*.06+c*.3)%1));
+                        double[] C=add(add(feet,V,CrossReverieAttackProfiles.ladderHeight(c)),forward,1.8+.8*(c-1));double r=CrossReverieAttackProfiles.ladderSize(c),beat=.5+.5*Math.sin(age*.5-c*1.2);
+                        hoop(C,U,V,r*1.14,.10,0xFF1030,scale*grow[3]*(.5+.5*beat));hoop(C,U,V,r*(1.5-.36*((age*.06+c*.3)%1)),.05,0xFF6090,scale*grow[3]*((age*.06+c*.3)%1));
                         dot(C[0],C[1],C[2],r*.9,r*.9,0xFF1030,scale*grow[3]*beat*.35);
                     }
                 }

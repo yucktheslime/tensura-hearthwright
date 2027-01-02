@@ -128,7 +128,7 @@ public final class Pictures {
                 if (c.page == Page.WHITE_NOVA && t == 4 + c.charge + c.fly + 12) server(mc, p -> commands(p, "kill @e[type=!player]")); // the real spell deals at least 247 damage at the rim
                 if (c.page == Page.ABYSSAL_THRONE && t == 4 + c.charge + 176) server(mc, p -> commands(p, "kill @e[type=!player]")); // what the spell does to them at this moment
                 if (t > 10 + c.charge + c.fly + c.stay) { film(mc, null, 0); say(c.name + " camera is " + mc.options.getCameraType() + ", " + filmed + " pictures"); next(); } }
-            case 8 -> { if (t < 60) return; if (cast == 0 && !shown) { if (t == 60) { server(mc, p -> { commands(p, "kill @e[type=!player]"); p.teleportTo(p.serverLevel(), x, y, z, 0, 2); }); mc.options.hideGui = true; } if (t < 90) return; if (t == 90) film(mc, "sigils", 8); if (!sigils(mc, t - 92)) return; film(mc, null, 0); shown = true; say("sigils filmed " + filmed); at = ticks; return; } if (++cast < CASTS.size()) { phase = 5; at = ticks; return; } say("FINISHED"); Runtime.getRuntime().halt(0); }
+            case 8 -> { if (t < 60) return; if (cast == 0 && !shown) { if (t == 60) { server(mc, p -> { commands(p, "kill @e[type=!player]"); p.teleportTo(p.serverLevel(), x, y, z, 0, -4); }); mc.options.hideGui = true; } if (t < 90) return; if (t == 90) film(mc, "sigils", 8); if (!sigils(mc, t - 92)) return; film(mc, null, 0); shown = true; say("sigils filmed " + filmed); at = ticks; return; } if (++cast < CASTS.size()) { phase = 5; at = ticks; return; } say("FINISHED"); Runtime.getRuntime().halt(0); }
             default -> { }
         }
     }

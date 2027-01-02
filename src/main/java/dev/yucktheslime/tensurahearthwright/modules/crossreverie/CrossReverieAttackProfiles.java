@@ -200,6 +200,9 @@ public final class CrossReverieAttackProfiles {
     public static boolean abyssChain(Page p){return p==Page.GRAVITY_ABYSS||p==Page.MULTIPLEX_MAGIC;}
     /** Number of dark charges, and so stacked sigils, a dark cast carries. */
     public static int darkCharges(Page p){return p==null?0:switch(p){case DARK_ARC_SEEK->1;case BLACK_HOLE_ARROW->2;case BLACK_WELL->3;case GRAVITY_ABYSS,MULTIPLEX_MAGIC->4;default->0;};}
+    /** The three sigils of the dark ladder stand one behind the other, each ring wide enough to be seen around the one before it. */
+    public static double ladderSize(int n){return n<=1?.46:n==2?.95:1.66;}
+    public static double ladderHeight(int n){return 2.1+.14*(Math.max(1,Math.min(3,n))-1);}
     public static int darkChargeStart(int charge){return switch(charge){case 1->0;case 2->DARK_ARROW_HOLD;case 3->DARK_WELL_HOLD;default->DARK_GRAVITY_HOLD;};}
     /** Multiplex Magic: a shot enters a portal and leaves its far side as one copy per nearby enemy. */
     public static final int MULTIPLEX_DEFAULT_COPIES=5, MULTIPLEX_MAX_COPIES=8, PORTAL_WAIT=120, PORTAL_FLIGHT=26, PORTAL_CLOSE=20, PORTAL_COPY_LIFE=100, PORTAL_ENTITY_CAP=24;

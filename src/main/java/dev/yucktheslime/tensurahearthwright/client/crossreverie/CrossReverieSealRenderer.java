@@ -391,7 +391,7 @@ public final class CrossReverieSealRenderer {
             if(page==Page.DARK_ARC_SEEK){
                 double held=CrossReverieAttackProfiles.cappedHold(page,age,c.radius());
                 int n=Math.min(3,CrossReverieAttackProfiles.darkCharges(CrossReverieAttackProfiles.darkForm(page,(long)held)));
-                for(int i=1;i<=n;i++)ladder(event,i,i-1,age,feet,f,out((held-CrossReverieAttackProfiles.darkChargeStart(i)+1)/6),1,0);
+                for(int i=n;i>=1;i--)ladder(event,i,i-1,age,feet,f,out((held-CrossReverieAttackProfiles.darkChargeStart(i)+1)/6),1,0);
             }else ladder(event,Math.min(3,CrossReverieAttackProfiles.darkCharges(page)),0,age,feet,f,out((age+1)/Math.max(4,Math.min(12,page.chargeTicks))),1,0);
             return;
         }
@@ -401,14 +401,14 @@ public final class CrossReverieSealRenderer {
             if(page==Page.GRAVITY_ABYSS){
                 // One after the other they go off; what they set free is drawn by the scene.
                 int[] when={0,CrossReverieAttackProfiles.ABYSS_ARROW,CrossReverieAttackProfiles.ABYSS_WELL};
-                for(int i=1;i<=3;i++){
+                for(int i=3;i>=1;i--){
                     double since=age-when[i-1];if(since>9)continue;
                     double q=Math.max(0,since/9),grow=since<0?1-.16*Math.max(0,Math.min(1,(since+6)/6)):.85+1.5*(1-(1-q)*(1-q));
                     ladder(event,i,i-1,age+84,feet,to,grow,since<0?1:(1-q)*(1-q),0);
                 }
             }else if(age<14){
                 int n=CrossReverieAttackProfiles.darkCharges(page);double fire=out((age+1)/12),k=1-ease((age-6)/8);
-                for(int i=CrossReverieCombatVfx.ladderRelease(c.caster(),c.nonce())?1:n;i<=n;i++)ladder(event,i,i-1,age+30,feet,to,1+.3*fire,k,1.2*fire);
+                for(int i=n,last=CrossReverieCombatVfx.ladderRelease(c.caster(),c.nonce())?1:n;i>=last;i--)ladder(event,i,i-1,age+30,feet,to,1+.3*fire,k,1.2*fire);
             }
         }
         if(c.phase()!=CrossReverieCue.DESCENT)return;
@@ -439,7 +439,7 @@ public final class CrossReverieSealRenderer {
         Frame b=frame(event,Page.DARK_ARC_SEEK,age*(n%2==0?-1:1),alpha);
         Minecraft mc=Minecraft.getInstance();
         boolean first=mc.options.getCameraType().isFirstPerson()&&!CrossReverieCinematics.abyssLetterbox()&&mc.player!=null&&mc.player.position().distanceToSqr(feet)<1;
-        new Frame(b.buf,b.m,b.cam,tex(LADDER[n-1]),b.page,b.age,b.alpha,b.calm).layer(feet.add(0,2.1,0).add(f.scale(1.8+.8*slot+ahead)),f,(.6+.45*(n-1))*1.4*(.35+.65*Math.min(1,grow))*Math.max(1,grow),first?.9:1);
+        new Frame(b.buf,b.m,b.cam,tex(LADDER[n-1]),b.page,b.age,b.alpha,b.calm).layer(feet.add(0,CrossReverieAttackProfiles.ladderHeight(n),0).add(f.scale(1.8+.8*slot+ahead)),f,CrossReverieAttackProfiles.ladderSize(n)*1.4*(.35+.65*Math.min(1,grow))*Math.max(1,grow),first?.9:1);
     }
     /** The original Multiplex seals: charge hexagram, ground pentagram and the hexagram portal. */
     private static void multiplex(RenderLevelStageEvent event,CrossReverieCue c,double age,Vec3 feet,Vec3 f){
