@@ -101,7 +101,7 @@ public final class Pictures {
     }
 
     /** Only the newest film; the older ones are on claude/look-out of the commits that made them. */
-    private static final boolean ONLY_ALMIGHTY = true;
+    private static final boolean ONLY_ALMIGHTY = true, ALMIGHTY_ONLY_HIS = true;
     private void count(Minecraft mc, String when) {
         server(mc, p -> { var all = new StringBuilder(); for (var e : p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, p.getBoundingBox().inflate(130), v -> v != p)) all.append(' ').append(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath()).append('=').append(Math.round(e.getHealth())).append('/').append(Math.round(e.getMaxHealth())); say("ALMIGHTY " + when + ": ground " + top(p, x, z) + " at the middle, " + top(p, x + 60, z) + " at 60 blocks;" + all); });
     }
@@ -136,7 +136,7 @@ public final class Pictures {
                 if (t > 10 + c.charge + c.fly + c.stay) { film(mc, null, 0); say(c.name + " camera is " + mc.options.getCameraType() + ", " + filmed + " pictures"); next(); } }
             case 8 -> { if (t < 60) return; if (cast == 0 && !shown) { if (t == 60) { server(mc, p -> { commands(p, "kill @e[type=!player]"); p.teleportTo(p.serverLevel(), x, y, z, 0, -4); }); mc.options.hideGui = true; } if (t < 90) return; if (t == 90) film(mc, "sigils", 8); if (!sigils(mc, t - 92)) return; film(mc, null, 0); shown = true; say("sigils filmed " + filmed); at = ticks; return; } if (++cast < CASTS.size()) { phase = 5; at = ticks; return; } say("FINISHED"); Runtime.getRuntime().halt(0); }
             // the world buster of the Shadow Slime: first as somebody else sees it, 85 blocks away, then really let go by the player
-            case 20 -> { if (t == 1) { server(mc, p -> { commands(p, "gamemode creative", "kill @e[type=!player]"); p.getAbilities().flying = false; p.onUpdateAbilities(); commands(p, String.format(java.util.Locale.ROOT, "setblock %d %d %d minecraft:stone", (int) x, (int) top(p, x, z - 85) + 3, (int) z - 85)); p.teleportTo(p.serverLevel(), x, top(p, x, z - 85) + 4, z - 85, 0, -16); stands(p, "minecraft:husk", x, z, 180); }); view(mc, net.minecraft.client.CameraType.FIRST_PERSON); }
+            case 20 -> { if (ALMIGHTY_ONLY_HIS) { next(); return; } if (t == 1) { server(mc, p -> { commands(p, "gamemode creative", "kill @e[type=!player]"); p.getAbilities().flying = false; p.onUpdateAbilities(); commands(p, String.format(java.util.Locale.ROOT, "setblock %d %d %d minecraft:stone", (int) x, (int) top(p, x, z - 85) + 3, (int) z - 85)); p.teleportTo(p.serverLevel(), x, top(p, x, z - 85) + 4, z - 85, 0, -16); stands(p, "minecraft:husk", x, z, 180); }); view(mc, net.minecraft.client.CameraType.FIRST_PERSON); }
                 if (t == 100) film(mc, "bystander", 5);
                 if (t == 104) server(mc, p -> { var who = p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, p.getBoundingBox().inflate(160)).get(0); PacketDistributor.sendToPlayer(p, new dev.yucktheslime.tensurahearthwright.network.LegendVfxPayload(new dev.yucktheslime.tensurahearthwright.modules.weapons.LegendVfxCue("shadow_world", 0, who.getId(), -1, who.getX(), who.getY(), who.getZ(), 1.8f, who.getX(), who.getY(), who.getZ(), dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowRules.WORLD_OPENS, .6f, 60, 90, 4242, new double[0]))); });
                 if (t == 104 + 575) { film(mc, null, 0); say("bystander filmed " + filmed); next(); } }

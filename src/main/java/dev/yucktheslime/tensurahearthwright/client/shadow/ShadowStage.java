@@ -240,6 +240,10 @@ public final class ShadowStage {
 
     // ---- what is written ----
 
+    /** Before anybody else: other mods draw their bars in the same event, unless it is over already. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onFilmHud(RenderGuiEvent.Pre event) { if (film != null) event.setCanceled(true); }
+
     /** With the film on, nothing else is on the screen. */
     @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
     public static void onHud(RenderGuiEvent.Pre event) {
@@ -352,6 +356,7 @@ public final class ShadowStage {
         }
         double[] c = shot != null ? new double[] {shot.x(), shot.y(), shot.z(), shot.lx(), shot.ly(), shot.lz()} : Cinema.at(age, wait, r.cue.radius(), r.cue.yaw());
         double reach = Math.max(48, mc.options.getEffectiveRenderDistance() * 16 - 20), out = Math.hypot(c[0], c[2]), k = out > reach ? reach / out : 1; // no further than there is a world to see
+        if (shot != null && age >= wait) { double whole = Math.sqrt(out * out + c[1] * c[1]), near = reach * .98; k = whole > near ? near / whole : 1; c[1] *= k; } // from above as well
         Vec3 mid = new Vec3(r.cue.tx(), r.cue.ty(), r.cue.tz()), at = mid.add(c[0] * k, c[1], c[2] * k), look = mid.add(c[3], c[4], c[5]);
         if (age < wait) {
             HitResult wall = r.level.clip(new ClipContext(look, at, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, mc.player));

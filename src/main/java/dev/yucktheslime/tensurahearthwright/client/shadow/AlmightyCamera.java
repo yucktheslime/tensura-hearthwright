@@ -12,8 +12,8 @@ import dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowRules.Strike;
 public final class AlmightyCamera {
     private AlmightyCamera() {}
 
-    /** So high over the ground he is while he speaks, and so long the world is seen from out there after it was hit. */
-    public static final double HIGH = 300;
+    /** So high over the ground he is while he speaks, far over every cloud, and so long the world is seen from out there after it was hit. */
+    public static final double HIGH = 480;
     public static final int STRUCK = 34;
     /** The world under him: how deep its middle is, and half its width. */
     static final double DEEP = 37, HALF = 15;
@@ -66,8 +66,8 @@ public final class AlmightyCamera {
         boolean all = wait > ShadowRules.lead(Strike.WORLD) + 2; if (!all) age += WORLD_OPENS - wait;
         double pull = go(age, 0, 9), up = go(age, WORLD_RISE - 10, WORLD_RISE + 12), near = go(age, WORLD_HUSH - 2, WORLD_HUSH + 8), down = ease((age - WORLD_DROP) / 5), over = go(age, WORLD_OPENS, WORLD_OPENS + 14), gone = go(age, WORLD_OPENS + 160, WORLD_OPENS + 196), strain = .05 * Math.sin(age * 1.9) * pull * (1 - up);
         double rx = -.35 * pull, rz = 1.45 * pull + strain, lx = rx, lz = rz;
-        rx += (-2.95 - rx) * up; rz += (.12 - rz) * up; lx += (-.10 - lx) * up; lz += (.55 - lz) * up;
-        rx += (-1.45 - rx) * near; rz += (-.18 - rz) * near; lz += (.22 - lz) * near;
+        rx += (-2.95 - rx) * up; rz += (.42 - rz) * up; lx += (-.10 - lx) * up; lz += (.55 - lz) * up;
+        rx += (-1.30 - rx) * near; rz += (.06 - rz) * near; lz += (.22 - lz) * near;
         rx += (-.55 - rx) * down; rz += (.10 - rz) * down;
         rx += (-.25 - rx) * over; rz += (1.05 - rz) * over; lx += (-.25 - lx) * over; lz += (1.05 - lz) * over;
         return new double[] {rx, rz, lx, lz, age < 0 ? 0 : pull * (1 - gone)};
