@@ -161,6 +161,9 @@ public final class ShadowStage {
 
     /** Whether this is the film the viewer is in. */
     static boolean watches(LegendVfxCue cue) { return film != null && film.cue == cue; }
+    /** Whether it was, and was seen to its end: the last white is still on the screen. */
+    static boolean watched(LegendVfxCue cue) { return back == cue; }
+    private static LegendVfxCue back;
 
     /** A separate, non-looping, mode-length original energy bed, with real-time voice ducking. */
     private static final class IncantationBed extends AbstractTickableSoundInstance {
@@ -343,6 +346,7 @@ public final class ShadowStage {
         if (RUNNING.isEmpty() && film == null) return;
         RUNNING.removeIf(r -> r.level != mc.level || r.age(0) < 0 || r.age(0) > r.cue.life());
         boolean sneaks = mc.options.keyShift.isDown();
+        if (film != null && film.strike == Strike.WORLD && film.age(0) >= film.cue.height() + AlmightyCamera.BACK) { back = film.cue; cut(); }
         if (film != null && (!RUNNING.contains(film) || mc.player == null || !mc.player.isAlive() || mc.getCameraEntity() != mc.player || sneaks && !sneaked)) cut();
         sneaked = sneaks;
         // the land is changed far away from the player, who is not where the camera is: look again at what can be seen

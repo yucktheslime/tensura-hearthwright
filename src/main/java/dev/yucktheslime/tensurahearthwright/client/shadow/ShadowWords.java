@@ -101,7 +101,7 @@ public final class ShadowWords {
     /** The black bars above and below, as part of the screen height. life: how long the whole effect goes on. */
     public static double bars(Strike s, double age, double wait, double life) {
         if (s == null || !ShadowRules.speaks(s) || wait < ShadowRules.lead(s) + 2) return 0;
-        double out = s.land() ? life - 24 : wait + 18;
+        double out = s == Strike.WORLD ? wait + AlmightyCamera.BACK - 14 : s.land() ? life - 24 : wait + 18;
         return .095 * ease(age / 9) * (1 - ease((age - out) / 14));
     }
 }

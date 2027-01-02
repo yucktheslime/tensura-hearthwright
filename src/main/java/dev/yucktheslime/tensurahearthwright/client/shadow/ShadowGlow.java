@@ -301,7 +301,7 @@ public final class ShadowGlow {
             ALMIGHTY.calm = mc.options.hideLightningFlash().get();
             ALMIGHTY.cosmeticDebris = dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.SHADOW_DEBRIS.get();
             ALMIGHTY.quality = particles == 0 ? 1 : particles == 1 ? .65 : .4;
-            ALMIGHTY.film = film; ALMIGHTY.space = space;
+            ALMIGHTY.film = film || ShadowStage.watched(a.cue); ALMIGHTY.space = space;
             ALMIGHTY.draw(a.cue, a.floor, age);
             MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
             Matrix4f m = event.getPoseStack().last().pose();

@@ -15,6 +15,8 @@ public final class AlmightyCamera {
     /** So high over the ground he is while he speaks, far over every cloud, and so long the world is seen from out there after it was hit. */
     public static final double HIGH = 480;
     public static final int STRUCK = 34;
+    /** So long after it opened the film lets go of him: the light goes out, and with his own eyes he sees what is left, hanging in the middle of it. */
+    public static final int BACK = 126;
     /** The world under him: how deep its middle is, and half its width. */
     static final double DEEP = 37, HALF = 15;
 
@@ -46,8 +48,8 @@ public final class AlmightyCamera {
         if (age < wait) { double q = go(age, WORLD_DROP + 16, wait); return shot(fx, fz, sx, sz, 30, 2.6, 12, 0, 24 - 14 * q, 0, 74, 0); }
         double t = age - wait;
         if (t < STRUCK) { double q = clamp(t / STRUCK); return shot(fx, fz, sx, sz, -9 - 5 * q, HIGH + 7 + 3 * q, 7 + 2 * q, 2, HIGH - 20 + 2 * q, 0, 62, 3 * q); }
-        double front = radius * front(Strike.WORLD, t / spread(Strike.WORLD)), g = a + 2.4 + t * .0034, end = ease((t - 132) / 60), back = 24 + (.98 + .22 * end) * front + .04 * t;
-        return new Shot(Math.cos(g) * back, 6 + (.17 + .40 * end) * front + .05 * t, Math.sin(g) * back, 0, 6 + .36 * front * (1 - end) - radius * .10 * end, 0, 64, 0);
+        double front = radius * front(Strike.WORLD, t / spread(Strike.WORLD)), g = a + 2.4 + t * .0034, back = 24 + .98 * front + .04 * t;
+        return new Shot(Math.cos(g) * back, 4 + .07 * front + .02 * t, Math.sin(g) * back, 0, 6 + .36 * front, 0, 64, 0);
     }
 
     /** f, s: in front of him and to his right, in blocks. */
@@ -57,7 +59,7 @@ public final class AlmightyCamera {
 
     /** A cut goes through white, a breath long. */
     public static double flash(double age, double wait) {
-        double a = 0; for (double at : new double[] {WORLD_SPACE, wait + STRUCK}) { double d = age - at; a = Math.max(a, d < 0 ? ease(1 + d / 9) : 1 - ease(d / 11)); }
+        double a = 0; for (double at : new double[] {WORLD_SPACE, wait + STRUCK, wait + BACK}) { double d = age - at; a = Math.max(a, d < 0 ? ease(1 + d / 9) : 1 - ease(d / 11)); }
         return Math.max(a, age < wait ? 0 : Math.max(0, 1 - (age - wait) / 5) * .9);
     }
 
