@@ -73,7 +73,7 @@ public final class Atomic {
             this.seen=level.getGameTime();this.progress=Math.max(0,held);
         }
     }
-    private static double cueRadius(Strike strike) { return strike.land() ? 3 : strike == Strike.RECOVERY ? 2.5 : strike.around() ? 2 : 1; }
+    private static double cueRadius(Strike strike) { return strike.grand() ? 3 : strike == Strike.RECOVERY ? 2.5 : strike.around() ? 2 : 1; }
     /** Existing payload: HELD carries stable session seed and monotonic held ticks in height;
      * SECOND closes precisely that session. No wire fields or gameplay effects added. */
     private static void chargeCue(ServerPlayer p, ChargeVisual visual, boolean end) {
@@ -116,11 +116,15 @@ public final class Atomic {
             case RECOVERY -> Move.RECOVERY.open(s);
             case BOX -> Move.ALL_RANGE.open(s);
             case BIOME -> Move.ALL_RANGE_RELEASE.open(s);
-            case WORLD -> Move.ALMIGHTY.open(s);
+            case WORLD -> Move.WORLD_BUSTER.open(s) && spirits(p);
+            case GALAXY -> Move.ALMIGHTY.open(s);
         };
     }
 
-    public static double radius(Strike strike) { return switch (strike) { case BOX -> SuperPatchConfig.SHADOW_BOX.get(); case BIOME -> SuperPatchConfig.SHADOW_BIOME_SIZE.get(); case WORLD -> SuperPatchConfig.SHADOW_WORLD_SIZE.get(); default -> strike.radius; }; }
+    /** The shortcut costs something after all: without a spirit of every element the world buster does not answer. The long way has paid already. */
+    public static boolean spirits(ServerPlayer p) { return !SuperPatchConfig.SHADOW_SPIRITS.get() || ShadowSlime.of(p).path() != ShadowState.Path.FULL || ShadowLink.now.spirits(p); }
+
+    public static double radius(Strike strike) { return switch (strike) { case BOX -> SuperPatchConfig.SHADOW_BOX.get(); case BIOME -> SuperPatchConfig.SHADOW_BIOME_SIZE.get(); case WORLD -> SuperPatchConfig.SHADOW_WORLD_SIZE.get(); case GALAXY -> SuperPatchConfig.SHADOW_GALAXY_SIZE.get(); default -> strike.radius; }; }
 
     /** Every tick while the key is held. False ends it. */
     public static boolean charge(ServerPlayer p, Strike strike, int held) {
@@ -137,7 +141,7 @@ public final class Atomic {
             visual.readySent=true;
             ShadowSlime.sound(p, "ready", 1, 1);
             p.displayClientMessage(ShadowSlime.text("ready").withStyle(ChatFormatting.LIGHT_PURPLE), true);
-        } else if (visual!=null && strike.land() && held == full / 2 && !visual.halfSent) {
+        } else if (visual!=null && strike.grand() && held == full / 2 && !visual.halfSent) {
             visual.halfSent=true;
             p.displayClientMessage(ShadowSlime.text("release.soon." + breaks(strike).name().toLowerCase(Locale.ROOT)).withStyle(ChatFormatting.LIGHT_PURPLE), true);
         }
@@ -207,17 +211,24 @@ public final class Atomic {
         ShadowDestruction how = breaks(strike);
         if (how != ShadowDestruction.OFF) CRATERS.add(strike == Strike.ATOMIC ? new Crater(p, at, SuperPatchConfig.SHADOW_ATOMIC_SIZE.get() * size, 0.45, how, strike, wait) : new Crater(p, at, radius, 0.27, how, strike, wait));
         BLASTS.add(new Blast(p, at, radius, damage, strike, box, how != ShadowDestruction.OFF, wait));
-        ShadowSlime.shelter(p, wait + (strike.land() ? spread + 80 : 20));
-        String effect = switch (strike) { case QUIET -> "shadow_quiet"; case ATOMIC -> "shadow_atomic"; case RECOVERY -> "shadow_recovery"; case BOX -> "shadow_box_blast"; case BIOME -> "shadow_biome"; case WORLD -> "shadow_world"; };
+        ShadowSlime.shelter(p, wait + (strike.land() ? spread + 80 : strike == Strike.GALAXY ? 120 : 20));
+        String effect = switch (strike) { case QUIET -> "shadow_quiet"; case ATOMIC -> "shadow_atomic"; case RECOVERY -> "shadow_recovery"; case BOX -> "shadow_box_blast"; case BIOME -> "shadow_biome"; case WORLD -> "shadow_world"; case GALAXY -> "shadow_galaxy"; };
         List<Vec3> foes = List.of();
         if (strike == Strike.WORLD) { // the strings find the nearest of them
             List<LivingEntity> all = new ArrayList<>(p.level().getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(Math.min(64, radius)), e -> ShadowSlime.enemy(p, e)));
             all.sort(java.util.Comparator.comparingDouble(e -> e.distanceToSqr(at)));
             foes = all.stream().limit(LegendVfxCue.MAX_POINTS).map(e -> e.getBoundingBox().getCenter()).toList();
         }
+        if (strike == Strike.GALAXY) { // his strings take hold of them
+            List<LivingEntity> all = new ArrayList<>(p.level().getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(Math.min(ShadowRules.GALAXY_REACH, radius)), e -> ShadowSlime.enemy(p, e)));
+            all.sort(java.util.Comparator.comparingDouble(e -> e.distanceToSqr(at)));
+            List<LivingEntity> caught = all.stream().limit(ShadowRules.GALAXY_CATCH).toList();
+            if (words) BLASTS.get(BLASTS.size() - 1).caught.addAll(caught);
+            foes = caught.stream().map(e -> e.getBoundingBox().getCenter()).toList();
+        }
         ShadowSlime.open(p, effect, at, radius, wait, foes);
         if (strike != Strike.QUIET && (!words || !ShadowRules.speaks(strike)))
-            p.displayClientMessage(ShadowSlime.text("strike." + switch (strike) { case RECOVERY -> "recovery"; case BOX -> "box"; case BIOME -> "biome"; case WORLD -> "almighty"; default -> "atomic"; }).withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.BOLD), true);
+            p.displayClientMessage(ShadowSlime.text("strike." + switch (strike) { case RECOVERY -> "recovery"; case BOX -> "box"; case BIOME -> "biome"; case WORLD -> "world_buster"; case GALAXY -> "almighty"; default -> "atomic"; }).withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.BOLD), true);
     }
 
     static DamageSource source(ServerPlayer by) { return new DamageSource(by.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(KIND), by, by); }
@@ -235,6 +246,8 @@ public final class Atomic {
         int age;
         /** The world buster hits harder with what it took from everybody. */
         double gathered = 1;
+        /** Who hangs on his strings. */
+        final List<LivingEntity> caught = new ArrayList<>();
 
         Blast(ServerPlayer by, Vec3 at, double radius, double damage, Strike strike, LightBox box, boolean digs, int wait) {
             this.by = by;
@@ -254,6 +267,7 @@ public final class Atomic {
             age++;
             if (by.isRemoved() || by.level() != level) return false;
             if (age < wait) { before(); return true; }
+            if (age == wait + 1) for (LivingEntity e : caught) if (e.isAlive()) e.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 200, 0, false, false)); // whoever is strong enough to survive comes down softly
             boolean biome = strike.land();
             if (age == wait && digs) for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(radius + 8), e -> !ShadowSlime.enemy(by, e)))
                 e.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, spread + 240, 0, false, false)); // the ground goes, everybody else floats down
@@ -268,7 +282,7 @@ public final class Atomic {
                 if (far > (box != null ? front * 1.8 : front) || left-- <= 0) continue;
                 hit.add(e.getUUID());
                 e.invulnerableTime = 0;
-                double part = box != null ? 1 : 1 - 0.35 * Math.min(1, far / radius);
+                double part = box != null || strike == Strike.GALAXY ? 1 : 1 - 0.35 * Math.min(1, far / radius);
                 if (!e.hurt(source, (float) (damage * gathered * part)) || strike == Strike.QUIET) continue;
                 Vec3 away = new Vec3(e.getX() - at.x, 0, e.getZ() - at.z).normalize();
                 double push = biome ? 2.2 : 1.1;
@@ -283,8 +297,10 @@ public final class Atomic {
             int left = wait - age;
             if (strike == Strike.RECOVERY) return;
             if (strike != Strike.QUIET && left > ShadowRules.lead(strike) && age % 10 == 1) gather(by, strike);
-            if (age % 5 == 1) for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(strike == Strike.WORLD ? radius : Math.min(HUSH, radius * 1.2)), e -> ShadowSlime.enemy(by, e))) SlowWorld.hold(e, Math.min(6, left));
-            if (strike == Strike.WORLD && age == (wait > ShadowRules.lead(strike) + 2 ? ShadowRules.WORLD_PULL + 20 : 2)) pull();
+            if (age % 5 == 1) for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(strike == Strike.WORLD || strike == Strike.GALAXY ? radius : Math.min(HUSH, radius * 1.2)), e -> ShadowSlime.enemy(by, e))) SlowWorld.hold(e, Math.min(6, left));
+            double up = ShadowRules.hang(age) - ShadowRules.hang(age - 1);
+            if (up > 0) for (LivingEntity e : caught) if (e.isAlive() && e.level() == level && !e.isPassenger()) { e.move(net.minecraft.world.entity.MoverType.SELF, new Vec3(0, up, 0)); e.resetFallDistance(); }
+            if ((strike == Strike.WORLD || strike == Strike.GALAXY) && age == (wait > ShadowRules.lead(strike) + 2 ? ShadowRules.WORLD_PULL + 20 : 2)) pull();
         }
 
         /** The strings take a part of the magicules of every enemy; only their number makes the blast stronger, nothing of it comes back to him. */

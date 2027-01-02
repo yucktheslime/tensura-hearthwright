@@ -23,6 +23,9 @@ public class ShadowLink {
     /** The spirit of somebody who was healed is whole too. */
     public void mend(LivingEntity e) {}
 
+    /** Whether a spirit of every one of Tensura's common elements belongs to them: earth, flame, space, water and wind. */
+    public boolean spirits(LivingEntity e) { return false; }
+
     /** A new life as a common slime, for operators who want to test. */
     public boolean rebirth(ServerPlayer p) { return false; }
 }

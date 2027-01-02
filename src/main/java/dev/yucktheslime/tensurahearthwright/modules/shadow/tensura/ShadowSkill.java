@@ -144,7 +144,11 @@ public final class ShadowSkill extends Skill {
     }
 
     private boolean shows(ServerPlayer p, int mode) {
-        if (open(p, mode)) return true;
+        if (open(p, mode)) {
+            if (move(mode) != Move.WORLD_BUSTER || Atomic.spirits(p)) return true;
+            p.displayClientMessage(Component.translatable("shadow.tensura_hearthwright.needs_spirits").withStyle(ChatFormatting.LIGHT_PURPLE), true);
+            return false;
+        }
         ShadowState s = ShadowSlime.of(p);
         boolean never = s.path() == ShadowState.Path.FULL && move(mode) != null && move(mode).step == ShadowRules.WHOLE;
         p.displayClientMessage(Component.translatable("shadow.tensura_hearthwright." + (never ? "never" : "sleeps")).withStyle(ChatFormatting.GRAY), true);
@@ -201,7 +205,7 @@ public final class ShadowSkill extends Skill {
     public void onRelease(ManasSkillInstance skill, LivingEntity e, int held, int key, int mode) {
         if (!(e instanceof ServerPlayer p) || supportMode(e,mode) || !open(e, mode) || ShadowSlime.of(p).slime()) return;
         Strike strike = move(mode).strike(ShadowSlime.of(p));
-        if (strike == null) return;
+        if (strike == null || !Atomic.may(p, strike)) return;
         double charged = ShadowRules.charged(strike, held);
         if (charged <= 0 || p.isShiftKeyDown()) { // let go too early, or taken back on purpose
             Atomic.calm(p);

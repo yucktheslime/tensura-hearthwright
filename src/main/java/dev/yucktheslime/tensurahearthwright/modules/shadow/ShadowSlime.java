@@ -155,7 +155,7 @@ public final class ShadowSlime {
         }
         LegendVfxPayload.sendNear(p.serverLevel(), new LegendVfxCue(effect, LegendVfxCue.HIT, p.getId(), follow ? p.getId() : -1, p.getX(), p.getY(), p.getZ(), p.getBbHeight(),
             at.x, at.y, at.z, height, p.getBbWidth(), (float) radius, (float) Math.toDegrees(Math.atan2(look.z, look.x)), p.getRandom().nextInt(), points),
-            effect.equals("shadow_biome") || effect.equals("shadow_world") || effect.equals("shadow_charge") && radius >= 3 ? 640 : 80 + radius);
+            effect.equals("shadow_biome") || effect.equals("shadow_world") || effect.equals("shadow_galaxy") || effect.equals("shadow_charge") && radius >= 3 ? 640 : 80 + radius);
     }
 
     /** Someone the shadow may strike: a real enemy, never a player, a villager, or anybody who belongs to a player. */

@@ -18,7 +18,7 @@ public final class GlowScenes extends GlowPieces {
     private double moveX, moveY, moveZ;
 
     /** Which strike an effect belongs to, or null. Their cue says in its height how long it takes until they open. */
-    public static Strike strike(LegendVfxCue c) { return switch (c.power()) { case "shadow_atomic" -> Strike.ATOMIC; case "shadow_quiet" -> Strike.QUIET; case "shadow_box_blast" -> Strike.BOX; case "shadow_biome" -> Strike.BIOME; case "shadow_recovery" -> Strike.RECOVERY; case "shadow_world" -> Strike.WORLD; default -> null; }; }
+    public static Strike strike(LegendVfxCue c) { return switch (c.power()) { case "shadow_atomic" -> Strike.ATOMIC; case "shadow_quiet" -> Strike.QUIET; case "shadow_box_blast" -> Strike.BOX; case "shadow_biome" -> Strike.BIOME; case "shadow_recovery" -> Strike.RECOVERY; case "shadow_world" -> Strike.WORLD; case "shadow_galaxy" -> Strike.GALAXY; default -> null; }; }
     /** Whether the words are said before it. */
     public static boolean speaks(LegendVfxCue c) { Strike s = strike(c); return s != null && c.height() > ShadowRules.lead(s) + 1; }
     /** How quiet this one makes the world at that age. */
@@ -69,10 +69,10 @@ public final class GlowScenes extends GlowPieces {
     }
 
     /** How much floor each scene needs: radius, and the number of lines that leave the middle. */
-    public static double floorRadius(LegendVfxCue c) { return switch (c.power()) { case "shadow_charge" -> c.radius() >= 3 ? 16 : 8.5; case "shadow_atomic", "shadow_recovery" -> c.radius() * 1.6; case "shadow_box", "shadow_box_blast" -> c.radius() * 1.05; case "shadow_biome", "shadow_world" -> c.radius(); case "shadow_sense" -> 14; case "shadow_rise" -> 11; case "shadow_cocoon", "shadow_latent" -> 4.5; case "shadow_hush", "shadow_quiet" -> 6; default -> 0; }; }
-    public static int trunks(LegendVfxCue c) { return switch (c.power()) { case "shadow_atomic", "shadow_rise", "shadow_recovery" -> 18; case "shadow_box", "shadow_box_blast", "shadow_biome", "shadow_world" -> 26; case "shadow_charge", "shadow_sense" -> 14; default -> 9; }; }
+    public static double floorRadius(LegendVfxCue c) { return switch (c.power()) { case "shadow_charge" -> c.radius() >= 3 ? 16 : 8.5; case "shadow_atomic", "shadow_recovery" -> c.radius() * 1.6; case "shadow_box", "shadow_box_blast" -> c.radius() * 1.05; case "shadow_biome", "shadow_world" -> c.radius(); case "shadow_galaxy" -> 60; case "shadow_sense" -> 14; case "shadow_rise" -> 11; case "shadow_cocoon", "shadow_latent" -> 4.5; case "shadow_hush", "shadow_quiet" -> 6; default -> 0; }; }
+    public static int trunks(LegendVfxCue c) { return switch (c.power()) { case "shadow_atomic", "shadow_rise", "shadow_recovery" -> 18; case "shadow_box", "shadow_box_blast", "shadow_biome", "shadow_world", "shadow_galaxy" -> 26; case "shadow_charge", "shadow_sense" -> 14; default -> 9; }; }
     /** The strikes write on the floor where they land, all others where the player stands. */
-    public static boolean atTarget(String power) { return switch (power) { case "shadow_atomic", "shadow_quiet", "shadow_box", "shadow_box_blast", "shadow_biome", "shadow_recovery", "shadow_world" -> true; default -> false; }; }
+    public static boolean atTarget(String power) { return switch (power) { case "shadow_atomic", "shadow_quiet", "shadow_box", "shadow_box_blast", "shadow_biome", "shadow_recovery", "shadow_world", "shadow_galaxy" -> true; default -> false; }; }
 
     private double held() { return Math.min(k(0, 7), 1 - k(life - 8, life)); }
 

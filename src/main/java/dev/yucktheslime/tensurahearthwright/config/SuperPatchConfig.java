@@ -957,9 +957,9 @@ public final class SuperPatchConfig {
     public static boolean throne(ModConfigSpec.BooleanValue v){return !SPEC.isLoaded()||v.get();}
     public static ModConfigSpec.BooleanValue SHADOW_SLIME;
     public static ModConfigSpec.DoubleValue SHADOW_OWNER_CHANCE, SHADOW_CHANCE, SHADOW_POWER, SHADOW_VOICE_VOLUME, SHADOW_CHARGE_VOLUME, SHADOW_RELEASE_VOLUME, SHADOW_BLAST_VOLUME;
-    public static ModConfigSpec.IntValue SHADOW_ATOMIC_SIZE, SHADOW_BOX, SHADOW_BIOME_SIZE, SHADOW_WORLD_SIZE, SHADOW_BUDGET, SHADOW_RECOVERY_RING_COLOR;
+    public static ModConfigSpec.IntValue SHADOW_ATOMIC_SIZE, SHADOW_BOX, SHADOW_BIOME_SIZE, SHADOW_WORLD_SIZE, SHADOW_GALAXY_SIZE, SHADOW_BUDGET, SHADOW_RECOVERY_RING_COLOR;
     public static ModConfigSpec.EnumValue<ShadowDestruction> SHADOW_DESTRUCTION, SHADOW_RELEASE_DESTRUCTION, SHADOW_WORLD_DESTRUCTION;
-    public static ModConfigSpec.BooleanValue SHADOW_WORDS, SHADOW_CINEMA, SHADOW_DEBRIS;
+    public static ModConfigSpec.BooleanValue SHADOW_WORDS, SHADOW_CINEMA, SHADOW_DEBRIS, SHADOW_SPIRITS;
 
     private static void shadow(ModConfigSpec.Builder b) {
         b.push("shadowSlime");
@@ -975,12 +975,14 @@ public final class SuperPatchConfig {
             "Only enemies are ever hurt, by any of the Atomics: never players, villagers, family, companions, pets or animals.").defineEnum("atomicDestruction", ShadowDestruction.LAND);
         SHADOW_RELEASE_DESTRUCTION = b.comment("What All-Range Atomic (Full Release) may destroy: OFF, LAND or EVERYTHING, the same as above. All-Range Atomic (Controlled) never breaks anything.")
             .defineEnum("fullReleaseDestruction", ShadowDestruction.EVERYTHING);
-        SHADOW_WORLD_DESTRUCTION = b.comment("What Almighty Atomic, the world buster, may destroy: OFF, LAND or EVERYTHING, the same as above.")
-            .defineEnum("almightyDestruction", ShadowDestruction.EVERYTHING);
+        SHADOW_WORLD_DESTRUCTION = b.comment("What the World Buster may destroy: OFF, LAND or EVERYTHING, the same as above.")
+            .defineEnum("worldBusterDestruction", ShadowDestruction.EVERYTHING);
         SHADOW_ATOMIC_SIZE = b.comment("How far the crater of Atomic reaches, in blocks.").defineInRange("atomicCrater", 10, 3, 32);
         SHADOW_BOX = b.comment("All-Range Atomic (Controlled): from the middle of its box to a wall, in blocks.").defineInRange("boxSize", 16, 8, 32);
         SHADOW_BIOME_SIZE = b.comment("All-Range Atomic (Full Release): how far it reaches, in blocks. 96 is about the size of a small biome.").defineInRange("fullReleaseRadius", 96, 24, 256);
-        SHADOW_WORLD_SIZE = b.comment("Almighty Atomic: how far it reaches, in blocks.").defineInRange("almightyRadius", 120, 24, 256);
+        SHADOW_WORLD_SIZE = b.comment("World Buster: how far it reaches, in blocks.").defineInRange("worldBusterRadius", 120, 24, 256);
+        SHADOW_GALAXY_SIZE = b.comment("Almighty Atomic: how far enemies are hurt, in blocks. It happens out in space and never breaks a block.").defineInRange("almightyRadius", 120, 24, 256);
+        SHADOW_SPIRITS = b.comment("World Buster: a Full Release slime needs a spirit of every common element (earth, flame, space, water, wind) for it.").define("worldBusterNeedsSpirits", true);
         SHADOW_BUDGET = b.comment("Milliseconds per tick the server may spend on a crater. More: it is done sooner. Less: other things run smoother meanwhile.").defineInRange("craterMillisecondsPerTick", 10, 1, 45);
         SHADOW_WORDS = b.comment("Before an Atomic opens its words are spoken and written on the screen, and enemies near it stand still until then. Off: it opens at once.").define("words", true);
         SHADOW_VOICE_VOLUME = b.comment("Atomic dialogue volume. 0 = mute; does not change attack timing.").defineInRange("voiceVolume", 1.0, 0.0, 1.0);
@@ -989,7 +991,7 @@ public final class SuperPatchConfig {
         SHADOW_BLAST_VOLUME = b.comment("Impact and pressure-wave or healing sound volume.").defineInRange("blastVolume", 1.0, 0.0, 1.0);
         SHADOW_RECOVERY_RING_COLOR = b.comment("Recovery Atomic overhead halo RGB; default green, aura remains purple.").defineInRange("recoveryRingColor", 0x42FF86, 0, 0xFFFFFF);
         SHADOW_DEBRIS = b.comment("Visual flying energy-carried fragments in Full Release. Off disables only cosmetic cubes; the terrain changes directly and never spawns block drops in either mode.").define("cosmeticDebris", true);
-        SHADOW_CINEMA = b.comment("All-Range Atomic (Full Release) and Almighty Atomic: whoever lets it go sees it like in a film. Sneaking ends that at any time.").define("cinematic", true);
+        SHADOW_CINEMA = b.comment("All-Range Atomic (Full Release), World Buster and Almighty Atomic: whoever lets it go sees it like in a film. Sneaking ends that at any time.").define("cinematic", true);
         b.pop();
     }
 

@@ -27,6 +27,7 @@ public final class ShadowWords {
     public static List<Word> at(Strike s, double age, double wait) {
         List<Word> out = new ArrayList<>();
         if (s == Strike.WORLD) return world(age, wait);
+        if (s == Strike.GALAXY) return galaxy(age, wait);
         if (s == null || wait < ShadowRules.lead(s) + 2) return out;
         double quiet = ShadowRules.silence(s), whisper = ShadowRules.whisper(s);
         boolean lesson = s == Strike.BOX || s == Strike.BIOME;
@@ -75,6 +76,7 @@ public final class ShadowWords {
     public static final int SPEECH_WIDE = 1024, SPEECH_HIGH = 512;
     public static List<Word> speech(Strike s, double age, double wait) {
         List<Word> out = new ArrayList<>();
+        if (s == Strike.GALAXY) return said(s, age, wait);
         if (s != Strike.WORLD || wait < ShadowRules.lead(s) + 2) return out;
         for (int i = 0; i < ShadowRules.WORLD_LINES.length; i++) {
             double q = age - ShadowRules.WORLD_LINES[i];
@@ -92,6 +94,44 @@ public final class ShadowWords {
         return out;
     }
 
+    /** I and AM, drawn out as long as he draws them out: they slam in and then grow slowly wider. */
+    private static List<Word> galaxy(double age, double wait) {
+        List<Word> out = new ArrayList<>();
+        if (wait < ShadowRules.lead(Strike.GALAXY) + 2) return out;
+        double cut = 1 - clamp(age - ShadowRules.GALAXY_HUSH), aside = ease((age - ShadowRules.GALAXY_NAME + 5) / 9), pull = .10 * clamp((age - ShadowRules.GALAXY_I) / 46), size = (.30 + pull) * (1 - .46 * aside), up = -.05 - .19 * aside;
+        if (cut > 0) {
+            slam(out, 0, 256, age - ShadowRules.GALAXY_I, (-.33 - 1.2 * pull) * (1 - .46 * aside), up, size, cut);
+            slam(out, 256, 768, age - ShadowRules.GALAXY_AM, (.10 + .9 * pull) * (1 - .46 * aside), up, size, cut);
+        }
+        return out;
+    }
+
+    /**
+     * What he says before the galaxy lights up, from the picture textures/gui/shadow/galaxy.png: four lines, each coming while it is said; THE ALMIGHTY, which simply
+     * is there; and ATOMIC, yelled, over the whole screen, in the moment his lines run out.
+     */
+    public static final int GALAXY_HIGH = 1024;
+    private static List<Word> said(Strike s, double age, double wait) {
+        List<Word> out = new ArrayList<>();
+        if (s != Strike.GALAXY || wait < ShadowRules.lead(s) + 2) return out;
+        for (int i = 0; i < ShadowRules.GALAXY_LINES.length; i++) {
+            double q = age - ShadowRules.GALAXY_LINES[i], lasts = ShadowRules.GALAXY_LASTS[i];
+            if (q < 0 || q >= lasts) continue;
+            double come = .06 + .94 * clamp(q / (lasts * .72)), high = .125, aspect = SPEECH_WIDE / 96.0;
+            int w = (int) Math.round(SPEECH_WIDE * come);
+            out.add(new Word(0, i * 96, w, 96, -high * aspect / 2 + high * aspect * come / 2, .33, high, ease(q / 4) * (1 - ease((q - lasts + 7) / 7))));
+        }
+        double q = age - ShadowRules.GALAXY_NAME, cut = 1 - clamp(age - ShadowRules.GALAXY_HUSH);
+        if (q >= 0 && cut > 0) out.add(new Word(0, 384, SPEECH_WIDE, 192, 0, .12, .25, ease(q / 7) * cut));
+        double y = age - ShadowRules.GALAXY_BURST, gone = clamp((y - 24) / 12);
+        if (y >= 0 && gone < 1) {
+            double grow = 1 + 1.6 * Math.exp(-y / 1.4) + .012 * y + .5 * gone, shake = .030 * Math.exp(-y / 9);
+            for (int i = 2; i >= 1; i--) if (y > i * 2) out.add(new Word(0, 576, SPEECH_WIDE, 384, 0, 0, .58 * grow * (1 + .035 * i * Math.min(y, 14)), .22 * (1 - gone) * (1 - clamp(y / 22)))); // it echoes
+            out.add(new Word(0, 576, SPEECH_WIDE, 384, shake * Math.sin(y * 5.3), shake * Math.cos(y * 6.7), .58 * grow, clamp(.5 + y) * (1 - gone)));
+        }
+        return out;
+    }
+
     private static void slam(List<Word> out, int u, int w, double t, double x, double y, double size, double alpha) {
         if (t < 0) return;
         double grow = 1 + .55 * Math.exp(-t / 1.1), shake = .016 * Math.exp(-t / 5) + .0016;
@@ -101,7 +141,7 @@ public final class ShadowWords {
     /** The black bars above and below, as part of the screen height. life: how long the whole effect goes on. */
     public static double bars(Strike s, double age, double wait, double life) {
         if (s == null || !ShadowRules.speaks(s) || wait < ShadowRules.lead(s) + 2) return 0;
-        double out = s == Strike.WORLD ? wait + AlmightyCamera.BACK - 14 : s.land() ? life - 24 : wait + 18;
+        double out = s == Strike.WORLD ? wait + AlmightyCamera.BACK - 14 : s == Strike.GALAXY ? wait + GalaxyCamera.BACK - 14 : s.land() ? life - 24 : wait + 18;
         return .095 * ease(age / 9) * (1 - ease((age - out) / 14));
     }
 }

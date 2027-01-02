@@ -49,6 +49,8 @@ public final class ShadowGlow {
 
     private static final class Active {
         LegendVfxCue cue; ClientLevel level; Circuit floor;
+        /** Who hangs on his strings. */
+        List<net.minecraft.world.entity.LivingEntity> caught = List.of();
         long start, renewal, finish = Long.MAX_VALUE;
         float held; long image; Vec3 last = Vec3.ZERO;
         int progress, flourishDirection;
@@ -79,6 +81,7 @@ public final class ShadowGlow {
     private static final GlowMesh MESH = new GlowMesh();
     private static final GlowScenes SCENES = new GlowScenes(MESH);
     private static final AlmightyScenes ALMIGHTY = new AlmightyScenes(MESH);
+    private static final GalaxyScenes GALAXY = new GalaxyScenes(MESH);
 
     /** Only to reach the game's own building blocks for render states. */
     private static final class Types extends RenderStateShard {
@@ -167,6 +170,7 @@ public final class ShadowGlow {
         double r = GlowScenes.floorRadius(cue);
         boolean there = GlowScenes.atTarget(cue.power()), wide = r > 40;
         if (r > 0) a.floor = new Circuit(there ? cue.tx() : cue.fx(), there ? cue.ty() : cue.fy(), there ? cue.tz() : cue.fz(), r, GlowScenes.trunks(cue), cue.seed(), (x, y, z) -> wide ? land(level, x, y, z) : ground(level, x, y, z));
+        if (cue.power().equals("shadow_galaxy")) a.caught = caught(level, cue);
         ACTIVE.add(a);
         if (cue.power().equals("shadow_charge")) ShadowStage.gather(level, cue);
         else ShadowStage.begin(level, cue);
@@ -238,7 +242,7 @@ public final class ShadowGlow {
           if (pass == 1) for (Player p : mc.level.players()) stays(p, event.getCamera().getEntity() == p && eyes, partial, now, cam, full);
           for (int i = ACTIVE.size() - 1; i >= 0; i--) {
             Active a = ACTIVE.get(i);
-            if ((a.priority(local) >= 2) != (pass == 0) || a.cue.power().equals("shadow_world")) continue; // that one is drawn after the clouds
+            if ((a.priority(local) >= 2) != (pass == 0) || big(a.cue)) continue; // those two are drawn after the clouds
             float running = now - a.start + partial;
             double age = a.age(now + partial);
             Vec3 moved = Vec3.ZERO;
@@ -280,6 +284,25 @@ public final class ShadowGlow {
         buffers.endBatch(Types.ALL[list]);
     }
 
+    private static boolean big(LegendVfxCue cue) { return cue.power().equals("shadow_world") || cue.power().equals("shadow_galaxy"); }
+
+    /** The server says where everybody it caught stood; whoever is there on this side is the one. */
+    private static List<net.minecraft.world.entity.LivingEntity> caught(ClientLevel level, LegendVfxCue cue) {
+        List<net.minecraft.world.entity.LivingEntity> out = new ArrayList<>();
+        double[] q = cue.points();
+        for (int i = 0; i + 2 < q.length; i += 3) {
+            Vec3 at = new Vec3(q[i], q[i + 1], q[i + 2]);
+            net.minecraft.world.entity.LivingEntity best = null;
+            double near = 9;
+            for (var e : level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, new net.minecraft.world.phys.AABB(at, at).inflate(3), e -> e.isAlive() && e.getId() != cue.holder() && !out.contains(e))) {
+                double d = e.getBoundingBox().getCenter().distanceToSqr(at);
+                if (d < near) { near = d; best = e; }
+            }
+            if (best != null) out.add(best);
+        }
+        return out;
+    }
+
     /** The world buster comes after the clouds, or they would lie over its stars. Out there he himself is drawn a second time, between the black and the light. */
     private static void almighty(RenderLevelStageEvent event) {
         Minecraft mc = Minecraft.getInstance();
@@ -288,13 +311,15 @@ public final class ShadowGlow {
         long now = mc.level.getGameTime();
         Vec3 cam = event.getCamera().getPosition();
         for (Active a : List.copyOf(ACTIVE)) {
-            if (!a.cue.power().equals("shadow_world") || a.expired(mc.level, now + partial)) continue;
+            if (!big(a.cue) || a.expired(mc.level, now + partial)) continue;
             double age = a.age(now + partial);
-            boolean film = ShadowStage.watches(a.cue), space = film && AlmightyCamera.space(age, a.cue.height());
+            boolean galaxy = a.cue.power().equals("shadow_galaxy"), film = ShadowStage.watches(a.cue), space = film && (galaxy ? GalaxyCamera.space(age, a.cue.height()) : AlmightyCamera.space(age, a.cue.height()));
             if (!film && cam.distanceTo(new Vec3(a.cue.tx(), a.cue.ty(), a.cue.tz())) - a.cue.radius() > 700) continue;
             Vector3f left = event.getCamera().getLeftVector(), up = event.getCamera().getUpVector();
             int particles = mc.options.particles().get().getId();
             MESH.clear();
+            List<net.minecraft.world.entity.LivingEntity> held = List.of();
+            if (!galaxy) {
             ALMIGHTY.camX = cam.x; ALMIGHTY.camY = cam.y; ALMIGHTY.camZ = cam.z;
             ALMIGHTY.rx = -left.x(); ALMIGHTY.ry = -left.y(); ALMIGHTY.rz = -left.z();
             ALMIGHTY.ux = up.x(); ALMIGHTY.uy = up.y(); ALMIGHTY.uz = up.z();
@@ -303,18 +328,50 @@ public final class ShadowGlow {
             ALMIGHTY.quality = particles == 0 ? 1 : particles == 1 ? .65 : .4;
             ALMIGHTY.film = film || ShadowStage.watched(a.cue); ALMIGHTY.space = space;
             ALMIGHTY.draw(a.cue, a.floor, age);
+            } else {
+            GALAXY.camX = cam.x; GALAXY.camY = cam.y; GALAXY.camZ = cam.z;
+            GALAXY.rx = -left.x(); GALAXY.ry = -left.y(); GALAXY.rz = -left.z();
+            GALAXY.ux = up.x(); GALAXY.uy = up.y(); GALAXY.uz = up.z();
+            GALAXY.calm = mc.options.hideLightningFlash().get();
+            GALAXY.cosmeticDebris = dev.yucktheslime.tensurahearthwright.config.SuperPatchConfig.SHADOW_DEBRIS.get();
+            GALAXY.quality = particles == 0 ? 1 : particles == 1 ? .65 : .4;
+            GALAXY.film = film || ShadowStage.watched(a.cue); GALAXY.space = space;
+            held = a.caught.stream().filter(e -> !e.isRemoved() && e.isAlive()).toList();
+            GALAXY.caught = held.stream().map(e -> { Vec3 at = e.getPosition(partial); return new double[] {at.x, at.y + e.getBbHeight() / 2, at.z, e.getBbWidth(), e.getBbHeight()}; }).toArray(double[][]::new);
+            GALAXY.draw(a.cue, a.floor, age);
+            }
             MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
             Matrix4f m = event.getPoseStack().last().pose();
             flush(buffers, m, GlowMesh.DARK);
             flush(buffers, m, GlowMesh.SOLID);
-            if (space && mc.level.getEntity(a.cue.holder()) instanceof Player p) himself(mc, event.getPoseStack(), buffers, p, a.cue, cam, partial);
+            if (space && !(galaxy && GalaxyCamera.away(age, a.cue.height())) && mc.level.getEntity(a.cue.holder()) instanceof Player p) {
+                himself(mc, event.getPoseStack(), buffers, p, a.cue, cam, partial);
+                if (age < ShadowRules.GALAXY_BURST) for (int i = 0; i < held.size(); i++) hangs(mc, event.getPoseStack(), buffers, held.get(i), GalaxyCamera.hung(i, held.size(), age, a.cue.yaw()), a.cue, cam, partial);
+            }
             flush(buffers, m, GlowMesh.LIGHT);
         }
     }
 
+    /** One of his enemies, out there on the strings. The real one hangs over the ground meanwhile. */
+    private static void hangs(Minecraft mc, PoseStack pose, MultiBufferSource.BufferSource buffers, net.minecraft.world.entity.LivingEntity e, double[] at, LegendVfxCue cue, Vec3 cam, float partial) {
+        PoseStack local = ShadowRenderPose.copy(pose);
+        local.translate(cue.tx() + at[0] - cam.x, cue.ty() + GalaxyCamera.HIGH + at[1] - cam.y, cue.tz() + at[2] - cam.z);
+        float size = Math.min(1, 3.4f / Math.max(.1f, e.getBbHeight()));
+        local.scale(size, size, size);
+        local.mulPose(com.mojang.math.Axis.YP.rotationDegrees((float) at[3]));
+        local.translate(0, e.getBbHeight() / 2, 0);
+        local.mulPose(com.mojang.math.Axis.ZP.rotationDegrees((float) (14 * Math.sin(at[3] * .05))));
+        local.translate(0, -e.getBbHeight() / 2, 0);
+        @SuppressWarnings("unchecked") EntityRenderer<Entity> renderer = (EntityRenderer<Entity>) (EntityRenderer<?>) mc.getEntityRenderDispatcher().getRenderer(e);
+        try (var diagnostic = AnimationDiagnostics.begin("shadow-almighty-caught", e, local, renderer)) {
+            renderer.render(e, e.getYRot(), partial, local, buffers, LightTexture.FULL_BRIGHT);
+            diagnostic.complete();
+        } finally { buffers.endBatch(); }
+    }
+
     private static void himself(Minecraft mc, PoseStack pose, MultiBufferSource.BufferSource buffers, Player p, LegendVfxCue cue, Vec3 cam, float partial) {
         PoseStack local = ShadowRenderPose.copy(pose);
-        local.translate(cue.tx() - cam.x, cue.ty() + AlmightyCamera.HIGH - cam.y, cue.tz() - cam.z);
+        local.translate(cue.tx() - cam.x, cue.ty() + AlmightyCamera.HIGH - cam.y, cue.tz() - cam.z); // the same height in both films
         @SuppressWarnings("unchecked") EntityRenderer<Player> renderer = (EntityRenderer<Player>) mc.getEntityRenderDispatcher().getRenderer(p);
         float yaw = cue.yaw() - 90, body = p.yBodyRot, bodyOld = p.yBodyRotO, head = p.yHeadRot, headOld = p.yHeadRotO, look = p.getXRot(), lookOld = p.xRotO;
         p.yBodyRot = p.yBodyRotO = p.yHeadRot = p.yHeadRotO = yaw;
@@ -414,6 +471,7 @@ public final class ShadowGlow {
                     yield k * Mth.clamp(1.15 - far / (r * 4), 0, 1);
                 }
                 case "shadow_world" -> ShadowStage.watches(a.cue) && AlmightyCamera.space(t, a.cue.height()) ? 0 : (e < 0 ? .25 * Mth.clamp((t - ShadowRules.WORLD_PULL) / 20, 0, 1) * Mth.clamp((ShadowRules.WORLD_HUSH - t) / 8, 0, 1) : 1.9 * Math.exp(-e / 46)) * Mth.clamp(1.15 - far / (r * 4), 0, 1);
+                case "shadow_galaxy" -> ShadowStage.watches(a.cue) ? e >= 0 && e < 30 ? .5 * Math.exp(-e / 12) : 0 : e < 0 ? .2 * Mth.clamp((t - ShadowRules.GALAXY_PULL) / 20, 0, 1) * Mth.clamp((ShadowRules.GALAXY_HUSH - t) / 8, 0, 1) : .8 * Math.exp(-e / 20);
                 case "shadow_box_blast" -> (e < 0 ? 0 : 1.3 * Math.exp(-e / 18)) * Mth.clamp(1.2 - far / (r * 3), 0, 1);
                 case "shadow_atomic" -> (e < 0 ? 0 : 1.1 * Math.exp(-e / 9)) * Mth.clamp(1.2 - far / (r * 4), 0, 1);
                 case "shadow_charge" -> a.cue.radius() >= 3 ? .35 * Mth.clamp((time - a.start) / 130, 0, 1) * (1 - SCENES.hush) * Mth.clamp(1.2 - far / 40, 0, 1) : 0;

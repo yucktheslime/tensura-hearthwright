@@ -29,11 +29,13 @@ public enum Move {
     SENSE("sense", ShadowRules.BLADE, 0.01, 10),
     AFTERIMAGE("afterimage", ShadowRules.SUIT, 0.05, 25),
 
-    /** The world buster. Both paths have it once they are whole. Its place is the last one everywhere, so that no saved mode changes its meaning. */
-    ALMIGHTY("almighty", ShadowRules.WHOLE, Strike.WORLD);
+    /** The world buster. Full Release has it at once, but it only answers whoever has a spirit of every element; the slow path has earned it at its end. */
+    WORLD_BUSTER("world_buster", ShadowRules.WHOLE, Strike.WORLD),
+    /** The main attraction, through the whole galaxy: for the slow path alone. New moves go behind this one, so that no saved mode changes its meaning. */
+    ALMIGHTY("almighty", ShadowRules.WHOLE, Strike.GALAXY);
 
     /** The three skills these are sorted into. */
-    public static final List<Move> LIGHT = List.of(ATOMIC, ALL_RANGE, ALL_RANGE_RELEASE, RECOVERY, ALMIGHTY), SLIME = List.of(ARMS, FORM, WHIRL, BULLETS, CHAINS, THREADS, WINGS, DRAGONS), MIND = List.of(SLOW, AFTERIMAGE, VANISH, SENSE);
+    public static final List<Move> LIGHT = List.of(ATOMIC, ALL_RANGE, ALL_RANGE_RELEASE, RECOVERY, WORLD_BUSTER, ALMIGHTY), SLIME = List.of(ARMS, FORM, WHIRL, BULLETS, CHAINS, THREADS, WINGS, DRAGONS), MIND = List.of(SLOW, AFTERIMAGE, VANISH, SENSE);
 
     public final String id;
     public final int step, rest;
@@ -57,7 +59,7 @@ public enum Move {
     }
 
     public boolean open(ShadowState s) {
-        return s.path() == ShadowState.Path.FULL ? this != ALL_RANGE && this != ALL_RANGE_RELEASE : s.path() == ShadowState.Path.SLOW && s.growth() >= step;
+        return s.path() == ShadowState.Path.FULL ? this != ALL_RANGE && this != ALL_RANGE_RELEASE && this != ALMIGHTY : s.path() == ShadowState.Path.SLOW && s.growth() >= step;
     }
 
     /** The slow path's third step has only the small Atomic. */

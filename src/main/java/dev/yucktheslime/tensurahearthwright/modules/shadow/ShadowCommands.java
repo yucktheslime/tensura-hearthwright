@@ -90,12 +90,13 @@ public final class ShadowCommands {
             .then(setting("crater", IntegerArgumentType.integer(3, 32), Integer.class, SuperPatchConfig.SHADOW_ATOMIC_SIZE))
             .then(setting("box", IntegerArgumentType.integer(8, 32), Integer.class, SuperPatchConfig.SHADOW_BOX))
             .then(setting("release", IntegerArgumentType.integer(24, 256), Integer.class, SuperPatchConfig.SHADOW_BIOME_SIZE))
-            .then(setting("almighty", IntegerArgumentType.integer(24, 256), Integer.class, SuperPatchConfig.SHADOW_WORLD_SIZE))
+            .then(setting("world_buster", IntegerArgumentType.integer(24, 256), Integer.class, SuperPatchConfig.SHADOW_WORLD_SIZE))
+            .then(setting("almighty", IntegerArgumentType.integer(24, 256), Integer.class, SuperPatchConfig.SHADOW_GALAXY_SIZE))
             .then(setting("words", BoolArgumentType.bool(), Boolean.class, SuperPatchConfig.SHADOW_WORDS));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> destruction() {
-        return Commands.literal("destruction").then(destruction("atomic", SuperPatchConfig.SHADOW_DESTRUCTION)).then(destruction("release", SuperPatchConfig.SHADOW_RELEASE_DESTRUCTION)).then(destruction("almighty", SuperPatchConfig.SHADOW_WORLD_DESTRUCTION));
+        return Commands.literal("destruction").then(destruction("atomic", SuperPatchConfig.SHADOW_DESTRUCTION)).then(destruction("release", SuperPatchConfig.SHADOW_RELEASE_DESTRUCTION)).then(destruction("world_buster", SuperPatchConfig.SHADOW_WORLD_DESTRUCTION));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> destruction(String strike, ModConfigSpec.EnumValue<ShadowDestruction> value) {

@@ -1159,5 +1159,14 @@
         "stream": false
       }
     ]
+  },
+  "shadow.almighty_burst": {
+    "subtitle": "subtitles.tensura_hearthwright.shadow.almighty_burst",
+    "sounds": [
+      {
+        "name": "tensura_hearthwright:shadow/almighty_burst",
+        "attenuation_distance": 160
+      }
+    ]
   }
 }

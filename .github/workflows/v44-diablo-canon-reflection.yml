@@ -107,8 +107,9 @@ jobs:
           "$JAVA_HOME/bin/java" -cp "$RUNNER_TEMP/diablo-rules" dev.yucktheslime.tensurahearthwright.client.shadow.DiabloFluidSceneTest
           "$JAVA_HOME/bin/javac" -d "$RUNNER_TEMP/diablo-rules" -cp "$RUNNER_TEMP/diablo-rules" "$d/client/shadow/BusterCamera.java" "$d/client/shadow/BusterScenes.java" verification/diablo-combat-v31/BusterFilmTest.java
           "$JAVA_HOME/bin/java" -cp "$RUNNER_TEMP/diablo-rules" dev.yucktheslime.tensurahearthwright.client.shadow.BusterFilmTest
-          "$JAVA_HOME/bin/javac" -d "$RUNNER_TEMP/diablo-rules" -cp "$RUNNER_TEMP/diablo-rules" "$d/modules/weapons/LegendVfxCue.java" "$d"/client/shadow/{AlmightyCamera,AlmightyScenes,ShadowWords}.java verification/diablo-combat-v31/AlmightyTest.java
+          "$JAVA_HOME/bin/javac" -d "$RUNNER_TEMP/diablo-rules" -cp "$RUNNER_TEMP/diablo-rules" "$d/modules/weapons/LegendVfxCue.java" "$d"/client/shadow/{AlmightyCamera,AlmightyScenes,GalaxyCamera,GalaxyScenes,ShadowWords}.java verification/diablo-combat-v31/{AlmightyTest,GalaxyTest}.java
           "$JAVA_HOME/bin/java" -cp "$RUNNER_TEMP/diablo-rules" dev.yucktheslime.tensurahearthwright.client.shadow.AlmightyTest
+          "$JAVA_HOME/bin/java" -cp "$RUNNER_TEMP/diablo-rules" dev.yucktheslime.tensurahearthwright.client.shadow.GalaxyTest
           "$JAVA_HOME/bin/java" -cp "$RUNNER_TEMP/diablo-rules" dev.yucktheslime.tensurahearthwright.modules.crossreverie.DiabloTerrainOrderTest
           "$JAVA_HOME/bin/java" -cp "$RUNNER_TEMP/diablo-rules" dev.yucktheslime.tensurahearthwright.client.shadow.DiabloHitSceneTest
           "$JAVA_HOME/bin/java" -cp "$RUNNER_TEMP/diablo-rules" dev.yucktheslime.tensurahearthwright.client.shadow.DiabloSigilSceneTest

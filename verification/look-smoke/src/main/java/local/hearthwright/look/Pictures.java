@@ -102,6 +102,15 @@ public final class Pictures {
 
     /** Only the newest film; the older ones are on claude/look-out of the commits that made them. */
     private static final boolean ONLY_ALMIGHTY = true, ALMIGHTY_ONLY_HIS = true;
+    /** Whether the mod sees that a spirit of every element is there, and that one is missing. */
+    private static void spirits(ServerPlayer p) {
+        try {
+            var link = Class.forName("dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowLink").getDeclaredField("now"); link.setAccessible(true); Object now = link.get(null); var asks = now.getClass().getMethod("spirits", net.minecraft.world.entity.LivingEntity.class);
+            Class<?> element = Class.forName("io.github.manasmods.tensura.ability.magic.Element"), level = Class.forName("io.github.manasmods.tensura.ability.magic.spiritual.SpiritualMagic$SpiritLevel"); Object store = Class.forName("io.github.manasmods.tensura.storage.TensuraStorages").getMethod("getSpiritFrom", net.minecraft.world.entity.LivingEntity.class).invoke(null, p);
+            var set = Class.forName("io.github.manasmods.tensura.storage.spirit.ISpiritWielder").getMethod("setSpiritLevel", element, level); var out = new StringBuilder("SPIRITS none: " + asks.invoke(now, p));
+            for (Object e : (List<?>) element.getMethod("getCommonElemental").invoke(null)) { set.invoke(store, e, level.getMethod("byId", int.class).invoke(null, 1)); out.append(", with ").append(e).append(": ").append(asks.invoke(now, p)); } say(out.toString());
+        } catch (Exception e) { say("WRONG spirits " + e); }
+    }
     private void count(Minecraft mc, String when) {
         server(mc, p -> { var all = new StringBuilder(); for (var e : p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, p.getBoundingBox().inflate(130), v -> v != p)) all.append(' ').append(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath()).append('=').append(Math.round(e.getHealth())).append('/').append(Math.round(e.getMaxHealth())); say("ALMIGHTY " + when + ": ground " + top(p, x, z) + " at the middle, " + top(p, x + 60, z) + " at 60 blocks;" + all); });
     }
@@ -140,12 +149,12 @@ public final class Pictures {
                 if (t == 100) film(mc, "bystander", 5);
                 if (t == 104) server(mc, p -> { var who = p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, p.getBoundingBox().inflate(160)).get(0); PacketDistributor.sendToPlayer(p, new dev.yucktheslime.tensurahearthwright.network.LegendVfxPayload(new dev.yucktheslime.tensurahearthwright.modules.weapons.LegendVfxCue("shadow_world", 0, who.getId(), -1, who.getX(), who.getY(), who.getZ(), 1.8f, who.getX(), who.getY(), who.getZ(), dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowRules.WORLD_OPENS, .6f, 60, 90, 4242, new double[0]))); });
                 if (t == 104 + 575) { film(mc, null, 0); say("bystander filmed " + filmed); next(); } }
-            case 21 -> { if (t == 1) server(mc, p -> { commands(p, "kill @e[type=!player]", "gamemode survival", "effect give @s minecraft:resistance 600 4 true"); p.teleportTo(p.serverLevel(), x, y, z, 0, 4); });
+            case 21 -> { if (t == 3) server(mc, Pictures::spirits); if (t == 1) server(mc, p -> { commands(p, "kill @e[type=!player]", "gamemode survival", "effect give @s minecraft:resistance 600 4 true"); p.teleportTo(p.serverLevel(), x, y, z, 0, 4); });
                 if (t == 60) { mc.options.hideGui = false; server(mc, p -> { for (int i = 0; i < 9; i++) stands(p, i % 2 == 0 ? "minecraft:husk" : "minecraft:skeleton", x + Math.cos(i * 2.4) * (7 + 3 * i), z + Math.sin(i * 2.4) * (7 + 3 * i), 180); stands(p, "minecraft:warden", x + 12, z + 14, 180); stands(p, "minecraft:cow", x - 10, z + 8, 0); stands(p, "minecraft:villager", x + 9, z - 7, 0); }); }
                 if (t == 90) { count(mc, "before"); film(mc, "almighty", 4); }
-                if (t == 94) server(mc, p -> dev.yucktheslime.tensurahearthwright.modules.shadow.Atomic.release(p, dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowRules.Strike.WORLD, 1));
-                if (t == 94 + 300) count(mc, "while he speaks"); if (t == 94 + 580) { count(mc, "after"); film(mc, null, 0); say("almighty filmed " + filmed + ", camera is " + mc.options.getCameraType()); }
-                if (t == 94 + 700) { say("he is at " + mc.player.position() + " health " + mc.player.getHealth()); picture(mc, "almighty-after"); say("FINISHED"); Runtime.getRuntime().halt(0); } }
+                if (t == 94) server(mc, p -> dev.yucktheslime.tensurahearthwright.modules.shadow.Atomic.release(p, dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowRules.Strike.GALAXY, 1));
+                if (t == 94 + 300) count(mc, "while he speaks"); if (t == 94 + 730) { count(mc, "after"); film(mc, null, 0); say("almighty filmed " + filmed + ", camera is " + mc.options.getCameraType()); }
+                if (t == 94 + 800) { say("he is at " + mc.player.position() + " health " + mc.player.getHealth()); picture(mc, "almighty-after"); say("FINISHED"); Runtime.getRuntime().halt(0); } }
             default -> { }
         }
     }

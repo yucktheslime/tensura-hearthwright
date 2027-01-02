@@ -110,4 +110,12 @@ public final class NativeShadow extends ShadowLink {
         ShadowSlime.reset(p);
         return RaceAPI.getRaceFrom(p).setRace(TensuraRaces.SLIME.get(), true);
     }
+
+    @Override
+    public boolean spirits(LivingEntity e) {
+        var spirits = TensuraStorages.getSpiritFrom(e);
+        if (spirits == null) return false;
+        for (var element : io.github.manasmods.tensura.ability.magic.Element.getCommonElemental()) if (spirits.getSpiritLevel(element) == null) return false;
+        return true;
+    }
 }

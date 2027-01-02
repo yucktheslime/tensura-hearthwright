@@ -26,11 +26,22 @@ def almighty_space():
     sec = 9.9; pad = norm(choir([55, 82.4, 110, 164.8, 246.9], sec, 'u', 5)) * curve(sec, (0, 0), (1.2, .8), (5.5, .9), (8.9, 1), (9.5, 0), (9.9, 0)); high = norm(choir([493.9, 659.3, 987.8], sec, 'a', 4)) * curve(sec, (0, 0), (3, .1), (7, .5), (9.2, .8), (9.5, 0), (9.9, 0))
     turn = sweep(noise(sec), 700 + 420 * np.sin(2 * np.pi * np.cumsum(curve(sec, (0, .35), (9.9, 2.6))) / SR), 2.2) * curve(sec, (0, 0), (1.5, .6), (8.9, 1), (9.5, 0), (9.9, 0)); bells = [(.6 + 1.27 * i, .10, metal((1318, 988, 1760, 1480, 1175, 1976, 1568)[i], 2.2, (1, 2.0, 3.01, 4.2), .9, .5)) for i in range(7)]
     return fade(norm(mix(sec, (0, .8, pad), (0, .30, high), (0, .28, norm(turn)), (0, .5, tone(41.2, sec) * curve(sec, (0, 0), (2, .6), (9, 1), (9.5, 0), (9.9, 0))), *bells), .8), .05, .05)
+def almighty_space_on():
+    """The same sky, longer, and it leans in while he says who he is."""
+    sec = 7.3; pad = norm(choir([55, 82.4, 110, 164.8, 246.9], sec, 'u', 5)) * curve(sec, (0, 0), (1.2, .8), (5.5, 1), (7.1, 1), (7.2, 0), (7.3, 0)); high = norm(choir([329.6, 493.9, 659.3], sec, 'a', 4)) * curve(sec, (0, 0), (3, .2), (7, .9), (7.2, 0), (7.3, 0))
+    return fade(norm(mix(sec, (0, .8, pad), (0, .35, high), (0, .5, tone(41.2, sec) * curve(sec, (0, 0), (1, .6), (7, 1), (7.2, 0), (7.3, 0)))), .8), .05, .03)
+def almighty_named(): return fade(norm(room(mix(1.6, (0, .9, fall(1.2, 120, 38, .3)), (0, .35, norm(metal(784, 1.4, (1, 1.5, 2.0, 2.99), .6, .6))), (0, .5, swish(.5, 300, 5200, .2))), 1.9, 3600, .35), .8), .002, .5)
+def voice_almighty(): return np.zeros(int(.5 * SR))
 def almighty_line(): return fade(norm(room(mix(1.5, (0, 1, fall(1.3, 84, 44, .38)), (0, .22, norm(choir([82.4, 123.5], 1.5, 'u')) * curve(1.5, (0, 0), (.15, 1), (1.5, 0))), (0, .10, metal(660, 1.2, (1, 2.0, 3.0), .5, .5))), 1.8, 1800, .3), .62), .004, .4)
 def almighty_name():
     """The sky itself is struck."""
     sec = 3.4; big = norm(metal(98, sec, (1, 1.19, 1.5, 2.0, 2.52, 3.0, 4.02, 5.3), 1.5, .8)); voice = norm(choir([110, 164.8, 220, 277.2, 329.6], sec, 'a', 5)) * curve(sec, (0, 0), (.03, 1), (.9, .7), (1.25, 0), (sec, 0))
     return fade(norm(drive(norm(mix(sec, (0, 1, fall(2.2, 150, 34, .55)), (0, .6, big * curve(sec, (0, 1), (1.1, .8), (1.3, .05), (sec, 0))), (0, .55, voice), (0, .4, norm(crack(.7))))), 1.5)), .001, .5)
+def almighty_burst():
+    """Lines that run away through everything, each with its own note, and under them something that gets so large that it has to break."""
+    sec = 4.6; parts = [(0, .9, fall(1.6, 130, 36, .45)), (0, .4, norm(crack(.9)))] + [(.04 + .062 * i, .20 * (1 - i / 90), norm(pluck(294 * 2 ** ((0, 3, 7, 10, 12, 15, 19, 22)[i * 5 % 8] / 12), 1.0))) for i in range(46)]
+    song = norm(choir([82.4, 123.5, 164.8, 246.9, 329.6, 493.9], sec, 'a', 5)) * curve(sec, (0, .1), (1.2, .35), (4.3, 1), (4.5, .9), (4.6, 0)); air = sweep(noise(sec), glide(sec, (0, 300), (2.2, 900), (4.4, 9000), (4.6, 9500)), .7) * curve(sec, (0, .1), (2, .3), (4.4, 1), (4.55, 0), (4.6, 0)); deep = tone(glide(sec, (0, 34), (4.6, 68))) * curve(sec, (0, .5), (4.4, 1), (4.55, 0), (4.6, 0))
+    return fade(norm(drive(norm(mix(sec, *parts, (0, .6, song), (0, .5, norm(air)), (0, .6, deep))), 1.5)), .001, .05)
 def almighty_fall():
     """Something very small, from very far up, and one cannot stop hearing it."""
     sec = 1.55; whistle = tone(glide(sec, (0, 3900), (.5, 2900), (1.5, 320), (1.55, 300))) * curve(sec, (0, 0), (.1, .25), (1.44, 1), (1.5, 0), (1.55, 0)); air = sweep(noise(sec), glide(sec, (0, 5200), (1.5, 420), (1.55, 400)), 1.6) * curve(sec, (0, 0), (.3, .15), (1.44, 1), (1.5, 0), (1.55, 0))
@@ -43,10 +54,10 @@ def almighty_blast():
     return fade(norm(drive(norm(mix(sec, *parts, (1., .45, norm(stones)), (.4, .20, song))), 1.8)), .001, 1.2)
 
 
-SOUNDS = {'almighty_strings': 160, 'almighty_space': 160, 'almighty_line': 96, 'almighty_name': 160, 'almighty_fall': 400, 'almighty_blast': 640}
+SOUNDS = {'almighty_strings': 160, 'almighty_space': 160, 'almighty_space_on': 160, 'almighty_named': 160, 'voice_almighty': 128, 'almighty_line': 96, 'almighty_name': 160, 'almighty_burst': 160, 'almighty_fall': 400, 'almighty_blast': 640}
 
 if __name__ == '__main__':
-    for name in sys.argv[1:] or SOUNDS:
+    for name in sys.argv[1:] or [n for n in SOUNDS if n != 'voice_almighty']: # never over a recording
         M.rng = np.random.default_rng(sum(map(ord, name))); x = np.clip(globals()[name](), -1, 1); path = OUT / f'sounds/shadow/{name}.ogg'
         subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-c:a', 'libvorbis', '-q:a', '4', '-map_metadata', '-1', str(path)], input=x.astype(np.float32).tobytes(), check=True)
         print(f'{name}: {len(x) / SR:.2f} s, {path.stat().st_size // 1024} KB, loudness {np.sqrt((x ** 2).mean()):.3f}', flush=True)

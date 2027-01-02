@@ -48,7 +48,7 @@ import java.util.List;
 public final class ShadowStage {
     private ShadowStage() {}
 
-    private static final ResourceLocation WORDS = ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID, "textures/gui/shadow/words.png"), SPEECH = ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID, "textures/gui/shadow/speech.png");
+    private static final ResourceLocation WORDS = ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID, "textures/gui/shadow/words.png"), SPEECH = ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID, "textures/gui/shadow/speech.png"), GALAXY = ResourceLocation.fromNamespaceAndPath(TensuraHearthwrightMod.MOD_ID, "textures/gui/shadow/galaxy.png");
     /** How near one has to be to have the words of somebody else on the screen. */
     private static final double READS = 64;
 
@@ -96,6 +96,7 @@ public final class ShadowStage {
         if (GlowScenes.speaks(cue)) {
             double voice = SuperPatchConfig.SHADOW_VOICE_VOLUME.get();
             if (s == Strike.WORLD) world(mouth, mine ? null : at, voice);
+            else if (s == Strike.GALAXY) galaxy(mouth, mine ? null : at, voice);
             else if (ShadowRules.speaks(s)) {
                 String mode = ShadowRules.allRange(s) ? "all_range" : s == Strike.RECOVERY ? "recovery" : "standard";
                 // The user supplied these as separate original voice stems. Charge is not baked into them.
@@ -116,9 +117,9 @@ public final class ShadowStage {
         }
         double far = Math.max(0, mc.player.position().distanceTo(at) - 20);
         int late = mine ? 0 : (int) Math.min(40, far / 17);
-        play(switch (s) { case BOX -> "atomic_blast_controlled"; case BIOME -> "atomic_blast_full"; case WORLD -> "almighty_blast"; case RECOVERY -> "atomic_wave_recovery"; default -> "atomic_blast_standard"; },
-            mine && s.land() ? null : at, (s == Strike.QUIET ? .3 : 1) * SuperPatchConfig.SHADOW_BLAST_VOLUME.get(), wait + late);
-        if (!mine || !s.land() || !GlowScenes.speaks(cue) || !SuperPatchConfig.SHADOW_CINEMA.get() || mc.getCameraEntity() != mc.player) return;
+        play(switch (s) { case BOX -> "atomic_blast_controlled"; case BIOME -> "atomic_blast_full"; case WORLD, GALAXY -> "almighty_blast"; case RECOVERY -> "atomic_wave_recovery"; default -> "atomic_blast_standard"; },
+            mine && s.grand() ? null : at, (s == Strike.QUIET ? .3 : 1) * SuperPatchConfig.SHADOW_BLAST_VOLUME.get(), wait + late);
+        if (!mine || !s.grand() || !GlowScenes.speaks(cue) || !SuperPatchConfig.SHADOW_CINEMA.get() || mc.getCameraEntity() != mc.player) return;
         cut();
         film = r;
         hidBars = !mc.options.hideGui;
@@ -152,10 +153,36 @@ public final class ShadowStage {
         play("almighty_fall", at, release, ShadowRules.WORLD_DROP);
     }
 
+    /**
+     * The galaxy has sounds of its own, made by tools/shadow/make_almighty.py. What he says is the user's own
+     * speech. Its recording goes into sounds/shadow/voice_almighty.ogg and begins with the first line; the ticks of every line stand in ShadowRules.
+     */
+    private static void galaxy(Vec3 mouth, Vec3 at, double voice) {
+        double charge = SuperPatchConfig.SHADOW_CHARGE_VOLUME.get(), release = SuperPatchConfig.SHADOW_RELEASE_VOLUME.get();
+        play("almighty_strings", mouth, charge, 0);
+        play("almighty_space", mouth, charge, ShadowRules.GALAXY_SPACE - 4);
+        play("almighty_space_on", mouth, charge, ShadowRules.GALAXY_SPACE + 180);
+        play("voice_almighty", mouth, voice, ShadowRules.GALAXY_LINES[0]); // the whole speech as one recording; silent until the user's own is there
+        for (int line : ShadowRules.GALAXY_LINES) play("almighty_line", mouth, .6 * voice, line);
+        for (int named : ShadowRules.GALAXY_NAMED) play("almighty_named", mouth, .7 * release, named);
+        play("almighty_line", mouth, release, ShadowRules.GALAXY_I);
+        play("almighty_line", mouth, release, ShadowRules.GALAXY_AM);
+        play("atomic_compression_choo", mouth, release, ShadowRules.GALAXY_HUSH);
+        play("almighty_name", mouth, release, ShadowRules.GALAXY_BURST);
+        play("almighty_burst", mouth, release, ShadowRules.GALAXY_BURST);
+    }
+
+    /** Where a film of one of the two big ones is seen from now, or null. */
+    private static AlmightyCamera.Shot shot(Running r, double age) {
+        double wait = r.cue.height(), radius = r.cue.radius(), yaw = r.cue.yaw();
+        return r.strike == Strike.WORLD ? AlmightyCamera.at(age, wait, radius, yaw) : r.strike == Strike.GALAXY ? GalaxyCamera.at(age, wait, radius, yaw) : null;
+    }
+    private static boolean space(Running r, double age) { return r.strike == Strike.GALAXY ? GalaxyCamera.space(age, r.cue.height()) : AlmightyCamera.space(age, r.cue.height()); }
+
     /** How somebody holds the arms while the world buster goes on, or null. See {@link AlmightyCamera#pose}. */
     static double[] almighty(net.minecraft.world.entity.player.Player p, float partial) {
         if (RUNNING.isEmpty()) return null;
-        for (Running r : RUNNING) if (r.strike == Strike.WORLD && r.level == p.level() && r.cue.holder() == p.getId()) return AlmightyCamera.pose(r.age(partial), r.cue.height());
+        for (Running r : RUNNING) if ((r.strike == Strike.WORLD || r.strike == Strike.GALAXY) && r.level == p.level() && r.cue.holder() == p.getId()) return r.strike == Strike.WORLD ? AlmightyCamera.pose(r.age(partial), r.cue.height()) : GalaxyCamera.pose(r.age(partial), r.cue.height());
         return null;
     }
 
@@ -311,7 +338,7 @@ public final class ShadowStage {
                         g.pose().scale(k, k, 1);
                         g.pose().translate(-q.w() / 2f, -q.h() / 2f, 0);
                         g.setColor(1, 1, 1, (float) Mth.clamp(q.alpha(), 0, 1));
-                        g.blit(said ? SPEECH : WORDS, 0, 0, q.w(), q.h(), q.u(), q.v(), q.w(), q.h(), ShadowWords.WIDE, said ? ShadowWords.SPEECH_HIGH : ShadowWords.HIGH);
+                        g.blit(said ? r.strike == Strike.GALAXY ? GALAXY : SPEECH : WORDS, 0, 0, q.w(), q.h(), q.u(), q.v(), q.w(), q.h(), ShadowWords.WIDE, said ? r.strike == Strike.GALAXY ? ShadowWords.GALAXY_HIGH : ShadowWords.SPEECH_HIGH : ShadowWords.HIGH);
                     } finally { g.pose().popPose(); }
                 }
             } finally {
@@ -346,7 +373,7 @@ public final class ShadowStage {
         if (RUNNING.isEmpty() && film == null) return;
         RUNNING.removeIf(r -> r.level != mc.level || r.age(0) < 0 || r.age(0) > r.cue.life());
         boolean sneaks = mc.options.keyShift.isDown();
-        if (film != null && film.strike == Strike.WORLD && film.age(0) >= film.cue.height() + AlmightyCamera.BACK) { back = film.cue; cut(); }
+        if (film != null && (film.strike == Strike.WORLD || film.strike == Strike.GALAXY) && film.age(0) >= film.cue.height() + (film.strike == Strike.WORLD ? AlmightyCamera.BACK : GalaxyCamera.BACK)) { back = film.cue; cut(); }
         if (film != null && (!RUNNING.contains(film) || mc.player == null || !mc.player.isAlive() || mc.getCameraEntity() != mc.player || sneaks && !sneaked)) cut();
         sneaked = sneaks;
         // the land is changed far away from the player, who is not where the camera is: look again at what can be seen
@@ -359,10 +386,10 @@ public final class ShadowStage {
         Minecraft mc = Minecraft.getInstance();
         if (r == null || mc.level != r.level || mc.player == null) return null;
         double age = r.age(partial), wait = r.cue.height();
-        AlmightyCamera.Shot shot = r.strike == Strike.WORLD ? AlmightyCamera.at(age, wait, r.cue.radius(), r.cue.yaw()) : null;
-        if (shot != null && (AlmightyCamera.space(age, wait) || age >= ShadowRules.WORLD_RISE && age < wait)) { // nothing stands in the way up there
+        AlmightyCamera.Shot shot = shot(r, age);
+        if (shot != null && (space(r, age) || age >= ShadowRules.WORLD_RISE && age < wait)) { // nothing stands in the way up there
             Vec3 from = new Vec3(r.cue.tx() + shot.x(), r.cue.ty() + shot.y(), r.cue.tz() + shot.z());
-            if (!AlmightyCamera.space(age, wait)) from = new Vec3(from.x, Math.max(from.y, r.level.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(from.x), Mth.floor(from.z)) + 1.6), from.z);
+            if (!space(r, age)) from = new Vec3(from.x, Math.max(from.y, r.level.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(from.x), Mth.floor(from.z)) + 1.6), from.z);
             Vec3 d = new Vec3(r.cue.tx() + shot.lx(), r.cue.ty() + shot.ly(), r.cue.tz() + shot.lz()).subtract(from);
             lifted = age;
             return new TalkCamera.View(from, (float) (Math.toDegrees(Math.atan2(d.z, d.x)) - 90), (float) -Math.toDegrees(Math.atan2(d.y, Math.hypot(d.x, d.z))));
@@ -388,13 +415,15 @@ public final class ShadowStage {
     @SubscribeEvent
     public static void onFov(ViewportEvent.ComputeFov event) {
         if (film == null) return;
-        event.setFOV(film.strike == Strike.WORLD ? AlmightyCamera.at(film.age((float) event.getPartialTick()), film.cue.height(), film.cue.radius(), film.cue.yaw()).fov() : 56);
+        AlmightyCamera.Shot shot = shot(film, film.age((float) event.getPartialTick()));
+        event.setFOV(shot != null ? shot.fov() : 56);
     }
 
     /** The picture of the world buster leans a little here and there. */
     @SubscribeEvent
     public static void onLean(ViewportEvent.ComputeCameraAngles event) {
-        if (film != null && film.strike == Strike.WORLD) event.setRoll(event.getRoll() + (float) AlmightyCamera.at(film.age((float) event.getPartialTick()), film.cue.height(), film.cue.radius(), film.cue.yaw()).roll());
+        AlmightyCamera.Shot shot = film == null ? null : shot(film, film.age((float) event.getPartialTick()));
+        if (shot != null) event.setRoll(event.getRoll() + (float) shot.roll());
     }
 
     /** From so far away the land would drown in fog. */

@@ -14,7 +14,7 @@ public record LegendVfxCue(String power, int phase, int holder, int follow, doub
     /** The Shadow Slime is no weapon power, but its effects travel the same way (client.shadow.GlowScenes draws them). New ones go to the end: the place is what is sent. */
     public static final java.util.List<String> SHADOW = java.util.List.of("shadow_cocoon", "shadow_rise", "shadow_hush", "shadow_latent", "shadow_arms",
         "shadow_charge", "shadow_atomic", "shadow_quiet", "shadow_cut", "shadow_box", "shadow_box_blast", "shadow_biome", "shadow_recovery",
-        "shadow_whirl", "shadow_bullet", "shadow_chains", "shadow_threads", "shadow_dragons", "shadow_slow", "shadow_afterimage", "shadow_sense", "shadow_world");
+        "shadow_whirl", "shadow_bullet", "shadow_chains", "shadow_threads", "shadow_dragons", "shadow_slow", "shadow_afterimage", "shadow_sense", "shadow_world", "shadow_galaxy");
 
     /** How long it is on screen, in ticks. */
     public static int life(String power, int phase) {
@@ -34,6 +34,7 @@ public record LegendVfxCue(String power, int phase, int holder, int follow, doub
             case "shadow_box_blast" -> 100;
             case "shadow_biome" -> 330;
             case "shadow_world" -> 236;
+            case "shadow_galaxy" -> 200;
             case "shadow_recovery" -> 60;
             case "shadow_threads" -> 72;
             case "shadow_dragons" -> 42;
@@ -55,7 +56,7 @@ public record LegendVfxCue(String power, int phase, int holder, int follow, doub
             case "shadow_recovery" -> life(power, phase) + Math.max(0, Math.round(height) - 12);
             case "shadow_box_blast" -> life(power, phase) + Math.max(0, Math.round(height) - 16);
             case "shadow_biome" -> life(power, phase) + Math.max(0, Math.round(height) - 26);
-            case "shadow_world" -> life(power, phase) + Math.max(0, Math.round(height) - 30);
+            case "shadow_world", "shadow_galaxy" -> life(power, phase) + Math.max(0, Math.round(height) - 30);
             default -> life(power, phase);
         };
     }
