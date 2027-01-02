@@ -126,8 +126,8 @@ public final class ShadowWords {
         double y = age - ShadowRules.GALAXY_BURST, gone = clamp((y - 24) / 12);
         if (y >= 0 && gone < 1) {
             double grow = 1 + 1.6 * Math.exp(-y / 1.4) + .012 * y + .5 * gone, shake = .030 * Math.exp(-y / 9);
-            for (int i = 2; i >= 1; i--) if (y > i * 2) out.add(new Word(0, 576, SPEECH_WIDE, 384, 0, 0, .58 * grow * (1 + .035 * i * Math.min(y, 14)), .22 * (1 - gone) * (1 - clamp(y / 22)))); // it echoes
-            out.add(new Word(0, 576, SPEECH_WIDE, 384, shake * Math.sin(y * 5.3), shake * Math.cos(y * 6.7), .58 * grow, clamp(.5 + y) * (1 - gone)));
+            for (int i = 2; i >= 1; i--) if (y > i * 2) out.add(new Word(0, 576, SPEECH_WIDE, 384, 0, 0, .49 * grow * (1 + .035 * i * Math.min(y, 14)), .22 * (1 - gone) * (1 - clamp(y / 22)))); // it echoes
+            out.add(new Word(0, 576, SPEECH_WIDE, 384, shake * Math.sin(y * 5.3), shake * Math.cos(y * 6.7), .49 * grow, clamp(.5 + y) * (1 - gone)));
         }
         return out;
     }

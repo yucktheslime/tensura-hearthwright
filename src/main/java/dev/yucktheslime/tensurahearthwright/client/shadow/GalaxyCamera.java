@@ -71,7 +71,7 @@ public final class GalaxyCamera {
      * light, hang around him while he speaks, and when he closes his hand the strings let them fall back to the world.
      */
     public static double[] hung(int i, int n, double age, double yaw) {
-        double part = (i + .5) / Math.max(1, n), side = i % 2 == 0 ? 1 : -1, g = Math.toRadians(yaw) + side * (1.15 + 1.45 * part) + .05 * Math.sin(age * .03 + i), r = 4.6 + 1.5 * (i % 3) + 1.4 * part;
+        double part = (i + .5) / Math.max(1, n), side = i % 2 == 0 ? 1 : -1, g = Math.toRadians(yaw) + side * (1.12 + .78 * part) + .05 * Math.sin(age * .03 + i), r = 4.6 + 1.7 * (i % 3) + 1.6 * part;
         double come = ease((age - GALAXY_SPACE + 14 - 1.2 * i) / 26), fall = Math.max(0, age - GALAXY_HUSH - .5 * i);
         return new double[] {Math.cos(g) * r, -.9 + 2.1 * ((i * .618) % 1) + .18 * Math.sin(age * .07 + i * 2) - 17 * (1 - come) - .035 * fall * fall, Math.sin(g) * r, age * (i % 2 == 0 ? .9 : -.7) + i * 73};
     }
