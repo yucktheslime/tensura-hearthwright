@@ -164,16 +164,16 @@ public final class ShadowStage {
     private static void galaxy(Vec3 mouth, Vec3 at, double voice) {
         double charge = SuperPatchConfig.SHADOW_CHARGE_VOLUME.get(), release = SuperPatchConfig.SHADOW_RELEASE_VOLUME.get();
         play("almighty_strings", mouth, charge, 0);
-        play("almighty_space", mouth, .6 * charge, ShadowRules.GALAXY_SPACE - 4);
-        play("almighty_space", mouth, .6 * charge, ShadowRules.GALAXY_SPACE + 180);
-        play("almighty_space_on", mouth, .7 * charge, ShadowRules.GALAXY_HUSH - 144);
+        play("almighty_space", mouth, .4 * charge, ShadowRules.GALAXY_SPACE - 4);
+        play("almighty_space", mouth, .4 * charge, ShadowRules.GALAXY_SPACE + 180);
+        play("almighty_space_on", mouth, .45 * charge, ShadowRules.GALAXY_HUSH - 144);
         play("voice_almighty", mouth, voice, ShadowRules.GALAXY_VOICE); // the whole speech as one recording, made by the user
         for (int named : ShadowRules.GALAXY_NAMED) play("almighty_named", mouth, .45 * release, named);
         play("almighty_line", mouth, .7 * release, ShadowRules.GALAXY_I);
         play("almighty_line", mouth, .7 * release, ShadowRules.GALAXY_AM);
         play("atomic_compression_choo", mouth, release, ShadowRules.GALAXY_HUSH);
-        play("almighty_name", mouth, .6 * release, ShadowRules.GALAXY_BURST + 2);
-        play("almighty_burst", mouth, .7 * release, ShadowRules.GALAXY_BURST);
+        play("almighty_name", mouth, .3 * release, ShadowRules.GALAXY_BURST + 2);
+        play("almighty_burst", mouth, .4 * release, ShadowRules.GALAXY_BURST);
     }
 
     /** Where a film of one of the two big ones is seen from now, or null. */
