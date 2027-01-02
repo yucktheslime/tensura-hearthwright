@@ -153,8 +153,8 @@ public final class Pictures {
                 if (t == 60) { mc.options.hideGui = false; server(mc, p -> { for (int i = 0; i < 9; i++) stands(p, i % 2 == 0 ? "minecraft:husk" : "minecraft:skeleton", x + Math.cos(i * 2.4) * (7 + 3 * i), z + Math.sin(i * 2.4) * (7 + 3 * i), 180); stands(p, "minecraft:warden", x + 12, z + 14, 180); stands(p, "minecraft:cow", x - 10, z + 8, 0); stands(p, "minecraft:villager", x + 9, z - 7, 0); }); }
                 if (t == 90) { count(mc, "before"); film(mc, "almighty", 4); }
                 if (t == 94) server(mc, p -> dev.yucktheslime.tensurahearthwright.modules.shadow.Atomic.release(p, dev.yucktheslime.tensurahearthwright.modules.shadow.ShadowRules.Strike.GALAXY, 1));
-                if (t == 94 + 300) count(mc, "while he speaks"); if (t == 94 + 730) { count(mc, "after"); film(mc, null, 0); say("almighty filmed " + filmed + ", camera is " + mc.options.getCameraType()); }
-                if (t == 94 + 800) { say("he is at " + mc.player.position() + " health " + mc.player.getHealth()); picture(mc, "almighty-after"); say("FINISHED"); Runtime.getRuntime().halt(0); } }
+                if (t == 94 + 300) count(mc, "while he speaks"); if (t == 94 + 880) { count(mc, "after"); film(mc, null, 0); say("almighty filmed " + filmed + ", camera is " + mc.options.getCameraType()); }
+                if (t == 94 + 950) { say("he is at " + mc.player.position() + " health " + mc.player.getHealth()); picture(mc, "almighty-after"); say("FINISHED"); Runtime.getRuntime().halt(0); } }
             default -> { }
         }
     }

@@ -40,10 +40,10 @@ public final class GalaxyCamera {
         if (age < wait) {
             double h = HIGH;
             if (age < GALAXY_LINES[1] - 2) { double q = go(age, GALAXY_SPACE - 20, GALAXY_LINES[1]); return shot(fx, fz, sx, sz, 33 - 12 * q, h + 7 - 3 * q, 19 - 7 * q, 0, h - 13 + 8 * q, 0, 66, -4 + 3 * q); }
-            if (age < GALAXY_LINES[2] - 2) { double q = go(age, GALAXY_LINES[1] - 15, GALAXY_LINES[2] + 15); return shot(fx, fz, sx, sz, -7.2 + 1.2 * q, h + 1.2, -2.8 + 1.2 * q, 30, h + 6.5, 4, 70, 1.5 - 3 * q); } // he looks at what he names
-            if (age >= GALAXY_LINES[2] + 30 && age < GALAXY_LINES[3] - 2) { double q = go(age, GALAXY_LINES[2] + 20, GALAXY_LINES[3] + 10); return shot(fx, fz, sx, sz, 6.4 - .8 * q, h - .2, -2.4 + 2.2 * q, 0, h + 3.5, 0, 62, 0); }
+            if (age < GALAXY_LINES[1] + 110) { double q = go(age, GALAXY_LINES[1] - 15, GALAXY_LINES[2] + 15); return shot(fx, fz, sx, sz, -7.2 + 1.2 * q, h + 1.2, -2.8 + 1.2 * q, 30, h + 6.5, 4, 70, 1.5 - 3 * q); } // he looks at what he names
+            if (age >= GALAXY_LINES[2] + 26 && age < GALAXY_LINES[3] - 2) { double q = go(age, GALAXY_LINES[2] + 20, GALAXY_LINES[3] + 10); return shot(fx, fz, sx, sz, 6.4 - .8 * q, h - .2, -2.4 + 2.2 * q, 0, h + 3.5, 0, 62, 0); }
             if (age >= GALAXY_LINES[3] - 2 && age < GALAXY_I) { double q = go(age, GALAXY_LINES[3] - 12, GALAXY_I + 10); return shot(fx, fz, sx, sz, 3.3 - .9 * q, h + 1.62, -.9 + .5 * q, 0, h + 1.58, 0, 50, 0); } // it is him
-            if (age < GALAXY_I) { double q = go(age, GALAXY_LINES[2] - 15, GALAXY_LINES[2] + 45); return shot(fx, fz, sx, sz, -7.5 + .8 * q, h + 5.0, 3.4 - 1.8 * q, 6, h - 5.5, 0, 64, 2 - 2 * q); }
+            if (age < GALAXY_I) { double q = go(age, GALAXY_LINES[2] - 45, GALAXY_LINES[2] + 40); return shot(fx, fz, sx, sz, -7.5 + .8 * q, h + 5.0, 3.4 - 1.8 * q, 6, h - 5.5, 0, 64, 2 - 2 * q); }
             if (age < GALAXY_HUSH) { double q = clamp((age - GALAXY_I) / (GALAXY_HUSH - GALAXY_I)); return shot(fx, fz, sx, sz, 5.6 - 1.9 * q, h + 1.1 + .2 * q, 1.0 - .7 * q, 0, h + 1.95 - .2 * q, 0, 56, 0); }
             if (age < GALAXY_BURST) { double q = go(age, GALAXY_HUSH - 8, GALAXY_BURST + 4); return shot(fx, fz, sx, sz, 2.9 - .5 * q, h + 1.60, .75, 0, h + 1.52, 0, 50, 0); }
             if (age < GALAXY_FAR) { double q = (age - GALAXY_BURST) / (GALAXY_FAR - GALAXY_BURST); return shot(fx, fz, sx, sz, 2.6 + 13 * q * q, h + 1.5 + 2.2 * q * q, .7 + 2 * q * q, 0, h + 1.4, 0, 54 + 14 * q, 0); }

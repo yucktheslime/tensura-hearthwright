@@ -117,7 +117,7 @@ public final class ShadowWords {
         for (int i = 0; i < ShadowRules.GALAXY_LINES.length; i++) {
             double q = age - ShadowRules.GALAXY_LINES[i], lasts = ShadowRules.GALAXY_LASTS[i];
             if (q < 0 || q >= lasts) continue;
-            double come = .06 + .94 * clamp(q / (lasts * .72)), high = .125, aspect = SPEECH_WIDE / 96.0;
+            double come = ShadowRules.said(i, q), high = .125, aspect = SPEECH_WIDE / 96.0;
             int w = (int) Math.round(SPEECH_WIDE * come);
             out.add(new Word(0, i * 96, w, 96, -high * aspect / 2 + high * aspect * come / 2, .33, high, ease(q / 4) * (1 - ease((q - lasts + 7) / 7))));
         }

@@ -12,7 +12,7 @@ public final class GalaxyTest {
 
     public static void main(String[] a) throws Exception {
         double wait = ShadowRules.wait(Strike.GALAXY, true), lead = ShadowRules.lead(Strike.GALAXY);
-        int[] order = {0, ShadowRules.GALAXY_PULL, ShadowRules.GALAXY_RISE, ShadowRules.GALAXY_SPACE, ShadowRules.GALAXY_LINES[0], ShadowRules.GALAXY_LINES[1], ShadowRules.GALAXY_LINES[2], ShadowRules.GALAXY_LINES[3], ShadowRules.GALAXY_I, ShadowRules.GALAXY_AM, ShadowRules.GALAXY_NAME, ShadowRules.GALAXY_HUSH, ShadowRules.GALAXY_BURST, ShadowRules.GALAXY_FAR, ShadowRules.GALAXY_DROP, ShadowRules.GALAXY_OPENS};
+        int[] order = {0, ShadowRules.GALAXY_PULL, ShadowRules.GALAXY_RISE, ShadowRules.GALAXY_SPACE, ShadowRules.GALAXY_LINES[1], ShadowRules.GALAXY_LINES[2], ShadowRules.GALAXY_LINES[3], ShadowRules.GALAXY_I, ShadowRules.GALAXY_AM, ShadowRules.GALAXY_NAME, ShadowRules.GALAXY_HUSH, ShadowRules.GALAXY_BURST, ShadowRules.GALAXY_FAR, ShadowRules.GALAXY_DROP, ShadowRules.GALAXY_OPENS};
         for (int i = 1; i < order.length; i++) check(order[i] > order[i - 1], "order " + i);
         for (int i = 0; i < 4; i++) check(ShadowRules.GALAXY_LINES[i] + ShadowRules.GALAXY_LASTS[i] <= (i < 3 ? ShadowRules.GALAXY_LINES[i + 1] : ShadowRules.GALAXY_I), "lines never lie on each other");
         check(wait == ShadowRules.GALAXY_OPENS && wait - lead == ShadowRules.GALAXY_DROP && ShadowRules.wait(Strike.GALAXY, false) == lead, "one clock for server and picture");
@@ -39,6 +39,8 @@ public final class GalaxyTest {
         check(ShadowWords.at(Strike.GALAXY, ShadowRules.GALAXY_AM + 5, wait).size() == 2 && !ShadowWords.speech(Strike.GALAXY, ShadowRules.GALAXY_NAME + 20, wait).isEmpty() && !ShadowWords.speech(Strike.GALAXY, ShadowRules.GALAXY_BURST + 2, wait).isEmpty() && ShadowWords.speech(Strike.GALAXY, ShadowRules.GALAXY_BURST - 2, wait).isEmpty(), "who he is");
         check(ShadowWords.speech(Strike.BIOME, 130, 200).isEmpty() && ShadowWords.at(Strike.GALAXY, 20, lead).isEmpty(), "nobody else says it, and not without words");
         for (Strike k : Strike.values()) for (double t = 0; t < 700; t += 2) for (var l : new java.util.List[] {ShadowWords.at(k, t, ShadowRules.wait(k, true)), ShadowWords.speech(k, t, ShadowRules.wait(k, true))}) for (Object o : l) { ShadowWords.Word w = (ShadowWords.Word) o; check(w.u() >= 0 && w.u() + w.w() <= 1024 && w.v() + w.h() <= 1024 && w.size() > 0, "word " + k + t); }
+        for (int i = 0; i < 4; i++) { double last = 0; for (double q = 0; q < ShadowRules.GALAXY_LASTS[i]; q += .5) { double k = ShadowRules.said(i, q); check(k >= last && k <= 1, "said " + i); last = k; } }
+        check(ShadowRules.GALAXY_BURST == ShadowRules.GALAXY_VOICE + 568, "the yell is where the lines run out");
         System.out.println("GalaxyTest PASS " + n + " checks, most light " + most + ", most solid " + solid);
     }
 }

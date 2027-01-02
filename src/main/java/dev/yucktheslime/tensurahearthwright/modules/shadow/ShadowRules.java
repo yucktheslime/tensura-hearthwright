@@ -95,11 +95,18 @@ public final class ShadowRules {
      * The galaxy, in ticks: the strings take hold, lift, and carry everybody up; four lines, and then who he is: "I" and "AM" drawn out, "the Almighty"
      * quite calm, and the last word yelled at BURST, when lines of light run out of his hand; from FAR on the whole galaxy is seen; at OPENS it lights up.
      */
-    public static final int GALAXY_PULL = 44, GALAXY_RISE = 84, GALAXY_SPACE = 116, GALAXY_I = 360, GALAXY_AM = 382, GALAXY_NAME = 410, GALAXY_HUSH = 440, GALAXY_BURST = 456, GALAXY_FAR = 478, GALAXY_DROP = 518, GALAXY_OPENS = 548;
+    public static final int GALAXY_PULL = 44, GALAXY_RISE = 84, GALAXY_SPACE = 116, GALAXY_VOICE = 40, GALAXY_ME = 440, GALAXY_I = 464, GALAXY_AM = 488, GALAXY_NAME = 552, GALAXY_HUSH = 576, GALAXY_BURST = 608, GALAXY_FAR = 632, GALAXY_DROP = 672, GALAXY_OPENS = 702;
     /** When each line of the speech begins, and how long it stays. */
-    public static final int[] GALAXY_LINES = {126, 186, 250, 312}, GALAXY_LASTS = {56, 60, 60, 44};
+    public static final int[] GALAXY_LINES = {42, 152, 296, 403}, GALAXY_LASTS = {84, 106, 76, 56};
+    /** How far each line is written while the user's own recording says it: ticks since the line began, and then the part of the picture's width. */
+    public static final double[][] GALAXY_SAID = {{0, .086, 19, .301, 39, .301, 74, .915}, {0, .125, 19, .324, 35, .324, 52, .535, 66, .535, 93, .876}, {0, .101, 13, .360, 27, .360, 60, .900}, {0, .296, 18, .577, 37, .577, 46, .705}};
+    public static double said(int line, double since) {
+        double[] k = GALAXY_SAID[line];
+        for (int i = 2; i < k.length; i += 2) if (since < k[i]) return k[i - 1] + (k[i + 1] - k[i - 1]) * Math.max(0, since - k[i - 2]) / (k[i] - k[i - 2]);
+        return 1;
+    }
     /** In the second line he names three things, and each of them is there when he does. */
-    public static final int[] GALAXY_NAMED = {188, 206, 224};
+    public static final int[] GALAXY_NAMED = {152, 187, 218};
     /** The strings take hold of the enemies themselves: so many, from so far, and so high over the ground they hang until he lets go. */
     public static final int GALAXY_CATCH = 16;
     public static final double GALAXY_REACH = 48, GALAXY_HANG = 9;
