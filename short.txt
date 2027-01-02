@@ -1,0 +1,111 @@
+		FTB Library 2101.1.41 (ftblibrary)
+		FTB Quests 2101.1.42 (ftbquests)
+		FTB Teams 2101.1.12 (ftbteams)
+[05:05:13] [main/INFO] [ne.ne.fm.lo.FMLServiceProvider/CORE]: Loading coremod script-engine for [xaeroworldmap, xaerominimap]
+[05:05:24] [modloading-worker-0/INFO] [de.ot.mc.McaQuests/]: [MCA: Quests] FTB Quests integration bridge active (10 task type(s), 3 reward type(s) registered, event bridge listening).
+[05:05:29] [Worker-Main-3/INFO] [de.yu.te.TensuraHearthwrightMod/]: [Quest book] world quests and side quests are in /home/runner/work/tensura-hearthwright/tensura-hearthwright/verification/look-smoke/run/config/ftbquests/quests
+[05:05:44] [Render thread/INFO] [de.yu.te.TensuraHearthwrightMod/]: [Stories] 37 stories: [ancient_foundry_abyssal, apprentice_forbidden_grimoire, border_ransom, calamity_relic_caravan, captains_return, charter_of_the_road, church_inquisition, conclave_broken_seal, covenant_of_the_four_lamps, daemon_gate_contract, deep_forge_patent, direwolf_pack_war, forbidden_press, gilded_scale, goblin_names, heir_at_the_crossroads, ironclad_toll_bridge, marshland_migration, megalodon_charybdis, metal_slime_smugglers, midnight_wake, miner_beneath_the_ridge, orc_lord_famine_march, outer_boss_breach, relic_commission, returned_widow_legend, rival_warlord_challenge, silk_canopy_swarm, sky_shadow_pact, soul_spore_quarantine, star_king_returns, stars_on_stolen_paper, sun_cult_frost_giant, twilight_mirror_breach, two_houses_one_letter, wanderer_without_a_price, wyvern_awakening_rumor]
+[05:05:44] [Render thread/INFO] [de.yu.te.TensuraHearthwrightMod/]: [Stories] the web links 37 stories
+[LOOK] phase 1
+[05:05:51] [Server thread/INFO] [FTB Quests/]: Loading quests from /home/runner/work/tensura-hearthwright/tensura-hearthwright/verification/look-smoke/run/config/ftbquests/quests
+[05:05:51] [Server thread/INFO] [FTB Quests/]: loaded translation tables for 1 language(s)
+[05:05:51] [Server thread/INFO] [FTB Quests/]: Loaded 1 chapter groups, 2 chapters, 37 quests, 0 reward tables
+[LOOK] phase 2
+[05:05:59] [Render thread/INFO] [FTB Library/]: received server config settings for config: ftbteams-server
+[05:05:59] [Render thread/INFO] [FTB Library/]: config has been updated! server = false - clear any cached data etc. here
+[05:05:59] [Render thread/INFO] [FTB Library/]: received server config settings for config: ftblibrary-server
+[05:05:59] [Render thread/INFO] [minecraft/ChatComponent]: [System] [CHAT] Hello from FTB Library!
+[05:05:59] [Render thread/INFO] [FTB Quests/]: Read 5438 bytes, 77 objects
+[05:05:59] [Render thread/INFO] [FTB Quests/]: received translation table en_us (with 115 entries) from server
+[LOOK] phase 3
+[LOOK] phase 4
+[LOOK] phase 5
+[LOOK] hills 471226
+[LOOK] phase 20
+[LOOK] phase 21
+[LOOK] SPIRITS none: false, with EARTH: false, with FLAME: false, with SPACE: false, with WATER: false, with WIND: true
+[LOOK] ALMIGHTY before: ground -49.0 at the middle, -49.0 at 60 blocks; skeleton=20/20 husk=20/20 skeleton=20/20 cow=10/10 husk=20/20 husk=20/20 skeleton=20/20 warden=500/500 skeleton=20/20 husk=20/20 male_villager=20/20 husk=20/20
+[LOOK] the clock was set back
+[LOOK] film almighty 50 ticks, 88 frames drawn, C: 109/15000 D: 12, pC: 3060, pU: 08, aB: 00 fog 3.4028235E38..205.28993, at (299.5, -49.0, -4.5) camera (294.509413470406, -43.489017617859645, -15.515689117343364)
+[LOOK] film almighty 100 ticks, 181 frames drawn, C: 25/15000 D: 12, pC: 043, pU: 08, aB: 00 fog 3.4028235E38..210.94641, at (299.5, -49.0, -4.5) camera (297.5, -34.70052339298747, -16.76750135421753)
+[LOOK] film almighty 150 ticks, 319 frames drawn, C: 0/15000 D: 12, pC: 000, pU: 00, aB: 04 fog 3.4028235E38..676.7241, at (299.5, -49.0, -4.5) camera (287.2724016316855, 435.0975421578491, 16.89016863139629)
+[LOOK] film almighty 200 ticks, 416 frames drawn, C: 0/15000 D: 12, pC: 000, pU: 00, aB: 04 fog 3.4028235E38..673.2556, at (299.5, -49.0, -4.5) camera (301.98069271464783, 432.2, -11.380692714647848)
+[LOOK] film almighty 250 ticks, 495 frames drawn, C: 0/15000 D: 12, pC: 000, pU: 00, aB: 04 fog 3.4028235E38..673.24646, at (299.5, -49.0, -4.5) camera (301.4846026444351, 432.2, -10.88460264443509)
+[LOOK] film almighty 300 ticks, 577 frames drawn, C: 0/15000 D: 12, pC: 000, pU: 00, aB: 04 fog 3.4028235E38..677.05756, at (299.5, -49.0, -4.5) camera (297.0727338771569, 436.0, -11.56767383237471)
+[LOOK] ALMIGHTY while he speaks: ground -49.0 at the middle, -49.0 at 60 blocks; skeleton=20/20 husk=20/20 cow=10/10 skeleton=20/20 husk=20/20 husk=20/20 skeleton=20/20 warden=500/500 skeleton=20/20 husk=20/20 male_villager=20/20 husk=20/20
+[LOOK] film almighty 350 ticks, 654 frames drawn, C: 0/15000 D: 12, pC: 000, pU: 00, aB: 04 fog 3.4028235E38..671.84424, at (299.5, -49.0, -4.5) camera (301.42056483228316, 430.8, 1.725659939012064)
+[LOOK] film almighty 400 ticks, 721 frames drawn, C: 0/15000 D: 12, pC: 000, pU: 00, aB: 04 fog 3.4028235E38..671.8337, at (299.5, -49.0, -4.5) camera (299.89392003560056, 430.8, 1.1705163765820128)
+[LOOK] film almighty 450 ticks, 816 frames drawn, C: 0/15000 D: 12, pC: 000, pU: 00, aB: 04 fog 3.4028235E38..673.62756, at (299.5, -49.0, -4.5) camera (300.0343557331931, 432.62, -1.8581596802524887)
+[LOOK] film almighty 500 ticks, 890 frames drawn, C: 0/15000 D: 12, pC: 000, pU: 00, aB: 04 fog 3.4028235E38..673.1832, at (299.5, -49.0, -4.5) camera (298.69554977416993, 432.15587136404855, 0.569222041538783)
+[LOOK] film almighty 550 ticks, 945 frames drawn, C: 0/15000 D: 12, pC: 000, pU: 00, aB: 04 fog 3.4028235E38..673.26373, at (299.5, -49.0, -4.5) camera (299.0073749542236, 432.24496427263534, -0.2771605900355745)
+[LOOK] film almighty 600 ticks, 1030 frames drawn, C: 0/15000 D: 12, pC: 000, pU: 00, aB: 04 fog 3.4028235E38..673.60736, at (299.5, -49.0, -4.5) camera (298.75, 432.6, -1.9473972005843958)
+[LOOK] film almighty 650 ticks, 1141 frames drawn, C: 0/15000 D: 12, pC: 000, pU: 00, aB: 04 fog 3.4028235E38..676.6112, at (299.5, -49.0, -4.5) camera (295.5, 435.0, 19.5)
+[LOOK] film almighty 700 ticks, 1259 frames drawn, C: 0/15000 D: 12, pC: 000, pU: 00, aB: 04 fog 3.4028235E38..676.6112, at (299.5, -49.0, -4.5) camera (295.5, 435.0, 19.5)
+[LOOK] film almighty 750 ticks, 1349 frames drawn, C: 0/15000 D: 12, pC: 000, pU: 00, aB: 04 fog 3.4028235E38..676.6112, at (299.5, -49.0, -4.5) camera (295.5, 435.0, 19.5)
+[LOOK] film almighty 800 ticks, 1477 frames drawn, C: 0/15000 D: 12, pC: 000, pU: 00, aB: 04 fog 3.4028235E38..675.5334, at (299.5, -49.0, -4.5) camera (297.3, 434.46654730902776, -12.233072238498265)
+[LOOK] film almighty 850 ticks, 1617 frames drawn, C: 120/15000 (s) D: 12, pC: 000, pU: 06, aB: 01 fog 3.4028235E38..192.0, at (299.5, -49.0, -4.5) camera (299.5, -47.38000011444092, -4.5)
+[LOOK] ALMIGHTY after: ground -49.0 at the middle, -49.0 at 60 blocks; cow=10/10 male_villager=20/20
+[LOOK] almighty filmed 0, camera is FIRST_PERSON
+[LOOK] he is at (299.5, -49.0, -4.5) health 24.0
+[LOOK] picture almighty-after screen none
+[LOOK] FINISHED
+[LOOK] phase 21
+[05:07:14] [Server thread/INFO] [minecraft/MinecraftServer]: [Dev: Killed 139 entities]
+[05:07:14] [Server thread/INFO] [minecraft/MinecraftServer]: [Dev: Set own game mode to Survival Mode]
+[05:07:14] [Server thread/INFO] [minecraft/MinecraftServer]: [Dev: Applied effect Resistance to Dev]
+[LOOK] SPIRITS none: false, with EARTH: false, with FLAME: false, with SPACE: false, with WATER: false, with WIND: true
+[05:07:17] [Server thread/INFO] [minecraft/MinecraftServer]: [Dev: Summoned new Husk]
+[05:07:17] [Server thread/INFO] [minecraft/MinecraftServer]: [Dev: Summoned new Skeleton]
+[05:07:17] [Server thread/INFO] [minecraft/MinecraftServer]: [Dev: Summoned new Husk]
+[05:07:17] [Server thread/INFO] [minecraft/MinecraftServer]: [Dev: Summoned new Skeleton]
+[05:07:17] [Server thread/INFO] [minecraft/MinecraftServer]: [Dev: Summoned new Husk]
+[05:07:17] [Server thread/INFO] [minecraft/MinecraftServer]: [Dev: Summoned new Skeleton]
+[05:07:17] [Server thread/INFO] [minecraft/MinecraftServer]: [Dev: Summoned new Husk]
+[05:07:17] [Server thread/INFO] [minecraft/MinecraftServer]: [Dev: Summoned new Skeleton]
+[05:07:17] [Server thread/INFO] [minecraft/MinecraftServer]: [Dev: Summoned new Husk]
+[05:07:17] [Server thread/INFO] [minecraft/MinecraftServer]: [Dev: Summoned new Warden]
+[05:07:17] [Server thread/INFO] [minecraft/MinecraftServer]: [Dev: Summoned new Cow]
+[05:07:17] [Server thread/INFO] [minecraft/MinecraftServer]: [Dev: Summoned new Villager]
+[LOOK] ALMIGHTY before: ground -49.0 at the middle, -49.0 at 60 blocks; skeleton=20/20 husk=20/20 skeleton=20/20 cow=10/10 husk=20/20 husk=20/20 skeleton=20/20 warden=500/500 skeleton=20/20 husk=20/20 male_villager=20/20 husk=20/20
+[05:07:19] [Server thread/INFO] [minecraft/MinecraftServer]: [Dev: Set the target tick rate to 4.0 per second]
+[LOOK] the clock was set back
+[LOOK] film almighty 50 ticks, 88 frames drawn, C: 109/15000 D: 12, pC: 3060, pU: 08, aB: 00 fog 3.4028235E38..205.28993, at (299.5, -49.0, -4.5) camera (294.509413470406, -43.489017617859645, -15.515689117343364)
+[LOOK] film almighty 100 ticks, 181 frames drawn, C: 25/15000 D: 12, pC: 043, pU: 08, aB: 00 fog 3.4028235E38..210.94641, at (299.5, -49.0, -4.5) camera (297.5, -34.70052339298747, -16.76750135421753)
+[LOOK] film almighty 150 ticks, 319 frames drawn, C: 0/15000 D: 12, pC: 000, pU: 00, aB: 04 fog 3.4028235E38..676.7241, at (299.5, -49.0, -4.5) camera (287.2724016316855, 435.0975421578491, 16.89016863139629)
+[LOOK] film almighty 200 ticks, 416 frames drawn, C: 0/15000 D: 12, pC: 000, pU: 00, aB: 04 fog 3.4028235E38..673.2556, at (299.5, -49.0, -4.5) camera (301.98069271464783, 432.2, -11.380692714647848)
+[LOOK] film almighty 250 ticks, 495 frames drawn, C: 0/15000 D: 12, pC: 000, pU: 00, aB: 04 fog 3.4028235E38..673.24646, at (299.5, -49.0, -4.5) camera (301.4846026444351, 432.2, -10.88460264443509)
+[LOOK] film almighty 300 ticks, 577 frames drawn, C: 0/15000 D: 12, pC: 000, pU: 00, aB: 04 fog 3.4028235E38..677.05756, at (299.5, -49.0, -4.5) camera (297.0727338771569, 436.0, -11.56767383237471)
+[LOOK] ALMIGHTY while he speaks: ground -49.0 at the middle, -49.0 at 60 blocks; skeleton=20/20 husk=20/20 cow=10/10 skeleton=20/20 husk=20/20 husk=20/20 skeleton=20/20 warden=500/500 skeleton=20/20 husk=20/20 male_villager=20/20 husk=20/20
+[LOOK] film almighty 350 ticks, 654 frames drawn, C: 0/15000 D: 12, pC: 000, pU: 00, aB: 04 fog 3.4028235E38..671.84424, at (299.5, -49.0, -4.5) camera (301.42056483228316, 430.8, 1.725659939012064)
+[LOOK] film almighty 400 ticks, 721 frames drawn, C: 0/15000 D: 12, pC: 000, pU: 00, aB: 04 fog 3.4028235E38..671.8337, at (299.5, -49.0, -4.5) camera (299.89392003560056, 430.8, 1.1705163765820128)
+[LOOK] film almighty 450 ticks, 816 frames drawn, C: 0/15000 D: 12, pC: 000, pU: 00, aB: 04 fog 3.4028235E38..673.62756, at (299.5, -49.0, -4.5) camera (300.0343557331931, 432.62, -1.8581596802524887)
+[LOOK] film almighty 500 ticks, 890 frames drawn, C: 0/15000 D: 12, pC: 000, pU: 00, aB: 04 fog 3.4028235E38..673.1832, at (299.5, -49.0, -4.5) camera (298.69554977416993, 432.15587136404855, 0.569222041538783)
+[LOOK] film almighty 550 ticks, 945 frames drawn, C: 0/15000 D: 12, pC: 000, pU: 00, aB: 04 fog 3.4028235E38..673.26373, at (299.5, -49.0, -4.5) camera (299.0073749542236, 432.24496427263534, -0.2771605900355745)
+[LOOK] film almighty 600 ticks, 1030 frames drawn, C: 0/15000 D: 12, pC: 000, pU: 00, aB: 04 fog 3.4028235E38..673.60736, at (299.5, -49.0, -4.5) camera (298.75, 432.6, -1.9473972005843958)
+[LOOK] film almighty 650 ticks, 1141 frames drawn, C: 0/15000 D: 12, pC: 000, pU: 00, aB: 04 fog 3.4028235E38..676.6112, at (299.5, -49.0, -4.5) camera (295.5, 435.0, 19.5)
+[LOOK] film almighty 700 ticks, 1259 frames drawn, C: 0/15000 D: 12, pC: 000, pU: 00, aB: 04 fog 3.4028235E38..676.6112, at (299.5, -49.0, -4.5) camera (295.5, 435.0, 19.5)
+[05:10:15] [Server thread/INFO] [minecraft/MinecraftServer]: Dev has made the advancement [Empowerment]
+[05:10:15] [Server thread/INFO] [minecraft/MinecraftServer]: Dev has made the advancement [Monster Hunter]
+[05:10:15] [Render thread/INFO] [minecraft/ChatComponent]: [System] [CHAT] Dev has made the advancement [Empowerment]
+[05:10:15] [Render thread/INFO] [minecraft/ChatComponent]: [System] [CHAT] Dev has made the advancement [Monster Hunter]
+[05:10:15] [Render thread/INFO] [minecraft/ChatComponent]: [System] [CHAT] [Danger Sense] is now available to learn.
+[05:10:15] [Render thread/INFO] [minecraft/ChatComponent]: [System] [CHAT] [Earth Manipulation] is now available to learn.
+[05:10:15] [Render thread/INFO] [minecraft/ChatComponent]: [System] [CHAT] [Flame Manipulation] is now available to learn.
+[05:10:15] [Render thread/INFO] [minecraft/ChatComponent]: [System] [CHAT] [Lightning Manipulation] is now available to learn.
+[05:10:15] [Render thread/INFO] [minecraft/ChatComponent]: [System] [CHAT] [Spatial Manipulation] is now available to learn.
+[05:10:15] [Render thread/INFO] [minecraft/ChatComponent]: [System] [CHAT] [Water Manipulation] is now available to learn.
+[05:10:15] [Render thread/INFO] [minecraft/ChatComponent]: [System] [CHAT] [Wind Manipulation] is now available to learn.
+[05:10:15] [Render thread/INFO] [minecraft/AdvancementTree]: Loaded 106 advancements
+[05:10:25] [Render thread/INFO] [minecraft/ChatComponent]: [System] [CHAT] What you killed was guarding the way. Now nothing is. (A new story is open. Spend time in a village and somebody will come to you.)
+[LOOK] film almighty 750 ticks, 1349 frames drawn, C: 0/15000 D: 12, pC: 000, pU: 00, aB: 04 fog 3.4028235E38..676.6112, at (299.5, -49.0, -4.5) camera (295.5, 435.0, 19.5)
+[LOOK] film almighty 800 ticks, 1477 frames drawn, C: 0/15000 D: 12, pC: 000, pU: 00, aB: 04 fog 3.4028235E38..675.5334, at (299.5, -49.0, -4.5) camera (297.3, 434.46654730902776, -12.233072238498265)
+[LOOK] film almighty 850 ticks, 1617 frames drawn, C: 120/15000 (s) D: 12, pC: 000, pU: 06, aB: 01 fog 3.4028235E38..192.0, at (299.5, -49.0, -4.5) camera (299.5, -47.38000011444092, -4.5)
+[LOOK] ALMIGHTY after: ground -49.0 at the middle, -49.0 at 60 blocks; cow=10/10 male_villager=20/20
+[LOOK] almighty filmed 0, camera is FIRST_PERSON
+[05:10:59] [Server thread/INFO] [minecraft/MinecraftServer]: [Dev: Set the target tick rate to 20.0 per second]
+[LOOK] he is at (299.5, -49.0, -4.5) health 24.0
+[LOOK] picture almighty-after screen none
+[LOOK] FINISHED
+
+BUILD SUCCESSFUL in 6m 6s
+7 actionable tasks: 7 executed
