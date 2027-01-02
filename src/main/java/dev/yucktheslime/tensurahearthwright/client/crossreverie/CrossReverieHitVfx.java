@@ -28,8 +28,8 @@ public final class CrossReverieHitVfx {
     private static long previousTime=Long.MIN_VALUE;
     private static void reset(ClientLevel l){level=l;ACTIVE.clear();SEEN.clear();previousTime=Long.MIN_VALUE;}
     private static void prune(ClientLevel l,long time){
-        // A small backwards correction of the client clock must not wipe the live wounds of Multiplex or Gravity Abyss.
-        if(l==level&&time<previousTime&&previousTime-time<=20&&ACTIVE.values().stream().anyMatch(a->dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieAttackProfiles.abyssChain(a.cue.page())))return;
+        // The server corrects the client clock now and then. A few ticks back must not wipe the hits that are on the screen.
+        if(l==level&&time<previousTime&&previousTime-time<=20)return;
         if(l!=level||time<previousTime)reset(l);
         previousTime=time;
         SEEN.entrySet().removeIf(e->time-e.getValue()>Math.max(160,DiabloHitScenes.life(dev.yucktheslime.tensurahearthwright.modules.crossreverie.CrossReverieRules.Page.GRAVITY_ABYSS)));
