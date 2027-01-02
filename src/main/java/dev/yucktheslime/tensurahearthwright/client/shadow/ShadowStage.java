@@ -64,6 +64,8 @@ public final class ShadowStage {
     private static boolean forcedThirdPerson;
     /** Whether the bars of the game and of other mods were hidden by this film, and not by the player. */
     private static boolean hidBars;
+    /** The game leaves out land it thinks is hidden, and it thinks so from where the player stands. In a film it shall draw all of it. */
+    private static boolean culled;
     private static boolean wordsDrawnInPre;
     private static boolean sneaked;
     private static double lift, lifted;
@@ -120,6 +122,8 @@ public final class ShadowStage {
         cut();
         film = r;
         hidBars = !mc.options.hideGui;
+        culled = mc.smartCull;
+        mc.smartCull = false;
         mc.options.hideGui = true; // the words are drawn all the same, see onHud
         before = mc.options.getCameraType();
         // Existing cinematic option authorizes the temporary detached view. Keep an already
@@ -328,6 +332,7 @@ public final class ShadowStage {
         forcedThirdPerson = false;
         if (hidBars) mc.options.hideGui = false;
         hidBars = false;
+        mc.smartCull = culled;
         mc.levelRenderer.needsUpdate();
     }
 

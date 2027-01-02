@@ -145,7 +145,7 @@ public final class AlmightyScenes extends GlowPieces {
                 if (!hidden(P)) dot(P[0], P[1], P[2], .7, .7, rgb, al * cut * come * .8);
             }
             double fly = clamp((age - drop) / 17), r = (.5 + 2.6 * full) * (1 - .955 * small), beat = 1 + .03 * Math.sin(clock * .7), say = 0; for (int at : new int[] {WORLD_I, WORLD_AM, WORLD_NAME}) say = Math.max(say, Math.exp(-Math.max(0, age - at) / 5) * (age >= at ? 1 : 0));
-            double[] hand = p(me[0] + fx * .80 - fz * .28, me[1] + 1.42, me[2] + fz * .80 + fx * .28), C = mixed(Q, hand, small); if (fly > 0) C = mixed(hand, top, Math.pow(fly, 2.2));
+            double[] hand = p(me[0] + fx * .80 - fz * .28, me[1] + 1.42, me[2] + fz * .80 + fx * .28), C = mixed(Q, hand, ease((age - WORLD_HUSH - 6) / 10)); if (fly > 0) C = mixed(hand, top, Math.pow(fly, 2.2));
             if (small < .97) { int n = 5 + (int) (20 * full); ball(C[0], C[1], C[2], r * beat, LILAC, al * .8, al * .9, .10 * al, clock * .025); ball(C[0], C[1], C[2], r * .72, TINT[(int) (clock / 9) % 5], .25 * al, .8 * al, .10 * al, -clock * .04); for (int i = 0; i < n; i++) ringed(C, r * (1.03 + .05 * rnd(i, 83)) * (1 + .22 * say), i, TINT[i % TINT.length], al * (1 - small * .5), .022 + .016 * r * .4); }
             dot(C[0], C[1], C[2], r * 2.3 + .25, r * 2.3 + .25, VIOLET, al * .55); dot(C[0], C[1], C[2], r * .8 + .10, r * .8 + .10, WHITE, al * .9); dot(C[0], C[1], C[2], r * (3.2 + 5 * say) + 1.4 * small, .05 + .10 * r, LILAC, al * (.6 + .4 * say));
             if (say > .02) { double q = 1 - say; halo(C[0], C[1], C[2], r * (1.2 + 5 * q), .03 + .05 * say, al * say); halo(me[0], me[1] + .05, me[2], 1 + 7 * q, .03 + .05 * say, al * say); }
