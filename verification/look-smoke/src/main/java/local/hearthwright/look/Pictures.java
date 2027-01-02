@@ -82,7 +82,15 @@ public final class Pictures {
     /** One cast: how long it charges, flies and stays, where it goes and how wide it is. */
     private record Cast(String name, Page page, int charge, int fly, int stay, double far, float wide) {}
     private static final List<Cast> CASTS = List.of(new Cast("annihilation", Page.ANNIHILATION_SPHERE, 30, 80, 60, 15, 0), new Cast("throne", Page.ABYSSAL_THRONE, 40, 200, 84, 0, 48), new Cast("gravity", Page.GRAVITY_ABYSS, 84, 144, 130, 16, 8), new Cast("nova", Page.WHITE_NOVA, 50, 64, 96, 20, 64));
-    private int cast;
+    private int cast; private boolean shown;
+
+    /** Every sigil by itself, as the caster sees it while he charges. */
+    private static final List<Page> SIGILS = List.of(Page.DARK_ARC_SEEK, Page.SHINING_LANCE, Page.ABSOLUTE_ZERO, Page.FLARE_BURST, Page.FLIGHT, Page.NARAKU, Page.INFINITY_DETONATION, Page.LIGHTNING_BULLET, Page.AERO_SHREDDER, Page.MAGIC_MINE, Page.DARK_BULLET, Page.HEAVENS_FALL);
+    private static int held(Page p) { return p == Page.DARK_ARC_SEEK || p == Page.SHINING_LANCE ? 88 : p == Page.LIGHTNING_BULLET ? 16 : 34; }
+    private boolean sigils(Minecraft mc, int t) {
+        int from = 0; for (int i = 0; i < SIGILS.size(); i++) { Page p = SIGILS.get(i); int n = i; if (t == from) server(mc, q -> PacketDistributor.sendToPlayer(q, new CrossReverieCue(q.getId(), 900 + n, p, p.rapid() ? 2 : 0, x, top(q, x, z + 12) + (p.rapid() ? 1.4 : 0), z + 12, 120, p == Page.DARK_ARC_SEEK ? 4 : 0))); if (t == from + held(p)) server(mc, q -> PacketDistributor.sendToPlayer(q, new CrossReverieCue(q.getId(), 900 + n, p, 1, x, y, z, 0, 0))); from += held(p) + 8; }
+        return t > from;
+    }
 
     private void cue(Minecraft mc, Cast c, int phase, int ticks) { server(mc, p -> PacketDistributor.sendToPlayer(p, new CrossReverieCue(p.getId(), 700 + cast, c.page == Page.GRAVITY_ABYSS && phase == 0 ? Page.DARK_ARC_SEEK : c.page, phase, x, top(p, x, z + c.far) + (c.page == Page.GRAVITY_ABYSS ? 1.35 : 0), z + c.far, ticks, c.page == Page.GRAVITY_ABYSS && phase == 0 ? 4 : c.wide))); }
 
@@ -120,7 +128,7 @@ public final class Pictures {
                 if (c.page == Page.WHITE_NOVA && t == 4 + c.charge + c.fly + 12) server(mc, p -> commands(p, "kill @e[type=!player]")); // the real spell deals at least 247 damage at the rim
                 if (c.page == Page.ABYSSAL_THRONE && t == 4 + c.charge + 176) server(mc, p -> commands(p, "kill @e[type=!player]")); // what the spell does to them at this moment
                 if (t > 10 + c.charge + c.fly + c.stay) { film(mc, null, 0); say(c.name + " camera is " + mc.options.getCameraType() + ", " + filmed + " pictures"); next(); } }
-            case 8 -> { if (t < 60) return; if (++cast < CASTS.size()) { phase = 5; at = ticks; return; } say("FINISHED"); Runtime.getRuntime().halt(0); }
+            case 8 -> { if (t < 60) return; if (cast == 0 && !shown) { if (t == 60) { server(mc, p -> { commands(p, "kill @e[type=!player]"); p.teleportTo(p.serverLevel(), x, y, z, 0, 2); }); mc.options.hideGui = true; } if (t < 90) return; if (t == 90) film(mc, "sigils", 8); if (!sigils(mc, t - 92)) return; film(mc, null, 0); shown = true; say("sigils filmed " + filmed); at = ticks; return; } if (++cast < CASTS.size()) { phase = 5; at = ticks; return; } say("FINISHED"); Runtime.getRuntime().halt(0); }
             default -> { }
         }
     }

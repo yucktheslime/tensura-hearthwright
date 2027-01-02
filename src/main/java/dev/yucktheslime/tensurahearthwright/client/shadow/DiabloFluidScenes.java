@@ -640,35 +640,14 @@ public final class DiabloFluidScenes extends GlowPieces {
         }
         if(charge>0)hoop(face,U,V,r*(1.6-.55*charge),r*(.04+.08*charge),0xF0C0FF,glow*charge);
     }
-    /** One of the four demonic sigils of the dark ladder. */
-    void demonSigil(int charge,double[] C,double[] U,double[] V,double r,double a){
+    /** The light around a sigil of the dark ladder. The sigil itself is a picture, drawn by CrossReverieSealRenderer. */
+    private void demonSigil(int charge,double[] C,double[] U,double[] V,double r,double a){
         if(a<.01||r<.05)return;
-        int col=switch(charge){case 1->0xFF3050;case 2->0xE040E0;case 3->0xA040FF;default->0xFF1030;};
-        double turn=clock*(charge%2==0?-.04:.04);
-        sigHoop(C,U,V,r,r*.035,col,a);
-        sigHoop(C,U,V,r*.88,r*.018,mix(col,0xFFFFFF,.3),a*.8);
-        switch(charge){
-            case 1->{ // horned eye
-                for(int i=0;i<3;i++){double g=turn+i*2.094;sigLine(planePoint(C,U,V,g,r*.85),planePoint(C,U,V,g+2.094,r*.85),r*.025,col,a,a);}
-                for(int i=0;i<8;i++){double g=turn+i*.785;sigLine(planePoint(C,U,V,g,r),planePoint(C,U,V,g+.12,r*1.18),r*.03,col,a,0);}
-            }
-            case 2->{ // inverted pentagram
-                for(int i=0;i<5;i++){double g=turn+i*1.2566;sigLine(planePoint(C,U,V,g,r*.86),planePoint(C,U,V,g+2.5133,r*.86),r*.025,col,a,a);}
-                for(int i=0;i<5;i++){double g=turn+i*1.2566;sigHoop(planePoint(C,U,V,g,r*.86),U,V,r*.07,r*.015,col,a);}
-            }
-            case 3->{ // broken well ring with inward spikes
-                for(int i=0;i<12;i++){double g=turn+i*.5236;sigLine(planePoint(C,U,V,g,r*.88),planePoint(C,U,V,g+.2,r*(i%2==0?.45:.65)),r*.025,col,a,a*.3);}
-                sigHoop(C,U,V,r*.4,r*.03,col,a);
-            }
-            default->{ // hexagram crown with fangs
-                for(int t2=0;t2<2;t2++)for(int i=0;i<3;i++){double g=turn+t2*1.047+i*2.094;sigLine(planePoint(C,U,V,g,r*.86),planePoint(C,U,V,g+2.094,r*.86),r*.022,col,a,a);}
-                for(int i=0;i<16;i++){double g=-turn+i*.3927;sigLine(planePoint(C,U,V,g,r),planePoint(C,U,V,g,r*(i%2==0?1.2:1.1)),r*.025,col,a,0);}
-                sigHoop(C,U,V,r*.5,r*.02,0xFF6080,a);
-            }
-        }
+        int col=switch(charge){case 1->0xFF2448;case 2->0xE32CD0;case 3->0x9038FF;default->0xFF1030;};
+        sigHoop(C,U,V,r*1.40,r*.012,col,a*.35);
+        for(int i=0;i<6;i++){double g=clock*(charge%2==0?-.07:.07)+i*1.0472,q=(clock*.05+rnd(i,charge+90))%1;double[] P=planePoint(C,U,V,g,r*(1.2+.5*q));dot(P[0],P[1],P[2],.07*r+.02,.07*r+.02,col,a*.8*Math.sin(Math.PI*q));}
     }
     private void sigHoop(double[] C,double[] U,double[] V,double r,double w,int rgb,double a){hoop(C,U,V,r,Math.max(.06,w*2.4),rgb,a);}
-    private void sigLine(double[] A,double[] B,double w,int rgb,double a0,double a1){beam(LINE,A,B,Math.max(.05,w*2.6),rgb,a0,a1);beam(FULL,A,B,Math.max(.012,w*.4),mix(rgb,0xFFFFFF,.2),a0*.7,a1*.7);}
     /** Stacked sigils in front of the caster: each later charge is a larger ring set further out. */
     private void sigilStack(int first,int last,double[] feet,double[] F,double a,double[] grow,double fire){
         double[] U=p(-F[2],0,F[0]),V=p(0,1,0);

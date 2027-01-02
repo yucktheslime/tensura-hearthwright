@@ -33,20 +33,24 @@ public final class CrossReverieSealRenderer {
     public static String seal(Page p){
         if(p==null)return null;
         return switch(p){
-            case FLIGHT->"flight_magic";
+            case FLIGHT->"flight_magic_demon";
             case MULTIPLEX_MAGIC,GRAVITY_ABYSS,BLACK_WELL->"gravity_abyss_hexagram";
             case DARK_ARC_SEEK->"dark_arc_seek_sky";
             case BLACK_HOLE_ARROW->"black_hole_arrow_pentagram";
             case CROSS_BLIZZARD->"cross_blizzard";
-            case ABSOLUTE_ZERO->"absolute_zero_clean";
-            case SHINING_LANCE->"shining_lance_v2";
-            case DARKNESS_LANCE->"darkness_lance_v2";
+            case ABSOLUTE_ZERO->"absolute_zero_demon";
+            case SHINING_LANCE->"shining_lance_demon";
+            case DARKNESS_LANCE->"darkness_lance_demon";
             case ANNIHILATION_SPHERE->"annihilation_hexagram";
             case APOCALYPSE_ABYSS->"apocalypse_sky";
-            case ABYSSAL_THRONE,WHITE_NOVA,INFINITY_DETONATION,NARAKU,FLARE_BURST->p.id();
+            case INFINITY_DETONATION,NARAKU,FLARE_BURST,LIGHTNING_BULLET,AERO_SHREDDER,MAGIC_MINE,DARK_BULLET->p.id()+"_demon";
+            case ABYSSAL_THRONE,WHITE_NOVA->p.id();
             default->null;
         };
     }
+    /** The three sigils of the dark ladder: the eye, the goat and the throat. */
+    private static final String[] LADDER={"dark_arc_seek_demon","black_hole_arrow_demon","black_well_demon"};
+    private static boolean demon(String id){return id.endsWith("_demon");}
     public static boolean replaces(Page p){return seal(p)!=null;}
 
     /** A held dark or ice form shows the seal of the form it would release. */
@@ -83,6 +87,9 @@ public final class CrossReverieSealRenderer {
                 case BLACK_WELL->2.0;
                 case NARAKU->2.4;
                 case INFINITY_DETONATION->2.9;
+                case DARK_BULLET->.75;
+                case LIGHTNING_BULLET->1.0;
+                case AERO_SHREDDER->2.0;
                 default->1.3;
             };
         };
@@ -121,6 +128,7 @@ public final class CrossReverieSealRenderer {
         Key k=new Key(c.caster(),c.nonce());
         if(RELEASED.putIfAbsent(k,now)!=null)return;
         Page p=c.page();
+        if(p.rapid())FRONTS.entrySet().removeIf(e->e.getKey().caster()==c.caster()&&e.getValue().page()==p); // one sigil for the whole burst
         Vec3 fwd=flat(direction),target=new Vec3(c.x(),c.y(),c.z());
         Vec3 m=muzzle(p,feet,fwd,actor.getEyeHeight());
         Vec3 axis=target.subtract(m);axis=axis.lengthSqr()<1e-4?fwd:axis.normalize();
@@ -189,6 +197,7 @@ public final class CrossReverieSealRenderer {
 
     public static void draw(RenderLevelStageEvent event,CrossReverieCue c,float age,Entity actor,Vec3 feet,Vec3 heading){
         Page page=shown(c.page(),c.phase(),c.phase()==CrossReverieCue.CHARGE?CrossReverieAttackProfiles.cappedHold(c.page(),age,c.radius()):age);
+        if(c.page()==Page.LIGHTNING_BULLET&&c.phase()==CrossReverieCue.CHARGE&&age>=CrossReverieAttackProfiles.MATOI_HOLD_TICKS)return; // from here on it is Matoi Izuna
         if(!replaces(page)&&!(c.page()==Page.FREEZE_ZONE&&c.phase()==CrossReverieCue.CHARGE))return;
         if(c.page()==Page.SHINING_LANCE&&c.phase()==CrossReverieCue.CHARGE){
             Page form=CrossReverieAttackProfiles.lanceForm(c.page(),(long)CrossReverieAttackProfiles.cappedHold(c.page(),age,c.radius()));
@@ -365,6 +374,8 @@ public final class CrossReverieSealRenderer {
             case INFINITY_DETONATION->f.ground(target.add(0,.1,0),(phase==CrossReverieCue.DESCENT?5:8)*k,1);
             case NARAKU->f.ground(target.add(0,.08,0),6*k,1);
             case FLARE_BURST->f.ground(target.add(0,.08,0),5*k,1);
+            case MAGIC_MINE->f.ground(target.add(0,.08,0),1.7*k,1);
+            case AERO_SHREDDER->f.ground(target.add(0,.1,0),Math.max(3,c.radius()*.8)*k,1);
             case FLIGHT->f.ground(feet.add(0,.06,0),r*k,1);
             default->{}
         }
@@ -375,10 +386,31 @@ public final class CrossReverieSealRenderer {
     private static void dark(RenderLevelStageEvent event,CrossReverieCue c,double age,Vec3 feet,Vec3 f){
         Page page=c.page();
         int AR=CrossReverieAttackProfiles.ABYSS_ARROW,RE=CrossReverieAttackProfiles.ABYSS_REAR;
-        // Charge sigils are the stacked demonic sigils drawn by the fluid scene.
         if(page==Page.MULTIPLEX_MAGIC){multiplex(event,c,age,feet,f);return;}
-        if(c.phase()==CrossReverieCue.CHARGE)return;
+        if(c.phase()==CrossReverieCue.CHARGE){
+            if(page==Page.DARK_ARC_SEEK){
+                double held=CrossReverieAttackProfiles.cappedHold(page,age,c.radius());
+                int n=Math.min(3,CrossReverieAttackProfiles.darkCharges(CrossReverieAttackProfiles.darkForm(page,(long)held)));
+                for(int i=1;i<=n;i++)ladder(event,i,i-1,age,feet,f,out((held-CrossReverieAttackProfiles.darkChargeStart(i)+1)/6),1,0);
+            }else ladder(event,Math.min(3,CrossReverieAttackProfiles.darkCharges(page)),0,age,feet,f,out((age+1)/Math.max(4,Math.min(12,page.chargeTicks))),1,0);
+            return;
+        }
         Vec3 t=new Vec3(c.x(),c.y(),c.z());
+        if(c.phase()==CrossReverieCue.DESCENT){
+            Vec3 to=flat(t.subtract(feet));if(Math.hypot(t.x-feet.x,t.z-feet.z)<1e-3||page==Page.DARK_ARC_SEEK)to=f;
+            if(page==Page.GRAVITY_ABYSS){
+                // One after the other they go off; what they set free is drawn by the scene.
+                int[] when={0,CrossReverieAttackProfiles.ABYSS_ARROW,CrossReverieAttackProfiles.ABYSS_WELL};
+                for(int i=1;i<=3;i++){
+                    double since=age-when[i-1];if(since>9)continue;
+                    double q=Math.max(0,since/9),grow=since<0?1-.16*Math.max(0,Math.min(1,(since+6)/6)):.85+1.5*(1-(1-q)*(1-q));
+                    ladder(event,i,i-1,age+84,feet,to,grow,since<0?1:(1-q)*(1-q),0);
+                }
+            }else if(age<14){
+                int n=CrossReverieAttackProfiles.darkCharges(page);double fire=out((age+1)/12),k=1-ease((age-6)/8);
+                for(int i=CrossReverieCombatVfx.ladderRelease(c.caster(),c.nonce())?1:n;i<=n;i++)ladder(event,i,i-1,age+30,feet,to,1+.3*fire,k,1.2*fire);
+            }
+        }
         if(c.phase()!=CrossReverieCue.DESCENT)return;
         switch(page){
             case DARK_ARC_SEEK->{
@@ -399,6 +431,15 @@ public final class CrossReverieSealRenderer {
             }
             default->{}
         }
+    }
+    private static double out(double x){x=1-Math.max(0,Math.min(1,x));return 1-x*x*x;}
+    /** Sigil n of the dark ladder in its place: each later one is larger and stands further out. */
+    private static void ladder(RenderLevelStageEvent event,int n,int slot,double age,Vec3 feet,Vec3 f,double grow,double alpha,double ahead){
+        if(grow<=0||alpha<.02)return;
+        Frame b=frame(event,Page.DARK_ARC_SEEK,age*(n%2==0?-1:1),alpha);
+        Minecraft mc=Minecraft.getInstance();
+        boolean first=mc.options.getCameraType().isFirstPerson()&&!CrossReverieCinematics.abyssLetterbox()&&mc.player!=null&&mc.player.position().distanceToSqr(feet)<1;
+        new Frame(b.buf,b.m,b.cam,tex(LADDER[n-1]),b.page,b.age,b.alpha,b.calm).layer(feet.add(0,2.1,0).add(f.scale(1.8+.8*slot+ahead)),f,(.6+.45*(n-1))*1.4*(.35+.65*Math.min(1,grow))*Math.max(1,grow),first?.9:1);
     }
     /** The original Multiplex seals: charge hexagram, ground pentagram and the hexagram portal. */
     private static void multiplex(RenderLevelStageEvent event,CrossReverieCue c,double age,Vec3 feet,Vec3 f){
@@ -465,6 +506,22 @@ public final class CrossReverieSealRenderer {
             RenderType back=RenderType.entityTranslucentEmissive(BACKING);
             quad(buf.getBuffer(back),c.add(n.scale(-.02)),right,up,r*1.08,0,0xFFFFFF,a*.5);
             buf.endBatch(back);
+            String path=texture.getPath(),id=path.substring(path.lastIndexOf('/')+1,path.length()-4);
+            if(demon(id)){
+                // The ring turns, and what lives in it only sways. Behind both a second, larger shadow of the ring that turns the other way.
+                double turn=age*.022,sway=.05*Math.sin(age*.045),beat=calm?1:1+.018*Math.sin(age*.3);
+                RenderType ring=RenderType.entityTranslucentEmissive(tex(id+"_ring"));
+                VertexConsumer o=buf.getBuffer(ring);
+                quad(o,c.add(n.scale(-.03)),right,up,r*1.16,-turn*1.6+.4,0x9A8A94,a*.22);
+                quad(o,c.add(n.scale(.01)),right,up,r,turn,0xFFFFFF,a*pulse);
+                buf.endBatch(ring);
+                RenderType figure=RenderType.entityTranslucentEmissive(texture);
+                o=buf.getBuffer(figure);
+                quad(o,c.add(n.scale(-.015)),right,up,r*1.05,sway,0x14081C,a*.55);
+                quad(o,c.add(n.scale(.02)),right,up,r*beat,sway,0xFFFFFF,a*pulse);
+                buf.endBatch(figure);
+                return;
+            }
             RenderType type=RenderType.entityTranslucentEmissive(texture);
             VertexConsumer out=buf.getBuffer(type);
             // Dark under-ink, a faint counter-rotating inner echo, then the seal itself.
