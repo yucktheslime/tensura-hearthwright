@@ -5,8 +5,7 @@ import net.minecraft.world.entity.EntityDimensions;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
- * Uniform height for the native MCA Jinkyung actor. The body stays the MCA villager model;
- * only a single scale is applied, so head, limbs and texture layout keep MCA proportions.
+ * Uniform height for the native MCA Jinkyung actor across all stages (1-9).
  * Default standing height is 2.5 blocks. Config range is 1.8 to 3.0 blocks.
  */
 public final class HerSummonScale {
@@ -47,7 +46,7 @@ public final class HerSummonScale {
     public static EntityDimensions apply(VillagerEntityMCA actor, EntityDimensions base) {
         float f = factor(actor);
         if (Math.abs(f - 1f) < 0.001f) return base;
-        float slim = HerSummonModels.stage(actor.getSkin()) == 1 ? SLIM : 1f;
+        float slim = HerSummonModels.isJinkyung(actor.getSkin()) ? SLIM : 1f;
         return base.scale(f * slim, f);
     }
 }

@@ -282,6 +282,52 @@ public final class HerSummonNative {
         })).then(Commands.literal("status").executes(ctx->{
             ServerPlayer p=ctx.getSource().getPlayerOrException();State s=HerSummonSavedData.get(p.serverLevel()).state();
             ctx.getSource().sendSuccess(()->Component.literal(s.owns(p.getUUID())?"Her Summon: "+s.phase()+", tier "+s.tier()+", utilities "+s.supplies()+", durability "+(s.mastered()?"unlimited":s.uses())+", permanent "+s.permanent():(eligible(p)?"Eligible for the rare Her Summon magic tome.":"Not eligible: finalize female MCA character setup.")),false);return Command.SINGLE_SUCCESS;
-        })));
+        })).then(Commands.literal("maina")
+            .then(Commands.literal("on").executes(ctx->{
+                ServerPlayer p=ctx.getSource().getPlayerOrException();
+                PlayerSaveData d=PlayerSaveData.get(p);
+                if(!d.isEntityDataSet()||d.getGender()!=Gender.FEMALE){
+                    ctx.getSource().sendFailure(Component.literal("Maina's optional costume is for a female MCA player."));
+                    return 0;
+                }
+                CompoundTag n=d.getEntityData();
+                CompoundTag persisted=p.getPersistentData().getCompound(PERSISTED);
+                if(!persisted.getBoolean("hearthwright_maina_costume")){
+                    persisted.putString("hearthwright_maina_prev_skin",n.getString("skin"));
+                    persisted.putInt("hearthwright_maina_prev_dye",n.contains("skinDye")?n.getInt("skinDye"):0xffffffff);
+                    persisted.putBoolean("hearthwright_maina_costume",true);
+                    p.getPersistentData().put(PERSISTED,persisted);
+                }
+                n.putString("skin",HerSummonModels.MAINA_SKIN);
+                n.putInt("skinDye",0xffffffff);
+                d.setEntityData(n);
+                ctx.getSource().sendSuccess(()->Component.literal("Equipped Maina's optional costume. Use /hersummon maina off to restore your skin."),false);
+                return Command.SINGLE_SUCCESS;
+            })).then(Commands.literal("off").executes(ctx->{
+                ServerPlayer p=ctx.getSource().getPlayerOrException();
+                CompoundTag persisted=p.getPersistentData().getCompound(PERSISTED);
+                if(!persisted.getBoolean("hearthwright_maina_costume")){
+                    ctx.getSource().sendFailure(Component.literal("Maina's costume is not equipped."));
+                    return 0;
+                }
+                PlayerSaveData d=PlayerSaveData.get(p);
+                CompoundTag n=d.getEntityData();
+                String prev=persisted.getString("hearthwright_maina_prev_skin");
+                if(prev.isEmpty()) n.remove("skin"); else n.putString("skin",prev);
+                n.putInt("skinDye",persisted.getInt("hearthwright_maina_prev_dye"));
+                d.setEntityData(n);
+                persisted.remove("hearthwright_maina_costume");
+                persisted.remove("hearthwright_maina_prev_skin");
+                persisted.remove("hearthwright_maina_prev_dye");
+                p.getPersistentData().put(PERSISTED,persisted);
+                ctx.getSource().sendSuccess(()->Component.literal("Restored your original MCA appearance."),false);
+                return Command.SINGLE_SUCCESS;
+            })).then(Commands.literal("wand").executes(ctx->{
+                ServerPlayer p=ctx.getSource().getPlayerOrException();
+                p.getInventory().add(new ItemStack(HerSummonModels.MAINA_WAND.get()));
+                ctx.getSource().sendSuccess(()->Component.literal("Added Maina's Wand."),false);
+                return Command.SINGLE_SUCCESS;
+            }))
+        ));
     }
 }

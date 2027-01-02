@@ -44,7 +44,8 @@ public final class ToiModelOwnership {
     }
     private static boolean nativeNpc(LivingEntity living) {
         return !(living instanceof Player) && McaModularAppearanceBridge.isVillagerLike(living)
-            && living.getClass().getName().equals("net.conczin.mca.entity.VillagerEntityMCA");
+            && living.getClass().getName().equals("net.conczin.mca.entity.VillagerEntityMCA")
+            && !(living instanceof net.conczin.mca.entity.VillagerEntityMCA v && dev.yucktheslime.tensurahearthwright.modules.hersummon.HerSummonModels.isAuthoredSkin(v.getSkin()));
     }
     public static HearthwrightBodyProfile.Mode choose(int draw,boolean toiAvailable) {
         return switch (draw) {

@@ -133,6 +133,7 @@ public final class SlimeFormMorph {
             return;
         }
         s.slime = false;
+        if (e instanceof net.conczin.mca.entity.VillagerEntityMCA v && dev.yucktheslime.tensurahearthwright.modules.hersummon.HerSummonModels.isAuthoredSkin(v.getSkin())) return;
         if (!e.hasData(ModAttachments.DESCENDANT_TENSURA.get())) return;
         RaceVisualState race = RaceVisualState.resolveForDescendant(e, e.getData(ModAttachments.DESCENDANT_TENSURA.get()));
         s.slime = race.slimeForm();

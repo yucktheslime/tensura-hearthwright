@@ -6,9 +6,26 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.util.Mth;
 
-/** Stage-1 first-summon posture, layered after native walking and authored combat poses. */
+/**
+ * Per-stage posture progression layered after native walking and authored combat poses.
+ * Stage 1 keeps its locked 1.0 slouch; later stages gradually straighten to a confident upright stance at stage 9.
+ */
 public final class JinkyungSlouchPose {
     private JinkyungSlouchPose() {}
+
+    public static float stageWeight(int stage) {
+        return switch (stage) {
+            case 1 -> 1.00f;
+            case 2 -> 0.90f;
+            case 3 -> 0.78f;
+            case 4 -> 0.62f;
+            case 5 -> 0.45f;
+            case 6 -> 0.30f;
+            case 7 -> 0.18f;
+            case 8 -> 0.08f;
+            default -> 0.00f;
+        };
+    }
 
     public static final class Saved {
         private final ModelPart[] parts;
@@ -25,17 +42,9 @@ public final class JinkyungSlouchPose {
         }
     }
 
-    public static Saved apply(VillagerEntityBaseModelMCA<?> m, VillagerEntityMCA actor, float limbAmount) {
+    public static Saved apply(VillagerEntityBaseModelMCA<?> m, VillagerEntityMCA actor, int stage, float limbAmount) {
         Saved saved = new Saved(m);
-        // Stage 1 uses the native MCA skin. Undo the legacy sculpted-mesh shoulder offset
-        // so both arms meet the torso at the same shoulder line as the lowered head.
-        if (JinkyungModelLayer.hasStyle(1)) {
-            m.rightArm.x += 0.2f;
-            m.rightArm.y += 2.6f;
-            m.leftArm.x -= 0.2f;
-            m.leftArm.y += 2.6f;
-        }
-        float weight = 1f;
+        float weight = stageWeight(stage);
         var earth = HerSummonVfxClient.current(actor.getId());
         var learned = HerSummonVfxClient.currentLearned(actor.getId());
 
@@ -45,7 +54,7 @@ public final class JinkyungSlouchPose {
             weight = 0f;
         }
         if (earth != null || learned != null) weight = 0f;
-        if (weight == 0f) {
+        if (weight <= 0f) {
             m.hat.copyFrom(m.head);
             return saved;
         }
@@ -67,7 +76,6 @@ public final class JinkyungSlouchPose {
         m.body.xRot += lean;
 
         // Head sits directly on the shoulders, pushed forward and tilted down.
-        // A small overlap prevents a gap when the head tilts further than the torso.
         float bodyAngle = m.body.xRot;
         float down = 0.45f * weight;
         float forward = 0.65f * weight;

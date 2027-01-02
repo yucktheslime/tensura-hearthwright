@@ -71,6 +71,7 @@ public final class RaceColorLockHandler {
     private static void process(LivingEntity living) {
         // v0.6.1 coexistence: IFC-Integrations hybrids / custom MCA villager subclasses stay untouched.
         if (dev.yucktheslime.tensurahearthwright.compat.IfcHybridGuard.shouldLeaveUntouched(living)) return;
+        if (living instanceof net.conczin.mca.entity.VillagerEntityMCA v && dev.yucktheslime.tensurahearthwright.modules.hersummon.HerSummonModels.isAuthoredSkin(v.getSkin())) return;
         boolean hasDesc = living.hasData(ModAttachments.DESCENDANT_TENSURA.get());
         boolean hasMod = living.hasData(ModAttachments.MODULAR_APPEARANCE.get());
         boolean hasBody = living.hasData(ModAttachments.HEARTHWRIGHT_BODY.get());

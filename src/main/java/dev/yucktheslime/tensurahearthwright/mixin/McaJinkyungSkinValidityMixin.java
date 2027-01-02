@@ -7,11 +7,11 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Preserve the exact built-in Jinkyung appearance marker without loosening MCA validation. */
+/** Preserve the built-in Jinkyung and optional Maina skin markers without loosening MCA validation. */
 @Mixin(value=SkinVisualIds.class,remap=false)
 public abstract class McaJinkyungSkinValidityMixin {
     @Inject(method="isBodySkin(Ljava/lang/String;)Z",at=@At("HEAD"),cancellable=true,require=1,remap=false)
     private static void hearthwright$jinkyungSkin(String id,CallbackInfoReturnable<Boolean> cir){
-        if(HerSummonModels.isJinkyung(id))cir.setReturnValue(true);
+        if(HerSummonModels.isAuthoredSkin(id))cir.setReturnValue(true);
     }
 }

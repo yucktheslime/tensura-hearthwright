@@ -45,6 +45,7 @@ public final class NaturalRaces {
     @SubscribeEvent
     public static void onJoin(EntityJoinLevelEvent event) {
         if (!(event.getLevel() instanceof ServerLevel level) || !(event.getEntity() instanceof LivingEntity e) || !McaBridge.isMcaVillager(e)) return;
+        if (e instanceof net.conczin.mca.entity.VillagerEntityMCA v && dev.yucktheslime.tensurahearthwright.modules.hersummon.HerSummonModels.isAuthoredSkin(v.getSkin())) { mark(e, true); return; }
         boolean seen = e.getPersistentData().contains(TAG);
         if (seen && e.getPersistentData().getCompound(TAG).getBoolean("done")) return;
         if (!seen && event.loadedFromDisk()) { mark(e, true); return; } // was here before this was added
@@ -72,6 +73,7 @@ public final class NaturalRaces {
     private static void settle(ServerLevel level, LivingEntity e) {
         if (e.getPersistentData().getCompound(TAG).getBoolean("done")) return;
         mark(e, true);
+        if (e instanceof net.conczin.mca.entity.VillagerEntityMCA v && dev.yucktheslime.tensurahearthwright.modules.hersummon.HerSummonModels.isAuthoredSkin(v.getSkin())) return;
         if (!SuperPatchConfig.NATURAL_VILLAGER_RACES.get() || !VillagerRaceChange.current(e).isEmpty()) return; // raced already: an egg, a birth, a comeback
         if (!McaBridge.getParentUuids(e).isEmpty() || MineColoniesBridge.isColonyCitizen(e)) return;
         String biome = level.getBiome(e.blockPosition()).unwrapKey().map(k -> k.location().getPath()).orElse("");

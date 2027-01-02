@@ -39,11 +39,12 @@ public abstract class McaJinkyungCombatPoseMixin {
             float animationProgress,float headYaw,float headPitch,CallbackInfo ci){
         if(entity instanceof VillagerEntityMCA actor){
             int stage=HerSummonModels.stage(actor.getSkin());
-            if(stage>0)hearthwright$basePose=JinkyungCombatAnimator.apply(
-                (VillagerEntityBaseModelMCA<?>)(Object)this,actor,stage,limbDistance);
-            if(stage==1&&HerSummonModels.isJinkyung(actor.getSkin()))
+            if(stage>0){
+                hearthwright$basePose=JinkyungCombatAnimator.apply(
+                    (VillagerEntityBaseModelMCA<?>)(Object)this,actor,stage,limbDistance);
                 hearthwright$slouch=dev.yucktheslime.tensurahearthwright.client.hersummon.JinkyungSlouchPose.apply(
-                    (VillagerEntityBaseModelMCA<?>)(Object)this,actor,limbDistance);
+                    (VillagerEntityBaseModelMCA<?>)(Object)this,actor,stage,limbDistance);
+            }
         }
     }
     @Redirect(method="setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V",

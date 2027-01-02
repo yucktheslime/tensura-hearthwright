@@ -1,8 +1,9 @@
 package dev.yucktheslime.tensurahearthwright.mixin.client;
 
 import dev.yucktheslime.tensurahearthwright.modules.hersummon.HerSummonModels;
+import net.conczin.mca.client.model.CommonVillagerModel;
 import net.conczin.mca.client.render.DynamicSkinCache;
-import net.conczin.mca.entity.VillagerEntityMCA;
+import net.conczin.mca.entity.VillagerLike;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
@@ -14,6 +15,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class McaJinkyungStitchedSkinMixin {
     @Inject(method="getOrCreateStitchedSkin(Lnet/minecraft/world/entity/Entity;)Lnet/minecraft/resources/ResourceLocation;",at=@At("HEAD"),cancellable=true,require=1,remap=false)
     private static void hearthwright$jinkyungTexture(Entity e,CallbackInfoReturnable<ResourceLocation> cir){
-        if(e instanceof VillagerEntityMCA v&&HerSummonModels.isJinkyung(v.getSkin()))cir.setReturnValue(HerSummonModels.SKIN_ID);
+        VillagerLike<?> v = e instanceof VillagerLike<?> vl ? vl : (e != null ? CommonVillagerModel.getVillager(e) : null);
+        if(v != null && HerSummonModels.isAuthoredSkin(v.getSkin())){
+            cir.setReturnValue(ResourceLocation.parse(v.getSkin()));
+        }
     }
 }

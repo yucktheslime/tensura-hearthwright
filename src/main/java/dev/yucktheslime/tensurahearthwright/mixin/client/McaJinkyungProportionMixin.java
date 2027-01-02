@@ -11,9 +11,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Stage-1 Jinkyung stays on the shared MCA player-shaped model.
- * The baked villager mesh uses the wide 4px arms. Slim those arms toward the
- * 3px slim-arm width, narrow the torso a little, and separate the legs.
+ * All Jinkyung stages (1-9) share the approved MCA body proportions from stage 1:
+ * 0.85 head seated directly on the shoulders, slim ~3px arms, narrower torso depth, and separated legs.
  * Scales are reset for every other actor because the model instance is shared.
  */
 @Mixin(value = VillagerEntityBaseModelMCA.class, remap = false)
@@ -22,21 +21,20 @@ public abstract class McaJinkyungProportionMixin {
     private void hearthwright$stage1Proportions(LivingEntity entity, float limbAngle, float limbDistance,
             float animationProgress, float headYaw, float headPitch, CallbackInfo ci) {
         VillagerEntityBaseModelMCA<?> model = (VillagerEntityBaseModelMCA<?>) (Object) this;
-        boolean stage1 = entity instanceof VillagerEntityMCA actor
-            && HerSummonModels.isJinkyung(actor.getSkin())
-            && HerSummonModels.stage(actor.getSkin()) == 1;
-        float arm = stage1 ? 0.88f : 1f;
-        float torso = stage1 ? 1f : 1f;
-        float leg = stage1 ? 0.90f : 1f;
+        boolean jinkyung = entity instanceof VillagerEntityMCA actor
+            && HerSummonModels.isJinkyung(actor.getSkin());
+        float arm = jinkyung ? 0.88f : 1f;
+        float torso = 1f;
+        float leg = jinkyung ? 0.90f : 1f;
         scaleXZ(model.head, 1f, 1f);
         model.head.visible = true;
-        scaleXZ(model.body, torso, stage1 ? 0.92f : 1f);
+        scaleXZ(model.body, torso, jinkyung ? 0.92f : 1f);
         scaleXZ(model.rightArm, arm, arm);
         scaleXZ(model.leftArm, arm, arm);
         scaleXZ(model.rightLeg, leg, 1f);
         scaleXZ(model.leftLeg, leg, 1f);
-        if (stage1) {
-            // Keep the smaller head, seated directly on the shoulders as in vanilla Minecraft.
+        if (jinkyung) {
+            // Keep the 0.85 head seated directly on the shoulders as in vanilla Minecraft.
             float headScale = dev.yucktheslime.tensurahearthwright.client.hersummon.JinkyungModelLayer.STAGE1_HEAD_SCALE;
             model.head.xScale = headScale;
             model.head.yScale = headScale;

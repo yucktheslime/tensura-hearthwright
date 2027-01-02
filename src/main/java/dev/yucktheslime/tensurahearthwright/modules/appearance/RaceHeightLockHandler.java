@@ -62,6 +62,10 @@ public final class RaceHeightLockHandler {
         if (!McaModularAppearanceBridge.isVillagerLike(living)) return 1.0f;
         AttributeInstance scale = living.getAttribute(Attributes.SCALE);
         if (scale == null) return 1.0f;
+        if (living instanceof net.conczin.mca.entity.VillagerEntityMCA v && dev.yucktheslime.tensurahearthwright.modules.hersummon.HerSummonModels.isAuthoredSkin(v.getSkin())) {
+            if (scale.getModifier(MODIFIER_ID) != null) { scale.removeModifier(MODIFIER_ID); living.refreshDimensions(); }
+            return 1.0f;
+        }
 
         DescendantTensuraData desc = living.hasData(ModAttachments.DESCENDANT_TENSURA.get())
                 ? living.getData(ModAttachments.DESCENDANT_TENSURA.get()) : null;
