@@ -13,6 +13,6 @@ jobs:
           python3 .github/scripts/fetch_mods.py ~/mods/pinned all > /dev/null 2>&1 || true
           J=$(ls ~/mods/pinned/tensura-neoforge*.jar | head -1); echo "JAR $J"
           export JAVA_HOME=$JAVA_HOME_21_X64
-          $JAVA_HOME/bin/javap -cp "$J" -public 'io.github.manasmods.tensura.ability.magic.Element' 'io.github.manasmods.tensura.entity.template.subclass.IElementalSpirit' 'io.github.manasmods.tensura.event.TensuraSpiritEvents$SpiritLevelUpdate'
-          unzip -l "$J" | awk '{print $4}' | grep -E "storage|Storage" | grep class | head -60
-          for c in $(unzip -l "$J" | awk '{print $4}' | grep -E "storage/|Storage" | grep class | grep -v '\$[0-9]'); do O=$($JAVA_HOME/bin/javap -cp "$J" -public "${c%.class}" | grep -iE "spirit|Element|static.*get|from\("); [ -n "$O" ] && echo "== $c" && echo "$O"; done; true
+          $JAVA_HOME/bin/javap -cp "$J" -public io.github.manasmods.tensura.storage.spirit.ISpiritWielder io.github.manasmods.tensura.storage.spirit.SpiritStorage io.github.manasmods.tensura.storage.TensuraStorages
+          $JAVA_HOME/bin/javap -cp "$J" -c -constants 'io.github.manasmods.tensura.ability.magic.Element' | grep -A14 "getCommonElemental" | grep -i "getstatic\|Method"
+          unzip -l "$J" | grep -i "advancement" | grep -i spirit | head; true
