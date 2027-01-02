@@ -35,10 +35,19 @@ public final class JinkyungModelLayer extends RenderLayer<VillagerEntityMCA,Vill
     private final JinkyungStyleMesh[] styles=new JinkyungStyleMesh[dev.yucktheslime.tensurahearthwright.modules.hersummon.HerSummonContract.MAX_TIER];
     private final ModelPart authored;
     private final JinkyungStage1Model stage1;
+    public static final float STAGE1_HEAD_SCALE=0.85f;
+    public static final float STAGE1_NECK_HEIGHT=8f*(1f-STAGE1_HEAD_SCALE);
+    private static final ResourceLocation NECK_TEXTURE=ResourceLocation.fromNamespaceAndPath("tensura_hearthwright","textures/entity/her_summon/jinkyung_neck.png");
+    private final ModelPart stage1Neck;
     private final JinkyungWindHair windHair;
     private static final java.util.Set<java.util.UUID> RENDERED=new java.util.HashSet<>();
     public JinkyungModelLayer(RenderLayerParent<VillagerEntityMCA,VillagerEntityModelMCA<VillagerEntityMCA>> parent){
-        super(parent);authored=bake();stage1=JinkyungStage1Model.create();windHair=JinkyungWindHair.create();int loaded=0;for(int i=0;i<styles.length;i++){styles[i]=JinkyungStyleMesh.load(i+1);if(styles[i]!=null)loaded|=1<<i;}if(stage1!=null)loaded|=1;styleMask=loaded;ready=authored!=null||stage1!=null||styles[0]!=null;
+        super(parent);
+        MeshDefinition neckMesh=new MeshDefinition();
+        neckMesh.getRoot().addOrReplaceChild("neck",CubeListBuilder.create().texOffs(0,0)
+            .addBox(-1.5f,-STAGE1_NECK_HEIGHT-0.45f,-1.35f,3f,STAGE1_NECK_HEIGHT+0.85f,2.7f),PartPose.ZERO);
+        stage1Neck=LayerDefinition.create(neckMesh,16,16).bakeRoot();
+        authored=bake();stage1=JinkyungStage1Model.create();windHair=JinkyungWindHair.create();int loaded=0;for(int i=0;i<styles.length;i++){styles[i]=JinkyungStyleMesh.load(i+1);if(styles[i]!=null)loaded|=1<<i;}if(stage1!=null)loaded|=1;styleMask=loaded;ready=authored!=null||stage1!=null||styles[0]!=null;
     }
     public static boolean ready(){return ready;}
     public static boolean hasStyle(int stage){return stage>0&&stage<=stylesCount()&&(styleMask&(1<<(stage-1)))!=0;}
@@ -73,8 +82,15 @@ public final class JinkyungModelLayer extends RenderLayer<VillagerEntityMCA,Vill
     @Override public void render(PoseStack pose,MultiBufferSource buffer,int light,VillagerEntityMCA actor,float limb,float limbAmount,float delta,float age,float yaw,float pitch){
         int stage=HerSummonModels.stage(actor.getSkin());if(stage==0||actor.isInvisible())return;
         if(stage==1){
-            // Native MCA body and skin stay visible. Only the reusable wind hair is added.
+            // Native MCA body and skin stay visible. Add a slim neck and the reusable wind hair.
             var hairModel=getParentModel();
+            if(hairModel.body.visible&&hairModel.head.visible){
+                pose.pushPose();
+                hairModel.body.translateAndRotate(pose);
+                stage1Neck.render(pose,buffer.getBuffer(RenderType.entityCutoutNoCull(NECK_TEXTURE)),light,
+                    LivingEntityRenderer.getOverlayCoords(actor,0));
+                pose.popPose();
+            }
             windHair.animate(actor, age, limbAmount, JinkyungWindHair.styleFor(stage));
             pose.pushPose();
             hairModel.head.translateAndRotate(pose);

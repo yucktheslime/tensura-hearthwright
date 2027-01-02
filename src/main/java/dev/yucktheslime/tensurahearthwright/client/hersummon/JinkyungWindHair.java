@@ -16,7 +16,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Reusable wind hair for every Jinkyung stage. Layered locks are children of the native
  * MCA head, so they follow head rotation and the uniform body scale.
- * Stage 1 is messy shoulder-length hair with a fringe that hides the eyes.
+ * Stage 1 is close-fitting messy hair ending at the nape, with a fringe that hides the eyes.
  * Later stages reuse this layout and motion; {@link Style#length} changes lock length.
  */
 public final class JinkyungWindHair {
@@ -51,35 +51,26 @@ public final class JinkyungWindHair {
         MeshDefinition mesh = new MeshDefinition();
         PartDefinition root = mesh.getRoot();
         // Skull is x -4..4, y -8..0, z -4..4. Front is -Z.
+        // Close-fitting hair stays less than 1px outside the skull at rest.
         root.addOrReplaceChild("cap", CubeListBuilder.create().texOffs(0, 0)
-            .addBox(-4.2f, -8.45f, -4.25f, 8.4f, 2.2f, 8.6f), PartPose.ZERO);
-        root.addOrReplaceChild("tuftA", CubeListBuilder.create().texOffs(36, 0)
-            .addBox(-1.0f, -1.3f, -0.7f, 1.7f, 1.5f, 1.6f),
-            PartPose.offsetAndRotation(-1.7f, -8.15f, -0.8f, 0.15f, 0.5f, -0.45f));
-        root.addOrReplaceChild("tuftB", CubeListBuilder.create().texOffs(44, 0)
-            .addBox(-0.7f, -1.1f, -0.6f, 1.5f, 1.3f, 1.4f),
-            PartPose.offsetAndRotation(1.6f, -8.05f, 0.6f, 0.25f, -0.4f, 0.5f));
-        root.addOrReplaceChild("tuftC", CubeListBuilder.create().texOffs(52, 0)
-            .addBox(-0.55f, -0.9f, -0.5f, 1.2f, 1.1f, 1.3f),
-            PartPose.offsetAndRotation(0.3f, -8.2f, 2.0f, -0.35f, 0.3f, 0.2f));
+            .addBox(-4.15f, -8.22f, -4.15f, 8.30f, 1.65f, 8.30f), PartPose.ZERO);
+        root.addOrReplaceChild("crown", CubeListBuilder.create().texOffs(0, 0)
+            .addBox(-3.25f, -8.38f, -3.30f, 5.70f, 0.22f, 6.20f),
+            PartPose.offsetAndRotation(0.1f, 0f, 0f, 0f, -0.08f, 0f));
 
-        // Shoulder-length messy locks. Uneven lengths, widths and rest angles so the silhouette is shaggy.
+        // Thin, close locks with uneven ends at the nape and just below the ears.
         Object[][] spec = {
-            {"fringe0", -3.0f, -7.7f, -4.55f, 2.6f, 4.3f, 0.85f, true, -0.10f,  0.12f,  0.18f},
-            {"fringe1", -1.5f, -8.0f, -4.70f, 2.8f, 4.8f, 0.90f, true, -0.06f, -0.05f, -0.08f},
-            {"fringe2",  0.2f, -8.05f, -4.75f, 2.9f, 5.0f, 0.95f, true, -0.05f,  0.04f,  0.10f},
-            {"fringe3",  1.8f, -7.85f, -4.65f, 2.7f, 4.6f, 0.90f, true, -0.08f, -0.10f, -0.16f},
-            {"fringe4",  3.15f, -7.5f, -4.50f, 2.3f, 4.0f, 0.80f, true, -0.12f,  0.16f,  0.22f},
-            {"sideL0", -4.55f, -6.8f, -2.4f, 1.35f, 9.6f, 2.4f, false, -0.04f,  0.08f,  0.10f},
-            {"sideL1", -4.85f, -6.2f,  0.4f, 1.45f, 9.2f, 2.6f, false,  0.02f, -0.06f,  0.16f},
-            {"sideL2", -4.50f, -5.6f,  2.5f, 1.30f, 8.6f, 2.2f, false,  0.08f,  0.10f,  0.12f},
-            {"sideR0",  4.55f, -6.7f, -2.2f, 1.35f, 9.8f, 2.5f, false, -0.03f, -0.08f, -0.12f},
-            {"sideR1",  4.85f, -6.1f,  0.6f, 1.45f, 9.0f, 2.5f, false,  0.03f,  0.05f, -0.18f},
-            {"sideR2",  4.45f, -5.5f,  2.6f, 1.25f, 8.4f, 2.1f, false,  0.07f, -0.12f, -0.10f},
-            {"back0", -2.7f, -6.4f,  4.55f, 2.5f, 9.4f, 1.25f, false,  0.06f,  0.06f,  0.08f},
-            {"back1",  0.0f, -6.8f,  4.80f, 2.7f, 10.0f, 1.35f, false,  0.04f, -0.03f, -0.04f},
-            {"back2",  2.6f, -6.3f,  4.50f, 2.4f, 9.0f, 1.20f, false,  0.08f, -0.07f, -0.10f},
-            {"back3", -0.3f, -5.2f,  5.20f, 3.4f, 8.2f, 1.00f, false,  0.10f,  0.04f,  0.05f},
+            {"fringe0", -3.05f, -7.95f, -4.20f, 2.05f, 4.40f, 0.34f, true, -0.015f,  0.00f,  0.06f},
+            {"fringe1", -1.05f, -8.05f, -4.27f, 2.30f, 4.95f, 0.38f, true, -0.010f,  0.00f, -0.05f},
+            {"fringe2",  1.05f, -8.00f, -4.23f, 2.25f, 4.65f, 0.36f, true, -0.012f,  0.00f, -0.08f},
+            {"fringe3",  3.05f, -7.90f, -4.19f, 2.00f, 4.15f, 0.32f, true, -0.015f,  0.00f, -0.03f},
+            {"sideL0", -4.20f, -6.90f, -1.75f, 0.36f, 5.95f, 2.25f, false,  0.00f,  0.00f,  0.012f},
+            {"sideL1", -4.23f, -6.85f,  1.55f, 0.40f, 6.95f, 2.80f, false,  0.02f,  0.00f,  0.015f},
+            {"sideR0",  4.20f, -6.90f, -1.55f, 0.36f, 5.65f, 2.25f, false,  0.00f,  0.00f, -0.012f},
+            {"sideR1",  4.23f, -6.85f,  1.65f, 0.40f, 6.75f, 2.80f, false,  0.02f,  0.00f, -0.015f},
+            {"back0", -2.65f, -7.00f,  4.20f, 2.70f, 6.65f, 0.36f, false,  0.010f, 0.00f,  0.015f},
+            {"back1",  0.00f, -7.10f,  4.25f, 2.80f, 7.55f, 0.40f, false,  0.008f, 0.00f, -0.012f},
+            {"back2",  2.65f, -7.00f,  4.20f, 2.65f, 6.35f, 0.34f, false,  0.012f, 0.00f, -0.018f},
         };
         String[] names = new String[spec.length];
         boolean[] fringe = new boolean[spec.length];
@@ -126,7 +117,7 @@ public final class JinkyungWindHair {
             if (fringe[i]) {
                 lock.xRot = restX[i] - trail * 0.12f + sway * 0.4f;
             } else {
-                lock.xRot = restX[i] + trail + sway * 0.65f;
+                lock.xRot = restX[i] + trail * 0.40f + sway * 0.65f;
             }
             lock.yRot = restY[i] + Mth.sin(age * 0.05f + phase) * (0.008f + speed * 0.02f);
             lock.zRot = restZ[i] + flutter;
